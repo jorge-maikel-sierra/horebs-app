@@ -7,6 +7,7 @@ import type {
   PasoCheckout,
 } from './conversaciones.tipos';
 import type { LineaPedido } from './resumen-pedido';
+import { esDireccionReal, esNombreReal } from './datos-pedido-bot';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
@@ -256,8 +257,20 @@ export function faltaTelefono(
   return !telefonoContexto && !checkout.telefono;
 }
 
-function faltaNombreOApellido(checkout: CheckoutWhatsapp): boolean {
-  return !checkout.nombre || !checkout.apellido;
+/** Nombre y apellido que escribió el cliente; un relleno del modelo no cuenta. */
+export function tieneNombreReal(datos: {
+  nombre?: string | null;
+  apellido?: string | null;
+}): boolean {
+  return esNombreReal(datos.nombre ?? '') && esNombreReal(datos.apellido ?? '');
+}
+
+/** El teléfono del cliente: en WhatsApp es su id; en Messenger e Instagram, el que dio. */
+export function telefonoDelContexto(ctx: ContextoCheckout): string | undefined {
+  if (ctx.telefono) return ctx.telefono;
+  return !ctx.canal || ctx.canal === 'whatsapp'
+    ? ctx.identificadorExterno
+    : undefined;
 }
 
 /** Qué falta para poder cobrar, en orden. */
@@ -267,9 +280,12 @@ export function siguientePaso(
   telefonoContexto?: string | null,
 ): PasoCheckout {
   if (!checkout.modalidad) return 'modalidad';
-  if (checkout.modalidad === 'domicilio' && !checkout.direccion)
+  if (
+    checkout.modalidad === 'domicilio' &&
+    !esDireccionReal(checkout.direccion)
+  )
     return 'direccion';
-  if (faltaNombreOApellido(checkout)) return 'nombre';
+  if (!tieneNombreReal(checkout)) return 'nombre';
   if (faltaTelefono(checkout, canal, telefonoContexto)) return 'telefono';
   if (!checkout.entrega) return 'hora';
   return 'pago';

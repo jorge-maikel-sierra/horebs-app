@@ -25,6 +25,7 @@ function crearServicio() {
     guardarCarrito: jest.fn().mockResolvedValue(undefined),
     obtenerCheckout: jest.fn().mockResolvedValue({ paso: 'pago' }),
     guardarTelefono: jest.fn().mockResolvedValue(undefined),
+    reiniciarInteraccionGemini: jest.fn().mockResolvedValue(undefined),
   };
   const metaGraph = {
     enviarMensajeSesion: jest.fn().mockResolvedValue(undefined),
@@ -163,6 +164,17 @@ describe('CheckoutEnviosService', () => {
       'whatsapp',
       '573157861208',
       checkout,
+    );
+  });
+
+  it('reiniciarModelo borra la sesión del modelo de esa conversación', async () => {
+    const { servicio, conversaciones } = crearServicio();
+
+    await servicio.reiniciarModelo({ ...CTX, canal: 'messenger' });
+
+    expect(conversaciones.reiniciarInteraccionGemini).toHaveBeenCalledWith(
+      'messenger',
+      '573157861208',
     );
   });
 

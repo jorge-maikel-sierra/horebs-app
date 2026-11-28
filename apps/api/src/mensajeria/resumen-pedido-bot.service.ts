@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ResultadoCalculo } from './calculo-pedido-bot.service';
+import { CheckoutEnviosService } from './checkout-envios.service';
 import { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import { ConversacionesService } from './conversaciones.service';
 import { GeminiClienteService } from './gemini-cliente.service';
@@ -19,6 +20,7 @@ export class ResumenPedidoBotService {
     private readonly cliente: GeminiClienteService,
     private readonly conversaciones: ConversacionesService,
     private readonly checkout: CheckoutWhatsappService,
+    private readonly envios: CheckoutEnviosService,
   ) {}
 
   /**
@@ -46,16 +48,52 @@ export class ResumenPedidoBotService {
     this.logger.log(
       `id=${identificadorExterno} herramienta=calcular_pedido → resumen enviado por el sistema`,
     );
-    await this.avisarResumen(ctx, resumen, interaccionId, llamadaId);
+    await this.avisar(ctx, {
+      herramienta: 'calcular_pedido',
+      aviso: `El sistema ya le mandó al cliente este resumen y los botones del método de pago — no lo repitas:\n${resumen}\nCuando el cliente elija el método de pago, el sistema crea el pedido solo. Si escribe el método de pago en vez de tocar el botón, también lo toma el sistema.`,
+      interaccionId,
+      llamadaId,
+    });
   }
 
-  /** Le cuenta a Gemini que el sistema ya mandó el resumen; su respuesta no llega al cliente. */
-  private async avisarResumen(
+  /**
+   * El precio de una mitad y mitad lo manda el sistema con los dos sabores
+   * que entendió el modelo: el 27 nov 2026 el modelo cotizó Horebs Especial
+   * en vez de Hawaiana y le contó al cliente otra cosa. Escrito tal cual, el
+   * cliente ve el sabor equivocado y lo corrige.
+   */
+  async enviarCotizacionMitad(
     ctx: ContextoHerramienta,
-    resumen: string,
+    cotizacion: string,
     interaccionId: string,
     llamadaId: string,
   ): Promise<void> {
+    await this.envios.texto(
+      { ...ctx, mensajeId: null },
+      `${cotizacion}\n¿Te la anoto así? Si es otro sabor, dime cuál 🍕`,
+    );
+    this.logger.log(
+      `id=${ctx.identificadorExterno} herramienta=cotizar_pizza_mitad_y_mitad → cotización enviada por el sistema`,
+    );
+    await this.avisar(ctx, {
+      herramienta: 'cotizar_pizza_mitad_y_mitad',
+      aviso: `El sistema ya le mandó al cliente esta cotización y le preguntó si se la anota — no la repitas:\n${cotizacion}\nSi el cliente la quiere, ponla en items de calcular_pedido con producto = el primer sabor y segundo_sabor = el otro. Si dice que es otro sabor, vuelve a cotizar con el sabor que nombró.`,
+      interaccionId,
+      llamadaId,
+    });
+  }
+
+  /** Le cuenta a Gemini lo que el sistema ya le mandó al cliente; su respuesta no llega al cliente. */
+  private async avisar(
+    ctx: ContextoHerramienta,
+    datos: {
+      herramienta: string;
+      aviso: string;
+      interaccionId: string;
+      llamadaId: string;
+    },
+  ): Promise<void> {
+    const { herramienta, aviso: texto, interaccionId, llamadaId } = datos;
     const { canal, identificadorExterno } = ctx;
     try {
       const aviso = await this.cliente.llamar({
@@ -64,13 +102,8 @@ export class ResumenPedidoBotService {
         input: {
           type: 'function_result',
           call_id: llamadaId,
-          name: 'calcular_pedido',
-          result: [
-            {
-              type: 'text',
-              text: `El sistema ya le mandó al cliente este resumen y los botones del método de pago — no lo repitas:\n${resumen}\nCuando el cliente elija el método de pago, el sistema crea el pedido solo. Si escribe el método de pago en vez de tocar el botón, también lo toma el sistema.`,
-            },
-          ],
+          name: herramienta,
+          result: [{ type: 'text', text: texto }],
         },
       });
       await this.conversaciones.guardarInteraccionGemini(
@@ -79,10 +112,10 @@ export class ResumenPedidoBotService {
         aviso.id,
       );
     } catch (err) {
-      // El cliente ya tiene su resumen: si Gemini no responde, se guarda
+      // El cliente ya tiene su mensaje: si Gemini no responde, se guarda
       // la interacción previa y la conversación sigue igual.
       this.logger.warn(
-        `id=${identificadorExterno} no se pudo avisar a Gemini del resumen: ${(err as Error).message}`,
+        `id=${identificadorExterno} no se pudo avisar a Gemini de ${herramienta}: ${(err as Error).message}`,
       );
       await this.conversaciones.guardarInteraccionGemini(
         canal,

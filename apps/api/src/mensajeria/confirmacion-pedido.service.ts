@@ -40,6 +40,7 @@ export class ConfirmacionPedidoService {
       total: datos.pedido.total,
     });
     await this.envios.limpiar(ctx);
+    await this.envios.reiniciarModelo(ctx);
     const enlacePago =
       datos.metodo === 'tarjeta'
         ? await this.pagoBold.iniciarCobro(

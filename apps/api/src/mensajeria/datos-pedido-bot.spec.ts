@@ -1,5 +1,6 @@
 import {
   cantidadDe,
+  esDireccionReal,
   esNombreReal,
   itemsEscritosDe,
   textoDe,
@@ -98,6 +99,23 @@ describe('validarDatosCliente', () => {
     expect(!resultado.ok && resultado.texto).toContain('Falta la modalidad');
   });
 
+  it('el 27 nov 2026: nombre y dirección "No especificado" no calculan', () => {
+    const resultado = validarDatosCliente({
+      ...COMPLETOS,
+      nombre: 'No especificado',
+      apellido: 'No especificado',
+      direccion: 'No especificado',
+    });
+    expect(!resultado.ok && resultado.texto).toContain('nombre completo');
+    const sinDireccion = validarDatosCliente({
+      ...COMPLETOS,
+      direccion: 'No especificado',
+    });
+    expect(!sinDireccion.ok && sinDireccion.texto).toContain(
+      'dirección de entrega',
+    );
+  });
+
   it('un domicilio sin dirección no calcula', () => {
     const resultado = validarDatosCliente({ ...COMPLETOS, direccion: '  ' });
     expect(!resultado.ok && resultado.texto).toContain('dirección de entrega');
@@ -110,8 +128,41 @@ describe('esNombreReal', () => {
     (texto) => expect(esNombreReal(texto)).toBe(true),
   );
 
-  it.each(['', 'J', '[Ana]', 'No proporcionado', 'sin nombre', 'null'])(
-    '"%s" no es un nombre',
-    (texto) => expect(esNombreReal(texto)).toBe(false),
+  it.each([
+    '',
+    'J',
+    '[Ana]',
+    'No proporcionado',
+    'sin nombre',
+    'null',
+    'No especificado',
+    'Sin especificar',
+    'Ninguno',
+  ])('"%s" no es un nombre', (texto) =>
+    expect(esNombreReal(texto)).toBe(false),
+  );
+});
+
+describe('esDireccionReal', () => {
+  it.each([
+    'Calle 44 bis 7-72 barrio la floresta por el letrero de RIOHACHA',
+    'kra 6 Nro 26-34 casa 27 conjunto cerrado buenos aires',
+    'Carrera 20 14D 18 (frente a la tienda) Coquivacoa',
+  ])('"%s" es una dirección', (texto) =>
+    expect(esDireccionReal(texto)).toBe(true),
+  );
+
+  it.each([
+    undefined,
+    '',
+    '12',
+    'No especificado',
+    'No proporcionada',
+    '[Dirección del cliente]',
+    'Sin dirección',
+    'Por confirmar',
+    'N/A',
+  ])('"%s" no es una dirección', (texto) =>
+    expect(esDireccionReal(texto)).toBe(false),
   );
 });

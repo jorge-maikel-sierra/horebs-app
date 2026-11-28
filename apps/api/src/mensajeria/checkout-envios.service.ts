@@ -185,6 +185,18 @@ export class CheckoutEnviosService {
     );
   }
 
+  /**
+   * El pedido ya existe: el modelo deja de "recordar" que lo estaba armando.
+   * El 27 nov 2026, con el historial viejo, a un "¿ya salió?" el modelo
+   * volvió a pedir los datos y armó un pedido duplicado.
+   */
+  async reiniciarModelo(ctx: ContextoCheckout): Promise<void> {
+    await this.conversaciones.reiniciarInteraccionGemini(
+      ctx.canal ?? 'whatsapp',
+      ctx.identificadorExterno,
+    );
+  }
+
   /** Cierra el checkout: borra el paso en curso y el carrito pendiente. */
   async limpiar(ctx: ContextoCheckout): Promise<void> {
     const canal = ctx.canal ?? 'whatsapp';

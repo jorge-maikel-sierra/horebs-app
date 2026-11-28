@@ -101,6 +101,28 @@ describe('siguientePaso', () => {
       }),
     ).toBe('pago');
   });
+
+  it('un nombre o una dirección de relleno cuentan como faltantes', () => {
+    const completo = {
+      paso: 'pago' as const,
+      modalidad: 'domicilio' as const,
+      direccion: 'Calle 44 bis 7-72',
+      nombre: 'María Piedad',
+      apellido: 'Andrade',
+      entrega: 'ya',
+    };
+    expect(siguientePaso(completo)).toBe('pago');
+    expect(siguientePaso({ ...completo, direccion: 'No especificado' })).toBe(
+      'direccion',
+    );
+    expect(
+      siguientePaso({
+        ...completo,
+        nombre: 'No especificado',
+        apellido: 'No especificado',
+      }),
+    ).toBe('nombre');
+  });
 });
 
 describe('horaDe', () => {

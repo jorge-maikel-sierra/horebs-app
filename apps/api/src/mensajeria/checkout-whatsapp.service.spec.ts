@@ -430,6 +430,24 @@ describe('CheckoutWhatsappService', () => {
       );
     });
 
+    it('con nombre y dirección de relleno no crea el pedido: vuelve a pedir la dirección', async () => {
+      const checkout: CheckoutWhatsapp = {
+        paso: 'pago',
+        modalidad: 'domicilio',
+        direccion: 'No especificado',
+        nombre: 'No especificado',
+        apellido: 'No especificado',
+        entrega: 'ya',
+      };
+      const { servicio, pedido, preguntas } = crearServicio(checkout);
+      await servicio.manejar(CTX, boton(BOTON.efectivo));
+      expect(pedido.crear).not.toHaveBeenCalled();
+      expect(preguntas.direccion).toHaveBeenCalledWith(
+        CTX,
+        expect.objectContaining({ paso: 'direccion' }),
+      );
+    });
+
     it('si la franja venció mientras decidía, vuelve a ofrecer las horas sin crear el pedido', async () => {
       const checkout: CheckoutWhatsapp = {
         paso: 'pago',

@@ -1,6 +1,5 @@
 import type { CatalogService, ProductoDto } from '../catalog/catalog.service';
 import type { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
-import type { CalculoPedidoBotService } from './calculo-pedido-bot.service';
 import type { DerivacionBotService } from './derivacion-bot.service';
 import { HerramientasBotService } from './herramientas-bot.service';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
@@ -39,19 +38,16 @@ function crearServicio() {
     buscarNombrePorTelefono: jest.fn().mockResolvedValue(null),
   };
   const derivacion = { derivar: jest.fn().mockResolvedValue('derivada') };
-  const calculo = { mitadYMitadDe: jest.fn() };
   const servicio = new HerramientasBotService(
     catalog as unknown as CatalogService,
     pedidos as unknown as PedidosConsultasService,
     derivacion as unknown as DerivacionBotService,
-    calculo as unknown as CalculoPedidoBotService,
   );
   return {
     servicio,
     catalog,
     pedidos,
     derivacion,
-    calculo,
   };
 }
 
@@ -174,32 +170,6 @@ describe('HerramientasBotService.ejecutar', () => {
       'derivada',
     );
     expect(derivacion.derivar).toHaveBeenCalledWith(CTX);
-  });
-
-  it('cotizar_pizza_mitad_y_mitad devuelve la cotización o el error sin inventar total', async () => {
-    const { servicio, calculo } = crearServicio();
-    calculo.mitadYMitadDe.mockResolvedValueOnce({
-      ok: true,
-      texto: 'Mitad y mitad: $40.000',
-    });
-    await expect(
-      servicio.ejecutar(
-        'cotizar_pizza_mitad_y_mitad',
-        { sabor1: 'a', sabor2: 'b' },
-        CTX,
-      ),
-    ).resolves.toBe('Mitad y mitad: $40.000');
-
-    calculo.mitadYMitadDe.mockResolvedValueOnce({
-      ok: false,
-      error: 'No encontré el sabor.',
-    });
-    const texto = await servicio.ejecutar(
-      'cotizar_pizza_mitad_y_mitad',
-      { sabor1: 'a', sabor2: 'b' },
-      CTX,
-    );
-    expect(texto).toContain('No encontré el sabor.');
   });
 
   it('si una herramienta falla devuelve un texto genérico en vez de romper', async () => {

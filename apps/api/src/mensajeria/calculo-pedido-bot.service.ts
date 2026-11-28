@@ -87,7 +87,14 @@ export class CalculoPedidoBotService {
     const validacion = validarDatosCliente(argumentos);
     if (!validacion.ok) return fallo(validacion.texto);
 
-    const acumulado = await this.lineasDelCarrito(canal, identificadorExterno);
+    // Lo escrito reemplaza lo que el modelo armó antes: cada vez que
+    // recalcula manda el pedido completo. El 27 nov 2026 tres recálculos
+    // dejaron tres pizzas en el carrito en vez de una.
+    const acumulado = await this.lineasDelCarrito(
+      canal,
+      identificadorExterno,
+      escritos.length > 0,
+    );
     const productos =
       escritos.length > 0 ? await this.catalog.getProductos() : [];
     for (const item of escritos) {
@@ -116,10 +123,17 @@ export class CalculoPedidoBotService {
   private async lineasDelCarrito(
     canal: CanalMensajeria,
     identificadorExterno: string,
+    sinLoEscrito: boolean,
   ): Promise<Acumulado> {
-    const carrito = await this.conversaciones.obtenerCarrito(
+    const guardado = await this.conversaciones.obtenerCarrito(
       canal,
       identificadorExterno,
+    );
+    const carrito = sinLoEscrito
+      ? guardado.filter((i) => !i.escrito)
+      : guardado;
+    const escritos = new Set(
+      carrito.filter((i) => i.escrito).map((i) => i.varianteId),
     );
     const { disponibles } = await this.catalog.resolverCarrito(carrito);
     return {
@@ -134,6 +148,7 @@ export class CalculoPedidoBotService {
       items: disponibles.map((i) => ({
         varianteId: i.varianteId,
         cantidad: i.cantidad,
+        ...(escritos.has(i.varianteId) ? { escrito: true } : {}),
       })),
       notas: [],
     };
@@ -171,7 +186,7 @@ export class CalculoPedidoBotService {
       varianteNombre: encontrado!.variantes.length > 1 ? variante.nombre : null,
       precioUnitario: variante.precio_oferta ?? variante.precio,
     });
-    acumulado.items.push({ varianteId: variante.id, cantidad });
+    acumulado.items.push({ varianteId: variante.id, cantidad, escrito: true });
     return null;
   }
 
@@ -190,7 +205,11 @@ export class CalculoPedidoBotService {
       varianteNombre: mitad.variante.nombre,
       precioUnitario: mitad.precio,
     });
-    acumulado.items.push({ varianteId: mitad.variante.id, cantidad });
+    acumulado.items.push({
+      varianteId: mitad.variante.id,
+      cantidad,
+      escrito: true,
+    });
     acumulado.notas.push(
       cantidad > 1 ? `${cantidad} pizzas: ${mitad.nota}` : mitad.nota,
     );

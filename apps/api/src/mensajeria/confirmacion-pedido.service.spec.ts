@@ -19,6 +19,7 @@ const DATOS = {
 function crear(enlace: string | null) {
   const envios = {
     limpiar: jest.fn().mockResolvedValue(undefined),
+    reiniciarModelo: jest.fn().mockResolvedValue(undefined),
     texto: jest.fn().mockResolvedValue(undefined),
   };
   const pagoBold = { iniciarCobro: jest.fn().mockResolvedValue(enlace) };
@@ -49,6 +50,21 @@ describe('ConfirmacionPedidoService', () => {
       CTX.identificadorExterno,
       DATOS.pedido.id,
     );
+  });
+
+  it('cierra el checkout y reinicia la sesión del modelo: no sigue armando un pedido que ya existe', async () => {
+    const { servicio, envios } = crear(null);
+
+    await servicio.confirmar(
+      { ...CTX, canal: 'messenger' },
+      { ...DATOS, metodo: 'efectivo' },
+    );
+
+    expect(envios.limpiar).toHaveBeenCalled();
+    expect(envios.reiniciarModelo).toHaveBeenCalledWith({
+      ...CTX,
+      canal: 'messenger',
+    });
   });
 
   it('avisa OrderCreated con el total del pedido', async () => {

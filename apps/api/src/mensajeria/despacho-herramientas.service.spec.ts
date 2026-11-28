@@ -38,7 +38,10 @@ function crearServicio(
       return Promise.resolve('resultado');
     },
   };
-  const calculos = { calcular: jest.fn(() => Promise.resolve(calculo)) };
+  const calculos = {
+    calcular: jest.fn(() => Promise.resolve(calculo)),
+    mitadYMitadDe: jest.fn(),
+  };
   const historial = {
     pedidoEnCurso: jest.fn(() => Promise.resolve(pedidoEnCurso)),
   };
@@ -47,6 +50,7 @@ function crearServicio(
       resumenes.push(args);
       return Promise.resolve();
     },
+    enviarCotizacionMitad: jest.fn(() => Promise.resolve()),
   };
   const servicio = new DespachoHerramientasService(
     herramientas as unknown as HerramientasBotService,
@@ -54,10 +58,67 @@ function crearServicio(
     resumen as unknown as ResumenPedidoBotService,
     historial as unknown as CheckoutHistorialService,
   );
-  return { servicio, ejecutadas, resumenes, calculos, historial };
+  return { servicio, ejecutadas, resumenes, calculos, historial, resumen };
 }
 
 describe('DespachoHerramientasService.resultado', () => {
+  it('cotizar_pizza_mitad_y_mitad le manda la cotización al cliente y no deja que el modelo la reescriba', async () => {
+    const { servicio, calculos, resumen, ejecutadas } = crearServicio({
+      ok: false,
+      texto: 'x',
+    });
+    calculos.mitadYMitadDe.mockResolvedValueOnce({
+      ok: true,
+      texto: 'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+    });
+
+    await expect(
+      servicio.resultado(
+        {
+          ...llamada('cotizar_pizza_mitad_y_mitad'),
+          arguments: {
+            sabor_1: 'Jamón y Queso',
+            sabor_2: 'Hawaiana',
+            tamano: 'grande',
+          },
+        },
+        CTX,
+        'int-1',
+      ),
+    ).resolves.toBeNull();
+    expect(calculos.mitadYMitadDe).toHaveBeenCalledWith({
+      sabor1: 'Jamón y Queso',
+      sabor2: 'Hawaiana',
+      tamano: 'grande',
+    });
+    expect(resumen.enviarCotizacionMitad).toHaveBeenCalledWith(
+      CTX,
+      'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+      'int-1',
+      'call-9',
+    );
+    expect(ejecutadas).toEqual([]);
+  });
+
+  it('cotizar_pizza_mitad_y_mitad con un sabor que no existe le devuelve el error al modelo', async () => {
+    const { servicio, calculos, resumen } = crearServicio({
+      ok: false,
+      texto: 'x',
+    });
+    calculos.mitadYMitadDe.mockResolvedValueOnce({
+      ok: false,
+      error: 'No encontré el sabor.',
+    });
+
+    const texto = await servicio.resultado(
+      llamada('cotizar_pizza_mitad_y_mitad'),
+      CTX,
+      'int-1',
+    );
+    expect(texto).toContain('No encontré el sabor.');
+    expect(resumen.enviarCotizacionMitad).not.toHaveBeenCalled();
+  });
+
   it('una herramienta común se ejecuta y devuelve su texto', async () => {
     const { servicio, ejecutadas } = crearServicio({ ok: false, texto: 'x' });
 

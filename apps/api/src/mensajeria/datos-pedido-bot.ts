@@ -38,15 +38,36 @@ export function cantidadDe(item: Record<string, unknown>): number {
 }
 
 // El 21 nov 2026 el modelo mandó "[No proporcionado]" y "[Cliente no dio
-// apellido]" como nombre: el pedido y el cliente quedaron con eso.
-const RELLENO_DEL_MODELO =
-  /[[\]{}<>()]|\b(no (proporcionad|dio|dado|indic|sabe|tiene)|pendiente|desconocid|sin (nombre|apellido)|cliente|n\/a|null|undefined)/i;
+// apellido]" como nombre, y el 27 nov "No especificado" como nombre y como
+// dirección: el pedido salió a cocina sin dirección.
+const RELLENO_COMUN =
+  /\b(no (proporcionad|dio|dado|indic|sabe|tiene|especific|registr|aplica)|sin especificar|especificad|pendiente|desconocid|por (confirmar|definir)|ningun[oa]?|n\/a|null|undefined)/i;
+const RELLENO_NOMBRE = /[[\]{}<>()]|\b(sin (nombre|apellido)|cliente)/i;
+// Una dirección real puede traer paréntesis ("(frente a la tienda)"): solo
+// cuenta como relleno si toda ella va entre corchetes.
+const RELLENO_DIRECCION = /^\s*[[{<].*[\]}>]\s*$|\bsin direcci/i;
 const MIN_LETRAS_NOMBRE = 2;
+const MIN_LETRAS_DIRECCION = 3;
+
+const letrasDe = (texto: string): number => texto.match(/\p{L}/gu)?.length ?? 0;
 
 /** Un nombre o apellido que escribió el cliente, no un relleno del modelo. */
 export function esNombreReal(texto: string): boolean {
-  const letras = texto.match(/\p{L}/gu)?.length ?? 0;
-  return letras >= MIN_LETRAS_NOMBRE && !RELLENO_DEL_MODELO.test(texto);
+  return (
+    letrasDe(texto) >= MIN_LETRAS_NOMBRE &&
+    !RELLENO_COMUN.test(texto) &&
+    !RELLENO_NOMBRE.test(texto)
+  );
+}
+
+/** Una dirección que escribió el cliente, no un relleno del modelo. */
+export function esDireccionReal(texto: string | undefined): boolean {
+  const t = (texto ?? '').trim();
+  return (
+    letrasDe(t) >= MIN_LETRAS_DIRECCION &&
+    !RELLENO_COMUN.test(t) &&
+    !RELLENO_DIRECCION.test(t)
+  );
 }
 
 /** Lo que no es un nombre real cuenta como vacío. */
@@ -67,7 +88,8 @@ export function validarDatosCliente(
   const nombre = nombreDe(argumentos.nombre);
   const apellido = nombreDe(argumentos.apellido);
   const modalidad = textoDe(argumentos.modalidad).toLowerCase();
-  const direccion = textoDe(argumentos.direccion).trim();
+  const escrita = textoDe(argumentos.direccion).trim();
+  const direccion = esDireccionReal(escrita) ? escrita : '';
 
   const falta = datoFaltante({ nombre, apellido, modalidad, direccion });
   if (falta) return { ok: false, texto: falta };

@@ -1,4 +1,5 @@
 import type { ResultadoCalculo } from './calculo-pedido-bot.service';
+import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import type { ConversacionesService } from './conversaciones.service';
 import type { GeminiClienteService } from './gemini-cliente.service';
@@ -36,9 +37,12 @@ function crearServicio(falloGemini = false) {
   const registrados: string[] = [];
   const interacciones: string[] = [];
   const pagos: unknown[] = [];
+  const avisos: unknown[] = [];
+  const enviados: unknown[][] = [];
   const cliente = {
     modelo: 'modelo-1',
-    llamar: () => {
+    llamar: (cuerpo: unknown) => {
+      avisos.push(cuerpo);
       if (falloGemini) return Promise.reject(new Error('timeout'));
       return Promise.resolve({ id: 'aviso-1' });
     },
@@ -67,8 +71,14 @@ function crearServicio(falloGemini = false) {
     cliente as unknown as GeminiClienteService,
     conversaciones as unknown as ConversacionesService,
     checkout as unknown as CheckoutWhatsappService,
+    {
+      texto: (...args: unknown[]) => {
+        enviados.push(args);
+        return Promise.resolve();
+      },
+    } as unknown as CheckoutEnviosService,
   );
-  return { servicio, interacciones, pagos };
+  return { servicio, interacciones, pagos, avisos, enviados };
 }
 
 describe('ResumenPedidoBotService.enviar', () => {
@@ -113,6 +123,48 @@ describe('ResumenPedidoBotService.enviar', () => {
 
     await servicio.enviar(ctx('whatsapp'), CALCULO, 'int-1', 'call-1');
 
+    expect(interacciones).toEqual(['int-1']);
+  });
+});
+
+describe('ResumenPedidoBotService.enviarCotizacionMitad', () => {
+  it('le manda al cliente la cotización con los dos sabores y le avisa al modelo', async () => {
+    const { servicio, enviados, avisos, interacciones } = crearServicio();
+
+    await servicio.enviarCotizacionMitad(
+      ctx('messenger'),
+      'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+      'int-1',
+      'call-1',
+    );
+
+    expect(enviados[0][0]).toMatchObject({
+      canal: 'messenger',
+      identificadorExterno: '573157861208',
+      mensajeId: null,
+    });
+    expect(enviados[0][1]).toContain(
+      'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+    );
+    expect(enviados[0][1]).toContain('Si es otro sabor, dime cuál');
+    expect(avisos[0]).toMatchObject({
+      previous_interaction_id: 'int-1',
+      input: { call_id: 'call-1', name: 'cotizar_pizza_mitad_y_mitad' },
+    });
+    expect(interacciones).toEqual(['aviso-1']);
+  });
+
+  it('si el modelo no responde, el cliente igual tiene la cotización y se guarda la interacción previa', async () => {
+    const { servicio, enviados, interacciones } = crearServicio(true);
+
+    await servicio.enviarCotizacionMitad(
+      ctx('messenger'),
+      'cotización',
+      'int-1',
+      'call-1',
+    );
+
+    expect(enviados).toHaveLength(1);
     expect(interacciones).toEqual(['int-1']);
   });
 });

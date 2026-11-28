@@ -6,7 +6,6 @@ import { estadoAtencion } from '../common/horario';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { textoAdicionales } from './adicionales';
 import { buscarProductoUnico } from './busqueda-productos';
-import { CalculoPedidoBotService } from './calculo-pedido-bot.service';
 import { textoDe } from './datos-pedido-bot';
 import type { CanalMensajeria } from './conversaciones.tipos';
 import { DerivacionBotService } from './derivacion-bot.service';
@@ -18,10 +17,8 @@ import {
   HERRAMIENTAS,
   HORARIO,
   HORARIO_PEDIDOS_BOT,
-  SIN_TOTAL_INVENTADO,
   TAMANOS_PIZZA,
 } from './gemini-prompt';
-import { pedidoMitadDeHerramienta } from './pizza-mitad';
 import { textoDetalleProducto } from './seleccion-productos';
 
 const SIN_TELEFONO =
@@ -45,7 +42,6 @@ export class HerramientasBotService {
     private readonly catalog: CatalogService,
     private readonly pedidos: PedidosConsultasService,
     private readonly derivacion: DerivacionBotService,
-    private readonly calculo: CalculoPedidoBotService,
   ) {}
 
   async ejecutar(
@@ -71,8 +67,6 @@ export class HerramientasBotService {
     switch (nombre) {
       case 'consultar_producto':
         return this.textoProducto(textoDe(argumentos.nombre_producto));
-      case 'cotizar_pizza_mitad_y_mitad':
-        return this.textoMitadYMitad(argumentos);
       case 'consultar_adicionales':
         return this.textoAdicionales();
       case 'obtener_horario':
@@ -93,15 +87,6 @@ export class HerramientasBotService {
         // la lista real para que se corrija en la vuelta siguiente.
         return `La herramienta "${nombre}" no existe. Las únicas disponibles son: ${HERRAMIENTAS.map((h) => h.name).join(', ')}.`;
     }
-  }
-
-  private async textoMitadYMitad(
-    argumentos: Record<string, unknown>,
-  ): Promise<string> {
-    const mitad = await this.calculo.mitadYMitadDe(
-      pedidoMitadDeHerramienta(argumentos),
-    );
-    return mitad.ok ? mitad.texto : `${mitad.error} ${SIN_TOTAL_INVENTADO}`;
   }
 
   private async textoAdicionales(): Promise<string> {

@@ -196,6 +196,7 @@ describe('CheckoutPedidoService.crear', () => {
     const envios = {
       texto: jest.fn().mockResolvedValue(undefined),
       limpiar: jest.fn().mockResolvedValue(undefined),
+      reiniciarModelo: jest.fn().mockResolvedValue(undefined),
     };
     const pagoBold = { iniciarCobro: jest.fn().mockResolvedValue(enlacePago) };
     const servicio = new CheckoutPedidoService(

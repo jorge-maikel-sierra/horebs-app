@@ -40,7 +40,7 @@ const CLIENTE = {
 };
 
 function crearServicio(
-  carrito: { varianteId: string; cantidad: number }[] = [],
+  carrito: { varianteId: string; cantidad: number; escrito?: boolean }[] = [],
 ) {
   const catalog = {
     getProductos: jest.fn().mockResolvedValue([ESPECIAL, JAMON, COLA]),
@@ -48,8 +48,8 @@ function crearServicio(
       { id: 'cat-pizza', nombre: 'Pizzas' },
       { id: 'cat-bebidas', nombre: 'Bebidas' },
     ]),
-    resolverCarrito: jest.fn().mockResolvedValue({
-      disponibles: carrito.map((c) => ({
+    resolverCarrito: jest.fn((items: typeof carrito) => ({
+      disponibles: items.map((c) => ({
         varianteId: c.varianteId,
         cantidad: c.cantidad,
         productoNombre: 'Pizza Horebs Especial',
@@ -58,7 +58,7 @@ function crearServicio(
         precio: 40000,
       })),
       noDisponibles: 0,
-    }),
+    })),
   };
   const conversaciones = {
     obtenerCarrito: jest.fn().mockResolvedValue(carrito),
@@ -118,6 +118,47 @@ describe('CalculoPedidoBotService.calcular', () => {
     expect(r.ok && r.items.map((i) => i.varianteId)).toEqual([
       'Pizza Horebs Especial-Mediana',
       'Cola-Cola 400ml',
+    ]);
+  });
+
+  it('recalcular reemplaza lo escrito antes en vez de sumarlo (27 nov 2026: 3 pizzas en vez de 1)', async () => {
+    const { servicio } = crearServicio([
+      { varianteId: 'Pizza Horebs Especial-Mediana', cantidad: 1 },
+      {
+        varianteId: 'Pizza de Jamón y Queso-Grande',
+        cantidad: 1,
+        escrito: true,
+      },
+    ]);
+    const r = await calcular(servicio, {
+      ...CLIENTE,
+      items: [{ producto: 'jamon y queso', tamano: 'grande' }],
+    });
+    expect(r.ok && r.items).toEqual([
+      { varianteId: 'Pizza Horebs Especial-Mediana', cantidad: 1 },
+      {
+        varianteId: 'Pizza de Jamón y Queso-Grande',
+        cantidad: 1,
+        escrito: true,
+      },
+    ]);
+  });
+
+  it('sin productos escritos conserva lo que el modelo armó antes', async () => {
+    const { servicio } = crearServicio([
+      {
+        varianteId: 'Pizza de Jamón y Queso-Grande',
+        cantidad: 1,
+        escrito: true,
+      },
+    ]);
+    const r = await calcular(servicio, { ...CLIENTE, items: [] });
+    expect(r.ok && r.items).toEqual([
+      {
+        varianteId: 'Pizza de Jamón y Queso-Grande',
+        cantidad: 1,
+        escrito: true,
+      },
     ]);
   });
 

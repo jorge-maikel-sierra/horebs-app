@@ -21,6 +21,8 @@ import {
   metodoPagoDe,
   modalidadDe,
   siguientePaso,
+  telefonoDelContexto,
+  tieneNombreReal,
   TEXTO_DIRECCION_INCOMPLETA,
   TEXTO_PEDIDO_CANCELADO,
   TEXTO_PEDIDO_VIEJO,
@@ -320,18 +322,13 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
   ): Promise<void> {
-    if (checkout.nombre && checkout.apellido) return;
-    const tel =
-      ctx.telefono ??
-      (ctx.canal === 'whatsapp' || !ctx.canal
-        ? ctx.identificadorExterno
-        : undefined);
-    if (!tel) return;
+    const tel = telefonoDelContexto(ctx);
+    if (tieneNombreReal(checkout) || !tel) return;
     const cliente = await this.historial.cliente(tel);
-    if (cliente?.nombre && cliente.apellido) {
-      checkout.nombre = cliente.nombre;
-      checkout.apellido = cliente.apellido;
-    }
+    // Un cliente guardado con un relleno del modelo no cuenta como conocido.
+    if (!cliente || !tieneNombreReal(cliente)) return;
+    checkout.nombre = cliente.nombre ?? undefined;
+    checkout.apellido = cliente.apellido ?? undefined;
   }
 
   /**
@@ -444,6 +441,12 @@ export class CheckoutWhatsappService {
     checkout: CheckoutWhatsapp,
     metodo: MetodoPagoBot,
   ): Promise<void> {
+    // Última barrera: el 27 nov 2026 un pedido salió a cocina con nombre y
+    // dirección "No especificado". Si falta un dato real, se pregunta.
+    if (siguientePaso(checkout, ctx.canal, ctx.telefono) !== 'pago') {
+      await this.avanzar(ctx, checkout);
+      return;
+    }
     // La franja puede vencer mientras el cliente decide cómo pagar (o el
     // local puede haber cerrado): se vuelve a ofrecer la lista.
     const franja = franjaVigente(checkout.entrega ?? 'ya', new Date());

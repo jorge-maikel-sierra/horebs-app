@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { CalculoPedidoBotService } from './calculo-pedido-bot.service';
 import { CheckoutHistorialService } from './checkout-historial.service';
 import type { PasoFunctionCall } from './gemini-cliente.service';
+import { SIN_TOTAL_INVENTADO } from './gemini-prompt';
 import { HerramientasBotService } from './herramientas-bot.service';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
+import { pedidoMitadDeHerramienta } from './pizza-mitad';
 import { ResumenPedidoBotService } from './resumen-pedido-bot.service';
 
 const LARGO_ID_CORTO = 8;
@@ -29,14 +31,17 @@ export class DespachoHerramientasService {
 
   /**
    * Texto que se le devuelve al modelo como resultado de la herramienta.
-   * `null` cuando `calcular_pedido` ya le mandó el resumen al cliente por
-   * su cuenta y no hay nada más que contestar.
+   * `null` cuando `calcular_pedido` o `cotizar_pizza_mitad_y_mitad` ya le
+   * mandaron su mensaje al cliente y no hay nada más que contestar.
    */
   async resultado(
     llamada: PasoFunctionCall,
     ctx: ContextoHerramienta,
     interaccionId: string,
   ): Promise<string | null> {
+    if (llamada.name === 'cotizar_pizza_mitad_y_mitad') {
+      return this.cotizarMitad(llamada, ctx, interaccionId);
+    }
     if (llamada.name !== 'calcular_pedido') {
       return this.herramientas.ejecutar(llamada.name, llamada.arguments, ctx);
     }
@@ -49,6 +54,25 @@ export class DespachoHerramientasService {
     );
     if (!calculo.ok) return calculo.texto;
     await this.resumenes.enviar(ctx, calculo, interaccionId, llamada.id);
+    return null;
+  }
+
+  /** La cotización la manda el sistema; `null` si salió, o el error para el modelo. */
+  private async cotizarMitad(
+    llamada: PasoFunctionCall,
+    ctx: ContextoHerramienta,
+    interaccionId: string,
+  ): Promise<string | null> {
+    const mitad = await this.calculo.mitadYMitadDe(
+      pedidoMitadDeHerramienta(llamada.arguments),
+    );
+    if (!mitad.ok) return `${mitad.error} ${SIN_TOTAL_INVENTADO}`;
+    await this.resumenes.enviarCotizacionMitad(
+      ctx,
+      mitad.texto,
+      interaccionId,
+      llamada.id,
+    );
     return null;
   }
 

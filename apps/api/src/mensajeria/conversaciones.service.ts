@@ -82,6 +82,14 @@ export class ConversacionesService {
     return fila?.gemini_interaction_id ?? null;
   }
 
+  /** La próxima respuesta del modelo arranca sin el historial de la charla. */
+  async reiniciarInteraccionGemini(
+    canal: CanalMensajeria,
+    id: string,
+  ): Promise<void> {
+    await this.actualizarHilo(canal, id, { gemini_interaction_id: null });
+  }
+
   async guardarInteraccionGemini(
     canal: CanalMensajeria,
     id: string,

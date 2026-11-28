@@ -28,6 +28,8 @@ export type DireccionMensaje = 'entrante' | 'saliente_bot' | 'saliente_humano';
 export interface ItemCarritoPendiente {
   varianteId: string;
   cantidad: number;
+  /** Lo pidió por escrito el cliente y lo armó `calcular_pedido`; lo del catálogo o los botones no lo lleva. */
+  escrito?: boolean;
 }
 
 export type ModalidadPedido = 'domicilio' | 'retiro' | 'local';
