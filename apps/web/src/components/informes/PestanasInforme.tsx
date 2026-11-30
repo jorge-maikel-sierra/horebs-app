@@ -4,10 +4,11 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { tocar } from '@/lib/retroalimentacion';
 
-export type VistaInforme = 'resumen' | 'productos' | 'clientes' | 'bots';
+export type VistaInforme = 'resumen' | 'margen' | 'productos' | 'clientes' | 'bots';
 
 export const VISTAS: { key: VistaInforme; label: string }[] = [
   { key: 'resumen', label: 'Resumen' },
+  { key: 'margen', label: 'Margen y demanda' },
   { key: 'productos', label: 'Productos' },
   { key: 'clientes', label: 'Clientes' },
   { key: 'bots', label: 'Bots' },
@@ -77,7 +78,7 @@ export default function PestanasInforme<T extends string = VistaInforme>({
       role="tablist"
       aria-label={etiqueta}
       onKeyDown={onKeyDown}
-      className={`flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${className}`}
+      className={`pestanas flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${className}`}
     >
       {vistas.map((v) => {
         const sel = v.key === activa;
@@ -94,6 +95,7 @@ export default function PestanasInforme<T extends string = VistaInforme>({
             aria-controls={idPanel(v.key, grupo)}
             tabIndex={sel ? 0 : -1}
             onClick={() => elegir(v.key)}
+            data-pestana
             className={`relative h-9 flex-1 rounded-lg font-semibold whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 ${
               compacta ? 'px-1.5 text-[13px]' : 'px-3 text-sm @xl:flex-none @xl:px-4'
             } ${
@@ -106,7 +108,7 @@ export default function PestanasInforme<T extends string = VistaInforme>({
               <motion.span
                 layoutId={`pestana-${grupo}-activa`}
                 transition={reducir ? { duration: 0 } : { type: 'spring', bounce: 0.18, duration: 0.4 }}
-                className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-zinc-700"
+                className="pestana-pildora absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-zinc-700"
               />
             )}
             <span className="relative">{v.label}</span>

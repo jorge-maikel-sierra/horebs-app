@@ -4,6 +4,8 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import ErrorInforme from '@/components/informes/ErrorInforme';
+import TiraMetricas from '@/components/marketing/TiraMetricas';
+import { metricasMeta } from '@/lib/marketing-por-canal';
 import SelectorRango from '@/components/marketing/SelectorRango';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import SkeletonInforme from '@/components/informes/SkeletonInforme';
@@ -210,7 +212,7 @@ export default function AnunciosVista() {
 
       <div
         ref={barraRef}
-        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
       >
         <div className="flex items-center gap-3">
           {/* En teléfono las cinco pestañas no caben: la tira se desliza, con
@@ -254,7 +256,15 @@ export default function AnunciosVista() {
       )}
 
       <div key={vista} {...propsPanel(vista, GRUPO_PESTANAS)} className="animate-entrada-seccion outline-none">
-        {vista === 'resumen' && conTablero((t) => <SeccionResumen tablero={t} onIrA={cambiarVista} />)}
+        {vista === 'resumen' &&
+          conTablero((t) => (
+            <>
+              <SeccionResumen tablero={t} onIrA={cambiarVista} />
+              <div className="mt-6">
+                <TiraMetricas titulo="Embudo y rentabilidad de Meta" metricas={metricasMeta(t)} />
+              </div>
+            </>
+          ))}
         {vista === 'campanas' && conTablero((t) => <SeccionCampanas campanas={t.campanas} />)}
         {vista === 'anuncios' && conTablero((t) => <SeccionAnuncios anuncios={t.anuncios} />)}
         {vista === 'clientes' && (

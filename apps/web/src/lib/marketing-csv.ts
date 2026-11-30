@@ -19,10 +19,12 @@ export type DatosReporte = {
   canales: CanalPagado[];
   campanas: CampanaUnificada[];
   informe: InformeDto;
+  metricas: { etiqueta: string; valor: string; formula: string }[];
 };
 
 /** Separador ";" y coma decimal: así lo abre Excel en español de Colombia. */
-export function reporteCsv({ desde, hasta, totales: t, canales, campanas, informe }: DatosReporte): string {
+export function reporteCsv(datos: DatosReporte): string {
+  const { desde, hasta, totales: t, canales, campanas, informe, metricas } = datos;
   const filas: Celda[][] = [
     ['Reporte de marketing', `${desde} a ${hasta}`],
     [],
@@ -34,9 +36,11 @@ export function reporteCsv({ desde, hasta, totales: t, canales, campanas, inform
     ['Ventas totales / inversión', t.retorno],
     ['Inversión como % de ventas', t.pesoInversion],
     ['Inversión por pedido', t.costoPorPedido],
-    ['Inversión por cliente nuevo', t.costoPorClienteNuevo],
     ['Clientes nuevos', informe.clientes.nuevos],
     ['Clientes recurrentes', informe.clientes.recurrentes],
+    [],
+    ['Métrica de negocio', 'Valor', 'Cómo se calcula'],
+    ...metricas.map((m) => [m.etiqueta, m.valor, m.formula]),
     [],
     ['Canal', 'Inversión', 'Impresiones o destinatarios', 'Clics', 'Conversaciones o conversiones', 'Pedidos atribuidos', 'Ventas atribuidas'],
     ...canales.map((c) => [c.nombre, c.inversion, c.impresiones, c.clics, c.contactos, c.pedidos, c.ventas]),

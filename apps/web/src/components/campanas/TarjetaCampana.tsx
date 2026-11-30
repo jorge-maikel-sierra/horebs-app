@@ -33,7 +33,7 @@ export default function TarjetaCampana({
   const r = c.resultado;
   return (
     <li
-      className={`card-gradient flex flex-col overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 ${
+      className={`card-gradient flex flex-col overflow-hidden vidrio rounded-2xl border border-zinc-200 dark:border-zinc-800 ${
         c.activa ? '' : 'opacity-60'
       }`}
     >

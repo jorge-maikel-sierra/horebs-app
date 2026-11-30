@@ -95,7 +95,7 @@ function Tarjeta({ c }: { c: Campana }) {
   const principales = COLUMNAS.filter((col) => CLAVE_TARJETA.includes(col.clave));
   const resto = COLUMNAS.filter((col) => !CLAVE_TARJETA.includes(col.clave));
   return (
-    <li className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <li className="vidrio rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
       <p className="font-semibold text-zinc-900 dark:text-zinc-50">{c.nombre}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         {principales.map((col) => (
@@ -149,7 +149,7 @@ function Tabla({ filas, orden, onOrden }: { filas: Campana[]; orden: Orden; onOr
     clientes_nuevos: String(total((c) => c.clientes_nuevos)),
   };
   return (
-    <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-x-auto vidrio rounded-2xl border border-zinc-200 dark:border-zinc-800">
       <table className="w-full min-w-[64rem] border-collapse text-sm">
         <thead>
           <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">

@@ -7,6 +7,8 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatPrecio } from '@/lib/formato';
 import type { CampanaConResultado, CampanaMensajeria } from '@/lib/campanas-mensajeria';
+import TiraMetricas from '@/components/marketing/TiraMetricas';
+import { metricasPropias } from '@/lib/marketing-por-canal';
 import FormularioCampana from './FormularioCampana';
 import TarjetaCampana from './TarjetaCampana';
 
@@ -28,7 +30,7 @@ function Resumen({ campanas }: { campanas: CampanaConResultado[] }) {
   return (
     <dl className="mt-5 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
       {datos.map((d) => (
-        <div key={d.etiqueta} className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <div key={d.etiqueta} className="vidrio rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
           <dt className="text-xs text-zinc-500 dark:text-zinc-400">{d.etiqueta}</dt>
           <dd className="mt-1 text-xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
             {d.valor}
@@ -109,6 +111,11 @@ export default function CampanasVista() {
       {datos && (
         <>
           <Resumen campanas={datos.campanas} />
+          {datos.campanas.length > 0 && (
+            <div className="mt-6">
+              <TiraMetricas titulo="Rendimiento de las difusiones" metricas={metricasPropias(datos.campanas)} />
+            </div>
+          )}
           {datos.campanas.length === 0 ? (
             <p className="mt-8 rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
               Todavía no hay campañas. Registra la difusión del sábado antes de enviarla, así la caja la puede elegir.

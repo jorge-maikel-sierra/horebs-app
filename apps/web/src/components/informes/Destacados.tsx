@@ -42,7 +42,7 @@ export default function Destacados({ informe }: { informe: InformeDto }) {
   const pctEstrella = estrella && r.ventas_brutas > 0 ? (estrella.total / r.ventas_brutas) * 100 : 0;
 
   return (
-    <section className="min-w-0 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+    <section className="min-w-0 vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
       <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Lo destacado</h2>
       <ul className="mt-4 grid gap-5 @lg:grid-cols-2 @4xl:grid-cols-1">
         <Dato

@@ -9,6 +9,10 @@ import ErrorInforme from '@/components/informes/ErrorInforme';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import SkeletonInforme from '@/components/informes/SkeletonInforme';
 import { useInforme } from '@/components/informes/use-informe';
+import DemandaOperacion from '@/components/marketing/DemandaOperacion';
+import ReputacionFidelidad from '@/components/marketing/ReputacionFidelidad';
+import SeccionEmbudos from '@/components/marketing/SeccionEmbudos';
+import SeccionRentabilidad from '@/components/marketing/SeccionRentabilidad';
 import SeccionAudiencia from '@/components/marketing/SeccionAudiencia';
 import SeccionCampanasTodas from '@/components/marketing/SeccionCampanasTodas';
 import SeccionCanales from '@/components/marketing/SeccionCanales';
@@ -16,6 +20,13 @@ import SeccionEjecutivo from '@/components/marketing/SeccionEjecutivo';
 import SelectorRango from '@/components/marketing/SelectorRango';
 import type { CampanaConResultado } from '@/lib/campanas-mensajeria';
 import { etiquetaRango, hoyBogota, rangoAnterior } from '@/lib/informes-rango';
+import {
+  economiaPublicidad,
+  indicadoresClave,
+  indicadoresRetorno,
+  indicadoresUnitarios,
+} from '@/lib/marketing-indicadores';
+import { useMetricasMarketing } from '@/lib/use-metricas-marketing';
 import { descargarCsv, reporteCsv } from '@/lib/marketing-csv';
 import {
   campanasUnificadas,
@@ -36,9 +47,12 @@ const DIAS_DEFECTO: Dias = 30;
 const GRUPO = 'marketing';
 const VISTAS = [
   { key: 'ejecutivo', label: 'Ejecutivo' },
-  { key: 'canales', label: 'Canales y embudo' },
+  { key: 'rentabilidad', label: 'Rentabilidad' },
+  { key: 'embudos', label: 'Embudos' },
+  { key: 'canales', label: 'Canales' },
   { key: 'campanas', label: 'Campañas' },
-  { key: 'audiencia', label: 'Audiencia y ventas' },
+  { key: 'audiencia', label: 'Clientes' },
+  { key: 'operacion', label: 'Operación y reputación' },
 ] as const;
 type Vista = (typeof VISTAS)[number]['key'];
 
@@ -57,7 +71,8 @@ function useFuentes(dias: Dias) {
     'No se pudieron cargar las campañas propias.',
   );
   const resenas = useRecurso<unknown[]>('/admin/resenas?estado=para_revisar', 'No se pudieron cargar las reseñas.');
-  const lista = [meta, google, propias];
+  const negocio = useMetricasMarketing(rango.desde, rango.hasta);
+  const lista = [meta, google, propias, negocio];
   const fuentes: Fuentes = {
     informe: ventas.informe,
     anterior: ventas.anterior,
@@ -69,6 +84,8 @@ function useFuentes(dias: Dias) {
     rango,
     previo,
     fuentes,
+    // Las del rango anterior no sirven junto a la inversión del nuevo.
+    metricas: negocio.cargando || negocio.error ? null : negocio.datos,
     resenas: resenas.datos?.length ?? 0,
     errorVentas: ventas.error,
     reintentarVentas: ventas.reintentar,
@@ -78,7 +95,7 @@ function useFuentes(dias: Dias) {
 }
 
 const BOTON =
-  'btn-press inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50';
+  'btn-press inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold disabled:opacity-50';
 
 export default function ResumenMarketingVista() {
   const sp = useSearchParams();
@@ -92,6 +109,13 @@ export default function ResumenMarketingVista() {
   const t = totalesDelPeriodo(f, rango, d.previo);
   const porCanal = canales(f, rango);
   const campanas = campanasUnificadas(f, rango);
+  const economia = economiaPublicidad(t.actual, porCanal, d.metricas);
+  const m = d.metricas;
+  const pendiente = (
+    <p className="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+      {d.cargando ? 'Calculando con todo el historial…' : 'Las métricas del negocio no están disponibles.'}
+    </p>
+  );
 
   function actualizar(clave: string, valor: string | null) {
     const p = new URLSearchParams(sp.toString());
@@ -110,7 +134,14 @@ export default function ResumenMarketingVista() {
     if (!f.informe) return;
     descargarCsv(
       `marketing-horebs-${rango.desde}-${rango.hasta}.csv`,
-      reporteCsv({ ...rango, totales: t.actual, canales: porCanal, campanas, informe: f.informe }),
+      reporteCsv({
+        ...rango,
+        totales: t.actual,
+        canales: porCanal,
+        campanas,
+        informe: f.informe,
+        metricas: m ? [...indicadoresClave(economia, m), ...indicadoresRetorno(economia), ...indicadoresUnitarios(economia, m)] : [],
+      }),
     );
   }
 
@@ -133,11 +164,23 @@ export default function ResumenMarketingVista() {
             google={f.google}
             totales={t}
             hallazgos={hallazgos(f, d.resenas)}
+            canales={porCanal}
+            negocio={m ? { metricas: m, clave: indicadoresClave(economia, m) } : null}
           />
         ),
+        rentabilidad: m ? <SeccionRentabilidad economia={economia} metricas={m} /> : pendiente,
+        embudos: <SeccionEmbudos informe={f.informe} canales={porCanal} economia={economia} metricas={m} />,
         canales: <SeccionCanales canales={porCanal} />,
         campanas: <SeccionCampanasTodas campanas={campanas} />,
-        audiencia: <SeccionAudiencia informe={f.informe} anterior={f.anterior} />,
+        audiencia: <SeccionAudiencia informe={f.informe} ciclo={m?.ciclo_vida ?? null} />,
+        operacion: m ? (
+          <div className="mt-5 space-y-6">
+            <DemandaOperacion economia={m.economia} demanda={m.demanda} />
+            <ReputacionFidelidad metricas={m} />
+          </div>
+        ) : (
+          pendiente
+        ),
       }
     : null;
 
@@ -161,21 +204,21 @@ export default function ResumenMarketingVista() {
           >
             Exportar CSV
           </button>
-          <button type="button" onClick={() => window.print()} disabled={!listo} className={`${BOTON} btn-gradient text-white`}>
+          <button type="button" onClick={() => window.print()} disabled={!listo} className={`${BOTON} bg-zinc-950 text-white dark:bg-white dark:text-zinc-950`}>
             Imprimir o PDF
           </button>
         </div>
       </header>
 
-      <div className="mt-4 @3xl:hidden print:hidden">{selector(true)}</div>
+      <div className="mt-4 @5xl:hidden print:hidden">{selector(true)}</div>
       <div
         ref={barraRef}
-        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden dark:border-zinc-800/70 dark:bg-zinc-950/80"
       >
         <div className="flex items-center gap-3">
           <div
             data-tira-deslizable
-            className="tira-desvanecida relative -mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @3xl:mx-0 @3xl:flex-none @3xl:overflow-visible @3xl:px-0 @3xl:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+            className="tira-desvanecida relative -mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @7xl:mx-0 @7xl:overflow-visible @7xl:px-0 @7xl:[mask-image:none] [&::-webkit-scrollbar]:hidden"
           >
             <PestanasInforme
               vistas={[...VISTAS]}
@@ -186,7 +229,7 @@ export default function ResumenMarketingVista() {
               className="w-max min-w-full"
             />
           </div>
-          <div className="ml-auto hidden @3xl:block">{selector()}</div>
+          <div className="ml-auto hidden @5xl:block">{selector()}</div>
         </div>
         {d.cargando && f.informe && (
           <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15">

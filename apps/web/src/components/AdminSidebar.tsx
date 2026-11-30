@@ -618,7 +618,8 @@ export default function AdminSidebar() {
       </div>
 
       <aside
-        className={`relative hidden shrink-0 border-r border-zinc-200 bg-white transition-[width] duration-200 print:hidden! lg:sticky lg:top-0 lg:block lg:h-screen dark:border-zinc-800 dark:bg-zinc-950 ${
+        // `dark` fija las variantes oscuras: el riel es oscuro en ambos temas.
+        className={`dark riel relative hidden shrink-0 rounded-[28px] transition-[width] duration-200 print:hidden! lg:sticky lg:top-3 lg:my-3 lg:ml-3 lg:block lg:h-[calc(100vh-1.5rem)] ${
           colapsado ? 'w-[4.5rem]' : 'w-64'
         }`}
       >

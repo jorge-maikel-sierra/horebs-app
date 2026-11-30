@@ -96,7 +96,7 @@ function TarjetasCohortes({ filas }: { filas: Fila[] }) {
             : []),
         ];
         return (
-          <li key={f.clave} className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+          <li key={f.clave} className="vidrio rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
             <div className="flex items-start justify-between gap-3">
               <p className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] text-zinc-900 dark:text-zinc-50">
                 {f.titulo}

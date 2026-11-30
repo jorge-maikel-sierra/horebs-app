@@ -63,7 +63,7 @@ export default function MezclaVentas({ informe }: { informe: InformeDto }) {
   const [activa, setActiva] = useState('pago');
 
   return (
-    <section className="min-w-0 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+    <section className="min-w-0 vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Mezcla de ventas</h2>

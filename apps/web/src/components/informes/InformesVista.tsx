@@ -10,6 +10,9 @@ import SeccionBots from '@/components/informes/secciones/SeccionBots';
 import SeccionClientes from '@/components/informes/secciones/SeccionClientes';
 import SeccionProductos from '@/components/informes/secciones/SeccionProductos';
 import SeccionResumen from '@/components/informes/secciones/SeccionResumen';
+import CicloDeVida from '@/components/marketing/CicloDeVida';
+import DemandaOperacion from '@/components/marketing/DemandaOperacion';
+import { useMetricasMarketing } from '@/lib/use-metricas-marketing';
 import { useInforme } from '@/components/informes/use-informe';
 import { plural } from '@/components/informes/informes.tipos';
 import {
@@ -80,6 +83,11 @@ export default function InformesVista() {
   const aplicarPersonalizado = (d: string, h: string) =>
     actualizar({ rango: 'personalizado', desde: d, hasta: h });
 
+  // El cálculo recorre todo el historial: solo se pide en las pestañas que lo usan.
+  const conMetricas = vista === 'margen' || vista === 'clientes';
+  const negocio = useMetricasMarketing(conMetricas ? desde : '', hasta);
+  const metricas = negocio.cargando || negocio.error ? null : negocio.datos;
+
   const dias = diasEntre(desde, hasta);
   const vs = `los ${plural(dias, 'día')} anteriores`;
   const etiqueta = etiquetaRango(desde, hasta);
@@ -115,18 +123,21 @@ export default function InformesVista() {
             {dias > 1 && <span className="whitespace-nowrap"> · {plural(dias, 'día')}</span>}
           </p>
         </div>
-        <div className="shrink-0 @2xl:hidden">{selector(true)}</div>
+        <div className="shrink-0 @5xl:hidden">{selector(true)}</div>
       </header>
 
       <div
         ref={barraRef}
-        className="sticky top-[61px] z-10 -mx-4 mt-4 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="barra-fija sticky top-[61px] z-10 -mx-4 mt-4 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
       >
         <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1 @2xl:flex-none">
-            <PestanasInforme vistas={vistas} activa={vistaVisible} onCambiar={cambiarVista} />
+          <div
+            data-tira-deslizable
+            className="tira-desvanecida relative -mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @5xl:mx-0 @5xl:flex-none @5xl:overflow-visible @5xl:px-0 @5xl:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <PestanasInforme vistas={vistas} activa={vistaVisible} onCambiar={cambiarVista} className="w-max min-w-full" />
           </div>
-          <div className="ml-auto hidden @2xl:block">{selector(false)}</div>
+          <div className="ml-auto hidden @5xl:block">{selector(false)}</div>
         </div>
         {cargando && ctx && (
           <span
@@ -151,8 +162,26 @@ export default function InformesVista() {
           className={`animate-entrada-seccion outline-none transition-opacity duration-200 ${cargando ? 'pointer-events-none opacity-50' : ''}`}
         >
           {vistaVisible === 'resumen' && <SeccionResumen {...ctx} />}
+          {conMetricas && negocio.error && (
+            <ErrorInforme mensaje={negocio.error} onReintentar={negocio.recargar} />
+          )}
+          {conMetricas && !metricas && !negocio.error && <SkeletonInforme />}
+          {vistaVisible === 'margen' && metricas && (
+            <div className="mt-5">
+              <DemandaOperacion economia={metricas.economia} demanda={metricas.demanda} />
+            </div>
+          )}
           {vistaVisible === 'productos' && <SeccionProductos {...ctx} />}
-          {vistaVisible === 'clientes' && <SeccionClientes {...ctx} />}
+          {vistaVisible === 'clientes' && (
+            <>
+              <SeccionClientes {...ctx} />
+              {metricas && (
+                <div className="mt-6">
+                  <CicloDeVida ciclo={metricas.ciclo_vida} />
+                </div>
+              )}
+            </>
+          )}
           {vistaVisible === 'bots' && <SeccionBots {...ctx} />}
         </div>
       )}

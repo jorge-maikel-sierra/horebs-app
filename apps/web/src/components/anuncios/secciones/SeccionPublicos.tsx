@@ -26,7 +26,7 @@ export default function SeccionPublicos({
 }) {
   return (
     <div className="mt-5">
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between dark:border-zinc-800">
+      <div className="flex flex-col gap-4 vidrio rounded-2xl border border-zinc-200 p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between dark:border-zinc-800">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span
@@ -62,7 +62,7 @@ export default function SeccionPublicos({
         {panel.segmentos.map((s, i) => (
           <li
             key={s.clave}
-            className="card-gradient flex flex-col justify-between rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800"
+            className="card-gradient flex flex-col justify-between vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800"
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <div>

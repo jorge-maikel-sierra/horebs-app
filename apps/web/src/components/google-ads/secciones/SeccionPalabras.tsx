@@ -41,7 +41,7 @@ function TablaPalabras({ palabras }: { palabras: Palabra[] }) {
     <>
       <ul className="space-y-3 @2xl:hidden">
         {palabras.map((p) => (
-          <li key={p.clave} className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+          <li key={p.clave} className="vidrio rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
             <div className="flex items-start justify-between gap-2">
               <p className="font-semibold text-zinc-900 dark:text-zinc-50">{p.texto}</p>
               <Qs p={p} />

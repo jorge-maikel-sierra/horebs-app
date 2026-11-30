@@ -3,6 +3,8 @@
 import { useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ErrorInforme from '@/components/informes/ErrorInforme';
+import TiraMetricas from '@/components/marketing/TiraMetricas';
+import { metricasGoogle } from '@/lib/marketing-por-canal';
 import SelectorRango from '@/components/marketing/SelectorRango';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import SkeletonInforme from '@/components/informes/SkeletonInforme';
@@ -118,7 +120,7 @@ export default function GoogleAdsVista() {
 
       <div
         ref={barraRef}
-        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
       >
         <div className="flex items-center gap-3">
           <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @2xl:mx-0 @2xl:flex-none @2xl:overflow-visible @2xl:px-0 [&::-webkit-scrollbar]:hidden">
@@ -154,7 +156,14 @@ export default function GoogleAdsVista() {
             aria-busy={tablero.cargando}
             className={`transition-opacity duration-200 ${tablero.cargando ? 'pointer-events-none opacity-50' : ''}`}
           >
-            {vista === 'resumen' && <SeccionResumen t={t} />}
+            {vista === 'resumen' && (
+              <>
+                <SeccionResumen t={t} />
+                <div className="mt-6">
+                  <TiraMetricas titulo="Embudo de búsqueda y retorno" metricas={metricasGoogle(t)} />
+                </div>
+              </>
+            )}
             {vista === 'palabras' && <SeccionPalabras t={t} />}
             {vista === 'terminos' && <SeccionTerminos t={t} />}
             {vista === 'segmentos' && <SeccionSegmentos t={t} />}

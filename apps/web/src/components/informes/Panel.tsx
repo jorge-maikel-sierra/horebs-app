@@ -18,7 +18,7 @@ export default function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={`min-w-0 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800 ${className}`}>
+    <section className={`min-w-0 vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800 ${className}`}>
       <div
         className={`flex items-start justify-between gap-x-3 gap-y-2 ${accionEnLinea ? '' : 'flex-wrap'}`}
       >

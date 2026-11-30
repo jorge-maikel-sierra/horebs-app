@@ -1,15 +1,13 @@
 import Link from 'next/link';
 import GraficoColumnas from '@/components/informes/GraficoColumnas';
+import CicloDeVida from '@/components/marketing/CicloDeVida';
 import Panel from '@/components/informes/Panel';
 import RankingBarras from '@/components/informes/RankingBarras';
-import { TarjetaKpi } from '@/components/informes/TarjetasResumen';
-import { IconClienteNuevo, IconClienteRecurrente, IconTicket } from '@/components/informes/iconos';
 import { plural, type InformeDto } from '@/components/informes/informes.tipos';
-import { formatPrecio } from '@/lib/formato';
-import { calcularDelta, etiquetaCorta, etiquetaLarga } from '@/lib/informes-rango';
+import { etiquetaCorta, etiquetaLarga } from '@/lib/informes-rango';
+import type { CicloVidaDto } from '@/lib/marketing-metricas.tipos';
 import { etiquetaOrigen } from '@/lib/origen-venta';
 
-const VS = 'el período anterior';
 const TOP_PRODUCTOS = 5;
 
 const ENLACES = [
@@ -18,36 +16,11 @@ const ENLACES = [
   { href: '/admin/marketing/informes?vista=bots', texto: 'Embudo de los bots' },
 ];
 
-export default function SeccionAudiencia({ informe, anterior }: { informe: InformeDto; anterior: InformeDto | null }) {
+export default function SeccionAudiencia({ informe, ciclo }: { informe: InformeDto; ciclo: CicloVidaDto | null }) {
   const c = informe.clientes;
-  const a = anterior?.clientes;
   return (
     <div className="mt-5 space-y-4">
-      <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @2xl:gap-4">
-        <TarjetaKpi
-          icono={<IconClienteNuevo />}
-          label="Clientes nuevos"
-          valor={String(c.nuevos)}
-          delta={calcularDelta(c.nuevos, a?.nuevos)}
-          vs={VS}
-        />
-        <TarjetaKpi
-          tono="azul"
-          icono={<IconClienteRecurrente />}
-          label="Clientes recurrentes"
-          valor={String(c.recurrentes)}
-          delta={calcularDelta(c.recurrentes, a?.recurrentes)}
-          vs={VS}
-        />
-        <TarjetaKpi
-          tono="amarillo"
-          icono={<IconTicket />}
-          label="Ticket promedio"
-          valor={formatPrecio(informe.resumen.ticket_promedio)}
-          delta={calcularDelta(informe.resumen.ticket_promedio, anterior?.resumen.ticket_promedio)}
-          vs={VS}
-        />
-      </div>
+      {ciclo && <CicloDeVida ciclo={ciclo} />}
       <div className="grid gap-4 @4xl:grid-cols-2">
         <Panel titulo="De dónde llegaron los pedidos" subtitulo="Ventas por origen registrado">
           <RankingBarras
@@ -77,7 +50,7 @@ export default function SeccionAudiencia({ informe, anterior }: { informe: Infor
           />
         </Panel>
       </div>
-      <Panel titulo="Clientes nuevos por día">
+      <Panel titulo="Clientes nuevos por día" subtitulo="Según el informe de ventas (todos los teléfonos)">
         <GraficoColumnas
           tono="azul"
           enteros

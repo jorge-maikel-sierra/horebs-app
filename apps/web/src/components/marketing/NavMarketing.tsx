@@ -27,9 +27,9 @@ export default function NavMarketing() {
     <nav
       aria-label="Secciones de marketing"
       style={{ viewTransitionName: 'nav-marketing' }}
-      className="border-b border-zinc-200 px-4 sm:px-6 lg:px-8 print:hidden dark:border-zinc-800"
+      className="px-4 pt-3 sm:px-6 lg:px-8 print:hidden"
     >
-      <ul className="flex gap-1 overflow-x-auto pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="vidrio flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {RUTAS_MARKETING.map((r, i) => {
           if (r.modulo && !activo(r.modulo)) return null;
           const sel = i === actual;
@@ -44,21 +44,21 @@ export default function NavMarketing() {
                 }}
                 aria-current={sel ? 'page' : undefined}
                 aria-label={r.label}
-                className={`relative flex h-11 items-center px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4 ${
+                className={`relative flex h-11 items-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4 ${
                   sel
-                    ? 'text-zinc-900 dark:text-zinc-50'
+                    ? 'text-white dark:text-zinc-950'
                     : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                 }`}
               >
-                <span className="sm:hidden">{r.corto}</span>
-                <span className="hidden sm:inline">{r.label}</span>
                 {sel && (
                   <motion.span
                     layoutId="subenlace-marketing"
                     transition={reducir ? { duration: 0 } : { type: 'spring', bounce: 0.15, duration: 0.4 }}
-                    className="btn-gradient absolute inset-x-2 -bottom-px h-0.5 rounded-full"
+                    className="absolute inset-0 rounded-full bg-zinc-950 dark:bg-zinc-100"
                   />
                 )}
+                <span className="relative sm:hidden">{r.corto}</span>
+                <span className="relative hidden sm:inline">{r.label}</span>
               </Link>
             </li>
           );

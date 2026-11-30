@@ -97,7 +97,7 @@ function TarjetaAnuncio({ a, puesto }: { a: AnuncioRendimiento; puesto: number }
   ];
   return (
     <li
-      className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 p-3 transition-shadow hover:shadow-md @xl:p-0 dark:border-zinc-800"
+      className="group flex flex-col overflow-hidden vidrio rounded-2xl border border-zinc-200 p-3 transition-shadow hover:shadow-md @xl:p-0 dark:border-zinc-800"
       style={{ animationDelay: `${Math.min(puesto, 8) * 40}ms` }}
     >
       {/* Teléfono: miniatura y nombre lado a lado. Desde tablet: la imagen arriba, a todo el ancho. */}

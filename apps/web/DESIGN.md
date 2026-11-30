@@ -247,6 +247,10 @@ La única pieza encendida: degradado naranja, esquinas de 24px, sombra Brasa, do
 ### Bottom sheet (teléfono)
 Hoja de esquinas superiores de 24px que sube con un resorte, se cierra arrastrándola desde la manija y bloquea el scroll de la página; desde `sm` se convierte en un menú anclado a su botón.
 
+## Lienzo de Marketing
+
+Solo `/admin/marketing` (clase `.lienzo`), por pedido del dueño (30 nov 2026), con un tablero tipo mosaico como referencia: fondo cálido, tarjetas translúcidas `.vidrio` de 24px, pestañas en pastilla con la activa oscura y cifras grandes de peso medio. Aquí se permiten dos piezas fuertes en el resumen ejecutivo (la tarjeta naranja de clientes por recuperar y las pastillas oscuras), como excepción a la regla de Una Brasa. La barra lateral del panel es un riel oscuro flotante en ambos temas.
+
 ## Do's and Don'ts
 
 ### Do:
