@@ -1,4 +1,5 @@
 import posthog from 'posthog-js';
+import { descartarPanel } from '@/lib/posthog-filtro';
 import { supabase } from '@/lib/supabase';
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
@@ -17,11 +18,13 @@ if (token && host) {
     api_host: host,
     ...(uiHost ? { ui_host: uiHost } : {}),
     defaults: '2026-08-30',
+    before_send: descartarPanel,
     // Grabaciones de sesión: lo que se escribe en los campos ya sale tapado
     // por defecto; además se tapa el texto y las fotos de lo marcado con
     // `data-ph-mask` (nombre, correo, dirección). El enmascarado ocurre en el
     // navegador, así que esos datos nunca llegan a PostHog. /admin y /cuenta
-    // no se graban (lista de bloqueo en la configuración del proyecto).
+    // no se graban (lista de bloqueo en la configuración del proyecto). Los
+    // mapas de calor y los clics muertos se encienden en esa misma configuración.
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: '[data-ph-mask]',

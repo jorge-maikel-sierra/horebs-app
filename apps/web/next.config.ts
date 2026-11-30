@@ -47,6 +47,12 @@ const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? '';
 const POSTHOG_ORIGINS = POSTHOG_HOST
   ? `${POSTHOG_HOST} ${POSTHOG_HOST.replace('.i.posthog.com', '-assets.i.posthog.com')}`
   : '';
+// La barra de PostHog (ver los mapas de calor sobre el sitio) además le habla a
+// la app de PostHog y carga de ahí y del proxy estilos, fuentes y medios.
+// https://posthog.com/docs/advanced/content-security-policy
+const POSTHOG_TOOLBAR_ORIGINS = POSTHOG_HOST
+  ? `${POSTHOG_ORIGINS} https://*.posthog.com`
+  : '';
 
 // React usa eval() en modo dev para reconstruir stack traces (HMR, overlay
 // de errores) — nunca en producción. Sin esto el CSP rompe `next dev`.
@@ -54,22 +60,23 @@ const POSTHOG_ORIGINS = POSTHOG_HOST
 // (ruta con hash único), pero en dev carga directo de va.vercel-scripts.com.
 const SCRIPT_SRC =
   process.env.NODE_ENV === 'development'
-    ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com ${SCRIPT_SRC_TAGS} ${POSTHOG_ORIGINS}`
-    : `script-src 'self' 'unsafe-inline' ${SCRIPT_SRC_TAGS} ${POSTHOG_ORIGINS}`;
+    ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com ${SCRIPT_SRC_TAGS} ${POSTHOG_TOOLBAR_ORIGINS}`
+    : `script-src 'self' 'unsafe-inline' ${SCRIPT_SRC_TAGS} ${POSTHOG_TOOLBAR_ORIGINS}`;
 
 // En dev, apps/web/.env.local apunta NEXT_PUBLIC_API_URL a localhost:3000
 // (el NestJS local) en vez de la API de Railway.
 const CONNECT_SRC =
   process.env.NODE_ENV === 'development'
-    ? `connect-src 'self' ${SUPABASE_ORIGIN} ${API_ORIGIN} http://localhost:3000 https://vitals.vercel-insights.com https://va.vercel-scripts.com ${CONNECT_SRC_TAGS} ${POSTHOG_ORIGINS}`
-    : `connect-src 'self' ${SUPABASE_ORIGIN} ${API_ORIGIN} https://vitals.vercel-insights.com https://va.vercel-scripts.com ${CONNECT_SRC_TAGS} ${POSTHOG_ORIGINS}`;
+    ? `connect-src 'self' ${SUPABASE_ORIGIN} ${API_ORIGIN} http://localhost:3000 https://vitals.vercel-insights.com https://va.vercel-scripts.com ${CONNECT_SRC_TAGS} ${POSTHOG_TOOLBAR_ORIGINS}`
+    : `connect-src 'self' ${SUPABASE_ORIGIN} ${API_ORIGIN} https://vitals.vercel-insights.com https://va.vercel-scripts.com ${CONNECT_SRC_TAGS} ${POSTHOG_TOOLBAR_ORIGINS}`;
 
 const CSP = [
   "default-src 'self'",
   SCRIPT_SRC,
-  "style-src 'self' 'unsafe-inline'",
+  `style-src 'self' 'unsafe-inline' ${POSTHOG_TOOLBAR_ORIGINS}`,
   "img-src 'self' data: https:",
-  "font-src 'self' data:",
+  `font-src 'self' data: ${POSTHOG_TOOLBAR_ORIGINS}`,
+  `media-src 'self' ${POSTHOG_TOOLBAR_ORIGINS}`,
   CONNECT_SRC,
   // El noscript de GTM usa un <iframe> a este dominio. facebook.com se suma
   // porque fbevents.js, cuando su beacon normal a facebook.com/tr falla,
