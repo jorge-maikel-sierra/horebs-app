@@ -24,7 +24,7 @@ export type TipoPromocion = 'dia' | 'seguimiento';
 
 const MIERCOLES = 3;
 const JUEVES = 4;
-const DIAS_CON_PROMO = [MIERCOLES, JUEVES];
+export const DIAS_CON_PROMO = [MIERCOLES, JUEVES];
 // Un precio cotizado se respeta un rato aunque el cliente tarde en pagar;
 // pasado ese plazo ya no vale (no sirve un botón viejo para pagar con descuento).
 const HORAS_VIGENCIA_COTIZACION = 2;
