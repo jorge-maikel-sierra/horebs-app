@@ -1,15 +1,15 @@
 import { Suspense } from 'react';
-import RequireRol from '@/components/RequireRol';
-import AnunciosVista from '@/components/anuncios/AnunciosVista';
+import GoogleAdsVista from '@/components/google-ads/GoogleAdsVista';
 import SkeletonInforme from '@/components/informes/SkeletonInforme';
+import TransicionMarketing from '@/components/marketing/TransicionMarketing';
 
-export default function AnunciosPage() {
+export default function GoogleAdsPage() {
   return (
-    <RequireRol roles={['admin']}>
+    <TransicionMarketing>
       {/* useSearchParams necesita un límite de Suspense para el prerender. */}
       <Suspense fallback={<SkeletonInforme />}>
-        <AnunciosVista />
+        <GoogleAdsVista />
       </Suspense>
-    </RequireRol>
+    </TransicionMarketing>
   );
 }

@@ -2,8 +2,8 @@
 
 import { useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { motion, useReducedMotion } from 'motion/react';
 import ErrorInforme from '@/components/informes/ErrorInforme';
+import SelectorRango from '@/components/marketing/SelectorRango';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import SkeletonInforme from '@/components/informes/SkeletonInforme';
 import SeccionPalabras from '@/components/google-ads/secciones/SeccionPalabras';
@@ -41,38 +41,6 @@ function leerUrl(sp: URLSearchParams): { vista: VistaAds; dias: DiasAds } {
   const r = Number(sp.get('rango'));
   const dias = RANGOS_ADS.find((x) => x.dias === r)?.dias ?? DIAS_DEFECTO;
   return { vista, dias };
-}
-
-function SelectorRango({ dias, onCambiar, ancho }: { dias: DiasAds; onCambiar: (d: DiasAds) => void; ancho?: boolean }) {
-  const reducir = useReducedMotion();
-  return (
-    <div role="radiogroup" aria-label="Período" className={`flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${ancho ? 'w-full' : ''}`}>
-      {RANGOS_ADS.map((r) => {
-        const sel = r.dias === dias;
-        return (
-          <button
-            key={r.dias}
-            type="button"
-            role="radio"
-            aria-checked={sel}
-            onClick={() => onCambiar(r.dias)}
-            className={`relative h-9 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 focus-visible:outline-none ${
-              ancho ? 'flex-1' : ''
-            } ${sel ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'}`}
-          >
-            {sel && (
-              <motion.span
-                layoutId={ancho ? 'rango-gads-movil' : 'rango-gads'}
-                transition={reducir ? { duration: 0 } : { type: 'spring', bounce: 0.18, duration: 0.4 }}
-                className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-zinc-700"
-              />
-            )}
-            <span className="relative">{r.etiqueta}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 function EstadoSincronizacion({ t }: { t: TableroAds | null }) {
@@ -137,7 +105,7 @@ export default function GoogleAdsVista() {
   return (
     <div className="@container p-4 sm:p-6 lg:p-8">
       <header className="min-w-0">
-        <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Google Ads</h1>
+        <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Google Ads</h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-zinc-500 dark:text-zinc-400">
           <span>{etiquetaRango(desde, hasta)}</span>
           <EstadoSincronizacion t={t} />
@@ -145,7 +113,7 @@ export default function GoogleAdsVista() {
       </header>
 
       <div className="mt-4 @2xl:hidden">
-        <SelectorRango dias={dias} onCambiar={cambiarDias} ancho />
+        <SelectorRango opciones={RANGOS_ADS} dias={dias} onCambiar={cambiarDias} ancho />
       </div>
 
       <div
@@ -164,7 +132,7 @@ export default function GoogleAdsVista() {
             />
           </div>
           <div className="ml-auto hidden @2xl:block">
-            <SelectorRango dias={dias} onCambiar={cambiarDias} />
+            <SelectorRango opciones={RANGOS_ADS} dias={dias} onCambiar={cambiarDias} />
           </div>
         </div>
         {tablero.cargando && t && (

@@ -71,10 +71,10 @@ export default function CampanasVista() {
   }
 
   return (
-    <div className="@container mx-auto max-w-6xl">
+    <div className="@container mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Campañas propias</h1>
+          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Campañas propias</h1>
           <p className="mt-1 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
             Difusiones de WhatsApp Business y campañas por el bot, Messenger e Instagram. En la caja se elige
             la campaña al digitar el pedido. Últimos 90 días.
@@ -111,7 +111,7 @@ export default function CampanasVista() {
           <Resumen campanas={datos.campanas} />
           {datos.campanas.length === 0 ? (
             <p className="mt-8 rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-              Todavía no hay campañas. Registrá la difusión del sábado antes de enviarla, así la caja la puede elegir.
+              Todavía no hay campañas. Registra la difusión del sábado antes de enviarla, así la caja la puede elegir.
             </p>
           ) : (
             <ul className="mt-5 grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">

@@ -1,0 +1,226 @@
+'use client';
+
+import { useMemo, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRecurso } from '@/components/anuncios/use-recurso';
+import type { Tablero } from '@/components/anuncios/anuncios.tipos';
+import type { TableroAds } from '@/components/google-ads/google-ads.tipos';
+import ErrorInforme from '@/components/informes/ErrorInforme';
+import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
+import SkeletonInforme from '@/components/informes/SkeletonInforme';
+import { useInforme } from '@/components/informes/use-informe';
+import SeccionAudiencia from '@/components/marketing/SeccionAudiencia';
+import SeccionCampanasTodas from '@/components/marketing/SeccionCampanasTodas';
+import SeccionCanales from '@/components/marketing/SeccionCanales';
+import SeccionEjecutivo from '@/components/marketing/SeccionEjecutivo';
+import SelectorRango from '@/components/marketing/SelectorRango';
+import type { CampanaConResultado } from '@/lib/campanas-mensajeria';
+import { etiquetaRango, hoyBogota, rangoAnterior } from '@/lib/informes-rango';
+import { descargarCsv, reporteCsv } from '@/lib/marketing-csv';
+import {
+  campanasUnificadas,
+  canales,
+  hallazgos,
+  totalesDelPeriodo,
+  type Fuentes,
+} from '@/lib/marketing-resumen';
+import { sumarDias } from '@/lib/semana';
+
+const RANGOS = [
+  { dias: 7, etiqueta: '7 días' },
+  { dias: 30, etiqueta: '30 días' },
+  { dias: 90, etiqueta: '90 días' },
+] as const;
+type Dias = (typeof RANGOS)[number]['dias'];
+const DIAS_DEFECTO: Dias = 30;
+const GRUPO = 'marketing';
+const VISTAS = [
+  { key: 'ejecutivo', label: 'Ejecutivo' },
+  { key: 'canales', label: 'Canales y embudo' },
+  { key: 'campanas', label: 'Campañas' },
+  { key: 'audiencia', label: 'Audiencia y ventas' },
+] as const;
+type Vista = (typeof VISTAS)[number]['key'];
+
+function useFuentes(dias: Dias) {
+  const rango = useMemo(() => {
+    const hasta = hoyBogota();
+    return { desde: sumarDias(hasta, 1 - dias), hasta };
+  }, [dias]);
+  const previo = useMemo(() => rangoAnterior(rango.desde, rango.hasta), [rango]);
+  const q = `desde=${rango.desde}&hasta=${rango.hasta}`;
+  const ventas = useInforme(rango.desde, rango.hasta);
+  const meta = useRecurso<Tablero>(`/admin/anuncios?desde=${rango.desde}`, 'No se pudo cargar Meta.');
+  const google = useRecurso<TableroAds>(`/admin/google-ads?${q}`, 'No se pudo cargar Google Ads.');
+  const propias = useRecurso<{ campanas: CampanaConResultado[] }>(
+    `/admin/campanas-mensajeria/resultados?desde=${previo.desde}`,
+    'No se pudieron cargar las campañas propias.',
+  );
+  const resenas = useRecurso<unknown[]>('/admin/resenas?estado=para_revisar', 'No se pudieron cargar las reseñas.');
+  const lista = [meta, google, propias];
+  const fuentes: Fuentes = {
+    informe: ventas.informe,
+    anterior: ventas.anterior,
+    meta: meta.datos,
+    google: google.datos,
+    propias: propias.datos?.campanas ?? null,
+  };
+  return {
+    rango,
+    previo,
+    fuentes,
+    resenas: resenas.datos?.length ?? 0,
+    errorVentas: ventas.error,
+    reintentarVentas: ventas.reintentar,
+    fallidas: lista.filter((r) => r.error),
+    cargando: ventas.cargando || lista.some((r) => r.cargando),
+  };
+}
+
+const BOTON =
+  'btn-press inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold disabled:opacity-50';
+
+export default function ResumenMarketingVista() {
+  const sp = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const barraRef = useRef<HTMLDivElement>(null);
+  const vista: Vista = VISTAS.find((v) => v.key === sp.get('vista'))?.key ?? 'ejecutivo';
+  const dias: Dias = RANGOS.find((r) => r.dias === Number(sp.get('rango')))?.dias ?? DIAS_DEFECTO;
+  const d = useFuentes(dias);
+  const { fuentes: f, rango } = d;
+  const t = totalesDelPeriodo(f, rango, d.previo);
+  const porCanal = canales(f, rango);
+  const campanas = campanasUnificadas(f, rango);
+
+  function actualizar(clave: string, valor: string | null) {
+    const p = new URLSearchParams(sp.toString());
+    if (valor === null) p.delete(clave);
+    else p.set(clave, valor);
+    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+  }
+
+  function cambiarVista(v: Vista) {
+    actualizar('vista', v === 'ejecutivo' ? null : v);
+    const barra = barraRef.current;
+    if (barra && window.scrollY > barra.offsetTop) window.scrollTo({ top: barra.offsetTop, behavior: 'instant' });
+  }
+
+  function exportar() {
+    if (!f.informe) return;
+    descargarCsv(
+      `marketing-horebs-${rango.desde}-${rango.hasta}.csv`,
+      reporteCsv({ ...rango, totales: t.actual, canales: porCanal, campanas, informe: f.informe }),
+    );
+  }
+
+  const selector = (ancho?: boolean) => (
+    <SelectorRango
+      opciones={RANGOS}
+      dias={dias}
+      ancho={ancho}
+      onCambiar={(n) => actualizar('rango', n === DIAS_DEFECTO ? null : String(n))}
+    />
+  );
+  // Con una carga a medias el archivo saldría con cifras de dos períodos.
+  const listo = Boolean(f.informe) && !d.cargando;
+
+  const secciones = f.informe
+    ? {
+        ejecutivo: (
+          <SeccionEjecutivo
+            informe={f.informe}
+            google={f.google}
+            totales={t}
+            hallazgos={hallazgos(f, d.resenas)}
+          />
+        ),
+        canales: <SeccionCanales canales={porCanal} />,
+        campanas: <SeccionCampanasTodas campanas={campanas} />,
+        audiencia: <SeccionAudiencia informe={f.informe} anterior={f.anterior} />,
+      }
+    : null;
+
+  return (
+    <div className="@container p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+            Marketing
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+            {etiquetaRango(rango.desde, rango.hasta)} · incluye hoy, que va incompleto
+          </p>
+        </div>
+        <div className="flex gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={exportar}
+            disabled={!listo}
+            className={`${BOTON} border border-zinc-300 text-zinc-800 hover:border-accent-ink dark:border-zinc-700 dark:text-zinc-100`}
+          >
+            Exportar CSV
+          </button>
+          <button type="button" onClick={() => window.print()} disabled={!listo} className={`${BOTON} btn-gradient text-white`}>
+            Imprimir o PDF
+          </button>
+        </div>
+      </header>
+
+      <div className="mt-4 @3xl:hidden print:hidden">{selector(true)}</div>
+      <div
+        ref={barraRef}
+        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden dark:border-zinc-800/70 dark:bg-zinc-950/80"
+      >
+        <div className="flex items-center gap-3">
+          <div
+            data-tira-deslizable
+            className="tira-desvanecida relative -mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @3xl:mx-0 @3xl:flex-none @3xl:overflow-visible @3xl:px-0 @3xl:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <PestanasInforme
+              vistas={[...VISTAS]}
+              activa={vista}
+              onCambiar={cambiarVista}
+              grupo={GRUPO}
+              etiqueta="Secciones del resumen de marketing"
+              className="w-max min-w-full"
+            />
+          </div>
+          <div className="ml-auto hidden @3xl:block">{selector()}</div>
+        </div>
+        {d.cargando && f.informe && (
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15">
+            <span className="btn-gradient animate-barra-carga absolute inset-y-0 w-1/3" />
+          </span>
+        )}
+      </div>
+
+      {d.errorVentas && <ErrorInforme mensaje={d.errorVentas} onReintentar={d.reintentarVentas} />}
+      {d.fallidas.map((r) => (
+        <ErrorInforme
+          key={r.error}
+          titulo="Una fuente no respondió: sus cifras y los totales que la usan quedan en —"
+          mensaje={r.error ?? ''}
+          onReintentar={r.recargar}
+        />
+      ))}
+      {!secciones && !d.errorVentas && <SkeletonInforme />}
+
+      {/* Las cuatro se montan para que el informe impreso salga completo. */}
+      {secciones && (
+        <div aria-busy={d.cargando} className={`transition-opacity duration-200 ${d.cargando ? 'opacity-50' : ''}`}>
+          {VISTAS.map((v) => (
+            <div
+              key={v.key}
+              {...propsPanel(v.key, GRUPO)}
+              className={`outline-none print:block ${v.key === vista ? 'animate-entrada-seccion' : 'hidden'}`}
+            >
+              <h2 className="mt-8 hidden text-xl font-bold print:block">{v.label}</h2>
+              {secciones[v.key]}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

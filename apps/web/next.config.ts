@@ -127,6 +127,20 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Marketing unificado: los enlaces guardados siguen funcionando (la query
+  // string se conserva).
+  async redirects() {
+    return [
+      ['informes', 'informes'],
+      ['anuncios', 'meta'],
+      ['google-ads', 'google'],
+      ['campanas', 'campanas'],
+    ].map(([vieja, nueva]) => ({
+      source: `/admin/${vieja}`,
+      destination: `/admin/marketing/${nueva}`,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {

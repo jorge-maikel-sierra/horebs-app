@@ -17,15 +17,18 @@ import { useModulos } from '@/lib/use-modulos';
 import type { ModuloId } from '@/lib/modulos';
 import ThemeToggle from '@/components/ThemeToggle';
 import TituloBarraMovil from '@/components/TituloBarraMovil';
+import GrupoNav from '@/components/marketing/GrupoNav';
 import {
-  IconAnuncios,
-  IconGoogleAds,
+  RAIZ_MARKETING,
+  RUTAS_MARKETING,
+  type RutaMarketing,
+} from '@/lib/marketing-rutas';
+import {
   IconBlog,
   IconClientes,
   IconConfig,
   IconCostos,
   IconDifusiones,
-  IconInformes,
   IconInventario,
   IconNomina,
   IconPanel,
@@ -272,6 +275,8 @@ type NavItem = {
   badgeKey?: Exclude<keyof AlertasAdmin, 'pedidoNuevo'>;
   /** Si el módulo se apaga en Configuración, el ítem desaparece del menú. */
   modulo?: ModuloId;
+  /** Subenlaces: el ítem pasa a ser un grupo desplegable. */
+  hijos?: RutaMarketing[];
 };
 
 const NAV_GENERAL: NavItem[] = [
@@ -315,14 +320,11 @@ const NAV_GENERAL: NavItem[] = [
 
 const NAV_ADMIN: NavItem[] = [
   {
-    href: '/admin/informes',
-    label: 'Informes',
-    icon: IconInformes,
-    modulo: 'informes',
+    href: RAIZ_MARKETING,
+    label: 'Marketing',
+    icon: IconDifusiones,
+    hijos: RUTAS_MARKETING,
   },
-  { href: '/admin/anuncios', label: 'Ventas por anuncio', icon: IconAnuncios },
-  { href: '/admin/google-ads', label: 'Google Ads', icon: IconGoogleAds },
-  { href: '/admin/campanas', label: 'Campañas propias', icon: IconDifusiones },
   { href: '/admin/costos', label: 'Costos y margen', icon: IconCostos },
   { href: '/admin/usuarios', label: 'Usuarios', icon: IconUsuarios },
   { href: '/admin/blog', label: 'Blog', icon: IconBlog, modulo: 'blog' },
@@ -482,16 +484,29 @@ function SidebarContenido({
               </p>
             )}
             <div className={`space-y-1 ${colapsado ? '' : 'mt-2'}`}>
-              {NAV_ADMIN.filter(visible).map((item) => (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  activo={esActivo(item)}
-                  colapsado={colapsado}
-                  badge={item.badgeKey ? alertas[item.badgeKey] : undefined}
-                  onClick={onNavigate}
-                />
-              ))}
+              {NAV_ADMIN.filter(visible).map((item) =>
+                item.hijos && !colapsado ? (
+                  <GrupoNav
+                    key={item.href}
+                    label={item.label}
+                    icono={<item.icon />}
+                    rutas={item.hijos.filter(
+                      (r) => !r.modulo || moduloActivo(r.modulo),
+                    )}
+                    pathname={pathname}
+                    onNavigate={onNavigate}
+                  />
+                ) : (
+                  <NavLink
+                    key={item.href}
+                    item={item}
+                    activo={esActivo(item)}
+                    colapsado={colapsado}
+                    badge={item.badgeKey ? alertas[item.badgeKey] : undefined}
+                    onClick={onNavigate}
+                  />
+                ),
+              )}
             </div>
           </div>
         )}
@@ -578,7 +593,7 @@ export default function AdminSidebar() {
   return (
     <>
       <AvisoPedidoNuevo aviso={alertas.pedidoNuevo} />
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden dark:border-zinc-800 dark:bg-black/90">
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden print:hidden! dark:border-zinc-800 dark:bg-black/90">
         <TituloBarraMovil key={pathname} titulo={tituloSeccion(pathname)} />
         <div className="flex items-center gap-1">
           <CampanaAlertas
@@ -603,7 +618,7 @@ export default function AdminSidebar() {
       </div>
 
       <aside
-        className={`relative hidden shrink-0 border-r border-zinc-200 bg-white transition-[width] duration-200 lg:sticky lg:top-0 lg:block lg:h-screen dark:border-zinc-800 dark:bg-zinc-950 ${
+        className={`relative hidden shrink-0 border-r border-zinc-200 bg-white transition-[width] duration-200 print:hidden! lg:sticky lg:top-0 lg:block lg:h-screen dark:border-zinc-800 dark:bg-zinc-950 ${
           colapsado ? 'w-[4.5rem]' : 'w-64'
         }`}
       >

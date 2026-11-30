@@ -656,6 +656,60 @@ body {
   }
 }
 
+/* Entre subenlaces de Marketing: lo viejo sale rápido y lo nuevo entra un
+   poco después, desplazado hacia el lado del enlace elegido. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.mk-adelante),
+::view-transition-old(.mk-atras) {
+  animation: 110ms ease-in both fade-in reverse;
+}
+::view-transition-new(.mk-adelante) {
+  --mk-desde: 28px;
+  animation: 220ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both mk-entra;
+}
+::view-transition-new(.mk-atras) {
+  --mk-desde: -28px;
+  animation: 220ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both mk-entra;
+}
+@keyframes mk-entra {
+  from {
+    opacity: 0;
+    translate: var(--mk-desde);
+  }
+}
+::view-transition-group(nav-marketing) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(nav-marketing) {
+  display: none;
+}
+::view-transition-new(nav-marketing) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Informe de marketing impreso o en PDF: fondo plano, sin cromo del panel. */
+@media print {
+  body {
+    background: #fff;
+  }
+  section,
+  li,
+  tr {
+    break-inside: avoid;
+  }
+}
+
 /* Hero: gradiente mesh que respira detrás de las brasas (hero/BrasasHorno.tsx) */
 .hero-mesh {
   position: absolute;

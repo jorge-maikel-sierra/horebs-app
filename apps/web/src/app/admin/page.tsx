@@ -260,7 +260,7 @@ export default function AdminPage() {
                       : undefined
                   }
                   enlace={{
-                    href: '/admin/informes',
+                    href: '/admin/marketing/informes',
                     texto: 'Informes completos',
                   }}
                   className={hayDerecha ? 'lg:col-span-2' : ''}

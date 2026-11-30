@@ -56,7 +56,7 @@ function HeroRetorno({ g }: { g: General }) {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
             <IconMegafono />
           </span>
-          <span className="text-xs font-bold tracking-widest uppercase">Retorno de los anuncios</span>
+          <span className="text-xs font-bold tracking-widest uppercase">Ventas totales por gasto en Meta</span>
         </div>
         {g.roas_general === null ? (
           <>
@@ -71,16 +71,16 @@ function HeroRetorno({ g }: { g: General }) {
               <NumeroAnimado valor={g.roas_general} formato={formatoRetorno} formatoParcial={formatoRetornoParcial} />
             </p>
             <p className="mt-2 max-w-sm text-sm text-white/90">
-              Cada {formatPrecio(1000)} en anuncios trajo{' '}
+              Por cada {formatPrecio(1000)} gastado en Meta hubo{' '}
               <strong className="font-bold text-white">{formatPrecio(Math.round(g.roas_general * 1000))}</strong> en
-              ventas de todos los canales.
+              ventas de todos los canales (no todas vienen de Meta; no descuenta Google).
             </p>
           </>
         )}
       </div>
       <dl className="relative mt-6 space-y-3">
         <BarraComparada etiqueta="Ventas" valor={g.ventas_totales} max={max} />
-        <BarraComparada etiqueta="Gasto en anuncios" valor={g.gasto_total} max={max} tenue />
+        <BarraComparada etiqueta="Gasto en Meta" valor={g.gasto_total} max={max} tenue />
       </dl>
     </div>
   );
@@ -135,7 +135,7 @@ export default function SeccionResumen({
         <TarjetaKpi
           tono="azul"
           icono={<IconMoneda />}
-          label="Gasto en anuncios"
+          label="Gasto en Meta"
           valor={formatPrecio(g.gasto_total)}
           detalle={tablero.gasto_hasta ? `Meta al día hasta el ${fechaCorta(tablero.gasto_hasta)}` : 'Sin gasto sincronizado'}
         />

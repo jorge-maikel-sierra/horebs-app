@@ -60,7 +60,7 @@ export const MODULOS: ModuloInfo[] = [
     id: 'informes',
     etiqueta: 'Informes',
     descripcion: 'Ventas, clientes y gráficos por período.',
-    href: '/admin/informes',
+    href: '/admin/marketing/informes',
   },
   {
     id: 'blog',
