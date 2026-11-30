@@ -2,10 +2,10 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import CargandoSkeleton from '@/components/CargandoSkeleton';
 import ErrorInforme from '@/components/informes/ErrorInforme';
 import TiraMetricas from '@/components/marketing/TiraMetricas';
 import { metricasMeta } from '@/lib/marketing-por-canal';
+import { EsqueletoNegocio, EsqueletoTabla, EsqueletoTarjetas } from '@/components/marketing/Esqueletos';
 import SelectorRango from '@/components/marketing/SelectorRango';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import SkeletonInforme from '@/components/informes/SkeletonInforme';
@@ -162,8 +162,11 @@ export default function AnunciosVista() {
     (vista === 'clientes' && cohortes.cargando && cohortes.datos) ||
     (vista === 'publicos' && publicos.cargando && publicos.datos);
 
+  const esqueletoTablero =
+    vista === 'campanas' ? <EsqueletoTabla /> : vista === 'anuncios' ? <EsqueletoTarjetas /> : <SkeletonInforme />;
+
   const conTablero = (hijo: (t: Tablero) => ReactNode) => (
-    <Contenido recurso={tablero} titulo="No pudimos cargar los anuncios" esqueleto={<SkeletonInforme />}>
+    <Contenido recurso={tablero} titulo="No pudimos cargar los anuncios" esqueleto={esqueletoTablero}>
       {hijo}
     </Contenido>
   );
@@ -268,12 +271,12 @@ export default function AnunciosVista() {
         {vista === 'campanas' && conTablero((t) => <SeccionCampanas campanas={t.campanas} />)}
         {vista === 'anuncios' && conTablero((t) => <SeccionAnuncios anuncios={t.anuncios} />)}
         {vista === 'clientes' && (
-          <Contenido recurso={cohortes} titulo="No pudimos cargar las cohortes" esqueleto={<CargandoSkeleton filas={5} />}>
+          <Contenido recurso={cohortes} titulo="No pudimos cargar las cohortes" esqueleto={<EsqueletoNegocio paneles />}>
             {(d) => <SeccionClientes datos={d} />}
           </Contenido>
         )}
         {vista === 'publicos' && (
-          <Contenido recurso={publicos} titulo="No pudimos cargar los públicos" esqueleto={<CargandoSkeleton filas={3} />}>
+          <Contenido recurso={publicos} titulo="No pudimos cargar los públicos" esqueleto={<EsqueletoTarjetas />}>
             {(d) => (
               <SeccionPublicos
                 panel={d}

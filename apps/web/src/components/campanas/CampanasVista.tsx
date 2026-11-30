@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import CargandoSkeleton from '@/components/CargandoSkeleton';
 import { useRecurso } from '@/components/anuncios/use-recurso';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
@@ -9,6 +8,7 @@ import { formatPrecio } from '@/lib/formato';
 import type { CampanaConResultado, CampanaMensajeria } from '@/lib/campanas-mensajeria';
 import TiraMetricas from '@/components/marketing/TiraMetricas';
 import { metricasPropias } from '@/lib/marketing-por-canal';
+import { EsqueletoTarjetas } from '@/components/marketing/Esqueletos';
 import FormularioCampana from './FormularioCampana';
 import TarjetaCampana from './TarjetaCampana';
 
@@ -106,7 +106,7 @@ export default function CampanasVista() {
         </div>
       )}
 
-      {!datos && cargando && <CargandoSkeleton filas={4} />}
+      {!datos && cargando && <EsqueletoTarjetas />}
 
       {datos && (
         <>

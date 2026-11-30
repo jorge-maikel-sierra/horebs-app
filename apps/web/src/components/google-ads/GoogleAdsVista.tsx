@@ -5,9 +5,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ErrorInforme from '@/components/informes/ErrorInforme';
 import TiraMetricas from '@/components/marketing/TiraMetricas';
 import { metricasGoogle } from '@/lib/marketing-por-canal';
+import { EsqueletoGoogle } from '@/components/marketing/Esqueletos';
 import SelectorRango from '@/components/marketing/SelectorRango';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
-import SkeletonInforme from '@/components/informes/SkeletonInforme';
 import SeccionPalabras from '@/components/google-ads/secciones/SeccionPalabras';
 import SeccionResumen from '@/components/google-ads/secciones/SeccionResumen';
 import SeccionSegmentos from '@/components/google-ads/secciones/SeccionSegmentos';
@@ -150,7 +150,7 @@ export default function GoogleAdsVista() {
         {tablero.error ? (
           <ErrorInforme titulo="No pudimos cargar Google Ads" mensaje={tablero.error} onReintentar={tablero.recargar} />
         ) : !t ? (
-          <SkeletonInforme />
+          <EsqueletoGoogle />
         ) : (
           <div
             aria-busy={tablero.cargando}

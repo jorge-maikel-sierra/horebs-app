@@ -7,13 +7,16 @@ import { useRol, type Rol } from '@/lib/use-rol';
 export default function RequireRol({
   roles,
   children,
+  mientrasCarga = null,
 }: {
   roles: Rol[];
+  /** Qué mostrar mientras se resuelve la sesión. */
+  mientrasCarga?: ReactNode;
   children: ReactNode;
 }) {
   const { cargando, session, rol } = useRol();
 
-  if (cargando) return null;
+  if (cargando) return <>{mientrasCarga}</>;
 
   if (!session) {
     return (

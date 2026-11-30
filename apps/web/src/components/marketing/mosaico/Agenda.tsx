@@ -57,10 +57,12 @@ export default function Agenda({
   serie,
   hallazgos,
   recompra,
+  calculando,
 }: {
   serie: InformeDia[];
   hallazgos: Hallazgo[];
   recompra: RecompraDto[] | null;
+  calculando: boolean;
 }) {
   return (
     <section className="vidrio flex h-full flex-col rounded-3xl border border-zinc-200 p-5 dark:border-zinc-800">
@@ -86,6 +88,16 @@ export default function Agenda({
             </li>
           ))}
         </ul>
+      )}
+      {calculando && (
+        <div className="mt-auto pt-5" aria-hidden="true">
+          <div className="skeleton h-4 w-40 rounded-full!" />
+          <div className="mt-3 grid grid-cols-3 justify-items-center">
+            {[30, 60, 90].map((d) => (
+              <div key={d} className="skeleton h-16 w-16 rounded-full!" />
+            ))}
+          </div>
+        </div>
       )}
       {recompra && (
         <div className="mt-auto pt-5">

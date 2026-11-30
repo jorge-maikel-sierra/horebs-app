@@ -130,11 +130,13 @@ export default function SeccionEmbudos({
   canales,
   economia,
   metricas,
+  calculando,
 }: {
   informe: InformeDto;
   canales: CanalPagado[];
   economia: EconomiaPublicidad;
   metricas: MetricasMarketingDto | null;
+  calculando: boolean;
 }) {
   const etapas = [
     ...etapasDeAdquisicion(canales, economia),
@@ -166,6 +168,10 @@ export default function SeccionEmbudos({
           </Panel>
         </li>
       ))}
+      {calculando &&
+        ['recompra', 'lealtad', 'recomendacion'].map((clave) => (
+          <li key={clave} aria-hidden="true" className="skeleton h-80 rounded-3xl" />
+        ))}
     </ol>
   );
 }

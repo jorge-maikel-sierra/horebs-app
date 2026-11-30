@@ -7,12 +7,12 @@ import type { Tablero } from '@/components/anuncios/anuncios.tipos';
 import type { TableroAds } from '@/components/google-ads/google-ads.tipos';
 import ErrorInforme from '@/components/informes/ErrorInforme';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
-import SkeletonInforme from '@/components/informes/SkeletonInforme';
 import { useInforme } from '@/components/informes/use-informe';
 import DemandaOperacion from '@/components/marketing/DemandaOperacion';
 import ReputacionFidelidad from '@/components/marketing/ReputacionFidelidad';
 import SeccionEmbudos from '@/components/marketing/SeccionEmbudos';
 import SeccionRentabilidad from '@/components/marketing/SeccionRentabilidad';
+import { EsqueletoEjecutivo, EsqueletoNegocio } from '@/components/marketing/Esqueletos';
 import SeccionAudiencia from '@/components/marketing/SeccionAudiencia';
 import SeccionCampanasTodas from '@/components/marketing/SeccionCampanasTodas';
 import SeccionCanales from '@/components/marketing/SeccionCanales';
@@ -90,6 +90,12 @@ function useFuentes(dias: Dias) {
     errorVentas: ventas.error,
     reintentarVentas: ventas.reintentar,
     fallidas: lista.filter((r) => r.error),
+    // Hasta que cada fuente rápida responda (con datos o con error), los
+    // totales y los pendientes saldrían a medias.
+    primeraCarga: [meta, google, propias].some((r) => !r.datos && !r.error) || (!resenas.datos && !resenas.error),
+    calculando: negocio.cargando,
+    // Sin las métricas lentas: lo que ya está en pantalla no se atenúa por ellas.
+    actualizando: ventas.cargando || [meta, google, propias].some((r) => r.cargando),
     cargando: ventas.cargando || lista.some((r) => r.cargando),
   };
 }
@@ -111,11 +117,12 @@ export default function ResumenMarketingVista() {
   const campanas = campanasUnificadas(f, rango);
   const economia = economiaPublicidad(t.actual, porCanal, d.metricas);
   const m = d.metricas;
-  const pendiente = (
+  const noDisponible = (
     <p className="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-      {d.cargando ? 'Calculando con todo el historial…' : 'Las métricas del negocio no están disponibles.'}
+      Las métricas del negocio no están disponibles.
     </p>
   );
+  const pendiente = (paneles?: boolean) => (d.calculando ? <EsqueletoNegocio paneles={paneles} /> : noDisponible);
 
   function actualizar(clave: string, valor: string | null) {
     const p = new URLSearchParams(sp.toString());
@@ -154,9 +161,9 @@ export default function ResumenMarketingVista() {
     />
   );
   // Con una carga a medias el archivo saldría con cifras de dos períodos.
-  const listo = Boolean(f.informe) && !d.cargando;
+  const listo = Boolean(f.informe) && !d.cargando && !d.primeraCarga;
 
-  const secciones = f.informe
+  const secciones = f.informe && !d.primeraCarga
     ? {
         ejecutivo: (
           <SeccionEjecutivo
@@ -166,20 +173,25 @@ export default function ResumenMarketingVista() {
             hallazgos={hallazgos(f, d.resenas)}
             canales={porCanal}
             negocio={m ? { metricas: m, clave: indicadoresClave(economia, m) } : null}
+            calculando={d.calculando}
           />
         ),
-        rentabilidad: m ? <SeccionRentabilidad economia={economia} metricas={m} /> : pendiente,
-        embudos: <SeccionEmbudos informe={f.informe} canales={porCanal} economia={economia} metricas={m} />,
+        rentabilidad: m ? <SeccionRentabilidad economia={economia} metricas={m} /> : pendiente(),
+        embudos: (
+          <SeccionEmbudos informe={f.informe} canales={porCanal} economia={economia} metricas={m} calculando={d.calculando} />
+        ),
         canales: <SeccionCanales canales={porCanal} />,
         campanas: <SeccionCampanasTodas campanas={campanas} />,
-        audiencia: <SeccionAudiencia informe={f.informe} ciclo={m?.ciclo_vida ?? null} />,
+        audiencia: (
+          <SeccionAudiencia informe={f.informe} ciclo={m?.ciclo_vida ?? null} calculando={d.calculando} />
+        ),
         operacion: m ? (
           <div className="mt-5 space-y-6">
             <DemandaOperacion economia={m.economia} demanda={m.demanda} />
             <ReputacionFidelidad metricas={m} />
           </div>
         ) : (
-          pendiente
+          pendiente(true)
         ),
       }
     : null;
@@ -247,11 +259,13 @@ export default function ResumenMarketingVista() {
           onReintentar={r.recargar}
         />
       ))}
-      {!secciones && !d.errorVentas && <SkeletonInforme />}
+      {!secciones &&
+        !d.errorVentas &&
+        (vista === 'ejecutivo' ? <EsqueletoEjecutivo /> : <EsqueletoNegocio paneles />)}
 
       {/* Las cuatro se montan para que el informe impreso salga completo. */}
       {secciones && (
-        <div aria-busy={d.cargando} className={`transition-opacity duration-200 ${d.cargando ? 'opacity-50' : ''}`}>
+        <div aria-busy={d.actualizando} className={`transition-opacity duration-200 ${d.actualizando ? 'opacity-50' : ''}`}>
           {VISTAS.map((v) => (
             <div
               key={v.key}

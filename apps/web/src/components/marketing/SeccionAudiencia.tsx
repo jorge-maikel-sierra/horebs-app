@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import GraficoColumnas from '@/components/informes/GraficoColumnas';
 import CicloDeVida from '@/components/marketing/CicloDeVida';
+import { Cargando, HuecoMetricas, HuecoPaneles } from '@/components/marketing/Esqueletos';
 import Panel from '@/components/informes/Panel';
 import RankingBarras from '@/components/informes/RankingBarras';
 import { plural, type InformeDto } from '@/components/informes/informes.tipos';
@@ -16,10 +17,26 @@ const ENLACES = [
   { href: '/admin/marketing/informes?vista=bots', texto: 'Embudo de los bots' },
 ];
 
-export default function SeccionAudiencia({ informe, ciclo }: { informe: InformeDto; ciclo: CicloVidaDto | null }) {
+export default function SeccionAudiencia({
+  informe,
+  ciclo,
+  calculando,
+}: {
+  informe: InformeDto;
+  ciclo: CicloVidaDto | null;
+  calculando: boolean;
+}) {
   const c = informe.clientes;
   return (
     <div className="mt-5 space-y-4">
+      {calculando && (
+        <Cargando texto="Calculando el ciclo de vida de los clientes">
+          <div className="space-y-4">
+            <HuecoMetricas />
+            <HuecoPaneles alto="h-64" />
+          </div>
+        </Cargando>
+      )}
       {ciclo && <CicloDeVida ciclo={ciclo} />}
       <div className="grid gap-4 @4xl:grid-cols-2">
         <Panel titulo="De dónde llegaron los pedidos" subtitulo="Ventas por origen registrado">

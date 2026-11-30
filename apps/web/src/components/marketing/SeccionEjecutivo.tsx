@@ -5,6 +5,7 @@ import Panel from '@/components/informes/Panel';
 import { GraficoVentasDiarias } from '@/components/informes/secciones/SeccionResumen';
 import type { InformeDto } from '@/components/informes/informes.tipos';
 import TiraMetricas from '@/components/marketing/TiraMetricas';
+import { HuecoMetricas, HuecoNegocio } from '@/components/marketing/Esqueletos';
 import Agenda from '@/components/marketing/mosaico/Agenda';
 import BarrasPildora from '@/components/marketing/mosaico/BarrasPildora';
 import CanalesMosaico from '@/components/marketing/mosaico/CanalesMosaico';
@@ -23,6 +24,7 @@ export default function SeccionEjecutivo({
   hallazgos,
   canales,
   negocio,
+  calculando,
 }: {
   informe: InformeDto;
   google: TableroAds | null;
@@ -31,6 +33,7 @@ export default function SeccionEjecutivo({
   canales: CanalPagado[];
   /** null mientras no respondan las métricas del negocio. */
   negocio: { metricas: MetricasMarketingDto; clave: Indicador[] } | null;
+  calculando: boolean;
 }) {
   const m = negocio?.metricas;
   return (
@@ -38,6 +41,7 @@ export default function SeccionEjecutivo({
       <div className="grid gap-4 @5xl:grid-cols-12">
         <div className="flex flex-col gap-4 @5xl:col-span-8">
           <HeroPeriodo totales={totales} pedidos={informe.resumen.pedidos} />
+          {calculando && <HuecoNegocio />}
           {m && (
             <div className="grid flex-1 gap-4 @3xl:grid-cols-12">
               <div className="@3xl:col-span-7">
@@ -50,10 +54,16 @@ export default function SeccionEjecutivo({
           )}
         </div>
         <div className="@5xl:col-span-4">
-          <Agenda serie={informe.serie_diaria} hallazgos={hallazgos} recompra={m?.ciclo_vida.recompra ?? null} />
+          <Agenda
+            serie={informe.serie_diaria}
+            hallazgos={hallazgos}
+            recompra={m?.ciclo_vida.recompra ?? null}
+            calculando={calculando}
+          />
         </div>
       </div>
       <CanalesMosaico canales={canales} totales={totales.actual} />
+      {calculando && <HuecoMetricas />}
       {negocio && <TiraMetricas titulo="Salud del marketing" metricas={negocio.clave} />}
       <div className="grid gap-4 @4xl:grid-cols-2">
         <Panel titulo="Ventas por día" subtitulo="Todos los canales">

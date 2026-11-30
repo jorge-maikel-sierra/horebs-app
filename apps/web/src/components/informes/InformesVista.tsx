@@ -13,6 +13,7 @@ import SeccionResumen from '@/components/informes/secciones/SeccionResumen';
 import CicloDeVida from '@/components/marketing/CicloDeVida';
 import DemandaOperacion from '@/components/marketing/DemandaOperacion';
 import { useMetricasMarketing } from '@/lib/use-metricas-marketing';
+import { EsqueletoNegocio } from '@/components/marketing/Esqueletos';
 import { useInforme } from '@/components/informes/use-informe';
 import { plural } from '@/components/informes/informes.tipos';
 import {
@@ -165,7 +166,7 @@ export default function InformesVista() {
           {conMetricas && negocio.error && (
             <ErrorInforme mensaje={negocio.error} onReintentar={negocio.recargar} />
           )}
-          {conMetricas && !metricas && !negocio.error && <SkeletonInforme />}
+          {vistaVisible === 'margen' && negocio.cargando && <EsqueletoNegocio paneles />}
           {vistaVisible === 'margen' && metricas && (
             <div className="mt-5">
               <DemandaOperacion economia={metricas.economia} demanda={metricas.demanda} />
@@ -175,6 +176,11 @@ export default function InformesVista() {
           {vistaVisible === 'clientes' && (
             <>
               <SeccionClientes {...ctx} />
+              {negocio.cargando && (
+                <div className="mt-1">
+                  <EsqueletoNegocio paneles />
+                </div>
+              )}
               {metricas && (
                 <div className="mt-6">
                   <CicloDeVida ciclo={metricas.ciclo_vida} />
