@@ -103,7 +103,7 @@ export class HerramientasBotService {
       ...(canal === 'whatsapp' ? [HORARIO_PEDIDOS_BOT] : []),
       `Ahora mismo: ${ESTADO_ATENCION_TEXTO[estadoAtencion(new Date())]}`,
       `Dirección: ${DIRECCION}`,
-      `Costo de domicilio: $${COSTO_DOMICILIO_DEFAULT.toLocaleString('es-CO')}`,
+      `Costo de domicilio: $${COSTO_DOMICILIO_DEFAULT.toLocaleString('es-CO')} (el Combo Personal ya lo trae incluido: ese pedido no paga domicilio)`,
       `Cobertura del domicilio: ${COBERTURA_DOMICILIO}`,
     ].join('\n');
   }
