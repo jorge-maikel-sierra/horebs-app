@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  BOTON,
   esSaludoOIntencionDePedir,
   type ContextoCheckout,
 } from './checkout-whatsapp';
@@ -8,6 +9,7 @@ import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import type { EventoEntrante } from './parseo-webhook';
 import type { CarritoValidado } from './respuesta-bot.service';
+import { PreferenciasContactoService } from './preferencias-contacto.service';
 import { RespuestaSocialService } from './respuesta-social.service';
 
 /**
@@ -22,6 +24,7 @@ export class AtencionDeterministaService {
     private readonly checkout: CheckoutWhatsappService,
     private readonly conversaciones: ConversacionesService,
     private readonly social: RespuestaSocialService,
+    private readonly preferencias: PreferenciasContactoService,
   ) {}
 
   async atender(
@@ -29,6 +32,18 @@ export class AtencionDeterministaService {
     conversacion: ConversacionCompleta,
     carrito: CarritoValidado | null,
   ): Promise<boolean> {
+    // "No recibir más mensajes" de una plantilla: se respeta antes que todo.
+    if (
+      evento.canal === 'whatsapp' &&
+      evento.entrada?.tipo === 'boton' &&
+      evento.entrada.id === BOTON.noRecibir
+    ) {
+      await this.preferencias.darDeBaja(
+        evento.identificadorExterno,
+        conversacion.id,
+      );
+      return true;
+    }
     if (await this.checkoutPorBotones(evento, conversacion, carrito)) {
       return true;
     }

@@ -4,6 +4,7 @@ import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import type { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import type { EventoEntrante } from './parseo-webhook';
+import type { PreferenciasContactoService } from './preferencias-contacto.service';
 import type { RespuestaSocialService } from './respuesta-social.service';
 
 const CONVERSACION = { id: 'cv-1', estado: 'bot' } as ConversacionCompleta;
@@ -59,15 +60,35 @@ function crearServicio(opciones: Opciones = {}): {
       return Promise.resolve(opciones.atiendeSocial ?? false);
     },
   };
+  const preferencias = {
+    darDeBaja: () => {
+      llamadas.push('darDeBaja');
+      return Promise.resolve();
+    },
+  };
   const servicio = new AtencionDeterministaService(
     checkout as unknown as CheckoutWhatsappService,
     conversaciones as unknown as ConversacionesService,
     social as unknown as RespuestaSocialService,
+    preferencias as unknown as PreferenciasContactoService,
   );
   return { servicio, llamadas, entradas };
 }
 
 describe('AtencionDeterministaService.atender', () => {
+  it('"No recibir más mensajes" de una plantilla da de baja y no sigue al checkout', async () => {
+    const { servicio, llamadas } = crearServicio();
+
+    await expect(
+      servicio.atender(
+        evento({ entrada: { tipo: 'boton', id: 'ck:promo:baja' } }),
+        CONVERSACION,
+        null,
+      ),
+    ).resolves.toBe(true);
+    expect(llamadas).toEqual(['darDeBaja']);
+  });
+
   it('en WhatsApp, si el checkout no aplica, devuelve false para que responda Gemini', async () => {
     const { servicio, llamadas } = crearServicio();
 
