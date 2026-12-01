@@ -26,6 +26,7 @@ import {
 import {
   IconBlog,
   IconClientes,
+  IconCocina,
   IconConfig,
   IconCostos,
   IconDifusiones,
@@ -289,6 +290,7 @@ const NAV_GENERAL: NavItem[] = [
     badgeKey: 'pedidosActivos',
     modulo: 'pedidos',
   },
+  { href: '/admin/cocina', label: 'Cocina', icon: IconCocina },
   {
     href: '/admin/clientes',
     label: 'Clientes',
