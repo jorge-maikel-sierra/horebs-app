@@ -17,6 +17,8 @@ import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { ModulosController } from './modulos.controller';
 import { ModulosService } from './modulos.service';
 import { MensajeriaAdminController } from './mensajeria-admin.controller';
+import { CocinaAdminController } from './cocina-admin.controller';
+import { CocinaAdminService } from './cocina-admin.service';
 import { PedidosAdminController } from './pedidos-admin.controller';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { SeguimientoAdminController } from './seguimiento-admin.controller';
@@ -46,6 +48,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
   controllers: [
     VentasController,
     PedidosAdminController,
+    CocinaAdminController,
     UsuariosAdminController,
     ConfiguracionAdminController,
     ModulosController,
@@ -59,6 +62,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
   providers: [
     VentasService,
     PedidosAdminService,
+    CocinaAdminService,
     AvisosCambioPedidoService,
     EntregaWebService,
     AvisosVentaService,

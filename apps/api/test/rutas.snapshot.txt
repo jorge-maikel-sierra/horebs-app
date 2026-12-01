@@ -21,6 +21,7 @@ GET /admin/clientes/:id
 GET /admin/clientes/:id/movimientos-puntos
 GET /admin/clientes/:id/pedidos
 GET /admin/clientes/directorio
+GET /admin/cocina/pedidos
 GET /admin/configuracion
 GET /admin/costos
 GET /admin/costos/rentabilidad
