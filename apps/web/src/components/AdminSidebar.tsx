@@ -318,6 +318,7 @@ const NAV_GENERAL: NavItem[] = [
     modulo: 'seguimiento',
   },
   { href: '/admin/resenas', label: 'Reseñas de Google', icon: IconResenas },
+  { href: '/admin/comentarios', label: 'Comentarios de Instagram', icon: IconSeguimiento },
 ];
 
 const NAV_ADMIN: NavItem[] = [
