@@ -9,10 +9,13 @@ import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import {
   aplicarNombreYApellido,
   BOTON,
+  BOTONES_LO_MISMO,
   BOTONES_MODALIDAD,
   completarDireccion,
+  contextoSinMensaje,
   esBotonCheckout,
   esCancelar,
+  esNombrePlausible,
   esPregunta,
   faltaTelefono,
   horaDe,
@@ -22,8 +25,10 @@ import {
   modalidadDe,
   siguientePaso,
   telefonoDelContexto,
+  textoLoMismo,
   tieneNombreReal,
   TEXTO_DIRECCION_INCOMPLETA,
+  TEXTO_NOMBRE_NO_ENTENDIDO,
   TEXTO_PEDIDO_CANCELADO,
   TEXTO_PEDIDO_VIEJO,
   TEXTO_PEDIR_NOMBRE,
@@ -37,7 +42,6 @@ import type {
   ItemCarritoPendiente,
 } from './conversaciones.service';
 import type { CanalMensajeria } from './conversaciones.tipos';
-import { pesos } from './resumen-pedido';
 
 const URL_CATALOGO = 'https://pizzeriahorebs.shop/catalogo';
 export const TEXTO_PIDE_ESCRITA =
@@ -285,6 +289,11 @@ export class CheckoutWhatsappService {
     entrada: EntradaCheckout,
   ): Promise<boolean> {
     if (entrada.tipo !== 'texto') return false;
+    if (!esNombrePlausible(entrada.texto)) {
+      if (esPregunta(entrada.texto)) return false;
+      await this.envios.texto(ctx, TEXTO_NOMBRE_NO_ENTENDIDO);
+      return true;
+    }
     if (!aplicarNombreYApellido(checkout, entrada.texto)) return false;
     if (!checkout.apellido) {
       await this.envios.guardar(ctx, checkout);
@@ -343,13 +352,7 @@ export class CheckoutWhatsappService {
     canal?: CanalMensajeria;
     telefono?: string | null;
   }): Promise<string> {
-    const ctx: ContextoCheckout = {
-      identificadorExterno: datos.identificadorExterno,
-      conversacionId: datos.conversacionId,
-      mensajeId: null,
-      canal: datos.canal,
-      telefono: datos.telefono,
-    };
+    const ctx = contextoSinMensaje(datos);
     await this.envios.guardarCarrito(ctx, datos.items);
     // En Messenger e Instagram el número no viene con la cuenta: se pide
     // antes de la hora y el pago, y el checkout sigue solo cuando lo escribe.
@@ -378,15 +381,10 @@ export class CheckoutWhatsappService {
     );
     if (disponibles.length === 0) return false;
     const cliente = await this.historial.cliente(ctx.identificadorExterno);
-    const subtotal = disponibles.reduce((s, i) => s + i.precio * i.cantidad, 0);
     await this.envios.botones(
       ctx,
-      `¡Hola${cliente?.nombre ? ` ${cliente.nombre}` : ''}! 👋 ¿Te mando lo mismo de la última vez?\n${listaItems(disponibles)}\n*${pesos(subtotal)}*`,
-      [
-        { id: BOTON.loMismo, titulo: 'Sí, lo mismo' },
-        { id: BOTON.verMenu, titulo: 'Ver el menú' },
-        { id: BOTON.otraCosa, titulo: 'Otra cosa' },
-      ],
+      textoLoMismo(cliente?.nombre, disponibles),
+      BOTONES_LO_MISMO,
     );
     return true;
   }

@@ -352,6 +352,42 @@ describe('CheckoutWhatsappService', () => {
       expect(preguntas.hora).toHaveBeenCalledWith(CTX, checkout);
     });
 
+    it('una frase en el paso del nombre no se guarda como apellido: se vuelve a pedir', async () => {
+      const checkout: CheckoutWhatsapp = {
+        paso: 'nombre',
+        modalidad: 'retiro',
+        nombre: 'Nairobis',
+      };
+      const { servicio, envios, preguntas } = crearServicio(checkout);
+
+      await expect(
+        servicio.manejar(
+          CTX,
+          texto('3043223831 este es el número para que me llame el domicilio'),
+        ),
+      ).resolves.toBe(true);
+
+      expect(checkout.apellido).toBeUndefined();
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('solo tu nombre y apellido'),
+      );
+      expect(preguntas.hora).not.toHaveBeenCalled();
+    });
+
+    it('una pregunta en el paso del nombre la contesta el modelo, no se toma por nombre', async () => {
+      const checkout: CheckoutWhatsapp = {
+        paso: 'nombre',
+        modalidad: 'retiro',
+      };
+      const { servicio } = crearServicio(checkout);
+
+      await expect(
+        servicio.manejar(CTX, texto('¿cuánto cuesta el domicilio?')),
+      ).resolves.toBe(false);
+      expect(checkout.nombre).toBeUndefined();
+    });
+
     it('en el paso de teléfono guarda el número y avanza', async () => {
       const checkout: CheckoutWhatsapp = {
         paso: 'telefono',

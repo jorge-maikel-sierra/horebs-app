@@ -6,7 +6,7 @@ import type {
   ModalidadPedido,
   PasoCheckout,
 } from './conversaciones.tipos';
-import type { LineaPedido } from './resumen-pedido';
+import { pesos, type LineaPedido } from './resumen-pedido';
 import { esDireccionReal, esNombreReal } from './datos-pedido-bot';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
@@ -24,6 +24,22 @@ export interface ContextoCheckout {
   mensajeId: string | null;
   canal?: CanalMensajeria;
   telefono?: string | null;
+}
+
+/** El contexto de un paso que no nace de un mensaje del cliente (ej. el cálculo del modelo). */
+export function contextoSinMensaje(datos: {
+  identificadorExterno: string;
+  conversacionId: string;
+  canal?: CanalMensajeria;
+  telefono?: string | null;
+}): ContextoCheckout {
+  return {
+    identificadorExterno: datos.identificadorExterno,
+    conversacionId: datos.conversacionId,
+    mensajeId: null,
+    canal: datos.canal,
+    telefono: datos.telefono,
+  };
 }
 
 const HORAS_MEDIO_DIA = 12;
@@ -207,6 +223,23 @@ export function separarNombre(texto: string): {
   };
 }
 
+const MAX_PALABRAS_NOMBRE = 5;
+// El 1 dic 2026 un cliente escribió "3043223831 este es el número para que me
+// llame el domicilio nairobis zarraga" y todo quedó como su apellido.
+const PALABRAS_DE_FRASE =
+  /\b(numero|llame|llamen|llamar|domicilio|quiero|pedido|este|esta|porfa|favor|gracias|telefono|celular|whatsapp|direccion|barrio|calle|carrera)\b/;
+
+/** Un nombre y apellido escritos como tal, no una frase con el dato en medio. */
+export function esNombrePlausible(texto: string): boolean {
+  const sinNumeros = normalizar(texto).replace(/\d+/g, ' ').trim();
+  const palabras = sinNumeros.split(/\s+/).filter(Boolean);
+  return (
+    palabras.length > 0 &&
+    palabras.length <= MAX_PALABRAS_NOMBRE &&
+    !PALABRAS_DE_FRASE.test(sinNumeros)
+  );
+}
+
 export function aplicarNombreYApellido(
   checkout: CheckoutWhatsapp,
   texto: string,
@@ -333,6 +366,21 @@ export function listaItems(items: ItemCarritoResuelto[]): string {
     .join('\n');
 }
 
+export const BOTONES_LO_MISMO = [
+  { id: BOTON.loMismo, titulo: 'Sí, lo mismo' },
+  { id: BOTON.verMenu, titulo: 'Ver el menú' },
+  { id: BOTON.otraCosa, titulo: 'Otra cosa' },
+];
+
+/** "¿Te mando lo mismo de la última vez?" con la lista y el subtotal. */
+export function textoLoMismo(
+  nombre: string | null | undefined,
+  items: ItemCarritoResuelto[],
+): string {
+  const subtotal = items.reduce((s, i) => s + i.precio * i.cantidad, 0);
+  return `¡Hola${nombre ? ` ${nombre}` : ''}! 👋 ¿Te mando lo mismo de la última vez?\n${listaItems(items)}\n*${pesos(subtotal)}*`;
+}
+
 export const TEXTO_DIRECCION_INCOMPLETA =
   'Necesito la dirección completa para el domiciliario 🛵 (calle o carrera, número y barrio). Si quieres cambiar el pedido, escribe "cancelar" y lo armamos de nuevo.';
 
@@ -345,5 +393,7 @@ export const TEXTO_PEDIDO_VIEJO =
   'Ese pedido ya no está en curso. Si quieres armar uno nuevo, pídeme el menú 🍕';
 export const TEXTO_PEDIDO_CANCELADO =
   'Listo, cancelé el pedido en curso. Si quieres arrancar de nuevo, pídeme el menú 🍕';
+export const TEXTO_NOMBRE_NO_ENTENDIDO =
+  'No alcancé a leer tu nombre 🙂 Escríbeme solo tu nombre y apellido, por ejemplo: Ana Pérez.';
 export const TEXTO_PEDIR_NOMBRE =
   '¿A nombre de quién va el pedido? Escríbeme nombre y apellido 🙂';
