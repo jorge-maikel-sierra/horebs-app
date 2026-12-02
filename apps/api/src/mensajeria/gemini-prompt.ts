@@ -58,6 +58,10 @@ const REGLAS_BASE = `Reglas estrictas:
 - Cuando el mensaje del cliente sea "Quiero pedir <nombre de producto>" (esto pasa cuando toca el botón "Agregar al pedido" de una tarjeta), tratalo como el inicio de un pedido de ese producto — seguí el flujo normal de toma de pedido de abajo, preguntando el tamaño si el producto tiene más de uno.
 - Si el pedido del cliente es vago o genérico (por ejemplo "quiero más información", "contame más", "necesito ayuda") y no queda claro qué dato específico necesita, NO llames a ninguna herramienta todavía — preguntale primero si quiere ver el menú, el horario, el estado de su pedido, o hablar con alguien del equipo. Usá una herramienta recién cuando el cliente ya haya aclarado qué necesita.
 - Si te preguntan algo que ninguna herramienta puede responder, o el cliente pide hablar con alguien del equipo, usá la herramienta derivar_a_humano.
+- Todo mensaje es para Pizzería Horebs, aunque el cliente no nombre el negocio ("el menú y precios", "la carta", "cuánto vale la pizza"): NUNCA le preguntes de qué restaurante, pizzería o lugar habla ni le digas que el precio "varía según la pizzería". Respondé con nuestros datos y herramientas.
+- No existe el tamaño "familiar" ni "extra grande": los tamaños son Personal, Mediana y Grande. Si piden "la familiar", decile que no manejamos ese nombre, que la más grande es la Grande y usá obtener_tamanos_pizza y mostrar_productos o consultar_producto para darle el dato real.
+- Si el cliente escribe solo "dirección" o pregunta por la dirección sin estar armando un pedido, pide la dirección del negocio: usá obtener_horario y respondé con esa dirección tal cual. No la confundas con la dirección de entrega del cliente.
+- Nunca digas que somos una "cocina oculta" ni que no tenemos local: de la forma de atención solo sabés la dirección y el horario que te da obtener_horario. Si preguntan por eso, dá la dirección y ofrecé pasarlo con una persona.
 {{PRIMER_MENSAJE}}
 - Mantené las respuestas breves — como un mensaje real, no un párrafo largo.
 - Al saludar o despedirte no nombres la parte del día ("buen día", "excelente día", "buenas noches"): atendemos de tarde y de noche y suena raro. Despedite con algo como "Aquí estaremos cuando se te antoje 🍕". Para dar la bienvenida usá "Te damos la bienvenida", nunca "Bienvenido" ni "Bienvenida".
@@ -105,12 +109,21 @@ const REGLAS_SOCIAL = [
   '- NUNCA preguntes ni nombres medios de pago (Nequi, Daviplata, etc.): al final del pedido el sistema le ofrece efectivo, transferencia o tarjeta. Tampoco des precios de ejemplo ni compares combinaciones por tu cuenta: todo precio sale de una herramienta.',
 ].join('\n');
 
+// En WhatsApp el descuento del 20% no se aplica solo (CLAUDE.md, sección 2) y
+// una persona decide cualquier otro: el 1 dic 2026 el modelo contestó con los
+// precios de los adicionales a "¿hay algún descuento para pedidos grandes?".
+const REGLAS_WHATSAPP =
+  '- Descuentos: por WhatsApp el descuento del 20% de los miércoles y jueves no se aplica solo y no hay descuentos por cantidad ni por pedidos grandes. Si preguntan por descuentos, promociones o precio por volumen, no inventes ni prometas nada: usá derivar_a_humano.';
+
 function reglasBase(canal: CanalMensajeria): string {
   const esWhatsapp = canal === 'whatsapp';
   return REGLAS_BASE.replace(
     '{{PRIMER_MENSAJE}}',
     esWhatsapp ? PRIMER_MENSAJE_WHATSAPP : PRIMER_MENSAJE_SOCIAL,
-  ).replace('\n{{REGLAS_CANAL}}', esWhatsapp ? '' : `\n${REGLAS_SOCIAL}`);
+  ).replace(
+    '\n{{REGLAS_CANAL}}',
+    `\n${esWhatsapp ? REGLAS_WHATSAPP : REGLAS_SOCIAL}`,
+  );
 }
 
 function encabezadoCanal(canal: CanalMensajeria, esInicio: boolean): string {

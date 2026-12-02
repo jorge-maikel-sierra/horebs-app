@@ -8,6 +8,7 @@ import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import type { EventoEntrante } from './parseo-webhook';
 import type { CarritoValidado } from './respuesta-bot.service';
+import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
 
 /**
@@ -22,6 +23,7 @@ export class AtencionDeterministaService {
     private readonly checkout: CheckoutWhatsappService,
     private readonly conversaciones: ConversacionesService,
     private readonly social: RespuestaSocialService,
+    private readonly fijaWhatsapp: RespuestaFijaWhatsappService,
   ) {}
 
   async atender(
@@ -32,8 +34,27 @@ export class AtencionDeterministaService {
     if (await this.checkoutPorBotones(evento, conversacion, carrito)) {
       return true;
     }
-    if (evento.canal === 'whatsapp') return false;
+    if (evento.canal === 'whatsapp') {
+      return this.respuestaFijaWhatsapp(evento, conversacion);
+    }
     return this.social.atender(evento, conversacion);
+  }
+
+  private async respuestaFijaWhatsapp(
+    evento: EventoEntrante,
+    conversacion: ConversacionCompleta,
+  ): Promise<boolean> {
+    if (evento.entrada && evento.entrada.tipo !== 'texto') return false;
+    return this.fijaWhatsapp.atender(
+      {
+        canal: evento.canal,
+        identificadorExterno: evento.identificadorExterno,
+        telefono: evento.telefono ?? conversacion.telefono ?? null,
+        conversacionId: conversacion.id,
+        mensajeId: evento.mensajeId,
+      },
+      evento.texto,
+    );
   }
 
   private async checkoutPorBotones(

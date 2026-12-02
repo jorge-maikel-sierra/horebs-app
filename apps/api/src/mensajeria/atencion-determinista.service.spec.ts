@@ -4,6 +4,7 @@ import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import type { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import type { EventoEntrante } from './parseo-webhook';
+import type { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import type { RespuestaSocialService } from './respuesta-social.service';
 
 const CONVERSACION = { id: 'cv-1', estado: 'bot' } as ConversacionCompleta;
@@ -25,6 +26,7 @@ interface Opciones {
   ofreceLoMismo?: boolean;
   hiloGemini?: string | null;
   atiendeSocial?: boolean;
+  atiendeFijaWhatsapp?: boolean;
 }
 
 function crearServicio(opciones: Opciones = {}): {
@@ -59,10 +61,17 @@ function crearServicio(opciones: Opciones = {}): {
       return Promise.resolve(opciones.atiendeSocial ?? false);
     },
   };
+  const fijaWhatsapp = {
+    atender: () => {
+      llamadas.push('fija');
+      return Promise.resolve(opciones.atiendeFijaWhatsapp ?? false);
+    },
+  };
   const servicio = new AtencionDeterministaService(
     checkout as unknown as CheckoutWhatsappService,
     conversaciones as unknown as ConversacionesService,
     social as unknown as RespuestaSocialService,
+    fijaWhatsapp as unknown as RespuestaFijaWhatsappService,
   );
   return { servicio, llamadas, entradas };
 }
@@ -74,7 +83,29 @@ describe('AtencionDeterministaService.atender', () => {
     await expect(servicio.atender(evento(), CONVERSACION, null)).resolves.toBe(
       false,
     );
-    expect(llamadas).toEqual(['manejar']);
+    expect(llamadas).toEqual(['manejar', 'fija']);
+  });
+
+  it('en WhatsApp, si una respuesta fija contesta, ya no responde Gemini', async () => {
+    const { servicio, llamadas } = crearServicio({ atiendeFijaWhatsapp: true });
+
+    await expect(servicio.atender(evento(), CONVERSACION, null)).resolves.toBe(
+      true,
+    );
+    expect(llamadas).toEqual(['manejar', 'fija']);
+  });
+
+  it('en WhatsApp, un toque de botón desconocido no va a las respuestas fijas', async () => {
+    const { servicio, llamadas } = crearServicio();
+
+    await expect(
+      servicio.atender(
+        evento({ entrada: { tipo: 'boton', id: 'otro' } }),
+        CONVERSACION,
+        null,
+      ),
+    ).resolves.toBe(false);
+    expect(llamadas).not.toContain('fija');
   });
 
   it('un carrito del catálogo inicia el checkout', async () => {
@@ -132,7 +163,7 @@ describe('AtencionDeterministaService.atender', () => {
 
     await servicio.atender(evento({ texto: 'hola' }), CONVERSACION, null);
 
-    expect(llamadas).toEqual(['manejar']);
+    expect(llamadas).toEqual(['manejar', 'fija']);
   });
 
   it('en Messenger e Instagram, si el checkout no aplica, atiende el flujo social', async () => {

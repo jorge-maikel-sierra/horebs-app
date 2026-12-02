@@ -41,6 +41,7 @@ import { MediaEntranteService } from './media-entrante.service';
 import { RespuestaBotService } from './respuesta-bot.service';
 import { AtencionDeterministaService } from './atencion-determinista.service';
 import { PedidoSocialService } from './pedido-social.service';
+import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
 import { MasPedidasService } from './mas-pedidas.service';
 import { VitrinaSocialService } from './vitrina-social.service';
@@ -88,6 +89,7 @@ import { ToqueInteresService } from './toque-interes.service';
     AtencionDeterministaService,
     PedidoSocialService,
     RespuestaSocialService,
+    RespuestaFijaWhatsappService,
     MasPedidasService,
     VitrinaSocialService,
     InteresProductoService,
