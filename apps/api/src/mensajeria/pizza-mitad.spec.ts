@@ -4,6 +4,7 @@ import {
   esPizzaPorCategoria,
   pedidoMitadDeHerramienta,
   pedidoMitadDeItem,
+  tamanoDichoPorCliente,
 } from './pizza-mitad';
 
 function pizza(
@@ -171,5 +172,35 @@ describe('lectura de los argumentos del modelo', () => {
     expect(pedidoMitadDeItem({ producto: { x: 1 }, segundo_sabor: 5 })).toEqual(
       { sabor1: '', sabor2: '', tamano: null },
     );
+  });
+});
+
+describe('tamanoDichoPorCliente', () => {
+  it.each([
+    ['mediana', ['quiero una mediana']],
+    ['Mediana', ['la de 30 cm']],
+    ['grande', ['Envié mi carrito del catálogo: 1x Pizza Hawaiana (Grande).']],
+    ['personal', ['una personal por favor']],
+    ['mediana', ['la MEDIANA']],
+  ])('"%s" sí lo dijo el cliente', (tamano, mensajes) => {
+    expect(tamanoDichoPorCliente(tamano, mensajes)).toBe(true);
+  });
+
+  it('un tamaño que solo recomendó el bot no cuenta', () => {
+    expect(
+      tamanoDichoPorCliente('mediana', [
+        'mitad jamón y queso y mitad pollo',
+        'para dos personas',
+      ]),
+    ).toBe(false);
+  });
+
+  it('el tamaño de otra pizza no vale por el que se pide', () => {
+    expect(tamanoDichoPorCliente('grande', ['una personal'])).toBe(false);
+  });
+
+  it('sin tamaño o con uno que no se reconoce no se juzga', () => {
+    expect(tamanoDichoPorCliente(null, [])).toBe(true);
+    expect(tamanoDichoPorCliente('familiar', ['hola'])).toBe(true);
   });
 });

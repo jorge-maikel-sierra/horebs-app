@@ -48,6 +48,37 @@ export function pedidoMitadDeItem(
   };
 }
 
+const sinTildes = (valor: string): string =>
+  valor.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+// Cómo dice un cliente cada tamaño: el nombre, los cm o las porciones.
+const FORMAS_DE_DECIR_TAMANO: [string, RegExp][] = [
+  ['personal', /\b(personal|individual|24 ?(cm|centimetros)|6 porciones)\b/],
+  ['mediana', /\b(mediana|mediano|media|30 ?(cm|centimetros)|8 porciones)\b/],
+  ['grande', /\b(grande|40 ?(cm|centimetros)|12 porciones)\b/],
+];
+
+export const TEXTO_TAMANO_SIN_DECIR =
+  'El cliente todavía no dijo qué tamaño quiere la pizza mitad y mitad: no lo elijas ni se lo recomiendes por tu cuenta, preguntale si la quiere personal, mediana o grande y esperá su respuesta.';
+
+/**
+ * El tamaño que el modelo mandó lo tiene que haber dicho el cliente. El 1 dic
+ * 2026 el modelo recomendó "mediana o personal", el cliente nunca eligió, y se
+ * le cotizó una mediana. Sin tamaño, o con uno que no se reconoce, no se juzga:
+ * `armarMitadYMitad` lo trata.
+ */
+export function tamanoDichoPorCliente(
+  tamano: string | null,
+  mensajesDelCliente: string[],
+): boolean {
+  const pedido = sinTildes(tamano ?? '');
+  const forma = FORMAS_DE_DECIR_TAMANO.find(([nombre]) =>
+    pedido.includes(nombre),
+  );
+  if (!forma) return true;
+  return mensajesDelCliente.some((m) => forma[1].test(sinTildes(m)));
+}
+
 export type MitadYMitad =
   | {
       ok: true;
