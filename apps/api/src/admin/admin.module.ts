@@ -3,6 +3,7 @@ import { AnunciosAdminService } from './anuncios-admin.service';
 import { AnunciosMetaService } from './anuncios-meta.service';
 import { AudienciasAdminController } from './audiencias-admin.controller';
 import { AudienciasMetaService } from './audiencias-meta.service';
+import { ComentariosAdminController } from './comentarios-admin.controller';
 import { CampanasMensajeriaController } from './campanas-mensajeria.controller';
 import { CampanasMensajeriaService } from './campanas-mensajeria.service';
 import { CohortesAdminService } from './cohortes-admin.service';
@@ -58,6 +59,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     CostosAdminController,
     AudienciasAdminController,
     CampanasMensajeriaController,
+    ComentariosAdminController,
   ],
   providers: [
     VentasService,

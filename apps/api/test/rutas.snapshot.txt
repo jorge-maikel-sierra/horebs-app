@@ -1,6 +1,7 @@
 DELETE /admin/blog/:id
 DELETE /admin/campanas-mensajeria/:id
 DELETE /admin/clientes/:id
+DELETE /admin/comentarios/:id
 DELETE /admin/costos/variantes/:id
 DELETE /admin/pedidos/:id
 DELETE /admin/usuarios/:id
@@ -22,6 +23,7 @@ GET /admin/clientes/:id/movimientos-puntos
 GET /admin/clientes/:id/pedidos
 GET /admin/clientes/directorio
 GET /admin/cocina/pedidos
+GET /admin/comentarios
 GET /admin/configuracion
 GET /admin/costos
 GET /admin/costos/rentabilidad
@@ -71,6 +73,7 @@ GET /webhooks/whatsapp
 PATCH /admin/blog/:id
 PATCH /admin/campanas-mensajeria/:id
 PATCH /admin/clientes/:id
+PATCH /admin/comentarios/:id
 PATCH /admin/configuracion
 PATCH /admin/costos/variantes/:id
 PATCH /admin/modulos/:id
@@ -91,6 +94,8 @@ POST /admin/blog
 POST /admin/campanas-mensajeria
 POST /admin/campanas-mensajeria/:id/creativos
 POST /admin/clientes/:id/movimientos-puntos
+POST /admin/comentarios/:id/respuestas
+POST /admin/comentarios/publicaciones/:id/comentarios
 POST /admin/seguimiento/conversaciones/:id/mensajes
 POST /admin/usuarios
 POST /admin/ventas

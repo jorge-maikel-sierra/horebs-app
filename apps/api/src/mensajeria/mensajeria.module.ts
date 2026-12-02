@@ -9,6 +9,7 @@ import { OrigenConversacionService } from './origen-conversacion.service';
 import { RegistroEntranteService } from './registro-entrante.service';
 import { LimpiezaMensajeriaService } from './limpieza-mensajeria.service';
 import { ComentariosService } from './comentarios.service';
+import { ComentariosInstagramService } from './comentarios-instagram.service';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
 import { PagoBoldService } from './pago-bold.service';
 import { WebhooksController } from './webhooks.controller';
@@ -101,8 +102,10 @@ import { ToqueInteresService } from './toque-interes.service';
     RegistroEntranteService,
     LimpiezaMensajeriaService,
     ComentariosService,
+    ComentariosInstagramService,
   ],
   exports: [
+    ComentariosInstagramService,
     AvisoEquipoService,
     AvisosPedidoService,
     ConversacionesService,
