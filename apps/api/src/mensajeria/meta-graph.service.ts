@@ -7,7 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { obtenerCapacidades, partirTextoPorBytes } from './capacidades-canal';
 import type { CanalMensajeria } from './conversaciones.service';
 import {
-  interactivoBotonCatalogo,
+  TEXTO_SIN_CATALOGO,
   interactivoBotones,
   interactivoCatalogo,
   interactivoLista,
@@ -198,29 +198,31 @@ export class MetaGraphService {
     }
   }
 
+  /**
+   * El catálogo nativo de WhatsApp. Nunca se manda el enlace del sitio: la
+   * venta se cierra en el mismo chat (decisión del dueño, 3 dic 2026). Si Meta
+   * lo rechaza, se invita a pedir por escrito.
+   */
   async enviarCatalogo(
     canal: CanalMensajeria,
     destinatarioId: string,
-    urlFallback: string,
     miniaturaRetailerId?: string,
-  ): Promise<'catalogo' | 'link'> {
-    if (canal !== 'whatsapp' || !this.whatsappCatalogId) {
-      await this.enviarBotonCatalogo(canal, destinatarioId, urlFallback);
-      return 'link';
+  ): Promise<'catalogo' | 'texto'> {
+    if (canal === 'whatsapp' && this.whatsappCatalogId) {
+      try {
+        await this.enviarInteractivo(
+          destinatarioId,
+          interactivoCatalogo(miniaturaRetailerId),
+        );
+        return 'catalogo';
+      } catch (err) {
+        this.logger.warn(
+          `catalog_message rechazado: ${(err as Error).message}`,
+        );
+      }
     }
-    try {
-      await this.enviarInteractivo(
-        destinatarioId,
-        interactivoCatalogo(miniaturaRetailerId),
-      );
-      return 'catalogo';
-    } catch (err) {
-      this.logger.warn(
-        `catalog_message rechazado, se manda el link: ${(err as Error).message}`,
-      );
-      await this.enviarBotonCatalogo(canal, destinatarioId, urlFallback);
-      return 'link';
-    }
+    await this.enviarMensajeSesion(canal, destinatarioId, TEXTO_SIN_CATALOGO);
+    return 'texto';
   }
 
   async enviarListaProductos(
@@ -260,22 +262,6 @@ export class MetaGraphService {
       );
       return 'tarjetas';
     }
-  }
-
-  async enviarBotonCatalogo(
-    canal: CanalMensajeria,
-    destinatarioId: string,
-    url: string,
-  ): Promise<void> {
-    if (canal !== 'whatsapp') {
-      await this.enviarMensajeSesion(
-        canal,
-        destinatarioId,
-        `Mira nuestro catálogo completo con fotos y precios aquí: ${url}`,
-      );
-      return;
-    }
-    await this.enviarInteractivo(destinatarioId, interactivoBotonCatalogo(url));
   }
 
   async enviarTarjetasProductos(

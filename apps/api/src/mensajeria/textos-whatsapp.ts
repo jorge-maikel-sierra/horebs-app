@@ -31,7 +31,3 @@ export const BOTONES_SALUDO: BotonRespuesta[] = [
 export function textoTiempoEntrega(): string {
   return `El tiempo aproximado de entrega es de ${TIEMPO_ENTREGA_APROX} 🛵`;
 }
-
-export function textoEnlaceCatalogo(url: string): string {
-  return `Aquí tienes nuestro catálogo con fotos y precios 👇\n${url}`;
-}

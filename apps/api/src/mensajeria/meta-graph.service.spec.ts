@@ -93,7 +93,6 @@ describe('MetaGraphService — catálogo nativo', () => {
     const resultado = await crearServicio().enviarCatalogo(
       'whatsapp',
       '573001112233',
-      'https://sitio/catalogo',
       'var-1',
     );
     expect(resultado).toBe('catalogo');
@@ -104,12 +103,13 @@ describe('MetaGraphService — catálogo nativo', () => {
     ).toBe('var-1');
   });
 
-  it('sin WHATSAPP_CATALOG_ID manda el link del sitio', async () => {
+  it('sin WHATSAPP_CATALOG_ID invita a pedir por escrito, sin enlaces', async () => {
     const resultado = await crearServicio({
       conCatalogo: false,
-    }).enviarCatalogo('whatsapp', '573001112233', 'https://sitio/catalogo');
-    expect(resultado).toBe('link');
-    expect(cuerpoEnviado(fetchMock).interactive.type).toBe('cta_url');
+    }).enviarCatalogo('whatsapp', '573001112233');
+    expect(resultado).toBe('texto');
+    const enviado = JSON.stringify(cuerpoEnviado(fetchMock));
+    expect(enviado).not.toContain('http');
   });
 
   it('manda product_list con el catálogo y las secciones recortadas', async () => {

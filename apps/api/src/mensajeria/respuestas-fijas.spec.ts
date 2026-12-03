@@ -112,6 +112,9 @@ describe('detectarIntencion con mensajes reales de clientes', () => {
     ['humano', 'humano'],
     ['buenas', 'saludo'],
     ['Hola', 'saludo'],
+    ['Hola quiero información', 'saludo'],
+    ['¡Hola! Quiero más información', 'saludo'],
+    ['info por favor', 'saludo'],
     ['iniciar', 'saludo'],
     [
       'Una pregunta al encargar la media solo us de un menú o uno puede pedir mural una y mitad otra',

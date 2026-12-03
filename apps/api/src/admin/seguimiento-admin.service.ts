@@ -10,7 +10,7 @@ import {
   type MedioMensajeDto,
 } from '../mensajeria/archivos-chat.service';
 import { ConversacionesService } from '../mensajeria/conversaciones.service';
-import { URL_CATALOGO } from '../mensajeria/gemini-prompt';
+import { EnvioHerramientasService } from '../mensajeria/envio-herramientas.service';
 import type {
   ConversacionCompleta,
   EstadoConversacion,
@@ -40,6 +40,7 @@ export class SeguimientoAdminService {
     private readonly conversaciones: ConversacionesService,
     private readonly metaGraph: MetaGraphService,
     private readonly archivos: ArchivosChatService,
+    private readonly menu: EnvioHerramientasService,
   ) {}
 
   obtenerMedio(mensajeId: string): Promise<MedioMensajeDto> {
@@ -144,15 +145,17 @@ export class SeguimientoAdminService {
     });
   }
 
-  /** El equipo manda el catálogo a mano (nativo en WhatsApp, enlace en el resto). */
+  /** El equipo manda el menú a mano, siempre dentro del chat del cliente. */
   enviarCatalogo(id: string, usuarioId: string): Promise<MensajeConversacion> {
     return this.enviarComoPersona(id, usuarioId, async (conversacion) => {
-      await this.metaGraph.enviarCatalogo(
+      const registro = await this.menu.enviarMenu(
         conversacion.canal,
         conversacion.identificador_externo,
-        URL_CATALOGO,
       );
-      return `📖 Catálogo enviado: ${URL_CATALOGO}`;
+      if (!registro) {
+        throw new ConflictException('No hay productos para mostrar.');
+      }
+      return `📖 ${registro}`;
     });
   }
 

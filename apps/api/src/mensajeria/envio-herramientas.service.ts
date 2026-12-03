@@ -11,7 +11,8 @@ import type { CanalMensajeria } from './conversaciones.tipos';
 import { ConversacionesService } from './conversaciones.service';
 import { ConversionesSocialService } from './conversiones-social.service';
 import type { PasoFunctionCall } from './gemini-cliente.service';
-import { NOMBRE_NEGOCIO, URL_CATALOGO } from './gemini-prompt';
+import { NOMBRE_NEGOCIO } from './gemini-prompt';
+import { TEXTO_SIN_CATALOGO } from './mensajes-interactivos';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import { MetaGraphService } from './meta-graph.service';
 import {
@@ -131,7 +132,7 @@ export class EnvioHerramientasService {
   }
 
   /** El menú: catálogo nativo en WhatsApp; tarjetas dentro del chat en Messenger e Instagram. */
-  private async enviarMenu(
+  async enviarMenu(
     canal: CanalMensajeria,
     identificadorExterno: string,
   ): Promise<string | null> {
@@ -141,12 +142,11 @@ export class EnvioHerramientasService {
     const enviado = await this.metaGraph.enviarCatalogo(
       canal,
       identificadorExterno,
-      URL_CATALOGO,
       await this.retailerIdMiniatura(),
     );
     return enviado === 'catalogo'
       ? 'Menú enviado como catálogo de WhatsApp.'
-      : `Mira nuestro catálogo completo con fotos y precios acá: ${URL_CATALOGO}`;
+      : TEXTO_SIN_CATALOGO;
   }
 
   /**

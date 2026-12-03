@@ -132,7 +132,7 @@ describe('EnvioHerramientasService.mandoElMensaje', () => {
       servicio.mandoElMensaje(llamada('enviar_catalogo'), CTX, 'int-1'),
     ).resolves.toBe(true);
 
-    expect(catalogosEnviados[0][3]).toBe('p-1-v');
+    expect(catalogosEnviados[0][2]).toBe('p-1-v');
     expect(registrados).toEqual(['Menú enviado como catálogo de WhatsApp.']);
     expect(interacciones).toEqual(['int-1']);
   });
@@ -236,12 +236,13 @@ describe('EnvioHerramientasService.mandoElMensaje', () => {
     expect(tarjetasEnviadas).toHaveLength(1);
   });
 
-  it('si el catálogo nativo no se pudo, registra el enlace', async () => {
+  it('si el catálogo nativo no se pudo, registra la invitación a pedir por escrito', async () => {
     const { servicio, registrados } = crearServicio({ catalogo: 'enlace' });
 
     await servicio.mandoElMensaje(llamada('enviar_catalogo'), CTX, 'int-1');
 
-    expect(registrados[0]).toContain('catálogo completo con fotos y precios');
+    expect(registrados[0]).toContain('Escríbeme el sabor y el tamaño');
+    expect(registrados[0]).not.toContain('http');
   });
 
   it('mostrar_productos registra los nombres de lo que se mostró', async () => {

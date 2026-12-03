@@ -128,10 +128,7 @@ describe('CheckoutWhatsappService', () => {
     it('"Ver el menú" manda el catálogo y "Otra cosa" invita a contar qué quiere', async () => {
       const { servicio, envios } = crearServicio(null);
       await servicio.manejar(CTX, boton(BOTON.verMenu));
-      expect(envios.catalogo).toHaveBeenCalledWith(
-        CTX,
-        'https://pizzeriahorebs.shop/catalogo',
-      );
+      expect(envios.catalogo).toHaveBeenCalledWith(CTX);
       await servicio.manejar(CTX, boton(BOTON.otraCosa));
       expect(envios.texto).toHaveBeenCalledWith(
         CTX,

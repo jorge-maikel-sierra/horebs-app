@@ -122,6 +122,7 @@ import { ToqueInteresService } from './toque-interes.service';
     ConversionesMetaService,
     ConversionesSocialService,
     ConversionesWebService,
+    EnvioHerramientasService,
     MetaGraphService,
   ],
 })

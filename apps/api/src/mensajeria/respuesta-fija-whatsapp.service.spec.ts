@@ -33,7 +33,7 @@ describe('fijasWhatsappDe', () => {
     ['Solo quería saber cuánto se demora el pedido', 'tiempo'],
     ['q vale la pizza familiar', 'precios'],
     ['Por cuanto sale el precio', 'precios'],
-    ['me regalas el link del catálogo', 'enlaceCatalogo'],
+    ['me regalas el link del catálogo', 'menu'],
     ['el pedido nada q llega', 'urgencia'],
     ['Estoy afuera', 'urgencia'],
     ['Está cerrado', 'urgencia'],
@@ -114,7 +114,7 @@ describe('RespuestaFijaWhatsappService', () => {
     await expect(servicio.atender(CTX, 'el menú y precios')).resolves.toBe(
       true,
     );
-    expect(envios.catalogo).toHaveBeenCalledWith(CTX, expect.any(String));
+    expect(envios.catalogo).toHaveBeenCalledWith(CTX);
   });
 
   it('contesta la dirección del negocio', async () => {

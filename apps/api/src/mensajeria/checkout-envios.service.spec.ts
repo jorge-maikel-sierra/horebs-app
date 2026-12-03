@@ -31,7 +31,7 @@ function crearServicio() {
     enviarMensajeSesion: jest.fn().mockResolvedValue(undefined),
     enviarBotones: jest.fn().mockResolvedValue(undefined),
     enviarLista: jest.fn().mockResolvedValue(undefined),
-    enviarCatalogo: jest.fn().mockResolvedValue(undefined),
+    enviarCatalogo: jest.fn().mockResolvedValue('catalogo'),
   };
   const conversiones = { avisarConversacion: jest.fn() };
   const interes = {
@@ -140,12 +140,11 @@ describe('CheckoutEnviosService', () => {
   it('catalogo registra que el menú salió como catálogo de WhatsApp', async () => {
     const { servicio, metaGraph, conversaciones } = crearServicio();
 
-    await servicio.catalogo(CTX, 'https://pizzeriahorebs.shop/menu');
+    await servicio.catalogo(CTX);
 
     expect(metaGraph.enviarCatalogo).toHaveBeenCalledWith(
       'whatsapp',
       '573157861208',
-      'https://pizzeriahorebs.shop/menu',
     );
     expect(conversaciones.registrarMensaje).toHaveBeenCalledWith(
       'conv-1',
@@ -233,19 +232,15 @@ describe('CheckoutEnviosService', () => {
       'Hola Instagram',
     );
 
-    await servicio.catalogo(
-      ctxInstagram,
-      'https://pizzeriahorebs.shop/catalogo',
-    );
+    await servicio.catalogo(ctxInstagram);
     expect(metaGraph.enviarCatalogo).toHaveBeenCalledWith(
       'instagram',
       'igsid-123',
-      'https://pizzeriahorebs.shop/catalogo',
     );
     expect(conversaciones.registrarMensaje).toHaveBeenCalledWith(
       'conv-1',
       'saliente_bot',
-      'Menú enviado.',
+      'Menú enviado como catálogo de WhatsApp.',
     );
   });
 

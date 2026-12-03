@@ -8,7 +8,6 @@ import {
 } from './checkout-whatsapp';
 import { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import { mostroElCombo, respuestaTrasElCombo } from './combo-contexto';
-import { URL_CATALOGO } from './gemini-prompt';
 import {
   intencionWhatsapp,
   type IntencionWhatsapp,
@@ -27,7 +26,6 @@ import {
   BOTONES_SALUDO,
   TEXTO_COMBO_SIN_CAMBIOS,
   TEXTO_SIN_DESCUENTO_VOLUMEN,
-  textoEnlaceCatalogo,
   textoTiempoEntrega,
 } from './textos-whatsapp';
 
@@ -99,7 +97,7 @@ export class RespuestaFijaWhatsappService {
     }
     switch (fija) {
       case 'menu':
-        await this.envios.catalogo(ctx, URL_CATALOGO);
+        await this.envios.catalogo(ctx);
         return true;
       case 'combo':
       case 'comboCambios':
@@ -121,7 +119,7 @@ export class RespuestaFijaWhatsappService {
 
   private async texto(
     ctx: ContextoCheckout,
-    fija: 'descuentoVolumen' | 'enlaceCatalogo' | 'tiempo' | IntencionFija,
+    fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
   ): Promise<boolean> {
     const respuesta = this.textoDe(fija);
     if (!respuesta) return false;
@@ -130,10 +128,9 @@ export class RespuestaFijaWhatsappService {
   }
 
   private textoDe(
-    fija: 'descuentoVolumen' | 'enlaceCatalogo' | 'tiempo' | IntencionFija,
+    fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
   ): string | null {
     if (fija === 'descuentoVolumen') return TEXTO_SIN_DESCUENTO_VOLUMEN;
-    if (fija === 'enlaceCatalogo') return textoEnlaceCatalogo(URL_CATALOGO);
     if (fija === 'tiempo') return textoTiempoEntrega();
     return textoDeIntencion(fija, new Date());
   }

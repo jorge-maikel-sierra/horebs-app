@@ -6,6 +6,7 @@ import {
 import type { ArchivosChatService } from '../mensajeria/archivos-chat.service';
 import type { ConversacionesService } from '../mensajeria/conversaciones.service';
 import type { ConversacionCompleta } from '../mensajeria/conversaciones.tipos';
+import type { EnvioHerramientasService } from '../mensajeria/envio-herramientas.service';
 import type { MetaGraphService } from '../mensajeria/meta-graph.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 
@@ -59,11 +60,6 @@ function crearServicio(
   const enviados: string[] = [];
   let fallo: Error | null = null;
   const metaGraph = {
-    enviarCatalogo: (_canal: string, _destino: string, url: string) => {
-      if (fallo) return Promise.reject(fallo);
-      enviados.push(url);
-      return Promise.resolve('catalogo');
-    },
     enviarMensajeSesion: (_canal: string, _destino: string, texto: string) => {
       if (fallo) return Promise.reject(fallo);
       enviados.push(texto);
@@ -77,6 +73,13 @@ function crearServicio(
       medioDeMensaje: (id: string) =>
         Promise.resolve({ url: `firmada/${id}`, mime: 'image/jpeg' }),
     } as unknown as ArchivosChatService,
+    {
+      enviarMenu: (canal: string) => {
+        if (fallo) return Promise.reject(fallo);
+        enviados.push(canal);
+        return Promise.resolve('Menú enviado como catálogo de WhatsApp.');
+      },
+    } as unknown as EnvioHerramientasService,
   );
   return {
     servicio,
@@ -206,10 +209,10 @@ describe('SeguimientoAdminService: catálogo y archivos', () => {
 
     await expect(servicio.enviarCatalogo('cv-1', 'u-1')).resolves.toEqual({
       direccion: 'saliente_humano',
-      texto: '📖 Catálogo enviado: https://pizzeriahorebs.shop/catalogo',
+      texto: '📖 Menú enviado como catálogo de WhatsApp.',
       autor: 'u-1',
     });
-    expect(enviados).toEqual(['https://pizzeriahorebs.shop/catalogo']);
+    expect(enviados).toEqual(['whatsapp']);
     expect(llamadas).toEqual(['estado']);
   });
 

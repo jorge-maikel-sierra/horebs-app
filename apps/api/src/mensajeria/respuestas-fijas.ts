@@ -324,6 +324,26 @@ const INFORMATIVAS: IntencionFija[] = [
 const GRACIAS =
   /^(muchas |mil )?(gracias|grasias|grasia|gracia|ok|okey|oki|vale|listo|dale|perfecto|bueno)( (gracias|muchas gracias|mil gracias|amigo|amiga|mi vida))?[!.]*$/;
 
+// El mensaje precargado de los anuncios. El 3 dic 2026 el modelo lo contestó
+// ofreciendo "créditos, ahorros y tarjetas".
+const PALABRAS_PIDE_INFORMACION = new Set(
+  'hola buenas buenos buen dia dias tardes noches me quiero quisiera necesito deseo gustaria das dan regalas recibir saber mas por favor porfa porfavor informacion info'.split(
+    ' ',
+  ),
+);
+
+/** "Hola, quiero más información": pide información sin decir de qué. */
+function pideInformacion(t: string): boolean {
+  const palabras = t
+    .replace(/[!?.,]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+  return (
+    palabras.some((p) => p === 'info' || p === 'informacion') &&
+    palabras.every((p) => PALABRAS_PIDE_INFORMACION.has(p))
+  );
+}
+
 /** La intención del mensaje, o null si no es de las que se contestan con texto fijo. */
 export function detectarIntencion(texto: string): IntencionFija | null {
   return detectarIntenciones(texto).at(0) ?? null;
@@ -335,7 +355,8 @@ export function detectarIntencion(texto: string): IntencionFija | null {
  */
 export function detectarIntenciones(texto: string): IntencionFija[] {
   const t = normalizar(texto);
-  if (t.length <= MAX_LARGO_SALUDO && esSaludo(t)) return ['saludo'];
+  const esApertura = t.length <= MAX_LARGO_SALUDO && esSaludo(t);
+  if (esApertura || pideInformacion(t)) return ['saludo'];
   if (t.length <= MAX_LARGO_GRACIAS && GRACIAS.test(t)) return ['gracias'];
   if (esPreguntaMitad(t)) return ['mitad'];
   const corto = t.length <= MAX_LARGO_PREGUNTA;

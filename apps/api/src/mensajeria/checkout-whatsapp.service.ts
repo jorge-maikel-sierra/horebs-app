@@ -47,7 +47,6 @@ import type {
 } from './conversaciones.service';
 import type { CanalMensajeria } from './conversaciones.tipos';
 
-const URL_CATALOGO = 'https://pizzeriahorebs.shop/catalogo';
 export const TEXTO_PIDE_ESCRITA =
   'Para que el domiciliario llegue exacto, escríbeme la dirección con barrio y una referencia. La ubicación del teléfono suele quedar a unas cuadras 📍';
 
@@ -210,7 +209,7 @@ export class CheckoutWhatsappService {
     } else if (id === BOTON.loMismo) {
       await this.repetirUltimoPedido(ctx);
     } else if (id === BOTON.verMenu) {
-      await this.envios.catalogo(ctx, URL_CATALOGO);
+      await this.envios.catalogo(ctx);
     } else if (id === BOTON.otraCosa) {
       await this.envios.texto(ctx, '¡Dale! Cuéntame qué se te antoja hoy 🍕');
     } else {

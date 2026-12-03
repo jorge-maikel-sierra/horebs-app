@@ -8,7 +8,7 @@ export type IntencionWhatsapp =
   | 'urgencia'
   | 'comboCambios'
   | 'descuentoVolumen'
-  | 'enlaceCatalogo'
+  | 'menu'
   | 'tiempo'
   | 'cobertura'
   | 'combo'
@@ -48,7 +48,8 @@ const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
       /\b(pedidos? grandes?|cantidad|volumen|al por mayor)\b/.test(t),
   ],
   [
-    'enlaceCatalogo',
+    // Quien pide "el link del catálogo" recibe el catálogo dentro del chat.
+    'menu',
     (t) =>
       /\b(link|enlace|pagina|url)\b/.test(t) &&
       /\b(catalogo|menu|carta)\b/.test(t),
