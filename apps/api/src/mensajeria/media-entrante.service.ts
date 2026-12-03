@@ -8,7 +8,7 @@ import { GeminiService } from './gemini.service';
 import { MetaGraphService } from './meta-graph.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
 import type { EventoEntrante } from './parseo-webhook';
-import { PasoAEquipoService } from './paso-a-equipo.service';
+import { PedidoAbiertoService } from './pedido-abierto.service';
 import {
   MENSAJE_ARCHIVO_RECIBIDO,
   MENSAJE_AUDIO_AL_EQUIPO,
@@ -33,7 +33,7 @@ export class MediaEntranteService {
   constructor(
     private readonly gemini: GeminiService,
     private readonly metaGraph: MetaGraphService,
-    private readonly equipo: PasoAEquipoService,
+    private readonly equipo: PedidoAbiertoService,
     private readonly comprobantes: ComprobantesService,
   ) {}
 
@@ -100,9 +100,7 @@ export class MediaEntranteService {
       conversacionId: conversacion.id,
       mensajeId,
     };
-    // Casi siempre es el comprobante de un pedido que tomó una persona.
-    // Un audio que no se entendió lo escucha una persona desde el panel.
-    if (evento.canal === 'whatsapp' && (esArchivo(tipo) || tipo === 'audio')) {
+    if (await this.vaAlEquipo(evento.canal, tipo, ctx)) {
       await this.equipo.derivar(
         ctx,
         tipo === 'audio' ? MENSAJE_AUDIO_AL_EQUIPO : MENSAJE_ARCHIVO_RECIBIDO,
@@ -113,6 +111,21 @@ export class MediaEntranteService {
       ctx,
       tipo === 'audio' ? MENSAJE_AUDIO_NO_ENTENDIDO : MENSAJE_SOLO_TEXTO,
     );
+  }
+
+  /**
+   * En WhatsApp casi siempre es el comprobante de un pedido que tomó una
+   * persona, y un audio que no se entendió lo escucha alguien desde el panel.
+   * En Messenger e Instagram, una foto con un pedido abierto o de esta noche
+   * suele ser el comprobante o la ubicación: también la ve una persona.
+   */
+  private async vaAlEquipo(
+    canal: EventoEntrante['canal'],
+    tipo: string | undefined,
+    ctx: ContextoCheckout,
+  ): Promise<boolean> {
+    if (canal === 'whatsapp') return esArchivo(tipo) || tipo === 'audio';
+    return esArchivo(tipo) && this.equipo.hayPedidoAbiertoOReciente(ctx);
   }
 
   private async guardarComprobante(

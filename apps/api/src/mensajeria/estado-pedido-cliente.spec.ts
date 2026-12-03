@@ -1,0 +1,59 @@
+import {
+  esPreguntaPorElPedido,
+  respuestaEstadoPedido,
+} from './estado-pedido-cliente';
+
+const PEDIDO = {
+  id: 'be4d6afb-0000-0000-0000-000000000000',
+  modalidad: 'domicilio',
+};
+
+describe('esPreguntaPorElPedido', () => {
+  it.each([
+    '¿Ya salió??',
+    'ya viene?',
+    '¿cuánto falta?',
+    'cómo va mi pedido',
+    'mi pedido?',
+    'ya casi llega?',
+  ])('"%s" pregunta por el pedido', (texto) => {
+    expect(esPreguntaPorElPedido(texto)).toBe(true);
+  });
+
+  it.each(['¿Cuánto cuesta la grande?', 'quiero hacer un pedido', 'hola'])(
+    '"%s" no',
+    (texto) => {
+      expect(esPreguntaPorElPedido(texto)).toBe(false);
+    },
+  );
+});
+
+describe('respuestaEstadoPedido', () => {
+  it('cada estado en curso tiene su texto, sin pasar a una persona', () => {
+    for (const estado of [
+      'pendiente',
+      'confirmado',
+      'en_preparacion',
+      'en_camino',
+    ]) {
+      const r = respuestaEstadoPedido({ ...PEDIDO, estado });
+      expect(r.derivar).toBe(false);
+      expect(r.texto).toContain('#');
+    }
+    expect(
+      respuestaEstadoPedido({ ...PEDIDO, estado: 'pendiente' }).texto,
+    ).toContain('30 minutos');
+    expect(
+      respuestaEstadoPedido({ ...PEDIDO, estado: 'en_camino' }).texto,
+    ).toContain('en camino');
+  });
+
+  it('entregado o cancelado no calza con "¿ya salió?": pasa a una persona', () => {
+    expect(respuestaEstadoPedido({ ...PEDIDO, estado: 'entregado' })).toEqual(
+      expect.objectContaining({ derivar: true }),
+    );
+    expect(respuestaEstadoPedido({ ...PEDIDO, estado: 'cancelado' })).toEqual(
+      expect.objectContaining({ derivar: true }),
+    );
+  });
+});

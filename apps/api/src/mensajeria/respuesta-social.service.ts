@@ -2,14 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
 import type { ConversacionCompleta } from './conversaciones.tipos';
-import { MENSAJE_DERIVACION } from './aviso-equipo.service';
-import { DerivacionBotService } from './derivacion-bot.service';
 import {
   BOTON_SOCIAL,
   BOTONES_INICIO,
   PREFIJO_CATEGORIA,
 } from './opciones-social';
 import type { EventoEntrante } from './parseo-webhook';
+import { esPreguntaPorElPedido } from './estado-pedido-cliente';
+import { esDudaDelPedido, respuestaCortaConPedido } from './pedido-abierto';
+import { PedidoAbiertoService } from './pedido-abierto.service';
 import { PedidoSocialService } from './pedido-social.service';
 import {
   detectarIntenciones,
@@ -40,7 +41,7 @@ export class RespuestaSocialService {
     private readonly envios: CheckoutEnviosService,
     private readonly pedido: PedidoSocialService,
     private readonly vitrina: VitrinaSocialService,
-    private readonly derivacion: DerivacionBotService,
+    private readonly abierto: PedidoAbiertoService,
   ) {}
 
   /** true si el mensaje ya quedó atendido. */
@@ -62,16 +63,68 @@ export class RespuestaSocialService {
     if (producto && (await this.pedido.iniciarProducto(ctx, producto[1]))) {
       return true;
     }
-    const intenciones = detectarIntenciones(evento.texto);
+    if (await this.conPedidoAbierto(ctx, evento.texto)) return true;
+    return this.responderFijas(ctx, evento.texto);
+  }
+
+  private async responderFijas(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    const intenciones = await this.intencionesFijas(ctx, texto);
     if (intenciones.length === 0) return false;
     // Si pide una persona, lo demás lo contesta el equipo.
     const aResponder: IntencionFija[] = intenciones.includes('humano')
       ? ['humano']
       : intenciones;
     for (const intencion of aResponder) {
-      await this.responder(ctx, intencion, evento.texto);
+      await this.responder(ctx, intencion, texto);
     }
     return true;
+  }
+
+  /**
+   * Con un pedido armándose, "listo" o "no" siguen el pedido (no son una
+   * despedida), una duda del valor recibe el resumen real y "¿ya salió?" el
+   * estado del último pedido. true si el mensaje ya quedó atendido.
+   */
+  private async conPedidoAbierto(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    const corta = respuestaCortaConPedido(texto);
+    if (corta) return this.respuestaCorta(ctx, corta);
+    if (esDudaDelPedido(texto) && (await this.abierto.atenderDuda(ctx))) {
+      return true;
+    }
+    return esPreguntaPorElPedido(texto) && this.abierto.contarEstado(ctx);
+  }
+
+  private async respuestaCorta(
+    ctx: ContextoCheckout,
+    corta: 'seguir' | 'agregar',
+  ): Promise<boolean> {
+    if (await this.pedido.retomarCheckout(ctx)) return true;
+    if ((await this.envios.obtenerCarrito(ctx)).length === 0) return false;
+    return this.atenderBoton(
+      ctx,
+      corta === 'seguir' ? BOTON_SOCIAL.fin : BOTON_SOCIAL.mas,
+    );
+  }
+
+  /** La dirección del local no se contesta a quien está dando la suya en un pedido. */
+  private async intencionesFijas(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<IntencionFija[]> {
+    const intenciones = detectarIntenciones(texto);
+    if (
+      !intenciones.includes('ubicacion') ||
+      !(await this.abierto.hayPedidoAbierto(ctx))
+    ) {
+      return intenciones;
+    }
+    return intenciones.filter((i) => i !== 'ubicacion');
   }
 
   private async atenderBoton(
@@ -83,6 +136,11 @@ export class RespuestaSocialService {
         ctx,
         id.slice(PREFIJO_CATEGORIA.length),
       );
+    }
+    if (id === BOTON_SOCIAL.corregir) {
+      await this.abierto.corregir(ctx);
+      await this.vitrina.enviarMenu(ctx, true);
+      return true;
     }
     if (id === BOTON_SOCIAL.mas) {
       await this.vitrina.enviarMenu(ctx, false);
@@ -112,13 +170,7 @@ export class RespuestaSocialService {
     }
   }
 
-  private async pasarAUnaPersona(ctx: ContextoCheckout): Promise<void> {
-    await this.derivacion.derivar({
-      canal: ctx.canal ?? 'messenger',
-      identificadorExterno: ctx.identificadorExterno,
-      telefono: ctx.telefono ?? null,
-      conversacionId: ctx.conversacionId,
-    });
-    await this.envios.texto(ctx, MENSAJE_DERIVACION);
+  private pasarAUnaPersona(ctx: ContextoCheckout): Promise<void> {
+    return this.abierto.derivar(ctx);
   }
 }

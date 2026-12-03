@@ -297,4 +297,25 @@ export class PedidosConsultasService {
     if (error) throw errorDeBase(error);
     return data?.id ?? null;
   }
+
+  /**
+   * El último pedido que el bot creó en esta conversación en las últimas
+   * `horas`, en cualquier estado: para contestar "¿ya salió?" con el dato real.
+   */
+  async ultimoPedidoDeConversacion(
+    conversacionId: string,
+    horas: number,
+  ): Promise<{ id: string; estado: string; modalidad: string } | null> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('pedidos')
+      .select('id, estado, modalidad')
+      .eq('conversacion_id', conversacionId)
+      .gte('created_at', haceHoras(horas))
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle<{ id: string; estado: string; modalidad: string }>();
+    if (error) throw errorDeBase(error);
+    return data;
+  }
 }

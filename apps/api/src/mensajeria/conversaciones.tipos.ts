@@ -64,6 +64,8 @@ export interface CheckoutWhatsapp {
   ofertaCotizadaEn?: string;
   /** Una persona intervino: solo un botón lo retoma, un texto suelto no lo alimenta. */
   pausado?: boolean;
+  /** Preguntas sobre el pedido ("¿no son 45 mil?") hechas en este paso sin avanzar. */
+  dudas?: { paso: PasoCheckout; veces: number };
 }
 
 export interface MensajeConversacion {

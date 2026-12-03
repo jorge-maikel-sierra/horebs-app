@@ -1,0 +1,62 @@
+import { TIEMPO_ENTREGA_APROX } from '../common/contacto';
+import { idCortoPedido } from '../common/pedido-numero';
+import { normalizarConsulta } from './intenciones-whatsapp';
+
+/**
+ * "¿Ya salió?", "¿cuánto falta?": se contesta con el estado real del último
+ * pedido, sin el modelo. El 27 nov 2026 el modelo consultó el pedido
+ * (entregado), lo ignoró y armó uno nuevo duplicado.
+ */
+
+const PREGUNTA_POR_EL_PEDIDO =
+  /\b(ya (salio|viene|va|vienen|despacharon|lo (enviaron|mandaron|despacharon))|cuanto (le )?falta|como va (mi|el) pedido|donde va (mi|el) pedido|estado de (mi|el) pedido|ya (casi )?llega|por donde va|ya esta (listo|en camino)|mi pedido\??$)/;
+
+export function esPreguntaPorElPedido(texto: string): boolean {
+  return PREGUNTA_POR_EL_PEDIDO.test(normalizarConsulta(texto));
+}
+
+export interface PedidoDelCliente {
+  id: string;
+  estado: string;
+  modalidad: string;
+}
+
+/**
+ * Texto fijo según el estado. `derivar` cuando el estado no calza con la
+ * pregunta (figura entregado o cancelado y el cliente pregunta si ya salió):
+ * eso lo revisa una persona.
+ */
+export function respuestaEstadoPedido(p: PedidoDelCliente): {
+  texto: string;
+  derivar: boolean;
+} {
+  const numero = `#${idCortoPedido(p.id)}`;
+  switch (p.estado) {
+    case 'pendiente':
+      return {
+        texto: `Recibimos tu pedido ${numero} ✅ Está por confirmarse en cocina y te aviso por aquí apenas avance. El tiempo aproximado es de ${TIEMPO_ENTREGA_APROX}.`,
+        derivar: false,
+      };
+    case 'confirmado':
+    case 'en_preparacion':
+      return {
+        texto: `Tu pedido ${numero} ya se está preparando 🔥 Te aviso por aquí cuando ${p.modalidad === 'domicilio' ? 'salga' : 'esté listo'}.`,
+        derivar: false,
+      };
+    case 'en_camino':
+      return {
+        texto: `Tu pedido ${numero} ya va en camino 🛵`,
+        derivar: false,
+      };
+    case 'entregado':
+      return {
+        texto: `Tu pedido ${numero} figura como entregado. Si todavía no te llega, ya le avisé al equipo para que lo revise 🙏`,
+        derivar: true,
+      };
+    default:
+      return {
+        texto: `Tu pedido ${numero} figura como cancelado. Ya le avisé al equipo para que lo revise contigo 🙏`,
+        derivar: true,
+      };
+  }
+}
