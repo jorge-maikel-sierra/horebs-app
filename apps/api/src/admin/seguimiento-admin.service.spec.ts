@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import type { ArchivosChatService } from '../mensajeria/archivos-chat.service';
 import type { ConversacionesService } from '../mensajeria/conversaciones.service';
 import type { ConversacionCompleta } from '../mensajeria/conversaciones.tipos';
 import type { MetaGraphService } from '../mensajeria/meta-graph.service';
@@ -58,6 +59,11 @@ function crearServicio(
   const enviados: string[] = [];
   let fallo: Error | null = null;
   const metaGraph = {
+    enviarCatalogo: (_canal: string, _destino: string, url: string) => {
+      if (fallo) return Promise.reject(fallo);
+      enviados.push(url);
+      return Promise.resolve('catalogo');
+    },
     enviarMensajeSesion: (_canal: string, _destino: string, texto: string) => {
       if (fallo) return Promise.reject(fallo);
       enviados.push(texto);
@@ -67,6 +73,10 @@ function crearServicio(
   const servicio = new SeguimientoAdminService(
     conversaciones as unknown as ConversacionesService,
     metaGraph as unknown as MetaGraphService,
+    {
+      medioDeMensaje: (id: string) =>
+        Promise.resolve({ url: `firmada/${id}`, mime: 'image/jpeg' }),
+    } as unknown as ArchivosChatService,
   );
   return {
     servicio,
@@ -184,5 +194,42 @@ describe('SeguimientoAdminService.enviarMensajeHumano', () => {
     await expect(
       servicio.enviarMensajeHumano('cv-1', 'hola', 'u-1'),
     ).rejects.toThrow('ventana de 24 h cerrada');
+  });
+});
+
+describe('SeguimientoAdminService: catálogo y archivos', () => {
+  it('manda el catálogo, pausa el bot y lo deja como mensaje del equipo', async () => {
+    const { servicio, enviados, llamadas } = crearServicio({
+      ...CONVERSACION,
+      estado: 'bot',
+    });
+
+    await expect(servicio.enviarCatalogo('cv-1', 'u-1')).resolves.toEqual({
+      direccion: 'saliente_humano',
+      texto: '📖 Catálogo enviado: https://pizzeriahorebs.shop/catalogo',
+      autor: 'u-1',
+    });
+    expect(enviados).toEqual(['https://pizzeriahorebs.shop/catalogo']);
+    expect(llamadas).toEqual(['estado']);
+  });
+
+  it('con la ventana cerrada no manda el catálogo (409)', async () => {
+    const { servicio, enviados } = crearServicio({
+      ...CONVERSACION,
+      ultima_interaccion: new Date(Date.now() - 25 * 3_600_000).toISOString(),
+    });
+
+    await expect(servicio.enviarCatalogo('cv-1', 'u-1')).rejects.toThrow(
+      ConflictException,
+    );
+    expect(enviados).toEqual([]);
+  });
+
+  it('pide la URL del archivo de un mensaje', async () => {
+    const { servicio } = crearServicio();
+
+    await expect(servicio.obtenerMedio('m-1')).resolves.toMatchObject({
+      url: 'firmada/m-1',
+    });
   });
 });

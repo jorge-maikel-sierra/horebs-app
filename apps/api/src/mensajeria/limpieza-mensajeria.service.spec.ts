@@ -18,10 +18,28 @@ describe('LimpiezaMensajeriaService', () => {
     const supabase = {
       getClient: () => ({ from: () => ({ delete: () => ({ lt }) }) }),
     };
-    const servicio = new LimpiezaMensajeriaService(supabase as never);
+    const servicio = new LimpiezaMensajeriaService(
+      supabase as never,
+      {} as never,
+    );
 
     await servicio.limpiar();
     await expect(servicio.limpiar()).resolves.toBeUndefined();
     expect(lt).toHaveBeenCalledWith('procesado_en', expect.any(String));
+  });
+
+  it('borra los archivos vencidos y no lanza si falla', async () => {
+    const borrarVencidos = jest
+      .fn()
+      .mockResolvedValueOnce(2)
+      .mockRejectedValueOnce(new Error('caída'));
+    const servicio = new LimpiezaMensajeriaService(
+      {} as never,
+      { borrarVencidos } as never,
+    );
+
+    await servicio.limpiarArchivos();
+    await expect(servicio.limpiarArchivos()).resolves.toBeUndefined();
+    expect(borrarVencidos).toHaveBeenCalledTimes(2);
   });
 });

@@ -27,6 +27,7 @@ import type {
   ConversacionCompleta,
   MensajeConversacion,
 } from '../mensajeria/conversaciones.tipos';
+import type { MedioMensajeDto } from '../mensajeria/archivos-chat.service';
 
 @Controller('admin/seguimiento')
 @UseGuards(RolesGuard)
@@ -87,5 +88,20 @@ export class SeguimientoAdminController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<MensajeConversacion> {
     return this.seguimiento.enviarMensajeHumano(id, body.texto, usuario.id);
+  }
+
+  @Post('conversaciones/:id/catalogo')
+  @Roles('admin', 'empleado')
+  enviarCatalogo(
+    @Param('id', UuidPipe) id: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<MensajeConversacion> {
+    return this.seguimiento.enviarCatalogo(id, usuario.id);
+  }
+
+  @Get('mensajes/:id/medio')
+  @Roles('admin', 'empleado')
+  obtenerMedio(@Param('id', UuidPipe) id: string): Promise<MedioMensajeDto> {
+    return this.seguimiento.obtenerMedio(id);
   }
 }

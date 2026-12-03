@@ -38,6 +38,11 @@ const ESPERA_PRIMER_REINTENTO_MS = 500;
 const ESPERA_SEGUNDO_REINTENTO_MS = 1500;
 const BACKOFF_MS = [ESPERA_PRIMER_REINTENTO_MS, ESPERA_SEGUNDO_REINTENTO_MS];
 
+/** Con enlace, se pide la vista previa para que el cliente la vea. */
+function cuerpoTextoWhatsapp(body: string): Record<string, unknown> {
+  return /https?:\/\//.test(body) ? { body, preview_url: true } : { body };
+}
+
 @Injectable()
 export class MetaGraphService {
   private readonly logger = new Logger(MetaGraphService.name);
@@ -134,14 +139,22 @@ export class MetaGraphService {
     );
   }
 
-  descargarMedia(mediaId: string): Promise<{ datos: Buffer; mime: string }> {
+  descargarMedia(
+    mediaId: string,
+    maxBytes?: number,
+  ): Promise<{ datos: Buffer; mime: string }> {
     if (mediaId.startsWith('http://') || mediaId.startsWith('https://')) {
-      return descargarMediaUrlDirecta(mediaId);
+      return descargarMediaUrlDirecta(mediaId, maxBytes);
     }
     if (!this.whatsappToken) {
       throw new ServiceUnavailableException('WhatsApp no está configurado.');
     }
-    return descargarMediaWhatsapp(this.version, this.whatsappToken, mediaId);
+    return descargarMediaWhatsapp(
+      this.version,
+      this.whatsappToken,
+      mediaId,
+      maxBytes,
+    );
   }
 
   /**
@@ -171,7 +184,7 @@ export class MetaGraphService {
         this.postWhatsapp({
           to: destinatarioId,
           type: 'text',
-          text: { body: textoNormalizado },
+          text: cuerpoTextoWhatsapp(textoNormalizado),
         }),
       );
       return;

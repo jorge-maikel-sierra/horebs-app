@@ -4,6 +4,7 @@ DELETE /admin/clientes/:id
 DELETE /admin/comentarios/:id
 DELETE /admin/costos/variantes/:id
 DELETE /admin/pedidos/:id
+DELETE /admin/respuestas-rapidas/:id
 DELETE /admin/usuarios/:id
 DELETE /blog/comentarios/:id
 DELETE /blog/posts/:slug/likes/yo
@@ -37,9 +38,11 @@ GET /admin/pedidos/:id/factura
 GET /admin/perfil
 GET /admin/puntos/configuracion
 GET /admin/resenas
+GET /admin/respuestas-rapidas
 GET /admin/seguimiento/configuracion
 GET /admin/seguimiento/conversaciones
 GET /admin/seguimiento/conversaciones/:id/mensajes
+GET /admin/seguimiento/mensajes/:id/medio
 GET /admin/usuarios
 GET /blog/posts
 GET /blog/posts/:slug
@@ -80,6 +83,7 @@ PATCH /admin/modulos/:id
 PATCH /admin/pedidos/:id
 PATCH /admin/puntos/configuracion
 PATCH /admin/resenas/:id
+PATCH /admin/respuestas-rapidas/:id
 PATCH /admin/seguimiento/configuracion
 PATCH /admin/seguimiento/conversaciones/:id
 PATCH /inventario/compras/detalles/:id
@@ -96,6 +100,8 @@ POST /admin/campanas-mensajeria/:id/creativos
 POST /admin/clientes/:id/movimientos-puntos
 POST /admin/comentarios/:id/respuestas
 POST /admin/comentarios/publicaciones/:id/comentarios
+POST /admin/respuestas-rapidas
+POST /admin/seguimiento/conversaciones/:id/catalogo
 POST /admin/seguimiento/conversaciones/:id/mensajes
 POST /admin/usuarios
 POST /admin/ventas

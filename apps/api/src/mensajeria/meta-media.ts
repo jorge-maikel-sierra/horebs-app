@@ -4,10 +4,16 @@ const BYTES_POR_KB = 1024;
 const MAX_MB_MEDIA = 10;
 const MAX_BYTES_MEDIA = MAX_MB_MEDIA * BYTES_POR_KB * BYTES_POR_KB;
 
+function errorDePeso(maxBytes: number, cual: string): Error {
+  const mb = maxBytes / BYTES_POR_KB / BYTES_POR_KB;
+  return new ServiceUnavailableException(`${cual} pesa más de ${mb} MB.`);
+}
+
 export async function descargarMediaWhatsapp(
   version: string,
   token: string,
   mediaId: string,
+  maxBytes = MAX_BYTES_MEDIA,
 ): Promise<{ datos: Buffer; mime: string }> {
   const auth = { Authorization: `Bearer ${token}` };
   const meta = await fetch(`https://graph.facebook.com/${version}/${mediaId}`, {
@@ -28,10 +34,8 @@ export async function descargarMediaWhatsapp(
       `El archivo ${mediaId} no tiene URL.`,
     );
   }
-  if ((info.file_size ?? 0) > MAX_BYTES_MEDIA) {
-    throw new ServiceUnavailableException(
-      `El archivo ${mediaId} pesa más de 10 MB.`,
-    );
+  if ((info.file_size ?? 0) > maxBytes) {
+    throw errorDePeso(maxBytes, `El archivo ${mediaId}`);
   }
   const archivo = await fetch(info.url, { headers: auth });
   if (!archivo.ok) {
@@ -47,6 +51,7 @@ export async function descargarMediaWhatsapp(
 
 export async function descargarMediaUrlDirecta(
   url: string,
+  maxBytes = MAX_BYTES_MEDIA,
 ): Promise<{ datos: Buffer; mime: string }> {
   const archivo = await fetch(url);
   if (!archivo.ok) {
@@ -56,13 +61,9 @@ export async function descargarMediaUrlDirecta(
   }
   // Mismo tope que en WhatsApp: un video pesado no debe tumbar el proceso.
   const anunciado = Number(archivo.headers.get('content-length') ?? 0);
-  if (anunciado > MAX_BYTES_MEDIA) {
-    throw new ServiceUnavailableException('El archivo pesa más de 10 MB.');
-  }
+  if (anunciado > maxBytes) throw errorDePeso(maxBytes, 'El archivo');
   const datos = Buffer.from(await archivo.arrayBuffer());
-  if (datos.length > MAX_BYTES_MEDIA) {
-    throw new ServiceUnavailableException('El archivo pesa más de 10 MB.');
-  }
+  if (datos.length > maxBytes) throw errorDePeso(maxBytes, 'El archivo');
   const mimeHeader =
     archivo.headers.get('content-type') ?? 'application/octet-stream';
   return { datos, mime: mimeHeader.split(';')[0] };

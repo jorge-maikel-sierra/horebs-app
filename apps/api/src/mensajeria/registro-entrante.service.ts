@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ArchivosChatService } from './archivos-chat.service';
 import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import { origenDeProcedencia } from './origen-conversacion';
@@ -27,6 +28,7 @@ export class RegistroEntranteService {
     private readonly conversaciones: ConversacionesService,
     private readonly origenes: OrigenConversacionService,
     config: ConfigService,
+    private readonly archivos: ArchivosChatService,
   ) {
     this.appIdBot = config.get<string>('META_APP_ID');
   }
@@ -77,6 +79,7 @@ export class RegistroEntranteService {
   async registrar(
     evento: EventoEntrante,
     textoHistorial: string,
+    media?: EventoEntrante['media'],
   ): Promise<ConversacionCompleta> {
     const conversacion = await this.conversaciones.registrarInteraccion(
       evento.canal,
@@ -84,11 +87,12 @@ export class RegistroEntranteService {
     );
     this.guardarCtwaClid(evento);
     this.guardarOrigen(evento);
-    await this.conversaciones.registrarMensaje(
+    const mensaje = await this.conversaciones.registrarMensaje(
       conversacion.id,
       'entrante',
       textoHistorial,
     );
+    if (media) this.archivos.guardarEnSegundoPlano(mensaje, media);
     return conversacion;
   }
 

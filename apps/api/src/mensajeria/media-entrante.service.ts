@@ -54,26 +54,14 @@ export class MediaEntranteService {
   ): Promise<boolean> {
     const { media, mensajeId } = evento;
     if (!media || !mensajeId) return false;
+    // Un sticker queda en el historial; contestarle "solo leo texto" sobra.
+    if (media.tipo === 'sticker') return true;
 
-    const esAudio = media.tipo === 'audio';
-    const puedeSerComprobante =
-      media.tipo === 'imagen' || media.tipo === 'documento';
-    if (
-      puedeSerComprobante &&
-      (await this.guardarComprobante({
-        canal: evento.canal,
-        identificadorExterno: evento.identificadorExterno,
-        telefono: evento.telefono ?? conversacion.telefono ?? null,
-        conversacionId: conversacion.id,
-        mensajeId,
-        mediaId: media.id,
-      }))
-    ) {
-      return true;
-    }
+    if (await this.esComprobante(evento, conversacion, mensajeId)) return true;
     if (conversacion.estado === 'derivado') return true;
 
-    const respuesta = esAudio ? MENSAJE_AUDIO_NO_ENTENDIDO : MENSAJE_SOLO_TEXTO;
+    const respuesta =
+      media.tipo === 'audio' ? MENSAJE_AUDIO_NO_ENTENDIDO : MENSAJE_SOLO_TEXTO;
     await this.metaGraph.enviarMensajeSesion(
       evento.canal,
       evento.identificadorExterno,
@@ -85,6 +73,23 @@ export class MediaEntranteService {
       respuesta,
     );
     return true;
+  }
+
+  private async esComprobante(
+    evento: EventoEntrante,
+    conversacion: ConversacionCompleta,
+    mensajeId: string,
+  ): Promise<boolean> {
+    const { media } = evento;
+    if (media?.tipo !== 'imagen' && media?.tipo !== 'documento') return false;
+    return this.guardarComprobante({
+      canal: evento.canal,
+      identificadorExterno: evento.identificadorExterno,
+      telefono: evento.telefono ?? conversacion.telefono ?? null,
+      conversacionId: conversacion.id,
+      mensajeId,
+      mediaId: media.id,
+    });
   }
 
   private async guardarComprobante(

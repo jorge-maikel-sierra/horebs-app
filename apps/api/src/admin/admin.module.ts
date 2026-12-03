@@ -4,6 +4,8 @@ import { AnunciosMetaService } from './anuncios-meta.service';
 import { AudienciasAdminController } from './audiencias-admin.controller';
 import { AudienciasMetaService } from './audiencias-meta.service';
 import { ComentariosAdminController } from './comentarios-admin.controller';
+import { RespuestasRapidasController } from './respuestas-rapidas.controller';
+import { RespuestasRapidasService } from './respuestas-rapidas.service';
 import { CampanasMensajeriaController } from './campanas-mensajeria.controller';
 import { CampanasMensajeriaService } from './campanas-mensajeria.service';
 import { CohortesAdminService } from './cohortes-admin.service';
@@ -60,6 +62,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     AudienciasAdminController,
     CampanasMensajeriaController,
     ComentariosAdminController,
+    RespuestasRapidasController,
   ],
   providers: [
     VentasService,
@@ -78,6 +81,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     CohortesAdminService,
     AudienciasMetaService,
     CampanasMensajeriaService,
+    RespuestasRapidasService,
   ],
 })
 export class AdminModule {}

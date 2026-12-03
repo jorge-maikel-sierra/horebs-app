@@ -148,8 +148,15 @@ export class WebhooksService {
     if (await this.registro.esDuplicado(evento)) return;
 
     const carrito = await this.resolverCarrito(evento);
+    // La transcripción quita `media` del evento: se toma antes para guardar
+    // también el audio original.
+    const { media } = evento;
     const textoHistorial = await this.medios.transcribirNota(evento);
-    const conversacion = await this.registro.registrar(evento, textoHistorial);
+    const conversacion = await this.registro.registrar(
+      evento,
+      textoHistorial,
+      media,
+    );
 
     if (await this.medios.atenderArchivo(evento, conversacion)) return;
     if (conversacion.estado === 'derivado') {

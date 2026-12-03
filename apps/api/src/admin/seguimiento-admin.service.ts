@@ -5,7 +5,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  ArchivosChatService,
+  type MedioMensajeDto,
+} from '../mensajeria/archivos-chat.service';
 import { ConversacionesService } from '../mensajeria/conversaciones.service';
+import { URL_CATALOGO } from '../mensajeria/gemini-prompt';
 import type {
   ConversacionCompleta,
   EstadoConversacion,
@@ -34,7 +39,12 @@ export class SeguimientoAdminService {
   constructor(
     private readonly conversaciones: ConversacionesService,
     private readonly metaGraph: MetaGraphService,
+    private readonly archivos: ArchivosChatService,
   ) {}
+
+  obtenerMedio(mensajeId: string): Promise<MedioMensajeDto> {
+    return this.archivos.medioDeMensaje(mensajeId);
+  }
 
   async obtenerConfiguracionSeguimiento(): Promise<ConfiguracionSeguimientoDto> {
     const { recordatorioMinutos, ofertaMinutos } =
@@ -124,18 +134,62 @@ export class SeguimientoAdminService {
       );
     }
 
-    const conversacion = await this.conversaciones.obtenerPorId(id);
-    if (!conversacion) {
-      throw new NotFoundException('Conversación no encontrada.');
-    }
-    this.exigirVentanaAbierta(conversacion);
-
-    try {
+    return this.enviarComoPersona(id, usuarioId, async (conversacion) => {
       await this.metaGraph.enviarMensajeSesion(
         conversacion.canal,
         conversacion.identificador_externo,
         textoLimpio,
       );
+      return textoLimpio;
+    });
+  }
+
+  /** El equipo manda el catálogo a mano (nativo en WhatsApp, enlace en el resto). */
+  enviarCatalogo(id: string, usuarioId: string): Promise<MensajeConversacion> {
+    return this.enviarComoPersona(id, usuarioId, async (conversacion) => {
+      await this.metaGraph.enviarCatalogo(
+        conversacion.canal,
+        conversacion.identificador_externo,
+        URL_CATALOGO,
+      );
+      return `📖 Catálogo enviado: ${URL_CATALOGO}`;
+    });
+  }
+
+  /**
+   * Todo envío del equipo pasa por aquí: ventana de 24 h, error de Graph
+   * legible, bot en pausa y registro. `enviar` devuelve el texto del historial.
+   */
+  private async enviarComoPersona(
+    id: string,
+    usuarioId: string,
+    enviar: (conversacion: ConversacionCompleta) => Promise<string>,
+  ): Promise<MensajeConversacion> {
+    const conversacion = await this.conversaciones.obtenerPorId(id);
+    if (!conversacion) {
+      throw new NotFoundException('Conversación no encontrada.');
+    }
+    this.exigirVentanaAbierta(conversacion);
+    const historial = await this.intentarEnvio(conversacion, enviar);
+    // Igual que al contestar desde Meta: si una persona escribe, el bot se
+    // calla para no hablarle encima al cliente (pasó el 19 nov).
+    if (conversacion.estado === 'bot') {
+      await this.conversaciones.actualizarEstadoManual(id, 'derivado');
+    }
+    return this.conversaciones.registrarMensaje(
+      id,
+      'saliente_humano',
+      historial,
+      usuarioId,
+    );
+  }
+
+  private async intentarEnvio(
+    conversacion: ConversacionCompleta,
+    enviar: (conversacion: ConversacionCompleta) => Promise<string>,
+  ): Promise<string> {
+    try {
+      return await enviar(conversacion);
     } catch (err) {
       // Graph API puede fallar (token vencido, ventana de 24 h cerrada, 5xx):
       // se traduce a un error de Nest con el motivo en vez de un 500 genérico.
@@ -147,16 +201,5 @@ export class SeguimientoAdminService {
         `No se pudo enviar el mensaje por ${conversacion.canal}: ${motivo}`,
       );
     }
-    // Igual que al contestar desde Meta: si una persona escribe, el bot se
-    // calla para no hablarle encima al cliente (pasó el 19 nov).
-    if (conversacion.estado === 'bot') {
-      await this.conversaciones.actualizarEstadoManual(id, 'derivado');
-    }
-    return this.conversaciones.registrarMensaje(
-      id,
-      'saliente_humano',
-      textoLimpio,
-      usuarioId,
-    );
   }
 }

@@ -1,3 +1,4 @@
+import type { ArchivosChatService } from './archivos-chat.service';
 import type { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import type { CatalogService } from '../catalog/catalog.service';
@@ -71,6 +72,8 @@ function crearServicio(opciones: Opciones = {}) {
   const medios = {
     transcribirNota: (e: EventoEntrante) => {
       llamadas.push('transcribirNota');
+      // Como el servicio real: el audio transcrito sale del evento.
+      if (e.media?.tipo === 'audio') e.media = undefined;
       return Promise.resolve(e.texto);
     },
     atenderArchivo: () => {
@@ -97,17 +100,30 @@ function crearServicio(opciones: Opciones = {}) {
       return Promise.resolve();
     },
   };
+  const archivados: string[] = [];
   const servicio = new WebhooksService(
     new RegistroEntranteService(
       conversaciones as unknown as ConversacionesService,
       origen as unknown as OrigenConversacionService,
       { get: () => 'app-bot' } as unknown as ConfigService,
+      {
+        guardarEnSegundoPlano: (_m: unknown, media: { tipo: string }) =>
+          archivados.push(media.tipo),
+      } as unknown as ArchivosChatService,
     ),
     catalog as unknown as CatalogService,
     medios as unknown as MediaEntranteService,
     respuesta as unknown as RespuestaBotService,
   );
-  return { servicio, llamadas, registrados, ctwa, respuestas, origenes };
+  return {
+    servicio,
+    llamadas,
+    registrados,
+    ctwa,
+    respuestas,
+    origenes,
+    archivados,
+  };
 }
 
 describe('WebhooksService.verificarFirma', () => {
@@ -427,5 +443,23 @@ describe('WebhooksService.manejarEvento', () => {
 
       expect(llamadas).not.toContain('estado:derivado');
     });
+  });
+});
+
+describe('WebhooksService: archivos', () => {
+  it('guarda el audio original aunque la transcripción lo quite del evento', async () => {
+    const { servicio, archivados } = crearServicio();
+
+    await servicio.manejarEvento({
+      canal: 'whatsapp',
+      identificadorExterno: '57300',
+      telefono: '57300',
+      texto: '🎤 Nota de voz',
+      procedenciaAnuncio: null,
+      mensajeId: 'wamid.audio',
+      media: { id: 'm-audio', tipo: 'audio' },
+    });
+
+    expect(archivados).toEqual(['audio']);
   });
 });

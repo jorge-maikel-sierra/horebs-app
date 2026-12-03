@@ -8,6 +8,7 @@ import { BoldWebhookController } from './bold-webhook.controller';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { RegistroEntranteService } from './registro-entrante.service';
 import { LimpiezaMensajeriaService } from './limpieza-mensajeria.service';
+import { ArchivosChatService } from './archivos-chat.service';
 import { ComentariosService } from './comentarios.service';
 import { ComentariosInstagramService } from './comentarios-instagram.service';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
@@ -103,8 +104,10 @@ import { ToqueInteresService } from './toque-interes.service';
     LimpiezaMensajeriaService,
     ComentariosService,
     ComentariosInstagramService,
+    ArchivosChatService,
   ],
   exports: [
+    ArchivosChatService,
     ComentariosInstagramService,
     AvisoEquipoService,
     AvisosPedidoService,

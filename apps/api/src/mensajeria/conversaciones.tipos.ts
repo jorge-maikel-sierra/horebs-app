@@ -71,6 +71,9 @@ export interface MensajeConversacion {
   texto: string;
   autor_usuario_id: string | null;
   created_at: string;
+  /** Archivo que mandó el cliente; `media_path` null = ya se borró. */
+  media_tipo?: 'imagen' | 'audio' | 'video' | 'documento' | 'sticker' | null;
+  media_path?: string | null;
 }
 
 export interface ConfiguracionSeguimiento {

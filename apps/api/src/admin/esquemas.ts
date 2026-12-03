@@ -116,3 +116,8 @@ export const ESQUEMA_COMENTARIO_INSTAGRAM: Esquema = {
 export const ESQUEMA_OCULTAR_COMENTARIO: Esquema = {
   oculto: booleano(),
 };
+
+export const ESQUEMA_RESPUESTA_RAPIDA: Esquema = {
+  atajo: texto({ max: 31 }),
+  texto: texto({ max: 4000 }),
+};
