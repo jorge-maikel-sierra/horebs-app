@@ -5,13 +5,13 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
-  type KeyboardEvent,
 } from 'react';
+import Burbuja from './Burbuja';
+import Composer from './Composer';
+import { ANILLO } from './estilos';
 import { useHilo } from './hooks';
 import {
   IconBot,
-  IconEnviar,
   IconFlechaAbajo,
   IconPersona,
   IconVolver,
@@ -22,21 +22,14 @@ import {
   ETIQUETA_ETAPA,
   type Conversacion,
   type EstadoConversacion,
-  type Mensaje,
 } from './tipos';
 import {
   agruparMensajes,
-  formatearHora,
   nombreCliente,
   tiempoRelativo,
   tituloDia,
 } from './utilidades';
 
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
-const MAX_CARACTERES = 4096;
-const AVISO_CARACTERES = 3500;
-const ALTO_MAXIMO_PX = 144;
 const DISTANCIA_AL_FINAL_PX = 80;
 const ANCHO_ESCRITORIO_PX = 1024;
 
@@ -51,210 +44,6 @@ type Props = {
   ) => Promise<string | null>;
 };
 
-function autor(m: Mensaje, usuarioId: string | null) {
-  if (m.direccion === 'entrante') return 'cliente' as const;
-  if (m.direccion === 'saliente_bot') return 'bot' as const;
-  return m.autor_usuario_id === usuarioId ? ('tu' as const) : ('equipo' as const);
-}
-
-const ETIQUETA_AUTOR = { bot: 'Bot', tu: 'Tú', equipo: 'Equipo' } as const;
-
-const ESTILO_BURBUJA = {
-  cliente:
-    'rounded-bl-md border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50',
-  bot: 'rounded-br-md border border-brand-navy/15 bg-brand-navy/[0.07] text-zinc-900 dark:border-sky-900/70 dark:bg-sky-950/70 dark:text-zinc-50',
-  equipo:
-    'rounded-br-md border border-brand-orange/30 bg-brand-orange/20 text-zinc-900 dark:text-zinc-50',
-  tu: 'rounded-br-md bg-brand-orange text-zinc-950',
-} as const;
-
-function Burbuja({
-  m,
-  usuarioId,
-  inicioDeRacha,
-}: {
-  m: Mensaje;
-  usuarioId: string | null;
-  inicioDeRacha: boolean;
-}) {
-  const quien = autor(m, usuarioId);
-  const propio = quien !== 'cliente';
-  return (
-    <div
-      className={`flex flex-col ${propio ? 'items-end' : 'items-start'} ${
-        inicioDeRacha ? 'mt-3' : 'mt-0.5'
-      }`}
-    >
-      {inicioDeRacha && propio && (
-        <span className="mb-1 inline-flex items-center gap-1 px-1 font-mono text-[10px] font-semibold tracking-[0.12em] text-zinc-600 uppercase dark:text-zinc-400">
-          {quien === 'bot' ? (
-            <IconBot className="h-3 w-3" />
-          ) : (
-            <IconPersona className="h-3 w-3" />
-          )}
-          {ETIQUETA_AUTOR[quien]}
-        </span>
-      )}
-      <div
-        className={`max-w-[85%] rounded-2xl px-3.5 py-2 sm:max-w-[75%] ${ESTILO_BURBUJA[quien]}`}
-      >
-        <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
-          {m.texto}
-        </p>
-        <time
-          dateTime={m.created_at}
-          className="mt-0.5 block text-right font-mono text-[10px] opacity-70"
-        >
-          {formatearHora(m.created_at)}
-        </time>
-      </div>
-    </div>
-  );
-}
-
-function Composer({
-  conversacion,
-  enviar,
-  onCambiarEstado,
-}: {
-  conversacion: Conversacion;
-  enviar: (texto: string) => Promise<string | null>;
-  onCambiarEstado: Props['onCambiarEstado'];
-}) {
-  const [texto, setTexto] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [cambiando, setCambiando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const areaRef = useRef<HTMLTextAreaElement>(null);
-  const derivado = conversacion.estado === 'derivado';
-
-  function ajustarAlto() {
-    const el = areaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, ALTO_MAXIMO_PX)}px`;
-  }
-
-  async function cambiar(estado: EstadoConversacion) {
-    setCambiando(true);
-    setError(await onCambiarEstado(conversacion.id, estado));
-    setCambiando(false);
-  }
-
-  async function mandar(e?: FormEvent) {
-    e?.preventDefault();
-    const limpio = texto.trim();
-    if (!limpio || enviando) return;
-    setEnviando(true);
-    setError(null);
-    const fallo = await enviar(limpio);
-    setEnviando(false);
-    if (fallo) {
-      setError(fallo);
-      return;
-    }
-    setTexto('');
-    requestAnimationFrame(ajustarAlto);
-  }
-
-  function alTeclear(e: KeyboardEvent<HTMLTextAreaElement>) {
-    // En celular Enter es salto de línea; se envía con el botón.
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      void mandar();
-    }
-  }
-
-  if (!derivado) {
-    return (
-      <div className="border-t border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-md text-sm text-zinc-700 dark:text-zinc-300">
-            <span className="font-semibold text-zinc-900 dark:text-zinc-50">
-              El bot está atendiendo.
-            </span>{' '}
-            Si tomas la conversación, el bot deja de responder y los mensajes
-            los escribes tú.
-          </p>
-          <button
-            type="button"
-            disabled={cambiando}
-            onClick={() => cambiar('derivado')}
-            className={`btn-gradient btn-press inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold text-white disabled:opacity-60 ${ANILLO} focus-visible:ring-offset-2`}
-          >
-            <IconPersona className="h-4 w-4" />
-            {cambiando ? 'Tomando…' : 'Tomar la conversación'}
-          </button>
-        </div>
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-      <form onSubmit={mandar} className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <label htmlFor="respuesta" className="sr-only">
-            Respuesta para el cliente
-          </label>
-          <textarea
-            id="respuesta"
-            ref={areaRef}
-            rows={1}
-            value={texto}
-            maxLength={MAX_CARACTERES}
-            onChange={(e) => {
-              setTexto(e.target.value);
-              ajustarAlto();
-            }}
-            onKeyDown={alTeclear}
-            placeholder="Escribe una respuesta…"
-            className={`max-h-36 min-h-11 w-full resize-none rounded-2xl border border-zinc-300 bg-white px-4 py-2.5 text-[15px] leading-relaxed text-zinc-900 placeholder:text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={enviando || !texto.trim()}
-          aria-label="Enviar mensaje"
-          className={`btn-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-orange text-zinc-950 transition-opacity disabled:opacity-40 ${ANILLO} focus-visible:ring-offset-2`}
-        >
-          <IconEnviar className="h-5 w-5" />
-        </button>
-      </form>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 max-sm:justify-end dark:text-zinc-400">
-        <span className="hidden sm:inline">
-          <kbd className="font-mono">Enter</kbd> envía ·{' '}
-          <kbd className="font-mono">Shift + Enter</kbd> salto de línea
-          {texto.length > AVISO_CARACTERES && (
-            <span className="ml-2 font-mono text-[var(--accent-ink)]">
-              {texto.length}/{MAX_CARACTERES}
-            </span>
-          )}
-        </span>
-        <button
-          type="button"
-          disabled={cambiando}
-          onClick={() => cambiar('bot')}
-          className={`min-h-10 rounded-lg px-2 font-semibold underline decoration-dotted underline-offset-4 hover:text-zinc-900 disabled:opacity-60 dark:hover:text-zinc-100 ${ANILLO}`}
-        >
-          {cambiando ? 'Devolviendo…' : 'Devolver al bot'}
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export default function HiloConversacion({
   conversacion,
   usuarioId,
@@ -262,7 +51,9 @@ export default function HiloConversacion({
   onVolver,
   onCambiarEstado,
 }: Props) {
-  const { mensajes, cargando, error, enviar } = useHilo(conversacion.id);
+  const { mensajes, cargando, error, enviar, enviarCatalogo } = useHilo(
+    conversacion.id,
+  );
   const grupos = useMemo(() => agruparMensajes(mensajes), [mensajes]);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const hiloRef = useRef<HTMLDivElement>(null);
@@ -310,6 +101,11 @@ export default function HiloConversacion({
   async function enviarYBajar(texto: string) {
     cercaDelFinal.current = true;
     return enviar(texto);
+  }
+
+  async function catalogoYBajar() {
+    cercaDelFinal.current = true;
+    return enviarCatalogo();
   }
 
   const derivado = conversacion.estado === 'derivado';
@@ -419,6 +215,7 @@ export default function HiloConversacion({
         key={conversacion.id}
         conversacion={conversacion}
         enviar={enviarYBajar}
+        enviarCatalogo={catalogoYBajar}
         onCambiarEstado={onCambiarEstado}
       />
     </div>

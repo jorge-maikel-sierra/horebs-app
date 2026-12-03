@@ -24,7 +24,16 @@ export type Mensaje = {
   texto: string;
   autor_usuario_id: string | null;
   created_at: string;
+  media_tipo?: TipoMedia | null;
+  /** null con media_tipo = el archivo ya venció y se borró. */
+  media_path?: string | null;
 };
+
+export type TipoMedia = 'imagen' | 'audio' | 'video' | 'documento' | 'sticker';
+
+export type RespuestaRapida = { id: string; atajo: string; texto: string };
+
+export const URL_CATALOGO = 'https://pizzeriahorebs.shop/catalogo';
 
 export type FiltroVista = 'por_atender' | 'todas' | 'bot';
 

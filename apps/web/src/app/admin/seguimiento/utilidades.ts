@@ -126,6 +126,15 @@ export function resumir(lista: Conversacion[]): ResumenConversaciones {
   };
 }
 
+/** El texto que acompaña a un archivo, sin la etiqueta que ya muestra el archivo. */
+export function textoVisible(m: Mensaje): string {
+  if (!m.media_tipo) return m.texto;
+  return m.texto.replace(
+    /^(📎 (Imagen|Documento|Archivo)|🎬 Video|🩷 Sticker|🎤 Nota de voz)(: )?/u,
+    '',
+  );
+}
+
 export type BloqueMensaje = {
   mensaje: Mensaje;
   /** El primero de una racha del mismo autor lleva etiqueta; el resto no. */
