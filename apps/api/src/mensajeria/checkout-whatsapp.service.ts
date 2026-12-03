@@ -242,6 +242,10 @@ export class CheckoutWhatsappService {
       case 'nombre':
         return this.aplicar(ctx, checkout, pasoNombre(checkout, entrada));
       case 'telefono':
+        if (await this.preguntas.telefonoReferido(ctx, checkout, entrada)) {
+          await this.avanzar(ctx, checkout);
+          return true;
+        }
         return this.aplicar(ctx, checkout, pasoTelefono(checkout, entrada));
       case 'hora':
         return this.aplicar(ctx, checkout, pasoHora(checkout, entrada));
@@ -349,8 +353,10 @@ export class CheckoutWhatsappService {
     await this.envios.guardarCarrito(ctx, datos.items);
     // En Messenger e Instagram el número no viene con la cuenta: se pide
     // antes de la hora y el pago, y el checkout sigue solo cuando lo escribe.
-    if (faltaTelefono(datos.checkout, datos.canal, datos.telefono)) {
-      await this.preguntas.pedirTelefono(ctx, datos.checkout);
+    if (
+      faltaTelefono(datos.checkout, datos.canal, datos.telefono) &&
+      !(await this.preguntas.pedirTelefono(ctx, datos.checkout))
+    ) {
       return 'Se le pidió al cliente su número de teléfono; el resumen y los botones de pago le llegan cuando lo escriba.';
     }
     // Falta la hora de entrega: primero la lista de franjas, el resumen
@@ -418,7 +424,10 @@ export class CheckoutWhatsappService {
         await this.envios.texto(ctx, TEXTO_PEDIR_NOMBRE);
         return;
       case 'telefono':
-        await this.preguntas.pedirTelefono(ctx, checkout);
+        // true = el número ya estaba en el chat: se sigue al paso siguiente.
+        if (await this.preguntas.pedirTelefono(ctx, checkout)) {
+          await this.avanzar(ctx, checkout);
+        }
         return;
       case 'hora':
         await this.preguntas.hora(ctx, checkout);

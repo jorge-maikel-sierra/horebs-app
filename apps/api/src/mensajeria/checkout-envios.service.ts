@@ -15,6 +15,7 @@ import {
 } from './mensajes-interactivos';
 import { MetaGraphService } from './meta-graph.service';
 
+import { telefonoEnMensajes } from './telefono-escrito';
 /**
  * Lo que el checkout le manda al cliente por WhatsApp y cómo deja el hilo:
  * cada mensaje saliente se registra en la conversación, y el estado del
@@ -183,6 +184,22 @@ export class CheckoutEnviosService {
       ctx.canal ?? 'whatsapp',
       ctx.identificadorExterno,
       telefono,
+    );
+  }
+
+  /** El último celular que el cliente escribió en sus `ultimos` mensajes (todos si no se dice). */
+  async telefonoEscrito(
+    ctx: ContextoCheckout,
+    ultimos?: number,
+  ): Promise<string | null> {
+    const mensajes = await this.conversaciones.listarMensajes(
+      ctx.conversacionId,
+    );
+    const delCliente = mensajes
+      .filter((m) => m.direccion === 'entrante')
+      .map((m) => m.texto);
+    return telefonoEnMensajes(
+      ultimos ? delCliente.slice(-ultimos) : delCliente,
     );
   }
 

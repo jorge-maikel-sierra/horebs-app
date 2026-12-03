@@ -26,6 +26,11 @@ function crearServicio() {
     obtenerCheckout: jest.fn().mockResolvedValue({ paso: 'pago' }),
     guardarTelefono: jest.fn().mockResolvedValue(undefined),
     reiniciarInteraccionGemini: jest.fn().mockResolvedValue(undefined),
+    listarMensajes: jest.fn().mockResolvedValue([
+      { direccion: 'entrante', texto: 'Ana Pérez 300 111 2233' },
+      { direccion: 'saliente_bot', texto: 'Llámanos al 3157861208' },
+      { direccion: 'entrante', texto: 'Calle 44 bis 7-72' },
+    ]),
   };
   const metaGraph = {
     enviarMensajeSesion: jest.fn().mockResolvedValue(undefined),
@@ -282,3 +287,15 @@ const CTX_INTERES = {
   mensajeId: 'mid.1',
   telefono: null,
 };
+
+describe('CheckoutEnviosService.telefonoEscrito', () => {
+  it('busca solo en lo que escribió el cliente', async () => {
+    const { servicio } = crearServicio();
+    await expect(servicio.telefonoEscrito(CTX)).resolves.toBe('3001112233');
+  });
+
+  it('con un límite de mensajes no mira más atrás', async () => {
+    const { servicio } = crearServicio();
+    await expect(servicio.telefonoEscrito(CTX, 1)).resolves.toBeNull();
+  });
+});
