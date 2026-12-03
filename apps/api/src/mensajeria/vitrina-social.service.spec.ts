@@ -190,12 +190,13 @@ describe('VitrinaSocialService: porciones y tamaños', () => {
     expect(conOpciones[0].texto).toContain('• Grande $45.000 (12 porciones)');
   });
 
-  it('sin una pizza clara, manda la tabla de tamaños de siempre', async () => {
+  it('sin una pizza clara, contesta solo el tamaño preguntado', async () => {
     const { servicio, conOpciones } = crearServicio();
 
     await servicio.tamanos(CTX, 'cuantas porciones trae la mediana');
 
-    expect(conOpciones[0].texto).toContain('Así son nuestras pizzas');
+    expect(conOpciones[0].texto).toContain('Mediana: 8 porciones');
+    expect(conOpciones[0].texto).not.toContain('Grande:');
   });
 });
 

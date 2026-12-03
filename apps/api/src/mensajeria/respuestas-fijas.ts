@@ -1,3 +1,4 @@
+import { medidasPedidas } from './tamanos-pizza';
 import {
   AVISO_ZONA_LEJANA,
   COBERTURA_DOMICILIO,
@@ -10,12 +11,7 @@ import {
   diaSemanaBogota,
   promocionActiva,
 } from '../common/promocion';
-import {
-  DIRECCION,
-  ESTADO_ATENCION_TEXTO,
-  HORARIO,
-  TAMANOS_PIZZA,
-} from './gemini-prompt';
+import { DIRECCION, ESTADO_ATENCION_TEXTO, HORARIO } from './gemini-prompt';
 import { pesos } from './resumen-pedido';
 
 /**
@@ -127,11 +123,17 @@ export function textoWhatsapp(): string {
   return `Claro 👇 Toca este enlace y se te abre nuestro chat de WhatsApp:\n${ENLACE_WHATSAPP_NEGOCIO}\nSi prefieres, aquí mismo también te tomo el pedido 🍕`;
 }
 
-export function textoTamanos(): string {
-  const lineas = TAMANOS_PIZZA.split('. ')
-    .map((l) => l.replace(/\.$/, ''))
-    .join('\n');
-  return `Así son nuestras pizzas 🍕\n${lineas}`;
+export function textoTamanos(consulta = ''): string {
+  const medidas = medidasPedidas(consulta);
+  const titulo =
+    medidas.length === 1
+      ? `Así es nuestra pizza ${medidas[0].nombre.toLowerCase()} 🍕`
+      : 'Así son nuestras pizzas 🍕';
+  const lineas = medidas.map(
+    (m) =>
+      `${m.nombre}: ${m.porciones} porciones, ${m.centimetros} centímetros de diámetro`,
+  );
+  return [titulo, ...lineas].join('\n');
 }
 
 export function textoPagos(): string {
@@ -146,7 +148,9 @@ export function textoSaludo(): string {
   return '¡Hola! 👋 Soy el asistente virtual de Pizzería Horebs 🍕\nEn cualquier momento puedes escribir "humano" para hablar con una persona del equipo.\n¿Qué quieres hacer?';
 }
 
-const TEXTOS = new Map<IntencionFija, (ahora: Date) => string>([
+type TextoFijo = (ahora: Date, consulta: string) => string;
+
+const TEXTOS = new Map<IntencionFija, TextoFijo>([
   ['saludo', textoSaludo],
   ['descuento', textoDescuento],
   ['horario', textoHorarioFijo],
@@ -157,7 +161,7 @@ const TEXTOS = new Map<IntencionFija, (ahora: Date) => string>([
   ['ubicacion', textoUbicacion],
   ['whatsapp', textoWhatsapp],
   ['domicilio', textoDomicilio],
-  ['tamanos', textoTamanos],
+  ['tamanos', (_ahora, consulta) => textoTamanos(consulta)],
   ['pagos', textoPagos],
   ['mitad', textoMitadYMitad],
   ['gracias', textoGracias],
@@ -168,8 +172,9 @@ const TEXTOS = new Map<IntencionFija, (ahora: Date) => string>([
 export function textoDeIntencion(
   intencion: IntencionFija,
   ahora: Date,
+  consulta = '',
 ): string | null {
-  return TEXTOS.get(intencion)?.(ahora) ?? null;
+  return TEXTOS.get(intencion)?.(ahora, consulta) ?? null;
 }
 
 const dice =

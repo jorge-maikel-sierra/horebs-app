@@ -113,15 +113,16 @@ export class RespuestaFijaWhatsappService {
       case 'gracias':
         return this.agradecer(ctx);
       default:
-        return this.texto(ctx, fija);
+        return this.texto(ctx, fija, texto);
     }
   }
 
   private async texto(
     ctx: ContextoCheckout,
     fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
+    consulta: string,
   ): Promise<boolean> {
-    const respuesta = this.textoDe(fija);
+    const respuesta = this.textoDe(fija, consulta);
     if (!respuesta) return false;
     await this.envios.texto(ctx, respuesta);
     return true;
@@ -129,10 +130,11 @@ export class RespuestaFijaWhatsappService {
 
   private textoDe(
     fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
+    consulta: string,
   ): string | null {
     if (fija === 'descuentoVolumen') return TEXTO_SIN_DESCUENTO_VOLUMEN;
     if (fija === 'tiempo') return textoTiempoEntrega();
-    return textoDeIntencion(fija, new Date());
+    return textoDeIntencion(fija, new Date(), consulta);
   }
 
   private async combo(ctx: ContextoCheckout): Promise<boolean> {

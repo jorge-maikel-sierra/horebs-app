@@ -6,10 +6,15 @@ import { normalizarConsulta } from './intenciones-whatsapp';
 import { montoDe } from './monto-bot';
 import type { BotonRespuesta } from './mensajes-interactivos';
 import { pesos } from './resumen-pedido';
+import {
+  MEDIDAS_TAMANO,
+  medidasPedidas,
+  tamanosMencionados,
+} from './tamanos-pizza';
 
 /** Textos de precios armados solo con lo que hay en el catálogo. */
 
-const TAMANOS = ['Personal', 'Mediana', 'Grande'];
+const TAMANOS = MEDIDAS_TAMANO.map((m) => m.nombre);
 const MAX_BOTONES = 3;
 // Quitadas estas palabras, un "precio" a secas no nombra nada.
 const RELLENO =
@@ -48,23 +53,35 @@ function lineaCombo(productos: ProductoDto[]): string | null {
   return `🔥 ${combo.nombre}: ${pesos(Math.min(...combo.variantes.map(precioDe)))}`;
 }
 
-/** "Personal: de $15.000 a $26.000…" más el combo; null si no hay pizzas. */
-export function textoPreciosGenerales(productos: ProductoDto[]): string | null {
-  const rangos = TAMANOS.map((t) => rangoDeTamano(productos, t)).filter(
-    (l) => l !== null,
-  );
+/**
+ * "Personal: de $15.000 a $26.000…" de los tamaños preguntados (todos si no
+ * nombró ninguno); el combo, que es personal, solo si va la personal. null si
+ * no hay pizzas.
+ */
+export function textoPreciosGenerales(
+  productos: ProductoDto[],
+  consulta = '',
+): string | null {
+  const tamanos = medidasPedidas(consulta).map((m) => m.nombre);
+  const rangos = tamanos
+    .map((t) => rangoDeTamano(productos, t))
+    .filter((l) => l !== null);
   if (rangos.length === 0) return null;
   return [
     'Precios de nuestras pizzas según el sabor 🍕',
     ...rangos,
-    lineaCombo(productos),
+    tamanos.includes('Personal') ? lineaCombo(productos) : null,
   ]
     .filter((l) => l !== null)
     .join('\n');
 }
 
-function textoPreciosProducto(producto: ProductoDto): string {
-  const lineas = producto.variantes.map(
+function textoPreciosProducto(producto: ProductoDto, consulta: string): string {
+  const pedidos = tamanosMencionados(consulta).map((m) => m.nombre);
+  const nombradas = producto.variantes.filter((v) =>
+    pedidos.some((t) => t === v.nombre),
+  );
+  const lineas = (nombradas.length ? nombradas : producto.variantes).map(
     (v) => `• ${v.nombre}: ${pesos(precioDe(v))}`,
   );
   return [`*${producto.nombre}* 🍕`, ...lineas].join('\n');
@@ -102,11 +119,11 @@ export function textoPrecio(
   const porMonto = monto === null ? null : textoPorMonto(monto, productos);
   if (porMonto) return porMonto;
   const { encontrado } = buscarProductoUnico(t, productos);
-  if (encontrado) return textoPreciosProducto(encontrado);
+  if (encontrado) return textoPreciosProducto(encontrado, t);
   const generica =
     /\b(pizzas?|pieza|personal|mediana|grande|porcion\w*|familiar)\b/.test(t) ||
     t.replace(RELLENO, '').trim() === '';
-  return generica ? textoPreciosGenerales(productos) : null;
+  return generica ? textoPreciosGenerales(productos, t) : null;
 }
 
 /** El combo tal como está en el catálogo; null si hoy no se vende. */
