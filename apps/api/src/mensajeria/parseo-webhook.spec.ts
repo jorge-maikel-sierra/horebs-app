@@ -489,6 +489,19 @@ describe('entradaCheckoutDe', () => {
     });
   });
 
+  it('el botón de una plantilla llega como type "button" y va al checkout por su payload', () => {
+    expect(
+      entradaCheckoutDe({
+        type: 'button',
+        from: '573001112233',
+        button: { payload: 'ck:promo:baja', text: 'No recibir más mensajes' },
+      }),
+    ).toEqual({
+      entrada: { tipo: 'boton', id: 'ck:promo:baja' },
+      texto: 'No recibir más mensajes',
+    });
+  });
+
   it('una fila de la lista de franjas también va al checkout', () => {
     expect(
       entradaCheckoutDe({

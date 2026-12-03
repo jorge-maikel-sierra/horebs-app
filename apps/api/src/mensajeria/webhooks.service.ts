@@ -15,6 +15,7 @@ import {
   type ReferidoSocial,
   type WhatsappWebhookPayload,
 } from './parseo-webhook';
+import { esBajaDePlantillas } from './preferencias-contacto.service';
 import { RegistroEntranteService } from './registro-entrante.service';
 import {
   RespuestaBotService,
@@ -165,6 +166,8 @@ export class WebhooksService {
       );
       return;
     }
+    // La baja ya la atendió el registro: el bot no contesta encima.
+    if (esBajaDePlantillas(evento)) return;
     if (this.registro.esRepeticion(evento)) {
       this.logger.log(
         `Mensaje repetido en segundos, ya se contestó — canal=${evento.canal} id=${evento.identificadorExterno}`,

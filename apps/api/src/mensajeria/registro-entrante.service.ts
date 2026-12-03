@@ -92,7 +92,7 @@ export class RegistroEntranteService {
       'entrante',
       textoHistorial,
     );
-    this.efectos.aplicar(conversacion, mensaje, media);
+    this.efectos.aplicar(conversacion, mensaje, { ...evento, media });
     return conversacion;
   }
 

@@ -123,6 +123,8 @@ export interface WhatsappMensaje {
     button_reply?: { id: string; title: string };
     list_reply?: { id: string; title: string };
   };
+  /** Botón de respuesta rápida de una plantilla. */
+  button?: { payload?: string; text?: string };
   order?: WhatsappOrden;
   location?: {
     latitude: number;
@@ -203,6 +205,17 @@ export function mediaDe(mensaje: WhatsappMensaje): MediaWhatsapp | null {
   return MEDIA_POR_TIPO.get(mensaje.type)?.(mensaje) ?? null;
 }
 
+/** Botón de una plantilla: llega como type 'button' con el payload que se mandó. */
+function botonDePlantilla(
+  mensaje: WhatsappMensaje,
+): { id: string; title: string } | undefined {
+  if (mensaje.type !== 'button' || !mensaje.button?.payload) return undefined;
+  return {
+    id: mensaje.button.payload,
+    title: mensaje.button.text ?? mensaje.button.payload,
+  };
+}
+
 export function entradaCheckoutDe(
   mensaje: WhatsappMensaje,
 ): { entrada: EntradaCheckout; texto: string } | null {
@@ -213,7 +226,7 @@ export function entradaCheckoutDe(
         : mensaje.interactive?.type === 'list_reply'
           ? mensaje.interactive.list_reply
           : undefined
-      : undefined;
+      : botonDePlantilla(mensaje);
   if (boton && esBotonCheckout(boton.id)) {
     return { entrada: { tipo: 'boton', id: boton.id }, texto: boton.title };
   }
@@ -245,6 +258,11 @@ export interface WhatsappWebhookPayload {
 
 function textoWhatsapp(mensaje: WhatsappMensaje): string | null {
   if (mensaje.type === 'text') return mensaje.text?.body ?? '';
+  if (mensaje.type === 'button') return mensaje.button?.text ?? null;
+  return textoInteractivo(mensaje);
+}
+
+function textoInteractivo(mensaje: WhatsappMensaje): string | null {
   if (
     mensaje.type === 'interactive' &&
     mensaje.interactive?.type === 'button_reply'
