@@ -196,6 +196,28 @@ describe('detectarIntenciones: dos preguntas en un mensaje', () => {
   it('una dirección suelta sin pregunta no es ubicación', () => {
     expect(detectarIntenciones('Calle 10 frente al parque')).toEqual([]);
   });
+
+  it('la dirección del cliente no se contesta con la del local (26 y 27 nov 2026)', () => {
+    expect(
+      detectarIntenciones('Dirección | Carrera 20 14D 18 | Coquivacoa'),
+    ).toEqual([]);
+    expect(
+      detectarIntenciones(
+        'calle 44 bis 7-72 por el callejón donde está la palabra Riohacha',
+      ),
+    ).toEqual([]);
+    expect(detectarIntenciones('mi dirección es barrio 15 de mayo')).toEqual(
+      [],
+    );
+  });
+
+  it('"donde está…" ya no coincide con "donde es"', () => {
+    expect(detectarIntencion('la casa donde está el árbol')).toBeNull();
+    expect(detectarIntencion('¿dónde es?')).toBe('ubicacion');
+    expect(detectarIntencion('¿en qué barrio están ubicados?')).toBe(
+      'ubicacion',
+    );
+  });
 });
 
 describe('textos de link de pago y gracias', () => {
