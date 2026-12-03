@@ -33,7 +33,6 @@ export type TipoMedia = 'imagen' | 'audio' | 'video' | 'documento' | 'sticker';
 
 export type RespuestaRapida = { id: string; atajo: string; texto: string };
 
-export const URL_CATALOGO = 'https://pizzeriahorebs.shop/catalogo';
 
 export type FiltroVista = 'por_atender' | 'todas' | 'bot';
 
