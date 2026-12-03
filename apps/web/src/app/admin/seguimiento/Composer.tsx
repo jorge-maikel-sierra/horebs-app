@@ -211,7 +211,15 @@ export default function Composer({
         <button
           type="button"
           disabled={cambiando}
-          onClick={() => cambiar('bot')}
+          onClick={() => {
+            if (
+              window.confirm(
+                '¿Devolver la conversación al bot? Volverá a contestarle al cliente.',
+              )
+            ) {
+              void cambiar('bot');
+            }
+          }}
           className={`min-h-10 rounded-lg px-2 font-semibold underline decoration-dotted underline-offset-4 hover:text-zinc-900 disabled:opacity-60 dark:hover:text-zinc-100 ${ANILLO}`}
         >
           {cambiando ? 'Devolviendo…' : 'Devolver al bot'}
