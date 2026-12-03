@@ -13,6 +13,7 @@ import {
   useAlertasAdmin,
   type AlertasAdmin,
 } from '@/lib/use-alertas-admin';
+import { quitarPush } from '@/lib/push';
 import { useModulos } from '@/lib/use-modulos';
 import type { ModuloId } from '@/lib/modulos';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -589,6 +590,7 @@ export default function AdminSidebar() {
   }
 
   async function cerrarSesion() {
+    await quitarPush();
     await supabase.auth.signOut();
     router.push('/');
   }

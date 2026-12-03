@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { avisoDe, memoriaInicial, mensajesNuevos, type AvisoChat, type MemoriaChat, type MensajeReciente } from '@/lib/avisos-chat';
 import { notificar } from '@/lib/notificaciones-sistema';
+import { pushActivo } from '@/lib/push';
 import { sonar } from '@/lib/sonido-panel';
 import { sonidoPedidosActivo } from '@/lib/use-alertas-admin';
 
@@ -12,10 +13,13 @@ import { sonidoPedidosActivo } from '@/lib/use-alertas-admin';
 const POLL_MS = 6_000;
 
 function anunciar(aviso: AvisoChat) {
+  const porPush = aviso.notificacion !== null && pushActivo();
+  // En segundo plano el push ya trae su notificación con sonido: no se duplica.
+  if (porPush && document.hidden) return;
   const conSonido = sonidoPedidosActivo();
   const sono = conSonido && sonar(aviso.sonido);
   const aLaVista = !document.hidden && document.hasFocus();
-  if (aviso.notificacion && !aLaVista) {
+  if (aviso.notificacion && !porPush && !aLaVista) {
     // Si el panel ya sonó (o está silenciado), la notificación va callada.
     void notificar(aviso.notificacion, sono || !conSonido);
   }

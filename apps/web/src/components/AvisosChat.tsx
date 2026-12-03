@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { estadoPermiso, pedirPermiso } from '@/lib/notificaciones-sistema';
+import { sincronizarPush } from '@/lib/push';
 import { desbloquearSonido, sonar, sonidoDesbloqueado } from '@/lib/sonido-panel';
 import { sonidoPedidosActivo } from '@/lib/use-alertas-admin';
 import { useAvisosChat } from '@/lib/use-avisos-chat';
@@ -23,6 +24,10 @@ function usePreparacionAvisos() {
     return () => GESTOS.forEach((g) => window.removeEventListener(g, desbloquear));
   }, []);
 
+  useEffect(() => {
+    if (permiso === 'granted') void sincronizarPush();
+  }, [permiso]);
+
   async function activar() {
     // Las dos llamadas salen dentro del mismo toque: Safari lo exige.
     const permisoPedido = pedirPermiso();
@@ -35,11 +40,21 @@ function usePreparacionAvisos() {
   return { permiso, audioListo, activar };
 }
 
+/** iPhone y iPad solo dan notificaciones al panel instalado en la pantalla de inicio. */
+function esAppleSinInstalar(permiso: string): boolean {
+  if (permiso !== 'no-disponible') return false;
+  const { userAgent, maxTouchPoints } = navigator;
+  return /iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
+
 function textoPendiente(permiso: string, audioListo: boolean): string | null {
   if (permiso === 'default') return 'Activa los avisos para oír los mensajes del chat.';
   if (!audioListo && sonidoPedidosActivo()) return 'Toca para activar el sonido de los mensajes.';
   if (permiso === 'denied') {
     return 'Las notificaciones están bloqueadas: permítelas en los ajustes del navegador.';
+  }
+  if (esAppleSinInstalar(permiso)) {
+    return 'Para recibir notificaciones: toca Compartir, «Añadir a pantalla de inicio» y abre el panel desde ese icono.';
   }
   return null;
 }
@@ -62,7 +77,7 @@ export default function AvisosChat() {
       <p className="min-w-0 flex-1 basis-48 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
         🔔 {texto}
       </p>
-      {permiso !== 'denied' || !audioListo ? (
+      {permiso === 'default' || !audioListo ? (
         <button
           type="button"
           onClick={() => void activar()}
