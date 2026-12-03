@@ -673,4 +673,19 @@ describe('CheckoutWhatsappService: fuera de turno y tras una persona', () => {
     await expect(servicio.manejar(CTX, boton('wa:combo'))).resolves.toBe(false);
     expect(envios.texto).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['nombre', 'Estoy afuera'],
+    ['nombre', 'Hola'],
+    ['nombre', 'cuanto se demora'],
+    ['direccion', 'cuanto se demora'],
+    ['telefono', 'el pedido nada q llega'],
+  ] as const)('en el paso %s, "%s" no alimenta el pedido', async (paso, t) => {
+    const checkout: CheckoutWhatsapp = { paso, modalidad: 'domicilio' };
+    const { servicio, envios } = crearServicio(checkout);
+
+    await expect(servicio.manejar(CTX, texto(t))).resolves.toBe(false);
+    expect(envios.texto).not.toHaveBeenCalled();
+    expect(checkout.nombre).toBeUndefined();
+  });
 });

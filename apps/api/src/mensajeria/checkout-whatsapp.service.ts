@@ -28,16 +28,17 @@ import {
   TEXTO_PEDIDO_CANCELADO,
   TEXTO_PEDIDO_VIEJO,
   TEXTO_PEDIR_NOMBRE,
-  validarTelefonoCO,
   type ContextoCheckout,
   type EntradaCheckout,
   type MetodoPagoBot,
 } from './checkout-whatsapp';
 import {
+  esReclamo,
   fueraDeTurno,
   pasoHora,
   pasoModalidad,
   pasoNombre,
+  pasoTelefono,
   type ResultadoPaso,
 } from './checkout-pasos';
 import type {
@@ -132,6 +133,7 @@ export class CheckoutWhatsappService {
     }
 
     if (checkout.pausado) return this.reanudar(ctx, checkout, entrada);
+    if (esReclamo(entrada)) return false;
 
     const adelantado = fueraDeTurno(checkout, entrada);
     if (await this.aplicar(ctx, checkout, adelantado)) return true;
@@ -241,7 +243,7 @@ export class CheckoutWhatsappService {
       case 'nombre':
         return this.aplicar(ctx, checkout, pasoNombre(checkout, entrada));
       case 'telefono':
-        return this.manejarTelefono(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoTelefono(checkout, entrada));
       case 'hora':
         return this.aplicar(ctx, checkout, pasoHora(checkout, entrada));
       case 'pago':
@@ -257,6 +259,11 @@ export class CheckoutWhatsappService {
     if (resultado.tipo === 'ignorar') return false;
     if (resultado.tipo === 'avanzar') {
       if (resultado.aviso) await this.envios.texto(ctx, resultado.aviso);
+      if (resultado.telefonoNuevo) {
+        await this.envios
+          .guardarTelefono(ctx, resultado.telefonoNuevo)
+          .catch(() => undefined);
+      }
       await this.avanzar(ctx, checkout);
       return true;
     }
@@ -311,26 +318,6 @@ export class CheckoutWhatsappService {
     }
     if (entrada.tipo !== 'texto' || esPregunta(entrada.texto)) return false;
     await this.envios.texto(ctx, TEXTO_DIRECCION_INCOMPLETA);
-    return true;
-  }
-
-  private async manejarTelefono(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
-  ): Promise<boolean> {
-    if (entrada.tipo !== 'texto') return false;
-    const telefono = validarTelefonoCO(entrada.texto);
-    if (!telefono) {
-      await this.envios.texto(
-        ctx,
-        'Porfa escribe un número de teléfono de 10 dígitos (ej. 315 786 1208) para poder contactarte por el pedido 📱',
-      );
-      return true;
-    }
-    checkout.telefono = telefono;
-    await this.envios.guardarTelefono(ctx, telefono).catch(() => undefined);
-    await this.avanzar(ctx, checkout);
     return true;
   }
 

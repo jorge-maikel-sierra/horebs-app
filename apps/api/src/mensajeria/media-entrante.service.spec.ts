@@ -9,7 +9,10 @@ import {
 import type { MetaGraphService } from './meta-graph.service';
 import type { PasoAEquipoService } from './paso-a-equipo.service';
 import type { EventoEntrante } from './parseo-webhook';
-import { MENSAJE_ARCHIVO_RECIBIDO } from './textos-whatsapp';
+import {
+  MENSAJE_ARCHIVO_RECIBIDO,
+  MENSAJE_AUDIO_AL_EQUIPO,
+} from './textos-whatsapp';
 
 function evento(extra: Partial<EventoEntrante> = {}): EventoEntrante {
   return {
@@ -229,8 +232,8 @@ describe('MediaEntranteService.atenderArchivo', () => {
     expect(derivados).toEqual([MENSAJE_ARCHIVO_RECIBIDO]);
   });
 
-  it('un audio que no se pudo transcribir recibe su respuesta fija', async () => {
-    const { servicio, enviados, procesados } = crearServicio();
+  it('un audio de WhatsApp que no se pudo transcribir pasa al equipo', async () => {
+    const { servicio, derivados, procesados } = crearServicio();
 
     await servicio.atenderArchivo(
       evento({ media: { id: 'a-1', tipo: 'audio' } }),
@@ -238,6 +241,17 @@ describe('MediaEntranteService.atenderArchivo', () => {
     );
 
     expect(procesados).toEqual([]);
+    expect(derivados).toEqual([MENSAJE_AUDIO_AL_EQUIPO]);
+  });
+
+  it('en Messenger solo se le pide que escriba', async () => {
+    const { servicio, enviados } = crearServicio();
+
+    await servicio.atenderArchivo(
+      evento({ canal: 'messenger', media: { id: 'a-1', tipo: 'audio' } }),
+      conversacion('bot'),
+    );
+
     expect(enviados).toEqual([MENSAJE_AUDIO_NO_ENTENDIDO]);
   });
 

@@ -11,6 +11,12 @@ export const MENSAJE_ARCHIVO_RECIBIDO =
 export const TEXTO_COMBO_SIN_CAMBIOS =
   'El combo no admite cambios ni adicionales 🙏 Si quieres armar una pizza a tu gusto, pídeme el menú.';
 
+export const AVISO_COMBO_SIN_ADICIONALES =
+  '(El Combo Personal no admite adicionales.)';
+
+export const MENSAJE_AUDIO_AL_EQUIPO =
+  'No pude escuchar bien tu audio 🙏 Ya le avisé al equipo para que lo escuche y te responda por acá.';
+
 export const TEXTO_PAGO_ANOTADO =
   'Anotado ✅ El método de pago lo confirmas al final tocando el botón.';
 

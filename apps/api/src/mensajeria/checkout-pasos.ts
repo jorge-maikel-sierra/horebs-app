@@ -10,9 +10,11 @@ import {
   horaDe,
   modalidadDe,
   TEXTO_NOMBRE_NO_ENTENDIDO,
+  validarTelefonoCO,
   type EntradaCheckout,
 } from './checkout-whatsapp';
 import type { CheckoutWhatsapp } from './conversaciones.tipos';
+import { intencionWhatsapp } from './intenciones-whatsapp';
 import { TEXTO_PAGO_ANOTADO } from './textos-whatsapp';
 
 /**
@@ -21,8 +23,11 @@ import { TEXTO_PAGO_ANOTADO } from './textos-whatsapp';
  */
 export type ResultadoPaso =
   | { tipo: 'ignorar' }
-  | { tipo: 'avanzar'; aviso?: string }
+  | { tipo: 'avanzar'; aviso?: string; telefonoNuevo?: string }
   | { tipo: 'responder'; texto: string; guardar?: boolean };
+
+const TEXTO_TELEFONO_INVALIDO =
+  'Porfa escribe un número de teléfono de 10 dígitos (ej. 315 786 1208) para poder contactarte por el pedido 📱';
 
 const IGNORAR: ResultadoPaso = { tipo: 'ignorar' };
 const AVANZAR: ResultadoPaso = { tipo: 'avanzar' };
@@ -47,12 +52,29 @@ export function pasoHora(
   return AVANZAR;
 }
 
+export function pasoTelefono(
+  checkout: CheckoutWhatsapp,
+  entrada: EntradaCheckout,
+): ResultadoPaso {
+  if (entrada.tipo !== 'texto') return IGNORAR;
+  const telefono = validarTelefonoCO(entrada.texto);
+  if (!telefono) {
+    return esPregunta(entrada.texto)
+      ? IGNORAR
+      : { tipo: 'responder', texto: TEXTO_TELEFONO_INVALIDO };
+  }
+  checkout.telefono = telefono;
+  return { tipo: 'avanzar', telefonoNuevo: telefono };
+}
+
 export function pasoNombre(
   checkout: CheckoutWhatsapp,
   entrada: EntradaCheckout,
 ): ResultadoPaso {
   if (entrada.tipo !== 'texto') return IGNORAR;
   const texto = sinMetodoDePago(entrada.texto);
+  // "Hola" o "¿cuánto se demora?" no son un nombre: los contesta el bot.
+  if (esPregunta(texto)) return IGNORAR;
   if (!esNombrePlausible(texto)) {
     return esPregunta(entrada.texto)
       ? IGNORAR
@@ -65,6 +87,13 @@ export function pasoNombre(
     texto: `Gracias, ${checkout.nombre}. ¿Y tu apellido?`,
     guardar: true,
   };
+}
+
+/** Un reclamo no alimenta ningún paso: lo atiende una persona. */
+export function esReclamo(entrada: EntradaCheckout): boolean {
+  return (
+    entrada.tipo === 'texto' && intencionWhatsapp(entrada.texto) === 'urgencia'
+  );
 }
 
 /** Cambiar la modalidad o decir cómo paga antes de que se lo pregunten. */

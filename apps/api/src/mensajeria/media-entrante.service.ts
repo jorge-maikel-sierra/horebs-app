@@ -9,7 +9,10 @@ import { MetaGraphService } from './meta-graph.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
 import type { EventoEntrante } from './parseo-webhook';
 import { PasoAEquipoService } from './paso-a-equipo.service';
-import { MENSAJE_ARCHIVO_RECIBIDO } from './textos-whatsapp';
+import {
+  MENSAJE_ARCHIVO_RECIBIDO,
+  MENSAJE_AUDIO_AL_EQUIPO,
+} from './textos-whatsapp';
 
 // Respuesta fija cuando llega algo que el bot no sabe leer.
 export const MENSAJE_SOLO_TEXTO =
@@ -98,8 +101,12 @@ export class MediaEntranteService {
       mensajeId,
     };
     // Casi siempre es el comprobante de un pedido que tomó una persona.
-    if (esArchivo(tipo) && evento.canal === 'whatsapp') {
-      await this.equipo.derivar(ctx, MENSAJE_ARCHIVO_RECIBIDO);
+    // Un audio que no se entendió lo escucha una persona desde el panel.
+    if (evento.canal === 'whatsapp' && (esArchivo(tipo) || tipo === 'audio')) {
+      await this.equipo.derivar(
+        ctx,
+        tipo === 'audio' ? MENSAJE_AUDIO_AL_EQUIPO : MENSAJE_ARCHIVO_RECIBIDO,
+      );
       return;
     }
     await this.equipo.avisar(

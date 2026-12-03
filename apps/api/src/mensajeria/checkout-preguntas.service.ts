@@ -40,7 +40,10 @@ import {
   promocionActiva,
 } from '../common/promocion';
 import { armarResumenPedido, pesos } from './resumen-pedido';
-import { TEXTO_COMBO_SIN_CAMBIOS } from './textos-whatsapp';
+import {
+  AVISO_COMBO_SIN_ADICIONALES,
+  TEXTO_COMBO_SIN_CAMBIOS,
+} from './textos-whatsapp';
 
 export const TEXTO_PEDIR_DIRECCION =
   '¿A dónde te lo llevamos? Escríbeme la dirección completa: calle o carrera, barrio y una referencia (por ejemplo, "frente a la tienda X").';
@@ -164,7 +167,7 @@ export class CheckoutPreguntasService {
   async infoAdicionales(ctx: ContextoCheckout): Promise<boolean> {
     const texto = textoAdicionales(await this.catalog.getProductos());
     if (!texto) return false;
-    await this.envios.texto(ctx, texto);
+    await this.envios.texto(ctx, `${texto}\n${AVISO_COMBO_SIN_ADICIONALES}`);
     return true;
   }
 

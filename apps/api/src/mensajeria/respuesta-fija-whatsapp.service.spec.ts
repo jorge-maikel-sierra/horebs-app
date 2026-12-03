@@ -1,5 +1,6 @@
 import type { CatalogService } from '../catalog/catalog.service';
 import type { CheckoutEnviosService } from './checkout-envios.service';
+import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
 import type { PasoAEquipoService } from './paso-a-equipo.service';
 import {
@@ -41,9 +42,9 @@ describe('fijasWhatsappDe', () => {
     ['Hasta q horas laboran', 'horario'],
     ['Hola buenas noches', 'saludo'],
     ['Hola buenas tardes', 'saludo'],
-    ['Acomo el domicilio', 'domicilio'],
-    ['Esa no es domicilio', 'domicilio'],
-    ['Con el domi incluído cierto', 'domicilio'],
+    ['Acomo el domicilio', 'cobertura'],
+    ['Esa no es domicilio', 'cobertura'],
+    ['Con el domi incluído cierto', 'cobertura'],
     ['el pedido lo realice a las 8 ya falta poco para las 10', 'urgencia'],
     ['q mal', 'urgencia'],
     [
@@ -52,6 +53,8 @@ describe('fijasWhatsappDe', () => {
     ],
     ['Yo quiero una de 15 mil', 'precios'],
     ['regálame la de 20', 'precios'],
+    ['indicaciones', 'ubicacion'],
+    ['Cuantas porciones trae la de 20 personal?', 'tamanos'],
     ['50 mil pesos  un pizza  o no', 'precios'],
   ])('"%s" → %s', (texto, esperada) => {
     expect(fijasWhatsappDe(texto)).toContain(esperada);
@@ -94,12 +97,14 @@ function crearServicio(ultimosBot: string[]) {
   };
   const catalog = { getProductos: jest.fn().mockResolvedValue(PRODUCTOS) };
   const equipo = { derivar: jest.fn().mockResolvedValue(undefined) };
+  const checkout = { manejar: jest.fn().mockResolvedValue(true) };
   const servicio = new RespuestaFijaWhatsappService(
     envios as unknown as CheckoutEnviosService,
     catalog as unknown as CatalogService,
     equipo as unknown as PasoAEquipoService,
+    checkout as unknown as CheckoutWhatsappService,
   );
-  return { servicio, envios, equipo };
+  return { servicio, envios, equipo, checkout };
 }
 
 describe('RespuestaFijaWhatsappService', () => {
@@ -179,6 +184,18 @@ describe('RespuestaFijaWhatsappService', () => {
       expect.stringContaining('Mediana: $35.000'),
       expect.any(Array),
     );
+  });
+
+  it('"con coca cola" tras ver el combo arranca el pedido', async () => {
+    const { servicio, checkout } = crearServicio([
+      'El combo no admite cambios ni adicionales.',
+    ]);
+
+    await expect(servicio.atender(CTX, 'Con Coca cola')).resolves.toBe(true);
+    expect(checkout.manejar).toHaveBeenCalledWith(CTX, {
+      tipo: 'boton',
+      id: 'ck:combo:v-coca',
+    });
   });
 
   it('"la de 20" lista las pizzas de ese precio', async () => {

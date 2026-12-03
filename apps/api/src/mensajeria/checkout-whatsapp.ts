@@ -8,6 +8,7 @@ import type {
 } from './conversaciones.tipos';
 import { pesos, type LineaPedido } from './resumen-pedido';
 import { esDireccionReal, esNombreReal } from './datos-pedido-bot';
+import { intencionWhatsapp } from './intenciones-whatsapp';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
@@ -389,7 +390,11 @@ export const TEXTO_DIRECCION_INCOMPLETA =
 
 /** Una pregunta ("¿cuánto es el domicilio?") la contesta el resto del bot, no el paso en curso. */
 export function esPregunta(texto: string): boolean {
-  return texto.includes('?') || detectarIntencion(texto) !== null;
+  return (
+    texto.includes('?') ||
+    detectarIntencion(texto) !== null ||
+    intencionWhatsapp(texto) !== null
+  );
 }
 
 export const TEXTO_PEDIDO_VIEJO =

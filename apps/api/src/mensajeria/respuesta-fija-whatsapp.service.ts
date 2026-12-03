@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { CatalogService } from '../catalog/catalog.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
-import { BOTON, type ContextoCheckout } from './checkout-whatsapp';
+import {
+  BOTON,
+  PREFIJO_COMBO,
+  type ContextoCheckout,
+} from './checkout-whatsapp';
+import { CheckoutWhatsappService } from './checkout-whatsapp.service';
+import { mostroElCombo, respuestaTrasElCombo } from './combo-contexto';
 import { URL_CATALOGO } from './gemini-prompt';
 import {
   intencionWhatsapp,
@@ -19,6 +25,7 @@ import {
 } from './respuestas-fijas';
 import {
   BOTONES_SALUDO,
+  TEXTO_COMBO_SIN_CAMBIOS,
   TEXTO_SIN_DESCUENTO_VOLUMEN,
   textoEnlaceCatalogo,
   textoTiempoEntrega,
@@ -46,7 +53,10 @@ export function fijasWhatsappDe(texto: string): FijaWhatsapp[] {
   const pideMenu = comunes.includes('menu') || comunes.includes('pedir');
   if (pideMenu && (!propia || propia === 'precios')) return ['menu'];
   if (propia) return [propia];
-  return comunes.filter((i) => !SIN_RESPUESTA_FIJA.includes(i));
+  // El costo del domicilio va con el combo, que ya lo incluye.
+  return comunes
+    .filter((i) => !SIN_RESPUESTA_FIJA.includes(i))
+    .map((i) => (i === 'domicilio' ? 'cobertura' : i));
 }
 
 /**
@@ -59,6 +69,7 @@ export class RespuestaFijaWhatsappService {
     private readonly envios: CheckoutEnviosService,
     private readonly catalog: CatalogService,
     private readonly equipo: PasoAEquipoService,
+    private readonly checkout: CheckoutWhatsappService,
   ) {}
 
   /** El botón "Ver el combo" del saludo. */
@@ -68,8 +79,10 @@ export class RespuestaFijaWhatsappService {
 
   /** true si el mensaje ya quedó contestado. */
   async atender(ctx: ContextoCheckout, texto: string): Promise<boolean> {
+    const fijas = fijasWhatsappDe(texto);
+    if (fijas.length === 0) return this.trasElCombo(ctx, texto);
     let atendido = false;
-    for (const fija of fijasWhatsappDe(texto)) {
+    for (const fija of fijas) {
       atendido = (await this.responder(ctx, fija, texto)) || atendido;
     }
     return atendido;
@@ -159,6 +172,27 @@ export class RespuestaFijaWhatsappService {
       botonesCombo(productos),
     );
     return true;
+  }
+
+  private async trasElCombo(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    const [ultimo] = await this.envios.ultimosMensajesBot(ctx);
+    if (!mostroElCombo(ultimo)) return false;
+    const respuesta = respuestaTrasElCombo(
+      texto,
+      await this.catalog.getProductos(),
+    );
+    if (!respuesta) return false;
+    if (respuesta.tipo === 'cambios') {
+      await this.envios.texto(ctx, TEXTO_COMBO_SIN_CAMBIOS);
+      return true;
+    }
+    return this.checkout.manejar(ctx, {
+      tipo: 'boton',
+      id: `${PREFIJO_COMBO}${respuesta.varianteId}`,
+    });
   }
 
   /** Un "ok" a una pregunta del bot es un sí: eso lo entiende el modelo, no este texto. */

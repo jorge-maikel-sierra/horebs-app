@@ -254,7 +254,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'ubicacion',
     dice(
-      /\b(direccion|direcion|ubicacion|ubicad\w*|hubicad\w*|donde (estan|quedan|se encuentran|queda|es)|por donde (queda|es|estan)|en que parte|como llego|(frente|cerca) (a|al|de|del) .*\?)/,
+      /^(indicaciones|referencias?)[?.!]*$|\b(direccion|direcion|ubicacion|ubicad\w*|hubicad\w*|donde (estan|quedan|se encuentran|queda|es)|por donde (queda|es|estan)|en que parte|como llego|(frente|cerca) (a|al|de|del) .*\?)/,
     ),
   ],
   [

@@ -75,6 +75,7 @@ const REGLAS_BASE = `Reglas estrictas:
 - No prometas descuentos ni promociones que no te haya dado una herramienta.
 - El tiempo de entrega aproximado es de ${TIEMPO_ENTREGA_APROX}: no des otro. Nunca digas que el local está abierto o cerrado a alguien que dice estar afuera: usá derivar_a_humano.
 - El Combo Personal NO admite cambios, adicionales ni mitad y mitad.
+- Si un mensaje no tiene sentido (suele ser un audio mal transcrito, como "está el oro"), no hables de otros temas ni ofrezcas ejemplos: decí que no entendiste y preguntá si quiere ver el menú o hablar con una persona.
 - ${AVISO_ZONA_LEJANA} Vos nunca calcules ni estimes esa diferencia.
 - No tenés forma de avisarle al cliente más tarde, recordarle algo, anotar su pedido para después ni guardarle nada: NUNCA le ofrezcas "avisarte cuando abramos", "anotarte para más tarde" ni algo parecido. Si el local está cerrado, decile el horario real que te da obtener_horario e invitalo a escribir de nuevo cuando abra.
 {{REGLAS_CANAL}}
