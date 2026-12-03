@@ -11,18 +11,33 @@ import { useModulos } from '@/lib/use-modulos';
 // Los que el navegador cuenta como gesto: en pantallas táctiles `pointerdown` no sirve.
 const GESTOS = ['click', 'touchend', 'keydown'] as const;
 
-/** Estado del sonido y del permiso; cualquier toque en el panel habilita el audio. */
-function usePreparacionAvisos() {
-  const [permiso, setPermiso] = useState(estadoPermiso);
-  const [audioListo, setAudioListo] = useState(sonidoDesbloqueado);
-
+/**
+ * El navegador bloquea el audio en cada recarga hasta el primer gesto. Se
+ * desbloquea callado con cualquier toque: no es un permiso y no se pide. Al
+ * service worker se le responde si la página puede encargarse del sonido.
+ */
+function useSonidoDelPanel() {
   useEffect(() => {
-    const desbloquear = () => void desbloquearSonido().then(setAudioListo);
+    const desbloquear = () => void desbloquearSonido();
+    const responder = (evento: MessageEvent) => {
+      if (evento.data !== 'suena-la-pagina') return;
+      evento.ports[0]?.postMessage(sonidoDesbloqueado() || !sonidoPedidosActivo());
+    };
     GESTOS.forEach((g) => window.addEventListener(g, desbloquear));
+    navigator.serviceWorker?.addEventListener('message', responder);
+    navigator.serviceWorker?.startMessages();
     // Sin gesto también funciona si el navegador ya permite el sonido en este sitio.
     desbloquear();
-    return () => GESTOS.forEach((g) => window.removeEventListener(g, desbloquear));
+    return () => {
+      GESTOS.forEach((g) => window.removeEventListener(g, desbloquear));
+      navigator.serviceWorker?.removeEventListener('message', responder);
+    };
   }, []);
+}
+
+/** Permiso de notificaciones: se pide una sola vez y el navegador lo recuerda. */
+function usePermisoAvisos() {
+  const [permiso, setPermiso] = useState(estadoPermiso);
 
   useEffect(() => {
     if (permiso === 'granted') void sincronizarPush();
@@ -31,13 +46,11 @@ function usePreparacionAvisos() {
   async function activar() {
     // Las dos llamadas salen dentro del mismo toque: Safari lo exige.
     const permisoPedido = pedirPermiso();
-    const listo = await desbloquearSonido();
-    setAudioListo(listo);
-    if (listo && sonidoPedidosActivo()) sonar('entrante');
+    if ((await desbloquearSonido()) && sonidoPedidosActivo()) sonar('entrante');
     setPermiso(await permisoPedido);
   }
 
-  return { permiso, audioListo, activar };
+  return { permiso, activar };
 }
 
 /** iPhone y iPad solo dan notificaciones al panel instalado en la pantalla de inicio. */
@@ -47,9 +60,8 @@ function esAppleSinInstalar(permiso: string): boolean {
   return /iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 }
 
-function textoPendiente(permiso: string, audioListo: boolean): string | null {
+function textoPendiente(permiso: string): string | null {
   if (permiso === 'default') return 'Activa los avisos para oír los mensajes del chat.';
-  if (!audioListo && sonidoPedidosActivo()) return 'Toca para activar el sonido de los mensajes.';
   if (permiso === 'denied') {
     return 'Las notificaciones están bloqueadas: permítelas en los ajustes del navegador.';
   }
@@ -64,9 +76,10 @@ export default function AvisosChat() {
   const { cargando, activo } = useModulos();
   const conChats = !cargando && activo('seguimiento');
   useAvisosChat(conChats);
-  const { permiso, audioListo, activar } = usePreparacionAvisos();
+  useSonidoDelPanel();
+  const { permiso, activar } = usePermisoAvisos();
   const [descartado, setDescartado] = useState(false);
-  const texto = textoPendiente(permiso, audioListo);
+  const texto = textoPendiente(permiso);
   if (!conChats || descartado || !texto) return null;
 
   return (
@@ -77,7 +90,7 @@ export default function AvisosChat() {
       <p className="min-w-0 flex-1 basis-48 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
         🔔 {texto}
       </p>
-      {permiso === 'default' || !audioListo ? (
+      {permiso === 'default' ? (
         <button
           type="button"
           onClick={() => void activar()}
