@@ -80,8 +80,13 @@ export class SeguimientoAdminController {
     @Param('id', UuidPipe) id: string,
     @Body(new ValidarBodyPipe(ESQUEMA_ESTADO_CONVERSACION))
     body: { estado: string },
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<EstadoConversacionDto> {
-    return this.seguimiento.actualizarEstadoConversacion(id, body.estado);
+    return this.seguimiento.actualizarEstadoConversacion(
+      id,
+      body.estado,
+      usuario,
+    );
   }
 
   @Get('conversaciones/:id/mensajes')
