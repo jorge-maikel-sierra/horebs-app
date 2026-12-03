@@ -4,6 +4,7 @@ DELETE /admin/clientes/:id
 DELETE /admin/comentarios/:id
 DELETE /admin/costos/variantes/:id
 DELETE /admin/pedidos/:id
+DELETE /admin/push/suscripciones
 DELETE /admin/respuestas-rapidas/:id
 DELETE /admin/usuarios/:id
 DELETE /blog/comentarios/:id
@@ -37,6 +38,7 @@ GET /admin/pedidos/:id/comprobante
 GET /admin/pedidos/:id/factura
 GET /admin/perfil
 GET /admin/puntos/configuracion
+GET /admin/push/clave
 GET /admin/resenas
 GET /admin/respuestas-rapidas
 GET /admin/seguimiento/configuracion
@@ -123,6 +125,7 @@ POST /webhooks/instagram
 POST /webhooks/messenger
 POST /webhooks/whatsapp
 PUT /admin/mensajeria/perfil/:canal
+PUT /admin/push/suscripciones
 PUT /blog/posts/:slug/likes/yo
 PUT /nomina/semanas/:id/asistencia/:fecha
 PUT /nomina/semanas/:id/liquidacion

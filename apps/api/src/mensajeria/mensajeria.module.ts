@@ -3,6 +3,8 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { ClientesModule } from '../clientes/clientes.module';
 import { BoldModule } from '../bold/bold.module';
 import { MailModule } from '../mail/mail.module';
+import { PushModule } from '../push/push.module';
+import { EfectosEntranteService } from './efectos-entrante.service';
 import { PedidosModule } from '../pedidos/pedidos.module';
 import { BoldWebhookController } from './bold-webhook.controller';
 import { OrigenConversacionService } from './origen-conversacion.service';
@@ -59,6 +61,7 @@ import { ToqueInteresService } from './toque-interes.service';
     ClientesModule,
     MailModule,
     PedidosModule,
+    PushModule,
   ],
   controllers: [WebhooksController, BoldWebhookController],
   providers: [
@@ -107,6 +110,7 @@ import { ToqueInteresService } from './toque-interes.service';
     ComentariosService,
     ComentariosInstagramService,
     ArchivosChatService,
+    EfectosEntranteService,
   ],
   exports: [
     ArchivosChatService,

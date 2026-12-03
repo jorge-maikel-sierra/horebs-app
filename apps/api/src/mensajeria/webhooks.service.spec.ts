@@ -1,4 +1,4 @@
-import type { ArchivosChatService } from './archivos-chat.service';
+import type { EfectosEntranteService } from './efectos-entrante.service';
 import type { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import type { CatalogService } from '../catalog/catalog.service';
@@ -107,9 +107,10 @@ function crearServicio(opciones: Opciones = {}) {
       origen as unknown as OrigenConversacionService,
       { get: () => 'app-bot' } as unknown as ConfigService,
       {
-        guardarEnSegundoPlano: (_m: unknown, media: { tipo: string }) =>
-          archivados.push(media.tipo),
-      } as unknown as ArchivosChatService,
+        aplicar: (_c: unknown, _m: unknown, media?: { tipo: string }) => {
+          if (media) archivados.push(media.tipo);
+        },
+      } as unknown as EfectosEntranteService,
     ),
     catalog as unknown as CatalogService,
     medios as unknown as MediaEntranteService,

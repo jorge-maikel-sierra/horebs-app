@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ArchivosChatService } from './archivos-chat.service';
 import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
+import { EfectosEntranteService } from './efectos-entrante.service';
 import { origenDeProcedencia } from './origen-conversacion';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { esRepeticion, type UltimoMensaje } from './repeticion';
@@ -28,7 +28,7 @@ export class RegistroEntranteService {
     private readonly conversaciones: ConversacionesService,
     private readonly origenes: OrigenConversacionService,
     config: ConfigService,
-    private readonly archivos: ArchivosChatService,
+    private readonly efectos: EfectosEntranteService,
   ) {
     this.appIdBot = config.get<string>('META_APP_ID');
   }
@@ -92,7 +92,7 @@ export class RegistroEntranteService {
       'entrante',
       textoHistorial,
     );
-    if (media) this.archivos.guardarEnSegundoPlano(mensaje, media);
+    this.efectos.aplicar(conversacion, mensaje, media);
     return conversacion;
   }
 
