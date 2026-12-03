@@ -215,3 +215,44 @@ describe('AvisosPedidoService', () => {
     });
   });
 });
+
+describe('AvisosPedidoService: estados en ráfaga', () => {
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(AHORA);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('horno, en camino y entregado en segundos dan un solo aviso: el último', async () => {
+    const { servicio, metaGraph, pedidos } = armar({
+      pedido: pedido('whatsapp', 'entregado'),
+    });
+
+    servicio.notificarEstado('ped-1');
+    await jest.advanceTimersByTimeAsync(2000);
+    servicio.notificarEstado('ped-1');
+    await jest.advanceTimersByTimeAsync(2000);
+    servicio.notificarEstado('ped-1');
+    expect(metaGraph.enviarMensajeSesion).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
+
+    expect(pedidos.datosParaAviso).toHaveBeenCalledTimes(1);
+    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalledTimes(1);
+    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalledWith(
+      'whatsapp',
+      '573187592616',
+      expect.stringContaining('reseña'),
+    );
+  });
+
+  it('cambios con más de 2 minutos entre sí avisan cada uno', async () => {
+    const { servicio, metaGraph } = armar();
+
+    servicio.notificarEstado('ped-1');
+    await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
+    servicio.notificarEstado('ped-1');
+    await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
+
+    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalledTimes(2);
+  });
+});

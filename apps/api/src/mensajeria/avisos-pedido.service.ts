@@ -6,6 +6,11 @@ import { AvisoEquipoService } from './aviso-equipo.service';
 import { ConversacionesService } from './conversaciones.service';
 import { MetaGraphService } from './meta-graph.service';
 import type { CanalMensajeria } from './conversaciones.tipos';
+import { MS_POR_MINUTO } from '../common/tiempo';
+import { UltimoPorClave } from './ultimo-por-clave';
+
+// Estados marcados seguidos dentro de esta ventana dan un solo aviso: el último.
+const MINUTOS_AGRUPAR_AVISOS = 2;
 
 /**
  * Avisos al cliente sobre su pedido del bot: cada cambio de estado desde el panel.
@@ -15,6 +20,9 @@ import type { CanalMensajeria } from './conversaciones.tipos';
 @Injectable()
 export class AvisosPedidoService {
   private readonly logger = new Logger(AvisosPedidoService.name);
+  private readonly ultimoAviso = new UltimoPorClave(
+    MINUTOS_AGRUPAR_AVISOS * MS_POR_MINUTO,
+  );
 
   constructor(
     private readonly pedidos: PedidosConsultasService,
@@ -23,13 +31,19 @@ export class AvisosPedidoService {
     private readonly avisoEquipo: AvisoEquipoService,
   ) {}
 
-  /** Fire-and-forget: un aviso que falla nunca rompe el cambio de estado. */
+  /**
+   * Fire-and-forget: un aviso que falla nunca rompe el cambio de estado. Sale
+   * a los 2 minutos con el estado que tenga el pedido en ese momento, así una
+   * ráfaga de cambios (horno, en camino, entregado) da un solo aviso.
+   */
   notificarEstado(pedidoId: string): void {
-    this.enviarAvisoEstado(pedidoId).catch((err) =>
-      this.logger.error(
-        `No se pudo avisar el estado del pedido ${pedidoId}: ${(err as Error).message}`,
-      ),
-    );
+    this.ultimoAviso.programar(pedidoId, () => {
+      this.enviarAvisoEstado(pedidoId).catch((err) =>
+        this.logger.error(
+          `No se pudo avisar el estado del pedido ${pedidoId}: ${(err as Error).message}`,
+        ),
+      );
+    });
   }
 
   private async enviarAvisoEstado(pedidoId: string): Promise<void> {
