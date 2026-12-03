@@ -126,6 +126,10 @@ export function interactivoLista(datos: {
   };
 }
 
+/** Lo que se contesta si el catálogo nativo no sale. */
+export const TEXTO_SIN_CATALOGO =
+  'No pude abrir el catálogo 🙏 Escríbeme el sabor y el tamaño y te tomo el pedido por acá.';
+
 /** Catálogo nativo completo del número del bot. */
 export function interactivoCatalogo(miniaturaRetailerId?: string): Interactivo {
   return {
@@ -163,18 +167,6 @@ export function interactivoListaProductos(
           product_retailer_id: id,
         })),
       })),
-    },
-  };
-}
-
-/** Botón que abre el catálogo del sitio en el navegador. */
-export function interactivoBotonCatalogo(url: string): Interactivo {
-  return {
-    type: 'cta_url',
-    body: { text: 'Mira nuestro catálogo completo con fotos y precios 🍕' },
-    action: {
-      name: 'cta_url',
-      parameters: { display_text: 'Ver catálogo', url },
     },
   };
 }

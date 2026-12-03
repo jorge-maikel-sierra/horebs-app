@@ -56,6 +56,17 @@ export interface RespuestaInteraction {
  */
 class ErrorTransitorioGemini extends ServiceUnavailableException {}
 
+async function errorDeRespuesta(res: Response): Promise<Error> {
+  const detalle = (await res.text()).slice(0, MAX_DETALLE_LOG);
+  const transitorio =
+    res.status === STATUS_TOO_MANY_REQUESTS ||
+    res.status >= STATUS_ERROR_SERVIDOR;
+  const mensaje = `${res.status} ${detalle}`;
+  return transitorio
+    ? new ErrorTransitorioGemini(mensaje)
+    : new ServiceUnavailableException(mensaje);
+}
+
 function cuerpoTranscripcion(datos: Buffer, mime: string): unknown {
   return {
     contents: [
@@ -121,6 +132,24 @@ export class GeminiClienteService {
    */
   async transcribirAudio(datos: Buffer, mime: string): Promise<string | null> {
     if (!this.apiKey) return null;
+    for (let intento = 0; ; intento++) {
+      try {
+        return await this.transcribirUnaVez(datos, mime);
+      } catch (err) {
+        const reintentar =
+          err instanceof ErrorTransitorioGemini && intento < REINTENTOS_GEMINI;
+        this.logger.warn(
+          `No se pudo transcribir el audio: ${(err as Error).message}${reintentar ? ' — reintentando una vez.' : ''}`,
+        );
+        if (!reintentar) return null;
+      }
+    }
+  }
+
+  private async transcribirUnaVez(
+    datos: Buffer,
+    mime: string,
+  ): Promise<string | null> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_GEMINI_MS);
     try {
@@ -129,20 +158,14 @@ export class GeminiClienteService {
         {
           method: 'POST',
           headers: {
-            'x-goog-api-key': this.apiKey,
+            'x-goog-api-key': this.apiKey as string,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(cuerpoTranscripcion(datos, mime)),
           signal: controller.signal,
         },
       );
-      if (!res.ok) {
-        const detalle = await res.text();
-        this.logger.warn(
-          `No se pudo transcribir el audio: ${res.status} ${detalle.slice(0, MAX_DETALLE_LOG)}`,
-        );
-        return null;
-      }
+      if (!res.ok) throw await errorDeRespuesta(res);
       const cuerpo = (await res.json()) as {
         candidates?: { content?: { parts?: { text?: string }[] } }[];
       };
@@ -151,11 +174,6 @@ export class GeminiClienteService {
         .join(' ')
         .trim();
       return texto && texto !== '(sin voz)' ? texto : null;
-    } catch (err) {
-      this.logger.warn(
-        `No se pudo transcribir el audio: ${(err as Error).message}`,
-      );
-      return null;
     } finally {
       clearTimeout(timeout);
     }

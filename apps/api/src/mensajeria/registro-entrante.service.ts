@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
+import { EfectosEntranteService } from './efectos-entrante.service';
 import { origenDeProcedencia } from './origen-conversacion';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { esRepeticion, type UltimoMensaje } from './repeticion';
@@ -27,6 +28,7 @@ export class RegistroEntranteService {
     private readonly conversaciones: ConversacionesService,
     private readonly origenes: OrigenConversacionService,
     config: ConfigService,
+    private readonly efectos: EfectosEntranteService,
   ) {
     this.appIdBot = config.get<string>('META_APP_ID');
   }
@@ -77,6 +79,7 @@ export class RegistroEntranteService {
   async registrar(
     evento: EventoEntrante,
     textoHistorial: string,
+    media?: EventoEntrante['media'],
   ): Promise<ConversacionCompleta> {
     const conversacion = await this.conversaciones.registrarInteraccion(
       evento.canal,
@@ -84,11 +87,12 @@ export class RegistroEntranteService {
     );
     this.guardarCtwaClid(evento);
     this.guardarOrigen(evento);
-    await this.conversaciones.registrarMensaje(
+    const mensaje = await this.conversaciones.registrarMensaje(
       conversacion.id,
       'entrante',
       textoHistorial,
     );
+    this.efectos.aplicar(conversacion, mensaje, { ...evento, media });
     return conversacion;
   }
 

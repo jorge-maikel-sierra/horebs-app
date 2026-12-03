@@ -30,6 +30,7 @@ export class ConfirmacionPedidoService {
       pedido: { id: string; total: number };
       programadoPara: string | null | undefined;
       metodo: MetodoPagoBot;
+      esDomicilio?: boolean;
     },
   ): Promise<boolean> {
     this.vincularOrigen(ctx, datos.pedido.id);

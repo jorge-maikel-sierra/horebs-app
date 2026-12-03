@@ -172,6 +172,8 @@ describe('esPreguntaDeAdicionales', () => {
     'con borde de queso',
     'cuánto cuesta la ranchera',
     'hola',
+    '¿Hay algún descuento adicional para pedidos grandes?',
+    'tienen promoción en el borde',
   ])('"%s" no se contesta con la lista de adicionales', (texto) => {
     expect(esPreguntaDeAdicionales(texto)).toBe(false);
   });

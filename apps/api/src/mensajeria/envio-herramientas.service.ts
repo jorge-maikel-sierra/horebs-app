@@ -11,7 +11,8 @@ import type { CanalMensajeria } from './conversaciones.tipos';
 import { ConversacionesService } from './conversaciones.service';
 import { ConversionesSocialService } from './conversiones-social.service';
 import type { PasoFunctionCall } from './gemini-cliente.service';
-import { NOMBRE_NEGOCIO, URL_CATALOGO } from './gemini-prompt';
+import { NOMBRE_NEGOCIO } from './gemini-prompt';
+import { TEXTO_SIN_CATALOGO } from './mensajes-interactivos';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import { MetaGraphService } from './meta-graph.service';
 import {
@@ -19,6 +20,21 @@ import {
   seccionesPorCategoria,
   tarjetasDe,
 } from './seleccion-productos';
+import { textoPreciosGenerales } from './precios-bot';
+
+const VITRINA = /^(Productos mostrados|Menú enviado)/;
+const TEXTO_TOCA_PRODUCTO =
+  'Toca un producto para ver el detalle y agrégalo al carrito 🛒';
+
+/** En WhatsApp la lista nativa no muestra precios: van en el cuerpo. */
+function cuerpoDeLista(
+  canal: CanalMensajeria,
+  productos: ProductoDto[],
+): string {
+  const precios =
+    canal === 'whatsapp' ? textoPreciosGenerales(productos) : null;
+  return precios ? `${precios}\n\n${TEXTO_TOCA_PRODUCTO}` : TEXTO_TOCA_PRODUCTO;
+}
 
 /**
  * Las herramientas del modelo que mandan su propio mensaje a WhatsApp
@@ -48,6 +64,10 @@ export class EnvioHerramientasService {
     if (llamada.name === 'enviar_catalogo') {
       registro = await this.enviarMenu(canal, identificadorExterno);
     } else if (llamada.name === 'mostrar_productos') {
+      if (await this.repiteVitrina(ctx)) {
+        await this.guardarInteraccion(ctx, interaccionId);
+        return true;
+      }
       const mostrados = await this.enviarProductos(
         canal,
         identificadorExterno,
@@ -67,16 +87,52 @@ export class EnvioHerramientasService {
         registro,
       );
     }
-    await this.conversaciones.guardarInteraccionGemini(
-      canal,
-      identificadorExterno,
+    await this.guardarInteraccion(ctx, interaccionId);
+    return true;
+  }
+
+  private guardarInteraccion(
+    ctx: ContextoHerramienta,
+    interaccionId: string,
+  ): Promise<void> {
+    return this.conversaciones.guardarInteraccionGemini(
+      ctx.canal,
+      ctx.identificadorExterno,
       interaccionId,
+    );
+  }
+
+  /**
+   * WhatsApp: si lo último que mandó el bot fue el menú o la lista, no se
+   * repite; van los precios en texto. true si ya quedó contestado.
+   */
+  private async repiteVitrina(ctx: ContextoHerramienta): Promise<boolean> {
+    if (ctx.canal !== 'whatsapp') return false;
+    const mensajes = await this.conversaciones.listarMensajes(
+      ctx.conversacionId,
+    );
+    const ultimo = mensajes
+      .filter((m) => m.direccion === 'saliente_bot')
+      .at(-1);
+    if (!ultimo || !VITRINA.test(ultimo.texto)) return false;
+    const precios = textoPreciosGenerales(await this.catalog.getProductos());
+    if (!precios) return false;
+    const texto = `${precios}\nToca un producto del menú de arriba o escríbeme el sabor y el tamaño 🍕`;
+    await this.metaGraph.enviarMensajeSesion(
+      ctx.canal,
+      ctx.identificadorExterno,
+      texto,
+    );
+    await this.conversaciones.registrarMensaje(
+      ctx.conversacionId,
+      'saliente_bot',
+      texto,
     );
     return true;
   }
 
   /** El menú: catálogo nativo en WhatsApp; tarjetas dentro del chat en Messenger e Instagram. */
-  private async enviarMenu(
+  async enviarMenu(
     canal: CanalMensajeria,
     identificadorExterno: string,
   ): Promise<string | null> {
@@ -86,12 +142,11 @@ export class EnvioHerramientasService {
     const enviado = await this.metaGraph.enviarCatalogo(
       canal,
       identificadorExterno,
-      URL_CATALOGO,
       await this.retailerIdMiniatura(),
     );
     return enviado === 'catalogo'
       ? 'Menú enviado como catálogo de WhatsApp.'
-      : `Mira nuestro catálogo completo con fotos y precios acá: ${URL_CATALOGO}`;
+      : TEXTO_SIN_CATALOGO;
   }
 
   /**
@@ -222,7 +277,7 @@ export class EnvioHerramientasService {
       {
         encabezado:
           secciones.length === 1 ? secciones[0].titulo : NOMBRE_NEGOCIO,
-        cuerpo: 'Toca un producto para ver el detalle y agrégalo al carrito 🛒',
+        cuerpo: cuerpoDeLista(canal, productos),
         secciones: secciones.map((s) => ({
           titulo: s.titulo,
           retailerIds: s.productos.flatMap((p) => p.variantes.map((v) => v.id)),

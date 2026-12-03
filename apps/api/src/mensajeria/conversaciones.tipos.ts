@@ -62,6 +62,8 @@ export interface CheckoutWhatsapp {
   promocionCotizadaEn?: string;
   /** ISO del resumen que mostró la oferta del 10% del seguimiento; vale lo mismo que el del 20%. */
   ofertaCotizadaEn?: string;
+  /** Una persona intervino: solo un botón lo retoma, un texto suelto no lo alimenta. */
+  pausado?: boolean;
 }
 
 export interface MensajeConversacion {
@@ -71,6 +73,9 @@ export interface MensajeConversacion {
   texto: string;
   autor_usuario_id: string | null;
   created_at: string;
+  /** Archivo que mandó el cliente; `media_path` null = ya se borró. */
+  media_tipo?: 'imagen' | 'audio' | 'video' | 'documento' | 'sticker' | null;
+  media_path?: string | null;
 }
 
 export interface ConfiguracionSeguimiento {

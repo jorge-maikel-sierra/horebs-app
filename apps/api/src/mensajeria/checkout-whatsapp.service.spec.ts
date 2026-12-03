@@ -32,6 +32,11 @@ const texto = (t: string): EntradaCheckout => ({ tipo: 'texto', texto: t });
 function crearServicio(checkout: CheckoutWhatsapp | null) {
   const historial = {
     cliente: jest.fn().mockResolvedValue(null),
+    enAtencion: jest.fn().mockResolvedValue(false),
+    pidioHacePoco: jest.fn().mockResolvedValue(false),
+    carritoDeVariante: jest
+      .fn()
+      .mockResolvedValue({ disponibles: [], noDisponibles: 1 }),
     ultimoPedidoRepetible: jest
       .fn()
       .mockResolvedValue({ disponibles: [], noDisponibles: 0 }),
@@ -123,10 +128,7 @@ describe('CheckoutWhatsappService', () => {
     it('"Ver el menú" manda el catálogo y "Otra cosa" invita a contar qué quiere', async () => {
       const { servicio, envios } = crearServicio(null);
       await servicio.manejar(CTX, boton(BOTON.verMenu));
-      expect(envios.catalogo).toHaveBeenCalledWith(
-        CTX,
-        'https://pizzeriahorebs.shop/catalogo',
-      );
+      expect(envios.catalogo).toHaveBeenCalledWith(CTX);
       await servicio.manejar(CTX, boton(BOTON.otraCosa));
       expect(envios.texto).toHaveBeenCalledWith(
         CTX,
@@ -352,6 +354,42 @@ describe('CheckoutWhatsappService', () => {
       expect(preguntas.hora).toHaveBeenCalledWith(CTX, checkout);
     });
 
+    it('una frase en el paso del nombre no se guarda como apellido: se vuelve a pedir', async () => {
+      const checkout: CheckoutWhatsapp = {
+        paso: 'nombre',
+        modalidad: 'retiro',
+        nombre: 'Nairobis',
+      };
+      const { servicio, envios, preguntas } = crearServicio(checkout);
+
+      await expect(
+        servicio.manejar(
+          CTX,
+          texto('3043223831 este es el número para que me llame el domicilio'),
+        ),
+      ).resolves.toBe(true);
+
+      expect(checkout.apellido).toBeUndefined();
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('solo tu nombre y apellido'),
+      );
+      expect(preguntas.hora).not.toHaveBeenCalled();
+    });
+
+    it('una pregunta en el paso del nombre la contesta el modelo, no se toma por nombre', async () => {
+      const checkout: CheckoutWhatsapp = {
+        paso: 'nombre',
+        modalidad: 'retiro',
+      };
+      const { servicio } = crearServicio(checkout);
+
+      await expect(
+        servicio.manejar(CTX, texto('¿cuánto cuesta el domicilio?')),
+      ).resolves.toBe(false);
+      expect(checkout.nombre).toBeUndefined();
+    });
+
     it('en el paso de teléfono guarda el número y avanza', async () => {
       const checkout: CheckoutWhatsapp = {
         paso: 'telefono',
@@ -557,5 +595,94 @@ describe('CheckoutWhatsappService', () => {
       expect(cuerpo).toContain('2x Pizza Hawaiana');
       expect(cuerpo).toContain(`$${(36000).toLocaleString('es-CO')}`);
     });
+  });
+});
+
+describe('CheckoutWhatsappService: fuera de turno y tras una persona', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(ABIERTO);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('con un pedido reciente o atención en curso no ofrece "lo mismo"', async () => {
+    const { servicio, historial } = crearServicio(null);
+    historial.enAtencion.mockResolvedValue(true);
+
+    await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(false);
+    expect(historial.ultimoPedidoRepetible).not.toHaveBeenCalled();
+  });
+
+  it('un "Retiro" en el paso del nombre cambia la modalidad', async () => {
+    const checkout: CheckoutWhatsapp = { paso: 'nombre', modalidad: 'local' };
+    const { servicio } = crearServicio(checkout);
+
+    await expect(servicio.manejar(CTX, texto('🏃 Retiro'))).resolves.toBe(true);
+    expect(checkout.modalidad).toBe('retiro');
+    expect(checkout.nombre).toBeUndefined();
+  });
+
+  it('un checkout en pausa no se alimenta de un texto suelto', async () => {
+    const { servicio, envios } = crearServicio({
+      paso: 'nombre',
+      pausado: true,
+    });
+
+    await expect(servicio.manejar(CTX, texto('Ana Pérez'))).resolves.toBe(
+      false,
+    );
+    expect(envios.guardar).not.toHaveBeenCalled();
+  });
+
+  it('un botón retoma el checkout en pausa', async () => {
+    const checkout: CheckoutWhatsapp = { paso: 'modalidad', pausado: true };
+    const { servicio } = crearServicio(checkout);
+
+    await servicio.manejar(CTX, boton(BOTON.retiro));
+    expect(checkout.pausado).toBeUndefined();
+    expect(checkout.modalidad).toBe('retiro');
+  });
+
+  it('si ya pidió mientras estaba en pausa, no se revive', async () => {
+    const { servicio, historial, envios, pedido } = crearServicio({
+      paso: 'pago',
+      pausado: true,
+    });
+    historial.pidioHacePoco.mockResolvedValue(true);
+
+    await servicio.manejar(CTX, boton(BOTON.efectivo));
+    expect(envios.limpiar).toHaveBeenCalled();
+    expect(pedido.crear).not.toHaveBeenCalled();
+  });
+
+  it('el botón del combo arranca el pedido con esa bebida', async () => {
+    const { servicio, historial } = crearServicio(null);
+
+    await expect(servicio.manejar(CTX, boton('ck:combo:v-1'))).resolves.toBe(
+      true,
+    );
+    expect(historial.carritoDeVariante).toHaveBeenCalledWith('v-1');
+  });
+
+  it('"Ver el combo" no es un botón viejo del checkout', async () => {
+    const { servicio, envios } = crearServicio(null);
+
+    await expect(servicio.manejar(CTX, boton('wa:combo'))).resolves.toBe(false);
+    expect(envios.texto).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['nombre', 'Estoy afuera'],
+    ['nombre', 'Hola'],
+    ['nombre', 'cuanto se demora'],
+    ['direccion', 'cuanto se demora'],
+    ['telefono', 'el pedido nada q llega'],
+  ] as const)('en el paso %s, "%s" no alimenta el pedido', async (paso, t) => {
+    const checkout: CheckoutWhatsapp = { paso, modalidad: 'domicilio' };
+    const { servicio, envios } = crearServicio(checkout);
+
+    await expect(servicio.manejar(CTX, texto(t))).resolves.toBe(false);
+    expect(envios.texto).not.toHaveBeenCalled();
+    expect(checkout.nombre).toBeUndefined();
   });
 });

@@ -9,7 +9,10 @@ import {
 import { ConversionesSocialService } from './conversiones-social.service';
 import { InteresProductoService } from './interes-producto.service';
 import type { EventoConversacion } from './conversiones-social';
-import type { BotonRespuesta } from './mensajes-interactivos';
+import {
+  TEXTO_SIN_CATALOGO,
+  type BotonRespuesta,
+} from './mensajes-interactivos';
 import { MetaGraphService } from './meta-graph.service';
 
 /**
@@ -103,18 +106,16 @@ export class CheckoutEnviosService {
     await this.registrar(ctx, conOpciones(cuerpo, filas));
   }
 
-  async catalogo(ctx: ContextoCheckout, urlFallback: string): Promise<void> {
-    const canal = ctx.canal ?? 'whatsapp';
-    await this.metaGraph.enviarCatalogo(
-      canal,
+  async catalogo(ctx: ContextoCheckout): Promise<void> {
+    const enviado = await this.metaGraph.enviarCatalogo(
+      ctx.canal ?? 'whatsapp',
       ctx.identificadorExterno,
-      urlFallback,
     );
     await this.registrar(
       ctx,
-      canal === 'whatsapp'
+      enviado === 'catalogo'
         ? 'Menú enviado como catálogo de WhatsApp.'
-        : 'Menú enviado.',
+        : TEXTO_SIN_CATALOGO,
     );
   }
 

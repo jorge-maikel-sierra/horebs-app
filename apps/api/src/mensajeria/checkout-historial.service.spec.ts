@@ -1,6 +1,7 @@
 import type { CatalogService } from '../catalog/catalog.service';
 import type { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { CheckoutHistorialService } from './checkout-historial.service';
+import type { ConversacionesService } from './conversaciones.service';
 
 const TELEFONO = '573157861208';
 
@@ -15,11 +16,18 @@ function crearServicio(ultimo: { items: unknown[] } | null) {
       noDisponibles: 1,
     }),
   };
+  const conversaciones = {
+    listarMensajes: jest.fn().mockResolvedValue([
+      { direccion: 'entrante', texto: 'la quiero grande' },
+      { direccion: 'saliente_bot', texto: 'te recomiendo la mediana' },
+    ]),
+  };
   const servicio = new CheckoutHistorialService(
     catalog as unknown as CatalogService,
     consultas as unknown as PedidosConsultasService,
+    conversaciones as unknown as ConversacionesService,
   );
-  return { servicio, consultas, catalog };
+  return { servicio, consultas, catalog, conversaciones };
 }
 
 describe('CheckoutHistorialService', () => {
@@ -51,5 +59,14 @@ describe('CheckoutHistorialService', () => {
       noDisponibles: 1,
     });
     expect(catalog.resolverCarrito).toHaveBeenCalledWith(items);
+  });
+
+  it('mensajesDelCliente devuelve solo lo que escribió el cliente', async () => {
+    const { servicio, conversaciones } = crearServicio(null);
+
+    await expect(servicio.mensajesDelCliente('cv-1')).resolves.toEqual([
+      'la quiero grande',
+    ]);
+    expect(conversaciones.listarMensajes).toHaveBeenCalledWith('cv-1');
   });
 });

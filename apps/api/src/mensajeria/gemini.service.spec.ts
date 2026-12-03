@@ -55,6 +55,7 @@ function crearServicio(opciones: Opciones = {}) {
     },
   };
   const conversaciones = {
+    listarMensajes: () => Promise.resolve([]),
     dentroDelLimiteDeMensajes: () =>
       Promise.resolve(opciones.dentroDelLimite ?? true),
     obtenerUltimaInteraccionGemini: () => Promise.resolve(null),

@@ -1,0 +1,239 @@
+import type { CatalogService } from '../catalog/catalog.service';
+import type { CheckoutEnviosService } from './checkout-envios.service';
+import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
+import type { ContextoCheckout } from './checkout-whatsapp';
+import type { PasoAEquipoService } from './paso-a-equipo.service';
+import {
+  fijasWhatsappDe,
+  RespuestaFijaWhatsappService,
+} from './respuesta-fija-whatsapp.service';
+
+const CTX: ContextoCheckout = {
+  canal: 'whatsapp',
+  identificadorExterno: '573157861208',
+  conversacionId: 'cv-1',
+  mensajeId: 'wamid.1',
+};
+
+describe('fijasWhatsappDe', () => {
+  it.each([
+    ['Buenasme puede regalar el menú y precios', 'menu'],
+    ['Carta x fa', 'menu'],
+    ['Dirección', 'ubicacion'],
+    ['Ok', 'gracias'],
+    ['Hola', 'saludo'],
+    ['¿Cuál es el área de entrega habitual?', 'cobertura'],
+    ['¿Puedo personalizar mi pizza en el combo?', 'comboCambios'],
+    [
+      '¿Hay algún descuento adicional para pedidos grandes?',
+      'descuentoVolumen',
+    ],
+    ['Vengo por una promo que ví', 'combo'],
+    ['q tiempo de mora el pedido', 'tiempo'],
+    ['Solo quería saber cuánto se demora el pedido', 'tiempo'],
+    ['q vale la pizza familiar', 'precios'],
+    ['Por cuanto sale el precio', 'precios'],
+    ['me regalas el link del catálogo', 'menu'],
+    ['el pedido nada q llega', 'urgencia'],
+    ['Estoy afuera', 'urgencia'],
+    ['Está cerrado', 'urgencia'],
+    ['De cuantas porciones vienen', 'tamanos'],
+    ['Y cuántos pedazos trae', 'tamanos'],
+    ['Hasta q horas laboran', 'horario'],
+    ['Hola buenas noches', 'saludo'],
+    ['Hola buenas tardes', 'saludo'],
+    ['Acomo el domicilio', 'cobertura'],
+    ['Esa no es domicilio', 'cobertura'],
+    ['Con el domi incluído cierto', 'cobertura'],
+    ['el pedido lo realice a las 8 ya falta poco para las 10', 'urgencia'],
+    ['q mal', 'urgencia'],
+    [
+      'vaya a escribir porque yo no sé leer, me tienen que enviar audio',
+      'urgencia',
+    ],
+    ['Yo quiero una de 15 mil', 'precios'],
+    ['regálame la de 20', 'precios'],
+    ['indicaciones', 'ubicacion'],
+    ['Cuantas porciones trae la de 20 personal?', 'tamanos'],
+    ['50 mil pesos  un pizza  o no', 'precios'],
+  ])('"%s" → %s', (texto, esperada) => {
+    expect(fijasWhatsappDe(texto)).toContain(esperada);
+  });
+
+  it.each([
+    'quiero una pizza hawaiana mediana',
+    'Cra 6 A N 22 A - 45 Barrio 7 de agosto',
+    'quiero la de 30',
+    'Nellys Cll 23c 1A-04 Barrio claudia Una pizza de 20 de jamón pollo',
+  ])('"%s" lo contesta el modelo', (texto) => {
+    expect(fijasWhatsappDe(texto)).toEqual([]);
+  });
+});
+
+const PRODUCTOS = [
+  {
+    nombre: 'Combo Personal',
+    descripcion: 'Pizza personal + bebida',
+    variantes: [
+      { id: 'v-coca', nombre: 'Con Coca-Cola 400 ml', precio: 21900 },
+    ],
+  },
+  {
+    nombre: 'Pizza Hawaiana',
+    variantes: [
+      { id: 'v-hp', nombre: 'Personal', precio: 20000 },
+      { id: 'v-hm', nombre: 'Mediana', precio: 35000 },
+    ],
+  },
+];
+
+function crearServicio(ultimosBot: string[]) {
+  const envios = {
+    catalogo: jest.fn().mockResolvedValue(undefined),
+    texto: jest.fn().mockResolvedValue(undefined),
+    textoConOpciones: jest.fn().mockResolvedValue(undefined),
+    botones: jest.fn().mockResolvedValue(undefined),
+    ultimosMensajesBot: jest.fn().mockResolvedValue(ultimosBot),
+  };
+  const catalog = { getProductos: jest.fn().mockResolvedValue(PRODUCTOS) };
+  const equipo = { derivar: jest.fn().mockResolvedValue(undefined) };
+  const checkout = { manejar: jest.fn().mockResolvedValue(true) };
+  const servicio = new RespuestaFijaWhatsappService(
+    envios as unknown as CheckoutEnviosService,
+    catalog as unknown as CatalogService,
+    equipo as unknown as PasoAEquipoService,
+    checkout as unknown as CheckoutWhatsappService,
+  );
+  return { servicio, envios, equipo, checkout };
+}
+
+describe('RespuestaFijaWhatsappService', () => {
+  it('manda el catálogo cuando piden el menú y los precios', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await expect(servicio.atender(CTX, 'el menú y precios')).resolves.toBe(
+      true,
+    );
+    expect(envios.catalogo).toHaveBeenCalledWith(CTX);
+  });
+
+  it('contesta la dirección del negocio', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Dirección');
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('Carrera 7 # 17B - 66'),
+    );
+  });
+
+  it('un "ok" después de un aviso del pedido recibe un agradecimiento', async () => {
+    const { servicio, envios } = crearServicio([
+      '🔥 Tu pedido *#af0658c6* ya está en el horno.',
+    ]);
+
+    await expect(servicio.atender(CTX, 'Ok')).resolves.toBe(true);
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('Con gusto'),
+    );
+  });
+
+  it('un "ok" a una pregunta del bot es un sí: lo contesta el modelo', async () => {
+    const { servicio, envios } = crearServicio([
+      '¿Te gustaría ver el menú o hacer un pedido?',
+    ]);
+
+    await expect(servicio.atender(CTX, 'Ok')).resolves.toBe(false);
+    expect(envios.texto).not.toHaveBeenCalled();
+  });
+
+  it('un "ok" sin mensajes previos del bot lo contesta el modelo', async () => {
+    const { servicio } = crearServicio([]);
+
+    await expect(servicio.atender(CTX, 'Ok')).resolves.toBe(false);
+  });
+
+  it('un mensaje que no es de estos devuelve false sin enviar nada', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await expect(servicio.atender(CTX, 'quiero una hawaiana')).resolves.toBe(
+      false,
+    );
+    expect(envios.texto).not.toHaveBeenCalled();
+    expect(envios.catalogo).not.toHaveBeenCalled();
+  });
+
+  it('la pregunta del anuncio sobre el combo ofrece el botón para pedirlo', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, '¿Puedo personalizar mi pizza en el combo?');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('no admite cambios'),
+      [{ id: 'ck:combo:v-coca', titulo: 'Con Coca-Cola 400 ml' }],
+    );
+  });
+
+  it('el precio de un sabor sale del catálogo', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Que precio tiene la hawaiana');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('Mediana: $35.000'),
+      expect.any(Array),
+    );
+  });
+
+  it('"con coca cola" tras ver el combo arranca el pedido', async () => {
+    const { servicio, checkout } = crearServicio([
+      'El combo no admite cambios ni adicionales.',
+    ]);
+
+    await expect(servicio.atender(CTX, 'Con Coca cola')).resolves.toBe(true);
+    expect(checkout.manejar).toHaveBeenCalledWith(CTX, {
+      tipo: 'boton',
+      id: 'ck:combo:v-coca',
+    });
+  });
+
+  it('"la de 20" lista las pizzas de ese precio', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'regálame la de 20');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('• Personal: Hawaiana'),
+      expect.any(Array),
+    );
+  });
+
+  it('"precio" a secas recibe la tabla por tamaño', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'precio');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('Personal: $20.000'),
+      expect.any(Array),
+    );
+  });
+
+  it('da el tiempo aproximado de entrega', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'cuanto se demora');
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('30 minutos'),
+    );
+  });
+
+  it('un reclamo pasa a una persona', async () => {
+    const { servicio, equipo } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Estoy afuera');
+    expect(equipo.derivar).toHaveBeenCalledWith(CTX);
+  });
+});

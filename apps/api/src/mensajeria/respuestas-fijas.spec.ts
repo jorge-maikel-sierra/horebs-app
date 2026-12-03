@@ -112,6 +112,9 @@ describe('detectarIntencion con mensajes reales de clientes', () => {
     ['humano', 'humano'],
     ['buenas', 'saludo'],
     ['Hola', 'saludo'],
+    ['Hola quiero información', 'saludo'],
+    ['¡Hola! Quiero más información', 'saludo'],
+    ['info por favor', 'saludo'],
     ['iniciar', 'saludo'],
     [
       'Una pregunta al encargar la media solo us de un menú o uno puede pedir mural una y mitad otra',
@@ -205,5 +208,20 @@ describe('textos de link de pago y gracias', () => {
 describe('textoWhatsapp', () => {
   it('manda el enlace que abre el chat de WhatsApp del negocio (315 786 1208)', () => {
     expect(textoWhatsapp()).toContain('https://wa.me/573157861208');
+  });
+});
+
+describe('textoTamanos: solo el tamaño preguntado', () => {
+  it('la personal no trae la mediana ni la grande', () => {
+    const texto = textoTamanos('La personal cuántas porciones trae cada una');
+    expect(texto).toContain('Personal: 6 porciones, 24 centímetros');
+    expect(texto).not.toMatch(/Mediana|Grande/);
+  });
+
+  it('dos tamaños nombrados trae esos dos; ninguno, los tres', () => {
+    expect(textoTamanos('la mediana y la grande')).not.toContain('Personal');
+    expect(textoTamanos('cuántas porciones traen')).toMatch(
+      /Personal[\s\S]*Mediana[\s\S]*Grande/,
+    );
   });
 });

@@ -13,6 +13,7 @@ import {
   useAlertasAdmin,
   type AlertasAdmin,
 } from '@/lib/use-alertas-admin';
+import { quitarPush } from '@/lib/push';
 import { useModulos } from '@/lib/use-modulos';
 import type { ModuloId } from '@/lib/modulos';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -26,6 +27,7 @@ import {
 import {
   IconBlog,
   IconClientes,
+  IconCocina,
   IconConfig,
   IconCostos,
   IconDifusiones,
@@ -172,8 +174,8 @@ function CampanaAlertas({ total }: { total: number }) {
 }
 
 /**
- * Activa o silencia los sonidos del panel: el aviso de pedido nuevo de
- * WhatsApp y el "tic" de los controles en teléfono (lib/retroalimentacion).
+ * Activa o silencia los sonidos del panel: los mensajes del chat, el pedido
+ * nuevo de WhatsApp y el "tic" de los controles en teléfono (lib/retroalimentacion).
  */
 function BotonSonidoPedidos() {
   const [activo, setActivo] = useState(sonidoPedidosActivo);
@@ -289,6 +291,7 @@ const NAV_GENERAL: NavItem[] = [
     badgeKey: 'pedidosActivos',
     modulo: 'pedidos',
   },
+  { href: '/admin/cocina', label: 'Cocina', icon: IconCocina },
   {
     href: '/admin/clientes',
     label: 'Clientes',
@@ -316,6 +319,7 @@ const NAV_GENERAL: NavItem[] = [
     modulo: 'seguimiento',
   },
   { href: '/admin/resenas', label: 'Reseñas de Google', icon: IconResenas },
+  { href: '/admin/comentarios', label: 'Comentarios de Instagram', icon: IconSeguimiento },
 ];
 
 const NAV_ADMIN: NavItem[] = [
@@ -586,6 +590,7 @@ export default function AdminSidebar() {
   }
 
   async function cerrarSesion() {
+    await quitarPush();
     await supabase.auth.signOut();
     router.push('/');
   }

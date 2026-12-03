@@ -33,6 +33,7 @@ import {
   variantesTelefonoCO,
   type VentanaConversacion,
 } from './conversaciones-reglas';
+import { aplicarEstadoManual } from './pausar-checkout';
 
 const COLUMNAS_CONVERSACION =
   'id, canal, identificador_externo, telefono, estado, seguimiento_etapa, seguimiento_enviado_en, ultima_interaccion';
@@ -256,19 +257,12 @@ export class ConversacionesService {
     return data ?? [];
   }
 
-  /** El admin cambia el estado a mano desde el panel — en cualquier
-   * dirección se resetea la memoria de Gemini y el seguimiento pendiente,
-   * mismo criterio que cuando el bot deriva solo: el hilo arranca de cero. */
+  /** Cambio a mano desde el panel: reinicia Gemini y el seguimiento, y pausa el checkout. */
   async actualizarEstadoManual(
     id: string,
     estado: EstadoConversacion,
   ): Promise<void> {
-    const { error } = await this.supabase
-      .getClient()
-      .from('conversaciones_bot')
-      .update(payloadEstadoManual(estado))
-      .eq('id', id);
-    if (error) throw errorDeBase(error);
+    await aplicarEstadoManual(this.supabase, id, payloadEstadoManual(estado));
   }
 
   async guardarCheckout(

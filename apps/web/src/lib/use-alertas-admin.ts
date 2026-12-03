@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
+import { sonar } from '@/lib/sonido-panel';
 import { useModulos } from '@/lib/use-modulos';
 import { useRol } from '@/lib/use-rol';
 
@@ -33,36 +34,6 @@ export function sonidoPedidosActivo(): boolean {
     return localStorage.getItem(CLAVE_SONIDO_PEDIDOS) !== '0';
   } catch {
     return true;
-  }
-}
-
-/**
- * Dos tonos cortos con Web Audio (sin archivo). El navegador puede
- * bloquearlo si todavía no hubo un clic en la página: se ignora.
- */
-function sonarPedidoNuevo() {
-  try {
-    const Contexto =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!Contexto) return;
-    const ctx = new Contexto();
-    [880, 1175].forEach((frecuencia, i) => {
-      const osc = ctx.createOscillator();
-      const vol = ctx.createGain();
-      const inicio = ctx.currentTime + i * 0.18;
-      osc.frequency.value = frecuencia;
-      vol.gain.setValueAtTime(0.0001, inicio);
-      vol.gain.exponentialRampToValueAtTime(0.25, inicio + 0.02);
-      vol.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.16);
-      osc.connect(vol).connect(ctx.destination);
-      osc.start(inicio);
-      osc.stop(inicio + 0.17);
-    });
-    setTimeout(() => void ctx.close(), 800);
-  } catch {
-    // Sin audio: el toast y el título siguen avisando.
   }
 }
 
@@ -131,7 +102,7 @@ export function useAlertasAdmin(): AlertasAdmin {
       if (!vigente) return;
 
       if (nuevos > 0) {
-        if (sonidoPedidosActivo()) sonarPedidoNuevo();
+        if (sonidoPedidosActivo()) sonar('pedido');
         marcarTituloPedidos(pedidosWhatsappPendientes);
       } else if (pedidosWhatsappPendientes === 0) {
         marcarTituloPedidos(0);

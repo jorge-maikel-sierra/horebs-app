@@ -1,4 +1,6 @@
+import { medidasPedidas } from './tamanos-pizza';
 import {
+  AVISO_ZONA_LEJANA,
   COBERTURA_DOMICILIO,
   ENLACE_WHATSAPP_NEGOCIO,
 } from '../common/contacto';
@@ -9,12 +11,7 @@ import {
   diaSemanaBogota,
   promocionActiva,
 } from '../common/promocion';
-import {
-  DIRECCION,
-  ESTADO_ATENCION_TEXTO,
-  HORARIO,
-  TAMANOS_PIZZA,
-} from './gemini-prompt';
+import { DIRECCION, ESTADO_ATENCION_TEXTO, HORARIO } from './gemini-prompt';
 import { pesos } from './resumen-pedido';
 
 /**
@@ -111,7 +108,7 @@ export function textoUbicacion(): string {
 }
 
 export function textoDomicilio(): string {
-  return `Llegamos a ${COBERTURA_DOMICILIO} 🛵 El domicilio cuesta ${pesos(COSTO_DOMICILIO_DEFAULT)}.\nAl armar tu pedido me escribes tu dirección (calle o carrera, barrio y una referencia).`;
+  return `Llegamos a ${COBERTURA_DOMICILIO} 🛵 El domicilio cuesta ${pesos(COSTO_DOMICILIO_DEFAULT)}.\n${AVISO_ZONA_LEJANA}\nAl armar tu pedido me escribes tu dirección (calle o carrera, barrio y una referencia).`;
 }
 
 export function textoGracias(): string {
@@ -126,11 +123,17 @@ export function textoWhatsapp(): string {
   return `Claro 👇 Toca este enlace y se te abre nuestro chat de WhatsApp:\n${ENLACE_WHATSAPP_NEGOCIO}\nSi prefieres, aquí mismo también te tomo el pedido 🍕`;
 }
 
-export function textoTamanos(): string {
-  const lineas = TAMANOS_PIZZA.split('. ')
-    .map((l) => l.replace(/\.$/, ''))
-    .join('\n');
-  return `Así son nuestras pizzas 🍕\n${lineas}`;
+export function textoTamanos(consulta = ''): string {
+  const medidas = medidasPedidas(consulta);
+  const titulo =
+    medidas.length === 1
+      ? `Así es nuestra pizza ${medidas[0].nombre.toLowerCase()} 🍕`
+      : 'Así son nuestras pizzas 🍕';
+  const lineas = medidas.map(
+    (m) =>
+      `${m.nombre}: ${m.porciones} porciones, ${m.centimetros} centímetros de diámetro`,
+  );
+  return [titulo, ...lineas].join('\n');
 }
 
 export function textoPagos(): string {
@@ -145,7 +148,9 @@ export function textoSaludo(): string {
   return '¡Hola! 👋 Soy el asistente virtual de Pizzería Horebs 🍕\nEn cualquier momento puedes escribir "humano" para hablar con una persona del equipo.\n¿Qué quieres hacer?';
 }
 
-const TEXTOS = new Map<IntencionFija, (ahora: Date) => string>([
+type TextoFijo = (ahora: Date, consulta: string) => string;
+
+const TEXTOS = new Map<IntencionFija, TextoFijo>([
   ['saludo', textoSaludo],
   ['descuento', textoDescuento],
   ['horario', textoHorarioFijo],
@@ -156,7 +161,7 @@ const TEXTOS = new Map<IntencionFija, (ahora: Date) => string>([
   ['ubicacion', textoUbicacion],
   ['whatsapp', textoWhatsapp],
   ['domicilio', textoDomicilio],
-  ['tamanos', textoTamanos],
+  ['tamanos', (_ahora, consulta) => textoTamanos(consulta)],
   ['pagos', textoPagos],
   ['mitad', textoMitadYMitad],
   ['gracias', textoGracias],
@@ -167,8 +172,9 @@ const TEXTOS = new Map<IntencionFija, (ahora: Date) => string>([
 export function textoDeIntencion(
   intencion: IntencionFija,
   ahora: Date,
+  consulta = '',
 ): string | null {
-  return TEXTOS.get(intencion)?.(ahora) ?? null;
+  return TEXTOS.get(intencion)?.(ahora, consulta) ?? null;
 }
 
 const dice =
@@ -196,6 +202,10 @@ function pideWhatsapp(t: string): boolean {
     (PALABRA_NUMERO.test(t) && PIDE_EL_DATO.test(t))
   );
 }
+
+// "Acomo el domicilio", "esa no es domicilio", "con el domi incluido cierto".
+const DOMICILIO_SUELTO =
+  /\b(a ?como|no es) (es )?(el )?domi(cilio)?\b|\bdomi(cilio)? (incluid\w*|gratis)\b/;
 
 const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ['linkPago', (t) => /checkout\.bold\.co/.test(t)],
@@ -225,6 +235,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'domicilio',
     (t) =>
+      DOMICILIO_SUELTO.test(t) ||
       (/\b(domicilio|envio|llegan|reparten)\b/.test(t) &&
         /\b(cuanto|costo|valor|sale|cuesta|barrios?|zonas?|cubren|cobertura|cobran|casa)\b/.test(
           t,
@@ -242,18 +253,20 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'horario',
     dice(
-      /\b(horario|a que hora (abren|cierran|atienden|abre|cierra)|hasta que hora|abren|cierran|atienden)\b/,
+      /\b(horario|a que hora (abren|cierran|atienden|abre|cierra)|hasta (que|q) horas?|laboran|abren|cierran|atienden)\b/,
     ),
   ],
   [
     'ubicacion',
     dice(
-      /\b(direccion|direcion|ubicacion|ubicad\w*|hubicad\w*|donde (estan|quedan|se encuentran|queda|es)|por donde (queda|es|estan)|en que parte|como llego|(frente|cerca) (a|al|de|del) .*\?)/,
+      /^(indicaciones|referencias?)[?.!]*$|\b(direccion|direcion|ubicacion|ubicad\w*|hubicad\w*|donde (estan|quedan|se encuentran|queda|es)|por donde (queda|es|estan)|en que parte|como llego|(frente|cerca) (a|al|de|del) .*\?)/,
     ),
   ],
   [
     'tamanos',
-    dice(/\b(porcion\w*|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/),
+    dice(
+      /\b(porcion\w*|pedazos?|tajadas?|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/,
+    ),
   ],
   [
     'pagos',
@@ -275,14 +288,16 @@ const PALABRAS_SALUDO = new Set([
   'iniciar',
 ]);
 const MAX_PALABRAS_SALUDO = 2;
+// "Hola buenas noches": más largo, pero todo es saludo.
+const PALABRAS_DE_CORTESIA = new Set(['tardes', 'noches', 'dias', 'dia']);
 
 /** "hola", "buenas tardes", "buen día": un saludo de una o dos palabras. */
 function esSaludo(t: string): boolean {
   const palabras = t.replace(/[!.]/g, '').split(' ').filter(Boolean);
+  if (!PALABRAS_SALUDO.has(palabras.at(0) ?? '')) return false;
   return (
-    palabras.length > 0 &&
-    palabras.length <= MAX_PALABRAS_SALUDO &&
-    PALABRAS_SALUDO.has(palabras.at(0) ?? '')
+    palabras.length <= MAX_PALABRAS_SALUDO ||
+    palabras.every((p) => PALABRAS_SALUDO.has(p) || PALABRAS_DE_CORTESIA.has(p))
   );
 }
 
@@ -314,6 +329,26 @@ const INFORMATIVAS: IntencionFija[] = [
 const GRACIAS =
   /^(muchas |mil )?(gracias|grasias|grasia|gracia|ok|okey|oki|vale|listo|dale|perfecto|bueno)( (gracias|muchas gracias|mil gracias|amigo|amiga|mi vida))?[!.]*$/;
 
+// El mensaje precargado de los anuncios. El 3 dic 2026 el modelo lo contestó
+// ofreciendo "créditos, ahorros y tarjetas".
+const PALABRAS_PIDE_INFORMACION = new Set(
+  'hola buenas buenos buen dia dias tardes noches me quiero quisiera necesito deseo gustaria das dan regalas recibir saber mas por favor porfa porfavor informacion info'.split(
+    ' ',
+  ),
+);
+
+/** "Hola, quiero más información": pide información sin decir de qué. */
+function pideInformacion(t: string): boolean {
+  const palabras = t
+    .replace(/[!?.,]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+  return (
+    palabras.some((p) => p === 'info' || p === 'informacion') &&
+    palabras.every((p) => PALABRAS_PIDE_INFORMACION.has(p))
+  );
+}
+
 /** La intención del mensaje, o null si no es de las que se contestan con texto fijo. */
 export function detectarIntencion(texto: string): IntencionFija | null {
   return detectarIntenciones(texto).at(0) ?? null;
@@ -325,7 +360,8 @@ export function detectarIntencion(texto: string): IntencionFija | null {
  */
 export function detectarIntenciones(texto: string): IntencionFija[] {
   const t = normalizar(texto);
-  if (t.length <= MAX_LARGO_SALUDO && esSaludo(t)) return ['saludo'];
+  const esApertura = t.length <= MAX_LARGO_SALUDO && esSaludo(t);
+  if (esApertura || pideInformacion(t)) return ['saludo'];
   if (t.length <= MAX_LARGO_GRACIAS && GRACIAS.test(t)) return ['gracias'];
   if (esPreguntaMitad(t)) return ['mitad'];
   const corto = t.length <= MAX_LARGO_PREGUNTA;

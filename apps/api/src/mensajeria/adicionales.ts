@@ -112,6 +112,10 @@ export function respuestaEsSi(texto: string): boolean {
 }
 
 const MENCIONA_ADICIONAL = /\b(adicional(es)?|extras?|borde)\b/;
+// "¿Hay algún descuento adicional para pedidos grandes?" (1 dic 2026) usa
+// "adicional" como adjetivo y recibió los precios de los adicionales.
+const HABLA_DE_DESCUENTO =
+  /\b(descuentos?|promo\w*|cupon\w*|ofertas?|rebajas?|gratis)\b/;
 const PIDE_PRECIO_O_LISTA =
   /\b(precio|precios|cuanto|cuesta|cuestan|vale|valen|valor|costo|cobran|cobra|que|cuales|tienen|manejan|hay|venden|ofrecen)\b/;
 
@@ -126,6 +130,7 @@ export function esPreguntaDeAdicionales(texto: string): boolean {
   const t = normalizar(texto);
   return (
     !/\bpizza\b/.test(t) &&
+    !HABLA_DE_DESCUENTO.test(t) &&
     MENCIONA_ADICIONAL.test(t) &&
     PIDE_PRECIO_O_LISTA.test(t)
   );

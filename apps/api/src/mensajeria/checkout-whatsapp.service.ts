@@ -7,39 +7,46 @@ import { CheckoutHistorialService } from './checkout-historial.service';
 import { CheckoutPedidoService } from './checkout-pedido.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import {
-  aplicarNombreYApellido,
   BOTON,
+  BOTONES_LO_MISMO,
   BOTONES_MODALIDAD,
   completarDireccion,
+  contextoSinMensaje,
   esBotonCheckout,
   esCancelar,
   esPregunta,
   faltaTelefono,
-  horaDe,
   listaItems,
   MENSAJE_CERRADO,
+  PREFIJO_COMBO,
   metodoPagoDe,
-  modalidadDe,
   siguientePaso,
   telefonoDelContexto,
+  textoLoMismo,
   tieneNombreReal,
   TEXTO_DIRECCION_INCOMPLETA,
   TEXTO_PEDIDO_CANCELADO,
   TEXTO_PEDIDO_VIEJO,
   TEXTO_PEDIR_NOMBRE,
-  validarTelefonoCO,
   type ContextoCheckout,
   type EntradaCheckout,
   type MetodoPagoBot,
 } from './checkout-whatsapp';
+import {
+  esReclamo,
+  fueraDeTurno,
+  pasoHora,
+  pasoModalidad,
+  pasoNombre,
+  pasoTelefono,
+  type ResultadoPaso,
+} from './checkout-pasos';
 import type {
   CheckoutWhatsapp,
   ItemCarritoPendiente,
 } from './conversaciones.service';
 import type { CanalMensajeria } from './conversaciones.tipos';
-import { pesos } from './resumen-pedido';
 
-const URL_CATALOGO = 'https://pizzeriahorebs.shop/catalogo';
 export const TEXTO_PIDE_ESCRITA =
   'Para que el domiciliario llegue exacto, escríbeme la dirección con barrio y una referencia. La ubicación del teléfono suele quedar a unas cuadras 📍';
 
@@ -124,12 +131,38 @@ export class CheckoutWhatsappService {
       return false;
     }
 
+    if (checkout.pausado) return this.reanudar(ctx, checkout, entrada);
+    if (esReclamo(entrada)) return false;
+
+    const adelantado = fueraDeTurno(checkout, entrada);
+    if (await this.aplicar(ctx, checkout, adelantado)) return true;
+
     if (
       entrada.tipo === 'texto' &&
       (await this.textoLibre(ctx, checkout, entrada.texto))
     ) {
       return true;
     }
+    return this.manejarPaso(ctx, checkout, entrada);
+  }
+
+  /**
+   * Tras intervenir una persona, solo un botón del checkout lo retoma; si el
+   * cliente ya pidió (el equipo se lo tomó a mano), se descarta.
+   */
+  private async reanudar(
+    ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
+    entrada: EntradaCheckout,
+  ): Promise<boolean> {
+    if (entrada.tipo !== 'boton' || !esBotonCheckout(entrada.id)) return false;
+    const telefono = telefonoDelContexto(ctx);
+    if (telefono && (await this.historial.pidioHacePoco(telefono))) {
+      await this.envios.limpiar(ctx);
+      await this.envios.texto(ctx, TEXTO_PEDIDO_VIEJO);
+      return true;
+    }
+    delete checkout.pausado;
     return this.manejarPaso(ctx, checkout, entrada);
   }
 
@@ -171,16 +204,27 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     id: string,
   ): Promise<boolean> {
-    if (id === BOTON.loMismo) {
+    if (id.startsWith(PREFIJO_COMBO)) {
+      await this.pedirCombo(ctx, id.slice(PREFIJO_COMBO.length));
+    } else if (id === BOTON.loMismo) {
       await this.repetirUltimoPedido(ctx);
     } else if (id === BOTON.verMenu) {
-      await this.envios.catalogo(ctx, URL_CATALOGO);
+      await this.envios.catalogo(ctx);
     } else if (id === BOTON.otraCosa) {
       await this.envios.texto(ctx, '¡Dale! Cuéntame qué se te antoja hoy 🍕');
     } else {
       return false;
     }
     return true;
+  }
+
+  private async pedirCombo(
+    ctx: ContextoCheckout,
+    varianteId: string,
+  ): Promise<void> {
+    const { disponibles, noDisponibles } =
+      await this.historial.carritoDeVariante(varianteId);
+    await this.iniciar(ctx, disponibles, noDisponibles, null);
   }
 
   private async manejarPaso(
@@ -192,41 +236,38 @@ export class CheckoutWhatsappService {
       case 'adicionales':
         return this.manejarAdicionales(ctx, checkout, entrada);
       case 'modalidad':
-        return this.manejarModalidad(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoModalidad(checkout, entrada));
       case 'direccion':
         return this.manejarDireccion(ctx, checkout, entrada);
       case 'nombre':
-        return this.manejarNombre(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoNombre(checkout, entrada));
       case 'telefono':
-        return this.manejarTelefono(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoTelefono(checkout, entrada));
       case 'hora':
-        return this.manejarHora(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoHora(checkout, entrada));
       case 'pago':
         return this.manejarPago(ctx, checkout, entrada);
     }
   }
 
-  private async manejarModalidad(
+  private async aplicar(
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
+    resultado: ResultadoPaso,
   ): Promise<boolean> {
-    const modalidad = modalidadDe(entrada);
-    if (!modalidad) return false;
-    checkout.modalidad = modalidad;
-    await this.avanzar(ctx, checkout);
-    return true;
-  }
-
-  private async manejarHora(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
-  ): Promise<boolean> {
-    const hora = horaDe(entrada);
-    if (!hora) return false;
-    checkout.entrega = hora;
-    await this.avanzar(ctx, checkout);
+    if (resultado.tipo === 'ignorar') return false;
+    if (resultado.tipo === 'avanzar') {
+      if (resultado.aviso) await this.envios.texto(ctx, resultado.aviso);
+      if (resultado.telefonoNuevo) {
+        await this.envios
+          .guardarTelefono(ctx, resultado.telefonoNuevo)
+          .catch(() => undefined);
+      }
+      await this.avanzar(ctx, checkout);
+      return true;
+    }
+    if (resultado.guardar) await this.envios.guardar(ctx, checkout);
+    await this.envios.texto(ctx, resultado.texto);
     return true;
   }
 
@@ -279,45 +320,6 @@ export class CheckoutWhatsappService {
     return true;
   }
 
-  private async manejarNombre(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
-  ): Promise<boolean> {
-    if (entrada.tipo !== 'texto') return false;
-    if (!aplicarNombreYApellido(checkout, entrada.texto)) return false;
-    if (!checkout.apellido) {
-      await this.envios.guardar(ctx, checkout);
-      await this.envios.texto(
-        ctx,
-        `Gracias, ${checkout.nombre}. ¿Y tu apellido?`,
-      );
-      return true;
-    }
-    await this.avanzar(ctx, checkout);
-    return true;
-  }
-
-  private async manejarTelefono(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
-  ): Promise<boolean> {
-    if (entrada.tipo !== 'texto') return false;
-    const telefono = validarTelefonoCO(entrada.texto);
-    if (!telefono) {
-      await this.envios.texto(
-        ctx,
-        'Porfa escribe un número de teléfono de 10 dígitos (ej. 315 786 1208) para poder contactarte por el pedido 📱',
-      );
-      return true;
-    }
-    checkout.telefono = telefono;
-    await this.envios.guardarTelefono(ctx, telefono).catch(() => undefined);
-    await this.avanzar(ctx, checkout);
-    return true;
-  }
-
   private async completarConClienteConocido(
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
@@ -343,13 +345,7 @@ export class CheckoutWhatsappService {
     canal?: CanalMensajeria;
     telefono?: string | null;
   }): Promise<string> {
-    const ctx: ContextoCheckout = {
-      identificadorExterno: datos.identificadorExterno,
-      conversacionId: datos.conversacionId,
-      mensajeId: null,
-      canal: datos.canal,
-      telefono: datos.telefono,
-    };
+    const ctx = contextoSinMensaje(datos);
     await this.envios.guardarCarrito(ctx, datos.items);
     // En Messenger e Instagram el número no viene con la cuenta: se pide
     // antes de la hora y el pago, y el checkout sigue solo cuando lo escribe.
@@ -373,20 +369,17 @@ export class CheckoutWhatsappService {
   async ofrecerLoMismo(ctx: ContextoCheckout): Promise<boolean> {
     // Fuera de horario responde Gemini (sabe el horario por obtener_horario).
     if (estadoAtencion(new Date()) === 'cerrado') return false;
+    // Con un pedido en camino o un reclamo atendido, ofrecer otro molesta.
+    if (await this.historial.enAtencion(ctx)) return false;
     const { disponibles } = await this.historial.ultimoPedidoRepetible(
       ctx.identificadorExterno,
     );
     if (disponibles.length === 0) return false;
     const cliente = await this.historial.cliente(ctx.identificadorExterno);
-    const subtotal = disponibles.reduce((s, i) => s + i.precio * i.cantidad, 0);
     await this.envios.botones(
       ctx,
-      `¡Hola${cliente?.nombre ? ` ${cliente.nombre}` : ''}! 👋 ¿Te mando lo mismo de la última vez?\n${listaItems(disponibles)}\n*${pesos(subtotal)}*`,
-      [
-        { id: BOTON.loMismo, titulo: 'Sí, lo mismo' },
-        { id: BOTON.verMenu, titulo: 'Ver el menú' },
-        { id: BOTON.otraCosa, titulo: 'Otra cosa' },
-      ],
+      textoLoMismo(cliente?.nombre, disponibles),
+      BOTONES_LO_MISMO,
     );
     return true;
   }
@@ -400,7 +393,7 @@ export class CheckoutWhatsappService {
   /** Vuelve a hacer la pregunta del paso en curso. false si no hay checkout. */
   async repreguntar(ctx: ContextoCheckout): Promise<boolean> {
     const checkout = await this.envios.obtener(ctx);
-    if (!checkout) return false;
+    if (!checkout || checkout.pausado) return false;
     await this.avanzar(ctx, checkout);
     return true;
   }

@@ -76,7 +76,7 @@ const CSP = [
   `style-src 'self' 'unsafe-inline' ${POSTHOG_TOOLBAR_ORIGINS}`,
   "img-src 'self' data: https:",
   `font-src 'self' data: ${POSTHOG_TOOLBAR_ORIGINS}`,
-  `media-src 'self' ${POSTHOG_TOOLBAR_ORIGINS}`,
+  `media-src 'self' ${SUPABASE_ORIGIN} ${POSTHOG_TOOLBAR_ORIGINS}`,
   CONNECT_SRC,
   // El noscript de GTM usa un <iframe> a este dominio. facebook.com se suma
   // porque fbevents.js, cuando su beacon normal a facebook.com/tr falla,

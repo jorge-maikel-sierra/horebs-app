@@ -15,6 +15,7 @@ import {
   type ReferidoSocial,
   type WhatsappWebhookPayload,
 } from './parseo-webhook';
+import { esBajaDePlantillas } from './preferencias-contacto.service';
 import { RegistroEntranteService } from './registro-entrante.service';
 import {
   RespuestaBotService,
@@ -148,8 +149,15 @@ export class WebhooksService {
     if (await this.registro.esDuplicado(evento)) return;
 
     const carrito = await this.resolverCarrito(evento);
+    // La transcripción quita `media` del evento: se toma antes para guardar
+    // también el audio original.
+    const { media } = evento;
     const textoHistorial = await this.medios.transcribirNota(evento);
-    const conversacion = await this.registro.registrar(evento, textoHistorial);
+    const conversacion = await this.registro.registrar(
+      evento,
+      textoHistorial,
+      media,
+    );
 
     if (await this.medios.atenderArchivo(evento, conversacion)) return;
     if (conversacion.estado === 'derivado') {
@@ -158,6 +166,8 @@ export class WebhooksService {
       );
       return;
     }
+    // La baja ya la atendió el registro: el bot no contesta encima.
+    if (esBajaDePlantillas(evento)) return;
     if (this.registro.esRepeticion(evento)) {
       this.logger.log(
         `Mensaje repetido en segundos, ya se contestó — canal=${evento.canal} id=${evento.identificadorExterno}`,

@@ -3,12 +3,16 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { ClientesModule } from '../clientes/clientes.module';
 import { BoldModule } from '../bold/bold.module';
 import { MailModule } from '../mail/mail.module';
+import { PushModule } from '../push/push.module';
+import { EfectosEntranteService } from './efectos-entrante.service';
 import { PedidosModule } from '../pedidos/pedidos.module';
 import { BoldWebhookController } from './bold-webhook.controller';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { RegistroEntranteService } from './registro-entrante.service';
 import { LimpiezaMensajeriaService } from './limpieza-mensajeria.service';
+import { ArchivosChatService } from './archivos-chat.service';
 import { ComentariosService } from './comentarios.service';
+import { ComentariosInstagramService } from './comentarios-instagram.service';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
 import { PagoBoldService } from './pago-bold.service';
 import { WebhooksController } from './webhooks.controller';
@@ -41,15 +45,17 @@ import { MediaEntranteService } from './media-entrante.service';
 import { RespuestaBotService } from './respuesta-bot.service';
 import { AtencionDeterministaService } from './atencion-determinista.service';
 import { PedidoSocialService } from './pedido-social.service';
+import { PasoAEquipoService } from './paso-a-equipo.service';
+import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
 import { MasPedidasService } from './mas-pedidas.service';
 import { VitrinaSocialService } from './vitrina-social.service';
 import { InteresProductoService } from './interes-producto.service';
 import { ReavisoDerivacionService } from './reaviso-derivacion.service';
 import { ToqueInteresService } from './toque-interes.service';
-
 import { PlantillasWhatsappService } from './plantillas-whatsapp.service';
 import { PreferenciasContactoService } from './preferencias-contacto.service';
+
 @Module({
   imports: [
     BoldModule,
@@ -57,6 +63,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     ClientesModule,
     MailModule,
     PedidosModule,
+    PushModule,
   ],
   controllers: [WebhooksController, BoldWebhookController],
   providers: [
@@ -90,6 +97,8 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     AtencionDeterministaService,
     PedidoSocialService,
     RespuestaSocialService,
+    RespuestaFijaWhatsappService,
+    PasoAEquipoService,
     MasPedidasService,
     VitrinaSocialService,
     InteresProductoService,
@@ -103,8 +112,13 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     ComentariosService,
     PlantillasWhatsappService,
     PreferenciasContactoService,
+    ComentariosInstagramService,
+    ArchivosChatService,
+    EfectosEntranteService,
   ],
   exports: [
+    ArchivosChatService,
+    ComentariosInstagramService,
     AvisoEquipoService,
     AvisosPedidoService,
     ConversacionesService,
@@ -112,6 +126,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     ConversionesMetaService,
     ConversionesSocialService,
     ConversionesWebService,
+    EnvioHerramientasService,
     MetaGraphService,
   ],
 })

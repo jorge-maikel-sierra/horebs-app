@@ -5,7 +5,14 @@ import type { PasoFunctionCall } from './gemini-cliente.service';
 import { SIN_TOTAL_INVENTADO } from './gemini-prompt';
 import { HerramientasBotService } from './herramientas-bot.service';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
-import { pedidoMitadDeHerramienta } from './pizza-mitad';
+import { itemsEscritosDe } from './datos-pedido-bot';
+import {
+  pedidoMitadDeHerramienta,
+  pedidoMitadDeItem,
+  tamanoDichoPorCliente,
+  TEXTO_TAMANO_SIN_DECIR,
+  type PedidoMitadYMitad,
+} from './pizza-mitad';
 import { ResumenPedidoBotService } from './resumen-pedido-bot.service';
 
 const LARGO_ID_CORTO = 8;
@@ -29,6 +36,18 @@ export class DespachoHerramientasService {
     private readonly historial: CheckoutHistorialService,
   ) {}
 
+  /** true si alguna pizza mitad y mitad trae un tamaño que el cliente no dijo. */
+  private async tamanoNoDicho(
+    ctx: ContextoHerramienta,
+    pedidos: PedidoMitadYMitad[],
+  ): Promise<boolean> {
+    if (pedidos.length === 0) return false;
+    const delCliente = await this.historial.mensajesDelCliente(
+      ctx.conversacionId,
+    );
+    return pedidos.some((p) => !tamanoDichoPorCliente(p.tamano, delCliente));
+  }
+
   /**
    * Texto que se le devuelve al modelo como resultado de la herramienta.
    * `null` cuando `calcular_pedido` o `cotizar_pizza_mitad_y_mitad` ya le
@@ -44,6 +63,12 @@ export class DespachoHerramientasService {
     }
     if (llamada.name !== 'calcular_pedido') {
       return this.herramientas.ejecutar(llamada.name, llamada.arguments, ctx);
+    }
+    const mitades = itemsEscritosDe(llamada.arguments)
+      .map(pedidoMitadDeItem)
+      .filter((p) => p.sabor2 !== '');
+    if (await this.tamanoNoDicho(ctx, mitades)) {
+      return `${TEXTO_TAMANO_SIN_DECIR} ${SIN_TOTAL_INVENTADO}`;
     }
     const enCurso = await this.historial.pedidoEnCurso(ctx.conversacionId);
     if (enCurso) return textoPedidoEnCurso(enCurso);
@@ -63,9 +88,11 @@ export class DespachoHerramientasService {
     ctx: ContextoHerramienta,
     interaccionId: string,
   ): Promise<string | null> {
-    const mitad = await this.calculo.mitadYMitadDe(
-      pedidoMitadDeHerramienta(llamada.arguments),
-    );
+    const pedido = pedidoMitadDeHerramienta(llamada.arguments);
+    if (await this.tamanoNoDicho(ctx, [pedido])) {
+      return `${TEXTO_TAMANO_SIN_DECIR} ${SIN_TOTAL_INVENTADO}`;
+    }
+    const mitad = await this.calculo.mitadYMitadDe(pedido);
     if (!mitad.ok) return `${mitad.error} ${SIN_TOTAL_INVENTADO}`;
     await this.resumenes.enviarCotizacionMitad(
       ctx,

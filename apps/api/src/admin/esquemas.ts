@@ -107,3 +107,17 @@ export const ESQUEMA_EDITAR_PEDIDO: Esquema = {
 };
 
 export const ESQUEMA_PERFIL_MENSAJERIA: Esquema = {};
+
+/** Instagram acepta hasta 2.200 caracteres en un comentario. */
+export const ESQUEMA_COMENTARIO_INSTAGRAM: Esquema = {
+  texto: texto({ max: 2200 }),
+};
+
+export const ESQUEMA_OCULTAR_COMENTARIO: Esquema = {
+  oculto: booleano(),
+};
+
+export const ESQUEMA_RESPUESTA_RAPIDA: Esquema = {
+  atajo: texto({ max: 31 }),
+  texto: texto({ max: 4000 }),
+};

@@ -41,7 +41,9 @@ export class VitrinaSocialService {
     const productos = await this.catalog.getProductos();
     const { encontrado } = buscarProductoUnico(texto, productos);
     if (encontrado && !esAdicional(encontrado.nombre)) {
-      await this.mostrarProducto(ctx, encontrado);
+      if (!(await this.contestarTamano(ctx, encontrado, texto))) {
+        await this.mostrarProducto(ctx, encontrado);
+      }
       return;
     }
     await this.sugerirMasPedidas(ctx);
@@ -85,18 +87,7 @@ export class VitrinaSocialService {
             await this.envios.ultimosMensajesBot(ctx),
             productos,
           );
-    const medida = tamanoMencionado(texto);
-    const especifica =
-      producto && medida ? respuestaTamanoProducto(producto, medida) : null;
-    if (producto && especifica) {
-      await this.envios.textoConOpciones(
-        ctx,
-        especifica.texto,
-        especifica.botones,
-      );
-      this.envios.marcarInteres(ctx, producto.id);
-      return;
-    }
+    if (producto && (await this.contestarTamano(ctx, producto, texto))) return;
     if (producto) {
       await this.envios.textoConOpciones(
         ctx,
@@ -106,7 +97,31 @@ export class VitrinaSocialService {
       this.envios.marcarInteres(ctx, producto.id);
       return;
     }
-    await this.envios.textoConOpciones(ctx, textoTamanos(), BOTONES_INICIO);
+    await this.envios.textoConOpciones(
+      ctx,
+      textoTamanos(texto),
+      BOTONES_INICIO,
+    );
+  }
+
+  /** Solo el tamaño que nombró el cliente. false si no nombró uno que tenga esa pizza. */
+  private async contestarTamano(
+    ctx: ContextoCheckout,
+    producto: ProductoDto,
+    texto: string,
+  ): Promise<boolean> {
+    const medida = tamanoMencionado(texto);
+    const especifica = medida
+      ? respuestaTamanoProducto(producto, medida)
+      : null;
+    if (!especifica) return false;
+    await this.envios.textoConOpciones(
+      ctx,
+      especifica.texto,
+      especifica.botones,
+    );
+    this.envios.marcarInteres(ctx, producto.id);
+    return true;
   }
 
   /** El menú como tarjetas dentro del chat; con `paraPedir`, avisa dónde tocar. */

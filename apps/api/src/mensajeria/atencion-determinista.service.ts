@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import {
-  BOTON,
   esSaludoOIntencionDePedir,
   type ContextoCheckout,
 } from './checkout-whatsapp';
@@ -9,8 +8,9 @@ import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import type { EventoEntrante } from './parseo-webhook';
 import type { CarritoValidado } from './respuesta-bot.service';
-import { PreferenciasContactoService } from './preferencias-contacto.service';
+import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
+import { BOTON_VER_COMBO } from './textos-whatsapp';
 
 /**
  * Todo lo que el bot contesta sin pasar por el modelo: primero el checkout
@@ -24,7 +24,7 @@ export class AtencionDeterministaService {
     private readonly checkout: CheckoutWhatsappService,
     private readonly conversaciones: ConversacionesService,
     private readonly social: RespuestaSocialService,
-    private readonly preferencias: PreferenciasContactoService,
+    private readonly fijaWhatsapp: RespuestaFijaWhatsappService,
   ) {}
 
   async atender(
@@ -32,23 +32,42 @@ export class AtencionDeterministaService {
     conversacion: ConversacionCompleta,
     carrito: CarritoValidado | null,
   ): Promise<boolean> {
-    // "No recibir más mensajes" de una plantilla: se respeta antes que todo.
-    if (
-      evento.canal === 'whatsapp' &&
-      evento.entrada?.tipo === 'boton' &&
-      evento.entrada.id === BOTON.noRecibir
-    ) {
-      await this.preferencias.darDeBaja(
-        evento.identificadorExterno,
-        conversacion.id,
+    if (evento.canal !== 'whatsapp') {
+      return (
+        (await this.checkoutPorBotones(evento, conversacion, carrito)) ||
+        this.social.atender(evento, conversacion)
       );
-      return true;
     }
-    if (await this.checkoutPorBotones(evento, conversacion, carrito)) {
-      return true;
+    const atendido =
+      (await this.checkoutPorBotones(evento, conversacion, carrito)) ||
+      (await this.respuestaFijaWhatsapp(evento, conversacion));
+    // El modelo no vio este intercambio: la próxima vez recibe el historial.
+    if (atendido) {
+      await this.conversaciones.reiniciarInteraccionGemini(
+        evento.canal,
+        evento.identificadorExterno,
+      );
     }
-    if (evento.canal === 'whatsapp') return false;
-    return this.social.atender(evento, conversacion);
+    return atendido;
+  }
+
+  private async respuestaFijaWhatsapp(
+    evento: EventoEntrante,
+    conversacion: ConversacionCompleta,
+  ): Promise<boolean> {
+    const ctx = {
+      canal: evento.canal,
+      identificadorExterno: evento.identificadorExterno,
+      telefono: evento.telefono ?? conversacion.telefono ?? null,
+      conversacionId: conversacion.id,
+      mensajeId: evento.mensajeId,
+    };
+    const { entrada } = evento;
+    if (entrada?.tipo === 'boton' && entrada.id === BOTON_VER_COMBO) {
+      return this.fijaWhatsapp.verCombo(ctx);
+    }
+    if (entrada && entrada.tipo !== 'texto') return false;
+    return this.fijaWhatsapp.atender(ctx, evento.texto);
   }
 
   private async checkoutPorBotones(

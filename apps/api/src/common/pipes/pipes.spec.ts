@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { texto } from '../validacion';
 import { CanalMetaPipe } from './canal-meta.pipe';
 import { FechaPipe } from './fecha.pipe';
+import { IdMetaPipe } from './id-meta.pipe';
 import { LimitePipe } from './limite.pipe';
 import { ValidarBodyPipe } from './validar-body.pipe';
 
@@ -60,4 +61,17 @@ describe('CanalMetaPipe', () => {
   it.each(['whatsapp', 'web', 'pos', '', 'otro'])('rechaza %s', (v) => {
     expect(() => pipe.transform(v)).toThrow(BadRequestException);
   });
+});
+
+describe('IdMetaPipe', () => {
+  const pipe = new IdMetaPipe();
+  it('acepta ids numéricos de Instagram', () => {
+    expect(pipe.transform('17895695668004550')).toBe('17895695668004550');
+  });
+  it.each(['', 'abc', '12/34', '1 2', '../me', '9'.repeat(31)])(
+    'rechaza %s',
+    (v) => {
+      expect(() => pipe.transform(v)).toThrow(BadRequestException);
+    },
+  );
 });

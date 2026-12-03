@@ -135,32 +135,74 @@ export interface WhatsappMensaje {
   image?: { id: string; caption?: string };
   document?: { id: string; filename?: string; caption?: string };
   audio?: { id: string; voice?: boolean };
+  video?: { id: string; caption?: string };
+  sticker?: { id: string };
 }
 
-export type TipoMedia = 'imagen' | 'documento' | 'audio' | 'video';
+export type TipoMedia = 'imagen' | 'documento' | 'audio' | 'video' | 'sticker';
 
-export function mediaDe(
-  mensaje: WhatsappMensaje,
-): { id: string; tipo: TipoMedia; texto: string } | null {
-  if (mensaje.type === 'image' && mensaje.image) {
-    const caption = mensaje.image.caption?.trim();
-    return {
-      id: mensaje.image.id,
-      tipo: 'imagen',
-      texto: `📎 Imagen${caption ? `: ${caption}` : ''}`,
-    };
-  }
-  if (mensaje.type === 'document' && mensaje.document) {
-    return {
-      id: mensaje.document.id,
-      tipo: 'documento',
-      texto: `📎 Documento${mensaje.document.filename ? `: ${mensaje.document.filename}` : ''}`,
-    };
-  }
-  if (mensaje.type === 'audio' && mensaje.audio) {
-    return { id: mensaje.audio.id, tipo: 'audio', texto: '🎤 Nota de voz' };
-  }
-  return null;
+interface MediaWhatsapp {
+  id: string;
+  tipo: TipoMedia;
+  texto: string;
+}
+
+function conDetalle(etiqueta: string, detalle?: string): string {
+  const limpio = detalle?.trim();
+  return limpio ? `${etiqueta}: ${limpio}` : etiqueta;
+}
+
+const MEDIA_POR_TIPO = new Map<
+  string,
+  (m: WhatsappMensaje) => MediaWhatsapp | null
+>([
+  [
+    'image',
+    ({ image }) =>
+      image
+        ? {
+            id: image.id,
+            tipo: 'imagen',
+            texto: conDetalle('📎 Imagen', image.caption),
+          }
+        : null,
+  ],
+  [
+    'document',
+    ({ document }) =>
+      document
+        ? {
+            id: document.id,
+            tipo: 'documento',
+            texto: conDetalle('📎 Documento', document.filename),
+          }
+        : null,
+  ],
+  [
+    'audio',
+    ({ audio }) =>
+      audio ? { id: audio.id, tipo: 'audio', texto: '🎤 Nota de voz' } : null,
+  ],
+  [
+    'video',
+    ({ video }) =>
+      video
+        ? {
+            id: video.id,
+            tipo: 'video',
+            texto: conDetalle('🎬 Video', video.caption),
+          }
+        : null,
+  ],
+  [
+    'sticker',
+    ({ sticker }) =>
+      sticker ? { id: sticker.id, tipo: 'sticker', texto: '🩷 Sticker' } : null,
+  ],
+]);
+
+export function mediaDe(mensaje: WhatsappMensaje): MediaWhatsapp | null {
+  return MEDIA_POR_TIPO.get(mensaje.type)?.(mensaje) ?? null;
 }
 
 /** Botón de una plantilla: llega como type 'button' con el payload que se mandó. */

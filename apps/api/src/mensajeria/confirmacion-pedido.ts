@@ -1,3 +1,4 @@
+import { AVISO_ZONA_LEJANA } from '../common/contacto';
 import { etiquetaHora } from '../common/horario';
 import { idCortoPedido } from '../common/pedido-numero';
 import { INICIO_CONFIRMACION_PEDIDO } from './aviso-equipo.service';
@@ -37,6 +38,7 @@ export function textoConfirmacionPedido(datos: {
   metodo: MetodoPagoBot;
   /** Link de pago de Bold, cuando el cliente eligió tarjeta y se pudo generar. */
   enlacePago?: string | null;
+  esDomicilio?: boolean;
 }): string {
   const { nombre, pedido, programadoPara, metodo, enlacePago } = datos;
   return [
@@ -45,6 +47,7 @@ export function textoConfirmacionPedido(datos: {
       ? `🕒 Quedó reservado para las *${etiquetaHora(programadoPara)}*.`
       : null,
     ...lineasDeCobro(metodo, enlacePago),
+    datos.esDomicilio ? AVISO_ZONA_LEJANA : null,
     metodo === 'transferencia'
       ? `\nPara transferir: *Banco ${TRANSFERENCIA.banco}*, llave *${TRANSFERENCIA.llave}*. Mándanos el comprobante por acá.`
       : null,

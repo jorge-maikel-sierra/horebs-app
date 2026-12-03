@@ -18,6 +18,10 @@ import {
   ESQUEMA_MENSAJE_CONVERSACION,
   ESQUEMA_SEGUIMIENTO_CONFIG,
 } from './esquemas';
+import {
+  MensajesRecientesService,
+  type MensajeRecienteDto,
+} from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import type {
   ConfiguracionSeguimientoDto,
@@ -27,11 +31,21 @@ import type {
   ConversacionCompleta,
   MensajeConversacion,
 } from '../mensajeria/conversaciones.tipos';
+import type { MedioMensajeDto } from '../mensajeria/archivos-chat.service';
 
 @Controller('admin/seguimiento')
 @UseGuards(RolesGuard)
 export class SeguimientoAdminController {
-  constructor(private readonly seguimiento: SeguimientoAdminService) {}
+  constructor(
+    private readonly seguimiento: SeguimientoAdminService,
+    private readonly recientes: MensajesRecientesService,
+  ) {}
+
+  @Get('mensajes')
+  @Roles('admin', 'empleado')
+  listarMensajesRecientes(): Promise<MensajeRecienteDto[]> {
+    return this.recientes.listar();
+  }
 
   @Get('configuracion')
   @Roles('admin', 'empleado')
@@ -87,5 +101,20 @@ export class SeguimientoAdminController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<MensajeConversacion> {
     return this.seguimiento.enviarMensajeHumano(id, body.texto, usuario.id);
+  }
+
+  @Post('conversaciones/:id/catalogo')
+  @Roles('admin', 'empleado')
+  enviarCatalogo(
+    @Param('id', UuidPipe) id: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<MensajeConversacion> {
+    return this.seguimiento.enviarCatalogo(id, usuario.id);
+  }
+
+  @Get('mensajes/:id/medio')
+  @Roles('admin', 'empleado')
+  obtenerMedio(@Param('id', UuidPipe) id: string): Promise<MedioMensajeDto> {
+    return this.seguimiento.obtenerMedio(id);
   }
 }

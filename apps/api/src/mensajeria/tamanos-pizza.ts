@@ -41,15 +41,29 @@ export function medidaDe(nombreVariante: string): MedidaTamano | undefined {
   return MEDIDAS_TAMANO.find((m) => normalizar(m.nombre) === n);
 }
 
-/** El tamaño que nombra el cliente ("la mediana", "la de 40"); undefined si no nombra ninguno. */
-export function tamanoMencionado(texto: string): MedidaTamano | undefined {
+/** Los tamaños que nombra el cliente ("la mediana", "la de 40"). */
+export function tamanosMencionados(texto: string): MedidaTamano[] {
   const palabras = new Set(
     normalizar(texto)
       .replace(/(\d+)\s*cm\b/g, '$1')
       .split(/[^a-z0-9]+/),
   );
-  return MEDIDAS_TAMANO.find(
+  return MEDIDAS_TAMANO.filter(
     (m) =>
       palabras.has(normalizar(m.nombre)) || palabras.has(String(m.centimetros)),
   );
+}
+
+/** El primer tamaño que nombra el cliente; undefined si no nombra ninguno. */
+export function tamanoMencionado(texto: string): MedidaTamano | undefined {
+  return tamanosMencionados(texto).at(0);
+}
+
+/**
+ * Los tamaños que hay que contestar: solo los que preguntó, o todos si no
+ * nombró ninguno (dueño, 3 dic 2026: preguntar por la personal no trae las otras).
+ */
+export function medidasPedidas(texto: string): MedidaTamano[] {
+  const nombradas = tamanosMencionados(texto);
+  return nombradas.length > 0 ? nombradas : MEDIDAS_TAMANO;
 }

@@ -3,6 +3,7 @@ import {
   direccionDeUbicacion,
   direccionEscritaValida,
   esCancelar,
+  esNombrePlausible,
   esSaludoOIntencionDePedir,
   horaDe,
   metodoPagoDe,
@@ -70,6 +71,28 @@ describe('separarNombre', () => {
 
   it('una sola palabra deja el apellido para preguntarlo', () => {
     expect(separarNombre('Jorge')).toEqual({ nombre: 'Jorge', apellido: null });
+  });
+});
+
+describe('esNombrePlausible', () => {
+  it.each([
+    'Ana',
+    'Luis eduardo Fernández',
+    'María José Pérez Gómez',
+    'Juan Carlos de la Hoz',
+    'soy Jorge Sierra',
+  ])('"%s" es un nombre', (nombre) => {
+    expect(esNombrePlausible(nombre)).toBe(true);
+  });
+
+  it.each([
+    '3043223831 este es el número para que me llame el domicilio nairobis zarraga',
+    'quiero una pizza hawaiana',
+    'mi celular es 3001234567',
+    '3043223831',
+    '',
+  ])('"%s" no es un nombre', (frase) => {
+    expect(esNombrePlausible(frase)).toBe(false);
   });
 });
 

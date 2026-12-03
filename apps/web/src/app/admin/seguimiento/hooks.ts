@@ -151,5 +151,21 @@ export function useHilo(conversacionId: string) {
     [conversacionId, cargar],
   );
 
-  return { mensajes, cargando, error, enviar };
+  const enviarCatalogo = useCallback(async (): Promise<string | null> => {
+    try {
+      const res = await adminFetch(
+        `/admin/seguimiento/conversaciones/${conversacionId}/catalogo`,
+        { method: 'POST', body: '{}' },
+      );
+      if (!res.ok) {
+        return await leerErrorApi(res, 'No se pudo enviar el catálogo.');
+      }
+      await cargar();
+      return null;
+    } catch {
+      return 'No se pudo enviar el catálogo.';
+    }
+  }, [conversacionId, cargar]);
+
+  return { mensajes, cargando, error, enviar, enviarCatalogo };
 }

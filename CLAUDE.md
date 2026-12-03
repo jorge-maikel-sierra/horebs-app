@@ -93,8 +93,13 @@ pregunta; no se supone un valor razonable.
   `apps/api/src/common/costos.ts`) — fijo en el checkout web, y valor
   sugerido cuando el POS no especifica un costo manual. El domicilio
   **nunca** es gratis salvo que se decida una promoción puntual explícita.
-  No hay tarifa por zona: por ahora todos los pedidos pagan $5.000 (decisión
-  del dueño, nov 2026).
+  Las zonas muy lejanas sí pagan una diferencia, que cotiza el equipo humano
+  al completar el pedido: el bot y la web no la calculan (decisión del dueño,
+  3 dic 2026; `AVISO_ZONA_LEJANA` en `common/contacto.ts`).
+- Tiempo de entrega aproximado: 30 minutos (dueño, 3 dic 2026;
+  `TIEMPO_ENTREGA_APROX`).
+- Combo Personal: no admite cambios, adicionales ni mitad y mitad (dueño,
+  3 dic 2026). Su precio y descripción salen del catálogo.
 - Cobertura del domicilio: toda la zona urbana de Riohacha (confirmado por
   el dueño el 20 nov 2026; `COBERTURA_DOMICILIO` en `common/contacto.ts`).
 - Tamaños de pizza: Personal = 6 porciones, 24 cm; Mediana = 8 porciones,

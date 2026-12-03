@@ -133,10 +133,23 @@ describe('GeminiClienteService', () => {
         crearCliente().transcribirAudio(audio, 'audio/ogg'),
       ).resolves.toBeNull();
 
-      fetchMock.mockResolvedValueOnce(respuesta(500, 'error'));
+      fetchMock.mockResolvedValue(respuesta(500, 'error'));
       await expect(
         crearCliente().transcribirAudio(audio, 'audio/ogg'),
       ).resolves.toBeNull();
+    });
+
+    it('ante un 503 reintenta una vez y devuelve la transcripción', async () => {
+      fetchMock.mockResolvedValueOnce(respuesta(503, 'saturado'));
+      fetchMock.mockResolvedValueOnce(
+        respuesta(200, {
+          candidates: [{ content: { parts: [{ text: 'una hawaiana' }] } }],
+        }),
+      );
+      await expect(
+        crearCliente().transcribirAudio(audio, 'audio/ogg'),
+      ).resolves.toBe('una hawaiana');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
   });
 });

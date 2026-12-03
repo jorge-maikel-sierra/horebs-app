@@ -3,6 +3,9 @@ import { AnunciosAdminService } from './anuncios-admin.service';
 import { AnunciosMetaService } from './anuncios-meta.service';
 import { AudienciasAdminController } from './audiencias-admin.controller';
 import { AudienciasMetaService } from './audiencias-meta.service';
+import { ComentariosAdminController } from './comentarios-admin.controller';
+import { RespuestasRapidasController } from './respuestas-rapidas.controller';
+import { RespuestasRapidasService } from './respuestas-rapidas.service';
 import { CampanasMensajeriaController } from './campanas-mensajeria.controller';
 import { CampanasMensajeriaService } from './campanas-mensajeria.service';
 import { CohortesAdminService } from './cohortes-admin.service';
@@ -17,9 +20,12 @@ import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { ModulosController } from './modulos.controller';
 import { ModulosService } from './modulos.service';
 import { MensajeriaAdminController } from './mensajeria-admin.controller';
+import { CocinaAdminController } from './cocina-admin.controller';
+import { CocinaAdminService } from './cocina-admin.service';
 import { PedidosAdminController } from './pedidos-admin.controller';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { SeguimientoAdminController } from './seguimiento-admin.controller';
+import { MensajesRecientesService } from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import { UsuariosAdminController } from './usuarios-admin.controller';
 import { UsuariosAdminService } from './usuarios-admin.service';
@@ -46,6 +52,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
   controllers: [
     VentasController,
     PedidosAdminController,
+    CocinaAdminController,
     UsuariosAdminController,
     ConfiguracionAdminController,
     ModulosController,
@@ -55,16 +62,20 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     CostosAdminController,
     AudienciasAdminController,
     CampanasMensajeriaController,
+    ComentariosAdminController,
+    RespuestasRapidasController,
   ],
   providers: [
     VentasService,
     PedidosAdminService,
+    CocinaAdminService,
     AvisosCambioPedidoService,
     EntregaWebService,
     AvisosVentaService,
     UsuariosAdminService,
     ConfiguracionAdminService,
     SeguimientoAdminService,
+    MensajesRecientesService,
     ModulosService,
     AnunciosAdminService,
     AnunciosMetaService,
@@ -72,6 +83,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     CohortesAdminService,
     AudienciasMetaService,
     CampanasMensajeriaService,
+    RespuestasRapidasService,
   ],
 })
 export class AdminModule {}

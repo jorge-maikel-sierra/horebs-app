@@ -13,6 +13,7 @@ import {
 } from './gemini-cliente.service';
 import { HERRAMIENTAS, armarSystemInstruction } from './gemini-prompt';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
+import { entradaConHistorial } from './historial-modelo';
 
 const MAX_TURNOS_HERRAMIENTAS = 4;
 const LIMITE_MENSAJES_VENTANA_MINUTOS = 60;
@@ -202,8 +203,18 @@ export class GeminiService {
       tools: HERRAMIENTAS,
       ...(interaccionPrevia
         ? { previous_interaction_id: interaccionPrevia, input: textoEntrante }
-        : { input: textoEntrante }),
+        : { input: await this.conHistorial(ctx, textoEntrante) }),
     });
+  }
+
+  private async conHistorial(
+    ctx: ContextoHerramienta,
+    textoEntrante: string,
+  ): Promise<string> {
+    const mensajes = await this.conversaciones.listarMensajes(
+      ctx.conversacionId,
+    );
+    return entradaConHistorial(mensajes, textoEntrante);
   }
 
   private registrarUso(

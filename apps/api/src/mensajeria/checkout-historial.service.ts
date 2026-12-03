@@ -4,7 +4,9 @@ import {
   type ItemCarritoResuelto,
 } from '../catalog/catalog.service';
 import type { ClienteBotDto } from '../pedidos/pedidos.tipos';
+import { MS_POR_HORA } from '../common/tiempo';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
+import { ConversacionesService } from './conversaciones.service';
 
 /** Un pedido de la misma noche: más atrás ya no se considera "en curso". */
 const HORAS_PEDIDO_EN_CURSO = 6;
@@ -20,7 +22,38 @@ export class CheckoutHistorialService {
   constructor(
     private readonly catalog: CatalogService,
     private readonly consultas: PedidosConsultasService,
+    private readonly conversaciones: ConversacionesService,
   ) {}
+
+  carritoDeVariante(varianteId: string): Promise<PedidoRepetible> {
+    return this.catalog.resolverCarrito([{ varianteId, cantidad: 1 }]);
+  }
+
+  /** Pidió hace poco (por cualquier vía): no se le ofrece ni se le revive otro pedido. */
+  pidioHacePoco(telefono: string): Promise<boolean> {
+    return this.consultas.tienePedidoReciente(telefono, HORAS_PEDIDO_EN_CURSO);
+  }
+
+  /** Pidió hace poco o una persona del equipo le escribió en las últimas horas. */
+  async enAtencion(ctx: {
+    identificadorExterno: string;
+    conversacionId: string;
+  }): Promise<boolean> {
+    return (
+      (await this.pidioHacePoco(ctx.identificadorExterno)) ||
+      (await this.atendidoHacePoco(ctx.conversacionId))
+    );
+  }
+
+  private async atendidoHacePoco(conversacionId: string): Promise<boolean> {
+    const mensajes = await this.conversaciones.listarMensajes(conversacionId);
+    const desde = Date.now() - HORAS_PEDIDO_EN_CURSO * MS_POR_HORA;
+    return mensajes.some(
+      (m) =>
+        m.direccion === 'saliente_humano' &&
+        new Date(m.created_at).getTime() > desde,
+    );
+  }
 
   cliente(telefono: string): Promise<ClienteBotDto | null> {
     return this.consultas.clientePorTelefono(telefono);
@@ -36,6 +69,14 @@ export class CheckoutHistorialService {
       conversacionId,
       HORAS_PEDIDO_EN_CURSO,
     );
+  }
+
+  /** Lo que el cliente escribió en esta conversación, en orden. */
+  async mensajesDelCliente(conversacionId: string): Promise<string[]> {
+    const mensajes = await this.conversaciones.listarMensajes(conversacionId);
+    return mensajes
+      .filter((m) => m.direccion === 'entrante')
+      .map((m) => m.texto);
   }
 
   async ultimoPedidoRepetible(telefono: string): Promise<PedidoRepetible> {

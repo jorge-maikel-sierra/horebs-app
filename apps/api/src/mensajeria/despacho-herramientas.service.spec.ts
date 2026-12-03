@@ -29,6 +29,7 @@ const llamada = (name: string): PasoFunctionCall => ({
 function crearServicio(
   calculo: ResultadoCalculo,
   pedidoEnCurso: string | null = null,
+  mensajesCliente: string[] = ['la quiero grande'],
 ) {
   const ejecutadas: unknown[][] = [];
   const resumenes: unknown[][] = [];
@@ -44,6 +45,7 @@ function crearServicio(
   };
   const historial = {
     pedidoEnCurso: jest.fn(() => Promise.resolve(pedidoEnCurso)),
+    mensajesDelCliente: jest.fn(() => Promise.resolve(mensajesCliente)),
   };
   const resumen = {
     enviar: (...args: unknown[]) => {
@@ -98,6 +100,57 @@ describe('DespachoHerramientasService.resultado', () => {
       'call-9',
     );
     expect(ejecutadas).toEqual([]);
+  });
+
+  it('cotizar_pizza_mitad_y_mitad con un tamaño que el cliente no dijo se lo devuelve al modelo para que pregunte', async () => {
+    const { servicio, calculos, resumen } = crearServicio(
+      { ok: false, texto: 'x' },
+      null,
+      ['mitad jamón y queso y mitad pollo champiñón', 'para dos personas'],
+    );
+
+    const texto = await servicio.resultado(
+      {
+        ...llamada('cotizar_pizza_mitad_y_mitad'),
+        arguments: {
+          sabor_1: 'Jamón y Queso',
+          sabor_2: 'Pollo Champiñón',
+          tamano: 'mediana',
+        },
+      },
+      CTX,
+      'int-1',
+    );
+    expect(texto).toContain('todavía no dijo qué tamaño');
+    expect(calculos.mitadYMitadDe).not.toHaveBeenCalled();
+    expect(resumen.enviarCotizacionMitad).not.toHaveBeenCalled();
+  });
+
+  it('calcular_pedido con una mitad y mitad de tamaño no dicho no calcula el total', async () => {
+    const { servicio, calculos } = crearServicio(
+      { ok: false, texto: 'x' },
+      null,
+      ['mitad y mitad por favor'],
+    );
+
+    const texto = await servicio.resultado(
+      {
+        ...llamada('calcular_pedido'),
+        arguments: {
+          items: [
+            {
+              producto: 'Jamón y Queso',
+              segundo_sabor: 'Pollo Champiñón',
+              tamano: 'mediana',
+            },
+          ],
+        },
+      },
+      CTX,
+      'int-1',
+    );
+    expect(texto).toContain('todavía no dijo qué tamaño');
+    expect(calculos.calcular).not.toHaveBeenCalled();
   });
 
   it('cotizar_pizza_mitad_y_mitad con un sabor que no existe le devuelve el error al modelo', async () => {

@@ -172,3 +172,12 @@ export function IconCostos(p: PropsIcono = {}) {
     </Svg>
   );
 }
+
+export function IconCocina(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M7 13.5a4 4 0 1 1 1.2-7.8 4 4 0 0 1 7.6 0A4 4 0 1 1 17 13.5V20H7z" />
+      <path d="M7 17h10" />
+    </Svg>
+  );
+}

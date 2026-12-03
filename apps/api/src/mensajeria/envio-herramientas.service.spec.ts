@@ -44,6 +44,8 @@ interface Opciones {
   categorias?: { id: string; nombre: string; orden: number }[];
 }
 
+let ultimosMensajes: { direccion: string; texto: string }[] = [];
+
 function crearServicio(opciones: Opciones = {}) {
   const registrados: string[] = [];
   const interacciones: string[] = [];
@@ -79,6 +81,7 @@ function crearServicio(opciones: Opciones = {}) {
     },
   };
   const conversaciones = {
+    listarMensajes: () => Promise.resolve(ultimosMensajes),
     registrarMensaje: (_id: string, _dir: string, texto: string) => {
       registrados.push(texto);
       return Promise.resolve();
@@ -129,7 +132,7 @@ describe('EnvioHerramientasService.mandoElMensaje', () => {
       servicio.mandoElMensaje(llamada('enviar_catalogo'), CTX, 'int-1'),
     ).resolves.toBe(true);
 
-    expect(catalogosEnviados[0][3]).toBe('p-1-v');
+    expect(catalogosEnviados[0][2]).toBe('p-1-v');
     expect(registrados).toEqual(['Menú enviado como catálogo de WhatsApp.']);
     expect(interacciones).toEqual(['int-1']);
   });
@@ -233,12 +236,13 @@ describe('EnvioHerramientasService.mandoElMensaje', () => {
     expect(tarjetasEnviadas).toHaveLength(1);
   });
 
-  it('si el catálogo nativo no se pudo, registra el enlace', async () => {
+  it('si el catálogo nativo no se pudo, registra la invitación a pedir por escrito', async () => {
     const { servicio, registrados } = crearServicio({ catalogo: 'enlace' });
 
     await servicio.mandoElMensaje(llamada('enviar_catalogo'), CTX, 'int-1');
 
-    expect(registrados[0]).toContain('catálogo completo con fotos y precios');
+    expect(registrados[0]).toContain('Escríbeme el sabor y el tamaño');
+    expect(registrados[0]).not.toContain('http');
   });
 
   it('mostrar_productos registra los nombres de lo que se mostró', async () => {
@@ -274,5 +278,44 @@ describe('EnvioHerramientasService.mandoElMensaje', () => {
     await servicio.mandoElMensaje(llamada('mostrar_productos'), CTX, 'int-4');
 
     expect(registrados[0]).toContain('Hawaiana');
+  });
+});
+
+describe('EnvioHerramientasService: vitrina repetida en WhatsApp', () => {
+  afterEach(() => (ultimosMensajes = []));
+
+  it('si lo último fue la lista, no la repite: manda los precios en texto', async () => {
+    ultimosMensajes = [
+      { direccion: 'saliente_bot', texto: 'Productos mostrados: Pizza' },
+    ];
+    const enviados: string[] = [];
+    const servicio = new EnvioHerramientasService(
+      {
+        getProductos: () =>
+          Promise.resolve([
+            {
+              nombre: 'Pizza',
+              variantes: [{ nombre: 'Personal', precio: 15000 }],
+            },
+          ]),
+      } as unknown as CatalogService,
+      {
+        enviarMensajeSesion: (_c: string, _id: string, t: string) => {
+          enviados.push(t);
+          return Promise.resolve();
+        },
+      } as unknown as MetaGraphService,
+      {
+        listarMensajes: () => Promise.resolve(ultimosMensajes),
+        registrarMensaje: () => Promise.resolve(),
+        guardarInteraccionGemini: () => Promise.resolve(),
+      } as unknown as ConversacionesService,
+      {} as unknown as ConversionesSocialService,
+    );
+
+    await expect(
+      servicio.mandoElMensaje(llamada('mostrar_productos'), CTX, 'int-1'),
+    ).resolves.toBe(true);
+    expect(enviados[0]).toContain('Personal: $15.000');
   });
 });
