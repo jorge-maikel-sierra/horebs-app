@@ -71,6 +71,16 @@ export class CheckoutHistorialService {
     );
   }
 
+  /** El último pedido de esta conversación (cualquier estado) de la misma noche. */
+  ultimoPedido(
+    conversacionId: string,
+  ): Promise<{ id: string; estado: string; modalidad: string } | null> {
+    return this.consultas.ultimoPedidoDeConversacion(
+      conversacionId,
+      HORAS_PEDIDO_EN_CURSO,
+    );
+  }
+
   /** Lo que el cliente escribió en esta conversación, en orden. */
   async mensajesDelCliente(conversacionId: string): Promise<string[]> {
     const mensajes = await this.conversaciones.listarMensajes(conversacionId);

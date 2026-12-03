@@ -3,7 +3,6 @@ import {
   CatalogService,
   type ItemCarritoResuelto,
 } from '../catalog/catalog.service';
-import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import { estadoAtencion, franjasEntrega } from '../common/horario';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
@@ -21,12 +20,10 @@ import {
 import {
   BOTON,
   BOTONES_PAGO,
-  lineasDeCarrito,
   MENSAJE_CERRADO,
   PREFIJO_ADICIONAL_PIZZA,
   PREFIJO_ADICIONAL_PRODUCTO,
   PREFIJO_HORA,
-  textoEntrega,
   type ContextoCheckout,
   type EntradaCheckout,
 } from './checkout-whatsapp';
@@ -38,8 +35,15 @@ import {
   elegirPromocion,
   ofertaSeguimientoVigente,
   promocionActiva,
+  type TipoPromocion,
 } from '../common/promocion';
-import { armarResumenPedido, pesos } from './resumen-pedido';
+import { pesos } from './resumen-pedido';
+import { textoResumen } from './resumen-checkout';
+import {
+  esReferenciaAlTelefono,
+  MENSAJES_CON_TELEFONO,
+  textoTelefonoTomado,
+} from './telefono-escrito';
 import {
   AVISO_COMBO_SIN_ADICIONALES,
   TEXTO_COMBO_SIN_CAMBIOS,
@@ -143,13 +147,48 @@ export class CheckoutPreguntasService {
     await this.envios.texto(ctx, TEXTO_PEDIR_DIRECCION);
   }
 
+  /**
+   * Pide el teléfono, salvo que el cliente ya lo haya escrito en sus últimos
+   * mensajes (el 27 nov 2026 lo dio dos veces y el bot se lo pidió tres
+   * más). true si lo tomó del chat y el checkout puede seguir.
+   */
   async pedirTelefono(
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    if (await this.tomarTelefonoEscrito(ctx, checkout, MENSAJES_CON_TELEFONO)) {
+      return true;
+    }
     checkout.paso = 'telefono';
     await this.envios.guardar(ctx, checkout);
     await this.envios.texto(ctx, textoPedirTelefono(checkout));
+    return false;
+  }
+
+  /** "A ese el q t di": se busca el número en todo lo que escribió. true si lo halló. */
+  async telefonoReferido(
+    ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
+    entrada: EntradaCheckout,
+  ): Promise<boolean> {
+    return (
+      entrada.tipo === 'texto' &&
+      esReferenciaAlTelefono(entrada.texto) &&
+      this.tomarTelefonoEscrito(ctx, checkout)
+    );
+  }
+
+  private async tomarTelefonoEscrito(
+    ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
+    ultimos?: number,
+  ): Promise<boolean> {
+    const telefono = await this.envios.telefonoEscrito(ctx, ultimos);
+    if (!telefono) return false;
+    checkout.telefono = telefono;
+    await this.envios.guardarTelefono(ctx, telefono).catch(() => undefined);
+    await this.envios.texto(ctx, textoTelefonoTomado(telefono));
+    return true;
   }
 
   /** Lo que el cliente ya tiene en el carrito, con precios y nombres de la base. */
@@ -367,41 +406,53 @@ export class CheckoutPreguntasService {
       return texto;
     }
 
-    // Solo Messenger e Instagram llevan el descuento; el momento en que se
-    // mostró queda guardado para respetar ese precio al crear el pedido.
-    const conPromocion =
-      ctx.canal !== undefined &&
-      ctx.canal !== 'whatsapp' &&
-      promocionActiva(new Date());
-    const promocion = elegirPromocion(
-      conPromocion,
-      ofertaSeguimientoVigente(
-        await this.envios.ofertaEnviadaEn(ctx),
-        new Date(),
-      ),
-    );
+    const promocion = await this.promocionDelResumen(ctx);
     const ahora = new Date().toISOString();
     checkout.promocionCotizadaEn = promocion === 'dia' ? ahora : undefined;
     checkout.ofertaCotizadaEn = promocion === 'seguimiento' ? ahora : undefined;
-
-    const { texto } = armarResumenPedido({
-      nombreCompleto: `${checkout.nombre} ${checkout.apellido}`,
-      lineas: lineasDeCarrito(disponibles),
-      modalidad: checkout.modalidad ?? 'retiro',
-      direccion: checkout.direccion ?? null,
-      costoDomicilio: disponibles.some((i) => i.domicilioIncluido)
-        ? 0
-        : COSTO_DOMICILIO_DEFAULT,
-      entrega: textoEntrega(checkout.entrega),
-      nota: checkout.nota,
-      promocion,
-    });
+    const texto = textoResumen(checkout, disponibles, promocion);
 
     checkout.paso = 'pago';
     await this.envios.guardar(ctx, checkout);
     await this.envios.texto(ctx, texto);
     await this.envios.botones(ctx, '¿Cómo vas a pagar?', BOTONES_PAGO);
     return texto;
+  }
+
+  /**
+   * El resumen de lo que lleva el pedido en curso, sin tocar el checkout:
+   * para contestar "¿no son 45 mil?" con los números reales. null si el
+   * carrito quedó vacío.
+   */
+  async resumenActual(
+    ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
+  ): Promise<string | null> {
+    const disponibles = await this.carritoResuelto(ctx);
+    if (disponibles.length === 0) return null;
+    const promocion = await this.promocionDelResumen(ctx);
+    return textoResumen(checkout, disponibles, promocion);
+  }
+
+  /**
+   * Solo Messenger e Instagram llevan el descuento; el momento en que se
+   * mostró queda guardado (en `pago`) para respetar ese precio al crear el
+   * pedido.
+   */
+  private async promocionDelResumen(
+    ctx: ContextoCheckout,
+  ): Promise<TipoPromocion | undefined> {
+    const conPromocion =
+      ctx.canal !== undefined &&
+      ctx.canal !== 'whatsapp' &&
+      promocionActiva(new Date());
+    return elegirPromocion(
+      conPromocion,
+      ofertaSeguimientoVigente(
+        await this.envios.ofertaEnviadaEn(ctx),
+        new Date(),
+      ),
+    );
   }
 }
 

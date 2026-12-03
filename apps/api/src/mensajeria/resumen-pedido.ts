@@ -79,7 +79,7 @@ export function armarResumenPedido(datos: DatosResumenPedido): {
 
   const texto = [
     '*Resumen de tu pedido*',
-    `Cliente: ${datos.nombreCompleto}`,
+    datos.nombreCompleto ? `Cliente: ${datos.nombreCompleto}` : null,
     ...datos.lineas.map(
       (l) =>
         `- ${l.cantidad}x ${l.productoNombre}${l.varianteNombre ? ` (${l.varianteNombre})` : ''}: ${pesos(l.precioUnitario * l.cantidad)}`,

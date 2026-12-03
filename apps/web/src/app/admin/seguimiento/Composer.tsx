@@ -21,6 +21,7 @@ export default function Composer({
   enviar,
   enviarCatalogo,
   onCambiarEstado,
+  confirmacionDevolver,
 }: {
   conversacion: Conversacion;
   enviar: (texto: string) => Promise<string | null>;
@@ -29,6 +30,8 @@ export default function Composer({
     id: string,
     estado: EstadoConversacion,
   ) => Promise<string | null>;
+  /** Texto del "¿Devolver al bot?": avisa si una persona respondió hace poco. */
+  confirmacionDevolver: string;
 }) {
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -212,11 +215,7 @@ export default function Composer({
           type="button"
           disabled={cambiando}
           onClick={() => {
-            if (
-              window.confirm(
-                '¿Devolver la conversación al bot? Volverá a contestarle al cliente.',
-              )
-            ) {
+            if (window.confirm(confirmacionDevolver)) {
               void cambiar('bot');
             }
           }}

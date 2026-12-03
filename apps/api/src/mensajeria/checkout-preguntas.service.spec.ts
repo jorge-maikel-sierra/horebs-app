@@ -508,3 +508,120 @@ describe('textoPedirTelefono', () => {
     }
   });
 });
+
+describe('CheckoutPreguntasService · teléfono ya escrito', () => {
+  function crear(telefonoEscrito: string | null) {
+    const envios = {
+      guardar: jest.fn().mockResolvedValue(undefined),
+      texto: jest.fn().mockResolvedValue(undefined),
+      guardarTelefono: jest.fn().mockResolvedValue(undefined),
+      telefonoEscrito: jest.fn().mockResolvedValue(telefonoEscrito),
+    };
+    const servicio = new CheckoutPreguntasService(
+      {} as ConversacionesService,
+      {} as CatalogService,
+      {} as PedidosConsultasService,
+      envios as unknown as CheckoutEnviosService,
+    );
+    return { servicio, envios };
+  }
+  const SOCIAL = { ...CTX, canal: 'messenger' as const };
+
+  it('si el número está en los últimos mensajes lo toma y no lo pide', async () => {
+    const { servicio, envios } = crear('3157861208');
+    const checkout: CheckoutWhatsapp = { paso: 'nombre', modalidad: 'retiro' };
+
+    await expect(servicio.pedirTelefono(SOCIAL, checkout)).resolves.toBe(true);
+
+    expect(envios.telefonoEscrito).toHaveBeenCalledWith(SOCIAL, 10);
+    expect(checkout.telefono).toBe('3157861208');
+    expect(envios.guardarTelefono).toHaveBeenCalledWith(SOCIAL, '3157861208');
+    expect(envios.texto).toHaveBeenCalledWith(
+      SOCIAL,
+      expect.stringContaining('3157861208'),
+    );
+    expect(envios.texto).not.toHaveBeenCalledWith(
+      SOCIAL,
+      textoPedirTelefono(checkout),
+    );
+  });
+
+  it('si no está, lo pide como siempre', async () => {
+    const { servicio, envios } = crear(null);
+    const checkout: CheckoutWhatsapp = { paso: 'nombre', modalidad: 'retiro' };
+
+    await expect(servicio.pedirTelefono(SOCIAL, checkout)).resolves.toBe(false);
+
+    expect(checkout.paso).toBe('telefono');
+    expect(envios.texto).toHaveBeenCalledWith(
+      SOCIAL,
+      textoPedirTelefono(checkout),
+    );
+  });
+
+  it('"a ese el q t di" busca en todo el chat; otro texto no', async () => {
+    const { servicio, envios } = crear('3157861208');
+    const checkout: CheckoutWhatsapp = { paso: 'telefono' };
+
+    await expect(
+      servicio.telefonoReferido(SOCIAL, checkout, {
+        tipo: 'texto',
+        texto: 'A ese el q t di',
+      }),
+    ).resolves.toBe(true);
+    expect(envios.telefonoEscrito).toHaveBeenCalledWith(SOCIAL, undefined);
+    expect(checkout.telefono).toBe('3157861208');
+
+    await expect(
+      servicio.telefonoReferido(SOCIAL, checkout, {
+        tipo: 'texto',
+        texto: '1234',
+      }),
+    ).resolves.toBe(false);
+  });
+});
+
+describe('CheckoutPreguntasService · resumenActual', () => {
+  it('arma el resumen sin tocar el paso ni la cotización guardada', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-06T15:00:00-05:00') });
+    const envios = {
+      ofertaEnviadaEn: jest.fn().mockResolvedValue(null),
+      guardar: jest.fn(),
+    };
+    const servicio = new CheckoutPreguntasService(
+      {
+        obtenerCarrito: jest.fn().mockResolvedValue([]),
+      } as unknown as ConversacionesService,
+      {
+        resolverCarrito: jest.fn().mockResolvedValue({
+          disponibles: [
+            {
+              varianteId: 'v-1',
+              productoNombre: 'Pizza Hawaiana',
+              varianteNombre: 'Grande',
+              conTamanos: true,
+              cantidad: 1,
+              precio: 45000,
+            },
+          ],
+          noDisponibles: 0,
+        }),
+      } as unknown as CatalogService,
+      {} as PedidosConsultasService,
+      envios as unknown as CheckoutEnviosService,
+    );
+    const checkout: CheckoutWhatsapp = { paso: 'hora', modalidad: 'retiro' };
+
+    const texto = await servicio.resumenActual(
+      { ...CTX, canal: 'messenger' },
+      checkout,
+    );
+
+    expect(texto).toContain('Pizza Hawaiana (Grande): $45.000');
+    expect(texto).toContain('*Total: $45.000*');
+    expect(texto).not.toContain('Cliente:');
+    expect(checkout).toEqual({ paso: 'hora', modalidad: 'retiro' });
+    expect(envios.guardar).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+});

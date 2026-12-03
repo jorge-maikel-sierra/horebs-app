@@ -57,7 +57,8 @@ function crearServicio(checkout: CheckoutWhatsapp | null) {
     hora: jest.fn().mockResolvedValue(undefined),
     direccion: jest.fn().mockResolvedValue(undefined),
     pedirDireccion: jest.fn().mockResolvedValue(undefined),
-    pedirTelefono: jest.fn().mockResolvedValue(undefined),
+    pedirTelefono: jest.fn().mockResolvedValue(false),
+    telefonoReferido: jest.fn().mockResolvedValue(false),
     pago: jest.fn().mockResolvedValue('resumen'),
     ofrecerAdicionales: jest.fn().mockResolvedValue(false),
     infoAdicionales: jest.fn().mockResolvedValue(true),
@@ -412,6 +413,29 @@ describe('CheckoutWhatsappService', () => {
       expect(preguntas.hora).toHaveBeenCalledWith(ctxSocial, checkout);
     });
 
+    it('"a ese el q t di" toma el número que el cliente ya escribió y avanza', async () => {
+      const checkout: CheckoutWhatsapp = {
+        paso: 'telefono',
+        modalidad: 'retiro',
+        nombre: 'Ana',
+        apellido: 'Pérez',
+      };
+      const { servicio, preguntas } = crearServicio(checkout);
+      preguntas.telefonoReferido.mockImplementation(
+        (_c: unknown, ck: CheckoutWhatsapp) => {
+          ck.telefono = '3157861208';
+          return Promise.resolve(true);
+        },
+      );
+      const ctxSocial = { ...CTX, canal: 'messenger' as const };
+
+      await expect(
+        servicio.manejar(ctxSocial, texto('A ese el q t di')),
+      ).resolves.toBe(true);
+
+      expect(preguntas.hora).toHaveBeenCalledWith(ctxSocial, checkout);
+    });
+
     it('en el paso de teléfono pide corregir si el número es inválido', async () => {
       const checkout: CheckoutWhatsapp = {
         paso: 'telefono',
@@ -537,6 +561,22 @@ describe('CheckoutWhatsappService', () => {
       expect(preguntas.hora).not.toHaveBeenCalled();
       expect(preguntas.pago).not.toHaveBeenCalled();
       expect(aviso).toContain('número de teléfono');
+    });
+
+    it('en Messenger con el teléfono ya escrito en el chat sigue a la hora', async () => {
+      const { servicio, preguntas } = crearServicio(null);
+      preguntas.pedirTelefono.mockImplementation(
+        (_c: unknown, ck: CheckoutWhatsapp) => {
+          ck.telefono = '3157861208';
+          return Promise.resolve(true);
+        },
+      );
+      await servicio.ofrecerPagoDesdeCalculo({
+        ...datos(),
+        canal: 'messenger',
+        telefono: null,
+      });
+      expect(preguntas.hora).toHaveBeenCalled();
     });
 
     it('en Instagram con el teléfono ya guardado sigue a la hora', async () => {

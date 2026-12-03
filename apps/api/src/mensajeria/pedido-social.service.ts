@@ -75,6 +75,11 @@ export class PedidoSocialService {
     return false;
   }
 
+  /** Repite la pregunta del paso en curso. false si no hay checkout (o lo atiende una persona). */
+  retomarCheckout(ctx: ContextoCheckout): Promise<boolean> {
+    return this.checkout.repreguntar(ctx);
+  }
+
   /** Con el checkout en curso no se toca el carrito: se avisa y se repite la pregunta del paso. */
   private async checkoutEnCurso(ctx: ContextoCheckout): Promise<boolean> {
     if (!(await this.envios.obtener(ctx))) return false;

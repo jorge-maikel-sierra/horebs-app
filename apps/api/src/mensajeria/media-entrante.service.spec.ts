@@ -7,7 +7,7 @@ import {
   MediaEntranteService,
 } from './media-entrante.service';
 import type { MetaGraphService } from './meta-graph.service';
-import type { PasoAEquipoService } from './paso-a-equipo.service';
+import type { PedidoAbiertoService } from './pedido-abierto.service';
 import type { EventoEntrante } from './parseo-webhook';
 import {
   MENSAJE_ARCHIVO_RECIBIDO,
@@ -33,6 +33,7 @@ interface Opciones {
   transcripcion?: string | null;
   falloDescarga?: boolean;
   comprobante?: boolean | Error;
+  pedidoAbierto?: boolean;
 }
 
 function crearServicio(opciones: Opciones = {}) {
@@ -61,6 +62,8 @@ function crearServicio(opciones: Opciones = {}) {
       derivados.push(texto);
       return Promise.resolve();
     },
+    hayPedidoAbiertoOReciente: () =>
+      Promise.resolve(opciones.pedidoAbierto ?? false),
   };
   const comprobantes = {
     procesar: (datos: unknown) => {
@@ -74,7 +77,7 @@ function crearServicio(opciones: Opciones = {}) {
   const servicio = new MediaEntranteService(
     gemini as unknown as GeminiService,
     metaGraph as unknown as MetaGraphService,
-    equipo as unknown as PasoAEquipoService,
+    equipo as unknown as PedidoAbiertoService,
     comprobantes as unknown as ComprobantesService,
   );
   return { servicio, enviados, derivados, procesados };
@@ -249,6 +252,43 @@ describe('MediaEntranteService.atenderArchivo', () => {
 
     await servicio.atenderArchivo(
       evento({ canal: 'messenger', media: { id: 'a-1', tipo: 'audio' } }),
+      conversacion('bot'),
+    );
+
+    expect(enviados).toEqual([MENSAJE_AUDIO_NO_ENTENDIDO]);
+  });
+
+  it('en Messenger, una foto sin pedido abierto ni reciente recibe "solo leo texto"', async () => {
+    const { servicio, enviados, derivados } = crearServicio();
+
+    await servicio.atenderArchivo(
+      evento({ canal: 'messenger', media: { id: 'f-1', tipo: 'imagen' } }),
+      conversacion('bot'),
+    );
+
+    expect(enviados).toEqual([MENSAJE_SOLO_TEXTO]);
+    expect(derivados).toEqual([]);
+  });
+
+  it('en Messenger, una foto con un pedido abierto o de esta noche pasa al equipo', async () => {
+    const { servicio, enviados, derivados } = crearServicio({
+      pedidoAbierto: true,
+    });
+
+    await servicio.atenderArchivo(
+      evento({ canal: 'messenger', media: { id: 'f-1', tipo: 'imagen' } }),
+      conversacion('bot'),
+    );
+
+    expect(derivados).toEqual([MENSAJE_ARCHIVO_RECIBIDO]);
+    expect(enviados).toEqual([]);
+  });
+
+  it('en Instagram, un audio con pedido abierto sigue pidiendo que escriba', async () => {
+    const { servicio, enviados } = crearServicio({ pedidoAbierto: true });
+
+    await servicio.atenderArchivo(
+      evento({ canal: 'instagram', media: { id: 'a-1', tipo: 'audio' } }),
       conversacion('bot'),
     );
 

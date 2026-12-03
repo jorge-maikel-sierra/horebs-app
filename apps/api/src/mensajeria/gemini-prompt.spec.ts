@@ -32,6 +32,16 @@ describe('armarSystemInstruction', () => {
     }
   });
 
+  it('en Messenger e Instagram no comenta el barrio del cliente ni ofrece tamaños que no existen', () => {
+    for (const canal of ['messenger', 'instagram'] as const) {
+      const prompt = armarSystemInstruction(canal);
+      expect(prompt).toContain(
+        'Si el cliente escribe su barrio, su dirección o un lugar, es un dato de su pedido',
+      );
+      expect(prompt).toContain('No existe el tamaño "familiar"');
+    }
+  });
+
   it('en Messenger e Instagram no manda al cliente a otro canal, pero da el enlace de WhatsApp si lo pide', () => {
     for (const canal of ['messenger', 'instagram'] as const) {
       const prompt = armarSystemInstruction(canal);

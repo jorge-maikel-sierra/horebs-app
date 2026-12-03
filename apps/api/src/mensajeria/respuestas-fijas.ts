@@ -203,6 +203,16 @@ function pideWhatsapp(t: string): boolean {
   );
 }
 
+// La dirección del cliente ("Dirección | Carrera 20 14D 18 | Coquivacoa",
+// "calle 44 bis 7-72 por el callejón donde está…") no pregunta la del local:
+// el 26 y el 27 nov 2026 el bot le contestó con la dirección de la pizzería.
+const VIA_O_PLACA = /\b(calle|cl|cll|carrera|cra|kra|kr|cr)\b|#|\d+ ?- ?\d+/;
+
+/** El mensaje trae una dirección escrita, no una pregunta por la del local. */
+export function tieneFormaDeDireccion(t: string): boolean {
+  return VIA_O_PLACA.test(t) || (/\bbarrio\b/.test(t) && /\d/.test(t));
+}
+
 // "Acomo el domicilio", "esa no es domicilio", "con el domi incluido cierto".
 const DOMICILIO_SUELTO =
   /\b(a ?como|no es) (es )?(el )?domi(cilio)?\b|\bdomi(cilio)? (incluid\w*|gratis)\b/;
@@ -258,9 +268,11 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ],
   [
     'ubicacion',
-    dice(
-      /^(indicaciones|referencias?)[?.!]*$|\b(direccion|direcion|ubicacion|ubicad\w*|hubicad\w*|donde (estan|quedan|se encuentran|queda|es)|por donde (queda|es|estan)|en que parte|como llego|(frente|cerca) (a|al|de|del) .*\?)/,
-    ),
+    (t) =>
+      !tieneFormaDeDireccion(t) &&
+      /^(indicaciones|referencias?)[?.!]*$|\b(direccion|direcion|ubicacion|ubicad\w*|hubicad\w*|donde (estan|quedan|se encuentran|queda|es)\b|por donde (queda|es|estan)\b|en que parte|como llego|(frente|cerca) (a|al|de|del) .*\?)/.test(
+        t,
+      ),
   ],
   [
     'tamanos',

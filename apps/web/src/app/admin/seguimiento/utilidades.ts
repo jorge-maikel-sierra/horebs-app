@@ -174,3 +174,24 @@ export function minutosEnPalabras(minutos: number): string {
   const resto = minutos % MINUTOS_HORA;
   return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
 }
+
+// Una respuesta del equipo más reciente que esto pide confirmar antes de
+// devolverle la conversación al bot: el 27 nov 2026 la devolvieron poco
+// después de que una persona le escribiera al cliente y el bot le habló encima.
+const MINUTOS_RESPUESTA_RECIENTE = 120;
+
+/** El texto de confirmación de "Devolver al bot", con la última respuesta de una persona si es reciente. */
+export function confirmacionDevolverAlBot(
+  mensajes: Mensaje[],
+  ahora: number,
+): string {
+  const base =
+    '¿Devolver la conversación al bot? Volverá a contestarle al cliente.';
+  const ultima = mensajes
+    .filter((m) => m.direccion === 'saliente_humano')
+    .at(-1);
+  if (!ultima) return base;
+  const minutos = (ahora - Date.parse(ultima.created_at)) / MS_MINUTO;
+  if (minutos > MINUTOS_RESPUESTA_RECIENTE) return base;
+  return `Una persona del equipo le respondió al cliente ${tiempoRelativo(ultima.created_at, ahora)}. ${base}`;
+}

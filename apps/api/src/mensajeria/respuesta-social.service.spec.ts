@@ -1,8 +1,9 @@
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
-import type { DerivacionBotService } from './derivacion-bot.service';
+import { MENSAJE_DERIVACION } from './aviso-equipo.service';
 import type { BotonRespuesta } from './mensajes-interactivos';
 import type { EventoEntrante } from './parseo-webhook';
+import type { PedidoAbiertoService } from './pedido-abierto.service';
 import type { PedidoSocialService } from './pedido-social.service';
 import { RespuestaSocialService } from './respuesta-social.service';
 import type { VitrinaSocialService } from './vitrina-social.service';
@@ -25,6 +26,11 @@ interface Opciones {
   inicioProducto?: boolean;
   categoria?: boolean;
   atiendePedido?: boolean;
+  /** Hay checkout en curso (lo retoma el pedido social). */
+  checkout?: boolean;
+  carrito?: number;
+  duda?: boolean;
+  pedidoDeLaNoche?: boolean;
 }
 
 function crearServicio(opciones: Opciones = {}) {
@@ -45,6 +51,13 @@ function crearServicio(opciones: Opciones = {}) {
       registrados.push(t);
       return Promise.resolve();
     },
+    obtenerCarrito: () =>
+      Promise.resolve(
+        Array.from({ length: opciones.carrito ?? 0 }, () => ({
+          varianteId: 'v-1',
+          cantidad: 1,
+        })),
+      ),
   };
   const pedido = {
     iniciarProducto: (_c: unknown, nombre: string) => {
@@ -54,6 +67,10 @@ function crearServicio(opciones: Opciones = {}) {
     atenderBoton: (_c: unknown, id: string) => {
       llamadas.push(`boton:${id}`);
       return Promise.resolve(opciones.atiendePedido ?? false);
+    },
+    retomarCheckout: () => {
+      if (opciones.checkout) llamadas.push('repreguntar');
+      return Promise.resolve(opciones.checkout ?? false);
     },
   };
   const vitrina = {
@@ -74,17 +91,34 @@ function crearServicio(opciones: Opciones = {}) {
       return Promise.resolve(opciones.categoria ?? true);
     },
   };
-  const derivacion = {
+  const abierto = {
     derivar: (ctx: { identificadorExterno: string }) => {
       llamadas.push(`derivar:${ctx.identificadorExterno}`);
-      return Promise.resolve('derivada');
+      textos.push(MENSAJE_DERIVACION);
+      return Promise.resolve();
+    },
+    hayPedidoAbierto: () =>
+      Promise.resolve(
+        Boolean(opciones.checkout) || (opciones.carrito ?? 0) > 0,
+      ),
+    atenderDuda: () => {
+      if (opciones.duda) llamadas.push('duda');
+      return Promise.resolve(opciones.duda ?? false);
+    },
+    corregir: () => {
+      llamadas.push('corregir');
+      return Promise.resolve();
+    },
+    contarEstado: () => {
+      if (opciones.pedidoDeLaNoche) llamadas.push('estado');
+      return Promise.resolve(opciones.pedidoDeLaNoche ?? false);
     },
   };
   const servicio = new RespuestaSocialService(
     envios as unknown as CheckoutEnviosService,
     pedido as unknown as PedidoSocialService,
     vitrina as unknown as VitrinaSocialService,
-    derivacion as unknown as DerivacionBotService,
+    abierto as unknown as PedidoAbiertoService,
   );
   return { servicio, textos, conOpciones, registrados, llamadas };
 }
@@ -350,5 +384,110 @@ describe('RespuestaSocialService: menú, pedido y persona', () => {
       ),
     ).resolves.toBe(true);
     expect(llamadas).toEqual(['boton:ped:q:v-1:2']);
+  });
+});
+
+describe('RespuestaSocialService: con un pedido abierto (fase 2 del plan)', () => {
+  it('"Listo" al "¿algo más?" sigue el pedido, no se despide', async () => {
+    const { servicio, llamadas, conOpciones } = crearServicio({
+      carrito: 1,
+      atiendePedido: true,
+    });
+
+    await expect(
+      servicio.atender(evento({ texto: 'Listo' }), CONVERSACION),
+    ).resolves.toBe(true);
+
+    expect(llamadas).toEqual(['boton:ped:fin']);
+    expect(conOpciones).toEqual([]);
+  });
+
+  it('"no" con carrito también sigue el pedido; "sí" agrega otro', async () => {
+    const { servicio, llamadas } = crearServicio({
+      carrito: 2,
+      atiendePedido: true,
+    });
+
+    await servicio.atender(evento({ texto: 'no' }), CONVERSACION);
+    await servicio.atender(evento({ texto: 'Sí' }), CONVERSACION);
+
+    expect(llamadas).toEqual(['boton:ped:fin', 'menu']);
+  });
+
+  it('con el checkout en curso, "listo" repite la pregunta del paso', async () => {
+    const { servicio, llamadas } = crearServicio({ checkout: true });
+
+    await servicio.atender(evento({ texto: 'ok' }), CONVERSACION);
+
+    expect(llamadas).toEqual(['repreguntar']);
+  });
+
+  it('sin pedido abierto, "listo" sigue siendo un agradecimiento', async () => {
+    const { servicio, conOpciones, llamadas } = crearServicio();
+
+    await servicio.atender(evento({ texto: 'listo' }), CONVERSACION);
+
+    expect(llamadas).toEqual([]);
+    expect(conOpciones[0].texto).toContain('¡Con gusto!');
+  });
+
+  it('"¿No son 45 mil???" en el checkout recibe el resumen real', async () => {
+    const { servicio, llamadas } = crearServicio({ duda: true });
+
+    await expect(
+      servicio.atender(evento({ texto: '¿No son 45 mil???' }), CONVERSACION),
+    ).resolves.toBe(true);
+
+    expect(llamadas).toEqual(['duda']);
+  });
+
+  it('"¿Ya salió??" contesta con el estado del pedido de la noche', async () => {
+    const { servicio, llamadas } = crearServicio({ pedidoDeLaNoche: true });
+
+    await servicio.atender(evento({ texto: '¿Ya salió??' }), CONVERSACION);
+
+    expect(llamadas).toEqual(['estado']);
+  });
+
+  it('"¿Ya salió?" sin pedido de esta noche sigue su camino', async () => {
+    const { servicio } = crearServicio();
+
+    await expect(
+      servicio.atender(evento({ texto: '¿Ya salió?' }), CONVERSACION),
+    ).resolves.toBe(false);
+  });
+
+  it('la dirección del cliente con un pedido abierto no recibe la del local', async () => {
+    const { servicio, conOpciones } = crearServicio({ checkout: true });
+
+    await expect(
+      servicio.atender(
+        evento({ texto: 'mi dirección: frente al parque' }),
+        CONVERSACION,
+      ),
+    ).resolves.toBe(false);
+    expect(conOpciones).toEqual([]);
+  });
+
+  it('sin pedido abierto, "¿cuál es la dirección?" sí recibe la del local', async () => {
+    const { servicio, conOpciones } = crearServicio();
+
+    await servicio.atender(
+      evento({ texto: '¿Cuál es la dirección?' }),
+      CONVERSACION,
+    );
+
+    expect(conOpciones[0].texto).toContain('Carrera 7 # 17B - 66');
+  });
+
+  it('"Corregir pedido" borra el pedido y manda el menú para pedir', async () => {
+    const { servicio, llamadas } = crearServicio();
+
+    await servicio.atender(
+      evento({ entrada: { tipo: 'boton', id: 'ped:corregir' } }),
+      CONVERSACION,
+    );
+
+    expect(llamadas).toEqual(['corregir', 'menu:pedir']);
   });
 });

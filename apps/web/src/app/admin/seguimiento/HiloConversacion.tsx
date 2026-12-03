@@ -25,6 +25,7 @@ import {
 } from './tipos';
 import {
   agruparMensajes,
+  confirmacionDevolverAlBot,
   nombreCliente,
   tiempoRelativo,
   tituloDia,
@@ -217,6 +218,7 @@ export default function HiloConversacion({
         enviar={enviarYBajar}
         enviarCatalogo={catalogoYBajar}
         onCambiarEstado={onCambiarEstado}
+        confirmacionDevolver={confirmacionDevolverAlBot(mensajes, ahora)}
       />
     </div>
   );

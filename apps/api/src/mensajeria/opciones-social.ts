@@ -18,6 +18,7 @@ export const BOTON_SOCIAL = {
   fin: 'ped:fin',
   vaciar: 'ped:vaciar',
   repetir: 'ped:repetir',
+  corregir: 'ped:corregir',
 } as const;
 
 export const PREFIJO_CATEGORIA = 'cat:';

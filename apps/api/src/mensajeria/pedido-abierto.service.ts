@@ -1,0 +1,91 @@
+import { Injectable } from '@nestjs/common';
+import { CheckoutEnviosService } from './checkout-envios.service';
+import { CheckoutHistorialService } from './checkout-historial.service';
+import { CheckoutPreguntasService } from './checkout-preguntas.service';
+import type { ContextoCheckout } from './checkout-whatsapp';
+import { respuestaEstadoPedido } from './estado-pedido-cliente';
+import {
+  BOTONES_DUDA,
+  contarDuda,
+  MAX_DUDAS_POR_PASO,
+  TEXTO_PEDIDO_CORREGIDO,
+  textoDuda,
+} from './pedido-abierto';
+import { PasoAEquipoService } from './paso-a-equipo.service';
+
+/**
+ * Lo que el bot de Messenger e Instagram contesta sin el modelo cuando el
+ * cliente ya tiene un pedido armándose o recién hecho: dudas sobre el valor,
+ * "corregir pedido", "¿ya salió?" y el paso a una persona.
+ */
+@Injectable()
+export class PedidoAbiertoService {
+  constructor(
+    private readonly envios: CheckoutEnviosService,
+    private readonly preguntas: CheckoutPreguntasService,
+    private readonly historial: CheckoutHistorialService,
+    private readonly equipo: PasoAEquipoService,
+  ) {}
+
+  /** Hay un checkout en curso o productos en el carrito. */
+  async hayPedidoAbierto(ctx: ContextoCheckout): Promise<boolean> {
+    if (await this.envios.obtener(ctx)) return true;
+    return (await this.envios.obtenerCarrito(ctx)).length > 0;
+  }
+
+  /** Abierto, o ya creado esta noche y todavía sin entregar. */
+  async hayPedidoAbiertoOReciente(ctx: ContextoCheckout): Promise<boolean> {
+    return (
+      (await this.hayPedidoAbierto(ctx)) ||
+      (await this.historial.pedidoEnCurso(ctx.conversacionId)) !== null
+    );
+  }
+
+  /**
+   * "¿No son 45 mil?" en medio del checkout: el resumen con los valores
+   * reales y los botones para corregir o hablar con una persona. A la
+   * segunda duda en el mismo paso pasa a una persona. false sin checkout.
+   */
+  async atenderDuda(ctx: ContextoCheckout): Promise<boolean> {
+    const checkout = await this.envios.obtener(ctx);
+    if (!checkout || checkout.pausado) return false;
+    if (contarDuda(checkout) >= MAX_DUDAS_POR_PASO) {
+      await this.envios.guardar(ctx, checkout);
+      await this.equipo.derivar(ctx);
+      return true;
+    }
+    const resumen = await this.preguntas.resumenActual(ctx, checkout);
+    if (!resumen) return false;
+    await this.envios.guardar(ctx, checkout);
+    await this.envios.textoConOpciones(ctx, textoDuda(resumen), BOTONES_DUDA);
+    return true;
+  }
+
+  /** "Corregir pedido": borra el pedido en curso y la sesión del modelo. */
+  async corregir(ctx: ContextoCheckout): Promise<void> {
+    await this.envios.limpiar(ctx);
+    await this.envios.reiniciarModelo(ctx);
+    await this.envios.texto(ctx, TEXTO_PEDIDO_CORREGIDO);
+  }
+
+  /** "¿Ya salió?": el estado real del último pedido. false si no hay uno de esta noche. */
+  async contarEstado(ctx: ContextoCheckout): Promise<boolean> {
+    const pedido = await this.historial.ultimoPedido(ctx.conversacionId);
+    if (!pedido) return false;
+    const { texto, derivar } = respuestaEstadoPedido(pedido);
+    if (derivar) {
+      await this.equipo.derivar(ctx, texto);
+    } else {
+      await this.envios.texto(ctx, texto);
+    }
+    return true;
+  }
+
+  derivar(ctx: ContextoCheckout, mensaje?: string): Promise<void> {
+    return this.equipo.derivar(ctx, mensaje);
+  }
+
+  avisar(ctx: ContextoCheckout, mensaje: string): Promise<void> {
+    return this.equipo.avisar(ctx, mensaje);
+  }
+}

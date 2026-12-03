@@ -46,6 +46,7 @@ import { RespuestaBotService } from './respuesta-bot.service';
 import { AtencionDeterministaService } from './atencion-determinista.service';
 import { PedidoSocialService } from './pedido-social.service';
 import { PasoAEquipoService } from './paso-a-equipo.service';
+import { PedidoAbiertoService } from './pedido-abierto.service';
 import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
 import { MasPedidasService } from './mas-pedidas.service';
@@ -99,6 +100,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     RespuestaSocialService,
     RespuestaFijaWhatsappService,
     PasoAEquipoService,
+    PedidoAbiertoService,
     MasPedidasService,
     VitrinaSocialService,
     InteresProductoService,
