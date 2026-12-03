@@ -105,6 +105,16 @@ export class MetaGraphService {
     );
   }
 
+  /** Plantilla aprobada de WhatsApp (sirve fuera de la ventana de 24 h). */
+  async enviarPlantilla(
+    destinatarioId: string,
+    cuerpo: Record<string, unknown>,
+  ): Promise<void> {
+    await this.conReintentos(() =>
+      this.postWhatsapp({ to: destinatarioId, ...cuerpo }),
+    );
+  }
+
   async enviarBotones(
     canal: CanalMensajeria,
     destinatarioId: string,

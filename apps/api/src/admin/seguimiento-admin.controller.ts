@@ -85,7 +85,7 @@ export class SeguimientoAdminController {
     return this.seguimiento.actualizarEstadoConversacion(
       id,
       body.estado,
-      usuario.id,
+      usuario,
     );
   }
 

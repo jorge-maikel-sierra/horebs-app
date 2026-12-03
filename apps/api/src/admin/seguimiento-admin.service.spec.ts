@@ -18,6 +18,8 @@ const CONVERSACION = {
   ultima_interaccion: new Date().toISOString(),
 } as ConversacionCompleta;
 
+const USUARIO = { id: 'u-1', email: 'caja@horebs.test' };
+
 describe('SeguimientoAdminService: ventana de 24 h', () => {
   it('pasadas 24 h desde el último mensaje del cliente no deja escribir (409)', async () => {
     const vieja = {
@@ -130,10 +132,10 @@ describe('SeguimientoAdminService: conversaciones', () => {
     const { servicio, llamadas } = crearServicio();
 
     await expect(
-      servicio.actualizarEstadoConversacion('cv-1', 'cerrado'),
+      servicio.actualizarEstadoConversacion('cv-1', 'cerrado', USUARIO),
     ).rejects.toThrow(BadRequestException);
     await expect(
-      servicio.actualizarEstadoConversacion('cv-1', 'derivado'),
+      servicio.actualizarEstadoConversacion('cv-1', 'derivado', USUARIO),
     ).resolves.toEqual({ id: 'cv-1', estado: 'derivado' });
     expect(llamadas).toEqual(['estado']);
   });
@@ -144,11 +146,24 @@ describe('SeguimientoAdminService: conversaciones', () => {
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
 
-    await servicio.actualizarEstadoConversacion('cv-1', 'bot', 'usr-9');
+    await servicio.actualizarEstadoConversacion('cv-1', 'bot', USUARIO);
 
     expect(log).toHaveBeenCalledWith(
-      expect.stringContaining('cv-1 → bot desde el panel (usuario usr-9)'),
+      'Conversación cv-1 pasa a "bot" desde el panel — usuario=caja@horebs.test (u-1)',
     );
+    log.mockRestore();
+  });
+
+  it('un estado inválido no deja rastro de cambio', async () => {
+    const { servicio } = crearServicio();
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+
+    await expect(
+      servicio.actualizarEstadoConversacion('cv-1', 'cerrado', USUARIO),
+    ).rejects.toThrow(BadRequestException);
+    expect(log).not.toHaveBeenCalled();
     log.mockRestore();
   });
 

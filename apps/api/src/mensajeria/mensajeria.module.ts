@@ -54,6 +54,8 @@ import { VitrinaSocialService } from './vitrina-social.service';
 import { InteresProductoService } from './interes-producto.service';
 import { ReavisoDerivacionService } from './reaviso-derivacion.service';
 import { ToqueInteresService } from './toque-interes.service';
+import { PlantillasWhatsappService } from './plantillas-whatsapp.service';
+import { PreferenciasContactoService } from './preferencias-contacto.service';
 
 @Module({
   imports: [
@@ -110,6 +112,8 @@ import { ToqueInteresService } from './toque-interes.service';
     RegistroEntranteService,
     LimpiezaMensajeriaService,
     ComentariosService,
+    PlantillasWhatsappService,
+    PreferenciasContactoService,
     ComentariosInstagramService,
     ArchivosChatService,
     EfectosEntranteService,

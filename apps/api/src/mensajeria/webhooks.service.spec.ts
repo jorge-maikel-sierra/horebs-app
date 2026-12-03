@@ -107,8 +107,9 @@ function crearServicio(opciones: Opciones = {}) {
       origen as unknown as OrigenConversacionService,
       { get: () => 'app-bot' } as unknown as ConfigService,
       {
-        aplicar: (_c: unknown, _m: unknown, media?: { tipo: string }) => {
-          if (media) archivados.push(media.tipo);
+        aplicar: (_c: unknown, _m: unknown, e: EventoEntrante) => {
+          llamadas.push('efectos');
+          if (e.media) archivados.push(e.media.tipo);
         },
       } as unknown as EfectosEntranteService,
     ),
@@ -237,6 +238,7 @@ describe('WebhooksService.manejarEvento', () => {
       'transcribirNota',
       'registrarInteraccion',
       'registrarMensaje',
+      'efectos',
       'atenderArchivo',
       'responder',
     ]);
@@ -299,6 +301,20 @@ describe('WebhooksService.manejarEvento', () => {
     await servicio.manejarEvento(evento());
 
     expect(registrados).toEqual(['hola']);
+    expect(llamadas).not.toContain('responder');
+  });
+
+  it('"No recibir más mensajes" de una plantilla se guarda y el bot no contesta', async () => {
+    const { servicio, llamadas } = crearServicio();
+
+    await servicio.manejarEvento(
+      evento({
+        texto: 'No recibir más mensajes',
+        entrada: { tipo: 'boton', id: 'ck:promo:baja' },
+      }),
+    );
+
+    expect(llamadas).toContain('efectos');
     expect(llamadas).not.toContain('responder');
   });
 

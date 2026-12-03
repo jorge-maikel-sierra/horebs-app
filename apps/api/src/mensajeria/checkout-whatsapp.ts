@@ -75,6 +75,8 @@ export const BOTON = {
   otraCosa: 'ck:lomismo:otro',
   adicionalesSi: 'ck:ad:si',
   adicionalesNo: 'ck:ad:no',
+  /** "No recibir más mensajes" de las plantillas de WhatsApp. */
+  noRecibir: 'ck:promo:baja',
 } as const;
 
 /** Filas de las listas de adicionales: ck:ad:p:<producto> y ck:ad:z:<variante de la pizza>. */

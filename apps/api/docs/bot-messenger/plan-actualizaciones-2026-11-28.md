@@ -108,7 +108,7 @@
   - 9: "¿ya salió?" contesta con el estado real del último pedido de la conversación; si figura entregado o cancelado, pasa a una persona (`estado-pedido-cliente.ts`).
   - 10: en Messenger e Instagram, una foto con un pedido abierto o de esa noche pasa al equipo. Un comprobante de transferencia ya se guardaba.
 - **Fase 3:**
-  - 11: el cambio de estado desde el panel deja en el log quién lo hizo, y "Devolver al bot" avisa si una persona le respondió al cliente en las últimas 2 horas. El caso del 19 nov ya estaba resuelto: la pausa al escribir desde el panel o desde Meta llegó el 23 nov.
+  - 11: el cambio de estado desde el panel deja en el log quién lo hizo (PR #4), y "Devolver al bot" avisa si una persona le respondió al cliente en las últimas 2 horas. El caso del 19 nov ya estaba resuelto: la pausa al escribir desde el panel o desde Meta llegó el 23 nov.
   - 12: decisión del dueño (3 dic 2026): si cambian varios estados en menos de 2 minutos, solo se avisa el último (`ultimo-por-clave.ts`). Cada aviso sale 2 minutos después del cambio.
   - 13: el prompt ya prohibía "Familiar" y nombrar barrios; se agregó no comentar el barrio o la dirección del cliente. Falta medir si conviene otro modelo para Messenger.
   - 14: pendiente, es una medición del embudo y del toque de los 30 min.
