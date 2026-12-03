@@ -7,7 +7,6 @@ import { CheckoutHistorialService } from './checkout-historial.service';
 import { CheckoutPedidoService } from './checkout-pedido.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import {
-  aplicarNombreYApellido,
   BOTON,
   BOTONES_LO_MISMO,
   BOTONES_MODALIDAD,
@@ -15,20 +14,17 @@ import {
   contextoSinMensaje,
   esBotonCheckout,
   esCancelar,
-  esNombrePlausible,
   esPregunta,
   faltaTelefono,
-  horaDe,
   listaItems,
   MENSAJE_CERRADO,
+  PREFIJO_COMBO,
   metodoPagoDe,
-  modalidadDe,
   siguientePaso,
   telefonoDelContexto,
   textoLoMismo,
   tieneNombreReal,
   TEXTO_DIRECCION_INCOMPLETA,
-  TEXTO_NOMBRE_NO_ENTENDIDO,
   TEXTO_PEDIDO_CANCELADO,
   TEXTO_PEDIDO_VIEJO,
   TEXTO_PEDIR_NOMBRE,
@@ -37,6 +33,13 @@ import {
   type EntradaCheckout,
   type MetodoPagoBot,
 } from './checkout-whatsapp';
+import {
+  fueraDeTurno,
+  pasoHora,
+  pasoModalidad,
+  pasoNombre,
+  type ResultadoPaso,
+} from './checkout-pasos';
 import type {
   CheckoutWhatsapp,
   ItemCarritoPendiente,
@@ -128,12 +131,37 @@ export class CheckoutWhatsappService {
       return false;
     }
 
+    if (checkout.pausado) return this.reanudar(ctx, checkout, entrada);
+
+    const adelantado = fueraDeTurno(checkout, entrada);
+    if (await this.aplicar(ctx, checkout, adelantado)) return true;
+
     if (
       entrada.tipo === 'texto' &&
       (await this.textoLibre(ctx, checkout, entrada.texto))
     ) {
       return true;
     }
+    return this.manejarPaso(ctx, checkout, entrada);
+  }
+
+  /**
+   * Tras intervenir una persona, solo un botón del checkout lo retoma; si el
+   * cliente ya pidió (el equipo se lo tomó a mano), se descarta.
+   */
+  private async reanudar(
+    ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
+    entrada: EntradaCheckout,
+  ): Promise<boolean> {
+    if (entrada.tipo !== 'boton' || !esBotonCheckout(entrada.id)) return false;
+    const telefono = telefonoDelContexto(ctx);
+    if (telefono && (await this.historial.pidioHacePoco(telefono))) {
+      await this.envios.limpiar(ctx);
+      await this.envios.texto(ctx, TEXTO_PEDIDO_VIEJO);
+      return true;
+    }
+    delete checkout.pausado;
     return this.manejarPaso(ctx, checkout, entrada);
   }
 
@@ -175,7 +203,9 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     id: string,
   ): Promise<boolean> {
-    if (id === BOTON.loMismo) {
+    if (id.startsWith(PREFIJO_COMBO)) {
+      await this.pedirCombo(ctx, id.slice(PREFIJO_COMBO.length));
+    } else if (id === BOTON.loMismo) {
       await this.repetirUltimoPedido(ctx);
     } else if (id === BOTON.verMenu) {
       await this.envios.catalogo(ctx, URL_CATALOGO);
@@ -187,6 +217,15 @@ export class CheckoutWhatsappService {
     return true;
   }
 
+  private async pedirCombo(
+    ctx: ContextoCheckout,
+    varianteId: string,
+  ): Promise<void> {
+    const { disponibles, noDisponibles } =
+      await this.historial.carritoDeVariante(varianteId);
+    await this.iniciar(ctx, disponibles, noDisponibles, null);
+  }
+
   private async manejarPaso(
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
@@ -196,41 +235,33 @@ export class CheckoutWhatsappService {
       case 'adicionales':
         return this.manejarAdicionales(ctx, checkout, entrada);
       case 'modalidad':
-        return this.manejarModalidad(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoModalidad(checkout, entrada));
       case 'direccion':
         return this.manejarDireccion(ctx, checkout, entrada);
       case 'nombre':
-        return this.manejarNombre(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoNombre(checkout, entrada));
       case 'telefono':
         return this.manejarTelefono(ctx, checkout, entrada);
       case 'hora':
-        return this.manejarHora(ctx, checkout, entrada);
+        return this.aplicar(ctx, checkout, pasoHora(checkout, entrada));
       case 'pago':
         return this.manejarPago(ctx, checkout, entrada);
     }
   }
 
-  private async manejarModalidad(
+  private async aplicar(
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
+    resultado: ResultadoPaso,
   ): Promise<boolean> {
-    const modalidad = modalidadDe(entrada);
-    if (!modalidad) return false;
-    checkout.modalidad = modalidad;
-    await this.avanzar(ctx, checkout);
-    return true;
-  }
-
-  private async manejarHora(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
-  ): Promise<boolean> {
-    const hora = horaDe(entrada);
-    if (!hora) return false;
-    checkout.entrega = hora;
-    await this.avanzar(ctx, checkout);
+    if (resultado.tipo === 'ignorar') return false;
+    if (resultado.tipo === 'avanzar') {
+      if (resultado.aviso) await this.envios.texto(ctx, resultado.aviso);
+      await this.avanzar(ctx, checkout);
+      return true;
+    }
+    if (resultado.guardar) await this.envios.guardar(ctx, checkout);
+    await this.envios.texto(ctx, resultado.texto);
     return true;
   }
 
@@ -280,30 +311,6 @@ export class CheckoutWhatsappService {
     }
     if (entrada.tipo !== 'texto' || esPregunta(entrada.texto)) return false;
     await this.envios.texto(ctx, TEXTO_DIRECCION_INCOMPLETA);
-    return true;
-  }
-
-  private async manejarNombre(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-    entrada: EntradaCheckout,
-  ): Promise<boolean> {
-    if (entrada.tipo !== 'texto') return false;
-    if (!esNombrePlausible(entrada.texto)) {
-      if (esPregunta(entrada.texto)) return false;
-      await this.envios.texto(ctx, TEXTO_NOMBRE_NO_ENTENDIDO);
-      return true;
-    }
-    if (!aplicarNombreYApellido(checkout, entrada.texto)) return false;
-    if (!checkout.apellido) {
-      await this.envios.guardar(ctx, checkout);
-      await this.envios.texto(
-        ctx,
-        `Gracias, ${checkout.nombre}. ¿Y tu apellido?`,
-      );
-      return true;
-    }
-    await this.avanzar(ctx, checkout);
     return true;
   }
 
@@ -376,6 +383,8 @@ export class CheckoutWhatsappService {
   async ofrecerLoMismo(ctx: ContextoCheckout): Promise<boolean> {
     // Fuera de horario responde Gemini (sabe el horario por obtener_horario).
     if (estadoAtencion(new Date()) === 'cerrado') return false;
+    // Con un pedido en camino o un reclamo atendido, ofrecer otro molesta.
+    if (await this.historial.enAtencion(ctx)) return false;
     const { disponibles } = await this.historial.ultimoPedidoRepetible(
       ctx.identificadorExterno,
     );
@@ -398,7 +407,7 @@ export class CheckoutWhatsappService {
   /** Vuelve a hacer la pregunta del paso en curso. false si no hay checkout. */
   async repreguntar(ctx: ContextoCheckout): Promise<boolean> {
     const checkout = await this.envios.obtener(ctx);
-    if (!checkout) return false;
+    if (!checkout || checkout.pausado) return false;
     await this.avanzar(ctx, checkout);
     return true;
   }

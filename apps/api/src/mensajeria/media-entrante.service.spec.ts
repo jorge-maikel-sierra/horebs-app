@@ -1,5 +1,4 @@
 import type { ComprobantesService } from './comprobantes.service';
-import type { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import type { GeminiService } from './gemini.service';
 import {
@@ -8,7 +7,9 @@ import {
   MediaEntranteService,
 } from './media-entrante.service';
 import type { MetaGraphService } from './meta-graph.service';
+import type { PasoAEquipoService } from './paso-a-equipo.service';
 import type { EventoEntrante } from './parseo-webhook';
+import { MENSAJE_ARCHIVO_RECIBIDO } from './textos-whatsapp';
 
 function evento(extra: Partial<EventoEntrante> = {}): EventoEntrante {
   return {
@@ -33,7 +34,6 @@ interface Opciones {
 
 function crearServicio(opciones: Opciones = {}) {
   const enviados: string[] = [];
-  const registrados: string[] = [];
   const procesados: unknown[] = [];
   const gemini = {
     transcribirAudio: () => Promise.resolve(opciones.transcripcion ?? null),
@@ -48,9 +48,14 @@ function crearServicio(opciones: Opciones = {}) {
       return Promise.resolve();
     },
   };
-  const conversaciones = {
-    registrarMensaje: (_id: string, _dir: string, texto: string) => {
-      registrados.push(texto);
+  const derivados: string[] = [];
+  const equipo = {
+    avisar: (_ctx: unknown, texto: string) => {
+      enviados.push(texto);
+      return Promise.resolve();
+    },
+    derivar: (_ctx: unknown, texto: string) => {
+      derivados.push(texto);
       return Promise.resolve();
     },
   };
@@ -66,10 +71,10 @@ function crearServicio(opciones: Opciones = {}) {
   const servicio = new MediaEntranteService(
     gemini as unknown as GeminiService,
     metaGraph as unknown as MetaGraphService,
-    conversaciones as unknown as ConversacionesService,
+    equipo as unknown as PasoAEquipoService,
     comprobantes as unknown as ComprobantesService,
   );
-  return { servicio, enviados, registrados, procesados };
+  return { servicio, enviados, derivados, procesados };
 }
 
 describe('MediaEntranteService.transcribirNota', () => {
@@ -196,8 +201,8 @@ describe('MediaEntranteService.atenderArchivo', () => {
     ]);
   });
 
-  it('una foto que no era comprobante recibe la respuesta fija', async () => {
-    const { servicio, enviados, registrados } = crearServicio({
+  it('una foto de WhatsApp sin pedido esperándola pasa al equipo', async () => {
+    const { servicio, enviados, derivados } = crearServicio({
       comprobante: false,
     });
 
@@ -207,12 +212,12 @@ describe('MediaEntranteService.atenderArchivo', () => {
     );
 
     expect(atendido).toBe(true);
-    expect(enviados).toEqual([MENSAJE_SOLO_TEXTO]);
-    expect(registrados).toEqual([MENSAJE_SOLO_TEXTO]);
+    expect(derivados).toEqual([MENSAJE_ARCHIVO_RECIBIDO]);
+    expect(enviados).toEqual([]);
   });
 
-  it('si falla guardar el comprobante, responde como si no lo fuera', async () => {
-    const { servicio, enviados } = crearServicio({
+  it('si falla guardar el comprobante, también pasa al equipo', async () => {
+    const { servicio, derivados } = crearServicio({
       comprobante: new Error('storage'),
     });
 
@@ -221,7 +226,7 @@ describe('MediaEntranteService.atenderArchivo', () => {
       conversacion('bot'),
     );
 
-    expect(enviados).toEqual([MENSAJE_SOLO_TEXTO]);
+    expect(derivados).toEqual([MENSAJE_ARCHIVO_RECIBIDO]);
   });
 
   it('un audio que no se pudo transcribir recibe su respuesta fija', async () => {

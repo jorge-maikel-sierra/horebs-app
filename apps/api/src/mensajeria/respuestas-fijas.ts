@@ -1,4 +1,5 @@
 import {
+  AVISO_ZONA_LEJANA,
   COBERTURA_DOMICILIO,
   ENLACE_WHATSAPP_NEGOCIO,
 } from '../common/contacto';
@@ -111,7 +112,7 @@ export function textoUbicacion(): string {
 }
 
 export function textoDomicilio(): string {
-  return `Llegamos a ${COBERTURA_DOMICILIO} 🛵 El domicilio cuesta ${pesos(COSTO_DOMICILIO_DEFAULT)}.\nAl armar tu pedido me escribes tu dirección (calle o carrera, barrio y una referencia).`;
+  return `Llegamos a ${COBERTURA_DOMICILIO} 🛵 El domicilio cuesta ${pesos(COSTO_DOMICILIO_DEFAULT)}.\n${AVISO_ZONA_LEJANA}\nAl armar tu pedido me escribes tu dirección (calle o carrera, barrio y una referencia).`;
 }
 
 export function textoGracias(): string {

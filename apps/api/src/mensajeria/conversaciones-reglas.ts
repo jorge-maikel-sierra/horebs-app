@@ -1,5 +1,6 @@
 import type {
   CanalMensajeria,
+  CheckoutWhatsapp,
   ConfiguracionSeguimiento,
   EstadoConversacion,
 } from './conversaciones.tipos';
@@ -106,14 +107,26 @@ export function variantesTelefonoCO(telefono: string): string[] {
   return [digitos, `57${digitos}`, `+57${digitos}`];
 }
 
+/**
+ * El carrito y el checkout se conservan: el 2 dic 2026 un saludo del equipo
+ * los borraba y el cliente recibía "ese pedido ya no está en curso".
+ */
 export function payloadEstadoManual(estado: string): Record<string, unknown> {
   return {
     estado,
     gemini_interaction_id: null,
     seguimiento_etapa: 'ninguna',
     seguimiento_enviado_en: null,
-    carrito_pendiente: null,
-    checkout: null,
+  };
+}
+
+/** El checkout a medias queda en pausa y sin seguimiento automático. */
+export function payloadPausaCheckout(
+  checkout: CheckoutWhatsapp,
+): Record<string, unknown> {
+  return {
+    checkout: { ...checkout, pausado: true },
+    seguimiento_etapa: 'oferta_enviada',
   };
 }
 

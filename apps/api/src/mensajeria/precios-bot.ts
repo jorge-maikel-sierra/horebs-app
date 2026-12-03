@@ -1,0 +1,108 @@
+import type { ProductoDto } from '../catalog/catalog.service';
+import { esAdicional } from './adicionales';
+import { buscarProductoUnico } from './busqueda-productos';
+import { PREFIJO_COMBO } from './checkout-whatsapp';
+import { normalizarConsulta } from './intenciones-whatsapp';
+import type { BotonRespuesta } from './mensajes-interactivos';
+import { pesos } from './resumen-pedido';
+
+/** Textos de precios armados solo con lo que hay en el catálogo. */
+
+const TAMANOS = ['Personal', 'Mediana', 'Grande'];
+const MAX_BOTONES = 3;
+// Quitadas estas palabras, un "precio" a secas no nombra nada.
+const RELLENO =
+  /\b(q|que|cual|cuales|por|cuanto|sale|salen|vale|valen|cuesta|cuestan|precio|precios|valor|el|la|las|los|de|tiene|tienen|me|regala|regalas|favor|porfa|es|y|a|como|son)\b|[?.!]/g;
+
+function precioDe(v: ProductoDto['variantes'][number]): number {
+  return v.precio_oferta ?? v.precio;
+}
+
+export function comboDe(productos: ProductoDto[]): ProductoDto | null {
+  return (
+    productos.find((p) => /^combo\b/i.test(p.nombre) && p.variantes.length) ??
+    null
+  );
+}
+
+function rangoDeTamano(
+  productos: ProductoDto[],
+  tamano: string,
+): string | null {
+  const precios = productos
+    .filter((p) => !esAdicional(p.nombre))
+    .flatMap((p) => p.variantes)
+    .filter((v) => v.nombre.toLowerCase() === tamano.toLowerCase())
+    .map(precioDe);
+  if (precios.length === 0) return null;
+  const min = Math.min(...precios);
+  const max = Math.max(...precios);
+  const rango = min === max ? pesos(min) : `de ${pesos(min)} a ${pesos(max)}`;
+  return `• ${tamano}: ${rango}`;
+}
+
+function lineaCombo(productos: ProductoDto[]): string | null {
+  const combo = comboDe(productos);
+  if (!combo) return null;
+  return `🔥 ${combo.nombre}: ${pesos(Math.min(...combo.variantes.map(precioDe)))}`;
+}
+
+/** "Personal: de $15.000 a $26.000…" más el combo; null si no hay pizzas. */
+export function textoPreciosGenerales(productos: ProductoDto[]): string | null {
+  const rangos = TAMANOS.map((t) => rangoDeTamano(productos, t)).filter(
+    (l) => l !== null,
+  );
+  if (rangos.length === 0) return null;
+  return [
+    'Precios de nuestras pizzas según el sabor 🍕',
+    ...rangos,
+    lineaCombo(productos),
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+
+function textoPreciosProducto(producto: ProductoDto): string {
+  const lineas = producto.variantes.map(
+    (v) => `• ${v.nombre}: ${pesos(precioDe(v))}`,
+  );
+  return [`*${producto.nombre}* 🍕`, ...lineas].join('\n');
+}
+
+/**
+ * La respuesta a una pregunta de precio: la del producto nombrado, o la tabla
+ * general si pregunta por pizzas sin decir cuál. null → no se entendió.
+ */
+export function textoPrecio(
+  consulta: string,
+  productos: ProductoDto[],
+): string | null {
+  const t = normalizarConsulta(consulta);
+  const { encontrado } = buscarProductoUnico(t, productos);
+  if (encontrado) return textoPreciosProducto(encontrado);
+  const generica =
+    /\b(pizzas?|pieza|personal|mediana|grande|porcion\w*|familiar)\b/.test(t) ||
+    t.replace(RELLENO, '').trim() === '';
+  return generica ? textoPreciosGenerales(productos) : null;
+}
+
+/** El combo tal como está en el catálogo; null si hoy no se vende. */
+export function textoCombo(productos: ProductoDto[]): string | null {
+  const combo = comboDe(productos);
+  if (!combo) return null;
+  const precio = pesos(Math.min(...combo.variantes.map(precioDe)));
+  return [
+    `🔥 *${combo.nombre}*: ${precio}`,
+    combo.descripcion,
+    'El combo no admite cambios ni adicionales.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Un botón por bebida del combo: al tocarlo arranca el pedido. */
+export function botonesCombo(productos: ProductoDto[]): BotonRespuesta[] {
+  return (comboDe(productos)?.variantes ?? [])
+    .slice(0, MAX_BOTONES)
+    .map((v) => ({ id: `${PREFIJO_COMBO}${v.id}`, titulo: v.nombre }));
+}

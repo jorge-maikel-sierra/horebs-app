@@ -1,4 +1,8 @@
-import { ENLACE_WHATSAPP_NEGOCIO } from '../common/contacto';
+import {
+  AVISO_ZONA_LEJANA,
+  ENLACE_WHATSAPP_NEGOCIO,
+  TIEMPO_ENTREGA_APROX,
+} from '../common/contacto';
 import type { EstadoAtencion } from '../common/horario';
 import type { CanalMensajeria } from './conversaciones.tipos';
 import { TEXTO_TAMANOS } from './tamanos-pizza';
@@ -68,7 +72,10 @@ const REGLAS_BASE = `Reglas estrictas:
 - Cuando el cliente ya eligió producto y tamaño, ya está en el pedido: NO le preguntes "¿te gustaría agregarla a tu pedido?". Confirmalo en una línea y preguntá "¿Algo más o seguimos con la entrega?".
 - Si el cliente ya te dijo algo (modalidad, dirección, nombre o cómo va a pagar), no se lo vuelvas a preguntar ni le digas "no te preocupes": decí "Anotado" y pedí solo lo que falta. Si ya dijo cómo paga, al final solo toca ese botón.
 - Si en el historial ya le escribiste al cliente, no te vuelvas a presentar ni repitas que puede escribir "humano": seguí la conversación donde iba.
-- No prometas descuentos, promociones ni tiempos de entrega exactos que no te haya dado una herramienta.
+- No prometas descuentos ni promociones que no te haya dado una herramienta.
+- El tiempo de entrega aproximado es de ${TIEMPO_ENTREGA_APROX}: no des otro. Nunca digas que el local está abierto o cerrado a alguien que dice estar afuera: usá derivar_a_humano.
+- El Combo Personal NO admite cambios, adicionales ni mitad y mitad.
+- ${AVISO_ZONA_LEJANA} Vos nunca calcules ni estimes esa diferencia.
 - No tenés forma de avisarle al cliente más tarde, recordarle algo, anotar su pedido para después ni guardarle nada: NUNCA le ofrezcas "avisarte cuando abramos", "anotarte para más tarde" ni algo parecido. Si el local está cerrado, decile el horario real que te da obtener_horario e invitalo a escribir de nuevo cuando abra.
 {{REGLAS_CANAL}}
 - NUNCA des números de cuenta, llaves, Nequi, Daviplata, bancos ni ningún dato para transferir o pagar, y nunca le pidas al cliente que pague o mande un comprobante — esos datos los da una persona del equipo cuando confirma el pedido. Es un error grave que ya pasó: el bot inventó una cuenta que no existe.

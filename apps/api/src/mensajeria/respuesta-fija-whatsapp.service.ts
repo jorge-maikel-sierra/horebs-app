@@ -1,53 +1,164 @@
 import { Injectable } from '@nestjs/common';
+import { CatalogService } from '../catalog/catalog.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
-import type { ContextoCheckout } from './checkout-whatsapp';
+import { BOTON, type ContextoCheckout } from './checkout-whatsapp';
 import { URL_CATALOGO } from './gemini-prompt';
 import {
+  intencionWhatsapp,
+  type IntencionWhatsapp,
+} from './intenciones-whatsapp';
+import { PasoAEquipoService } from './paso-a-equipo.service';
+import { botonesCombo, textoCombo, textoPrecio } from './precios-bot';
+import {
   detectarIntenciones,
+  textoDeIntencion,
+  textoDomicilio,
   textoGracias,
-  textoUbicacion,
+  textoSaludo,
+  type IntencionFija,
 } from './respuestas-fijas';
+import {
+  BOTONES_SALUDO,
+  TEXTO_SIN_DESCUENTO_VOLUMEN,
+  textoEnlaceCatalogo,
+  textoTiempoEntrega,
+} from './textos-whatsapp';
 
-export type FijaWhatsapp = 'menu' | 'ubicacion' | 'gracias';
+export type FijaWhatsapp = IntencionWhatsapp | IntencionFija;
 
-/**
- * Las pocas preguntas de WhatsApp que se contestan sin el modelo. El 1 dic
- * 2026 el modelo le preguntó a un cliente "¿de qué restaurante?" al pedirle el
- * menú, y a otro lo trató como un pedido nuevo al decir "Ok" tras su pedido.
- * Solo cuando el mensaje es eso y nada más: lo demás sigue siendo del modelo.
- */
-export function fijaWhatsappDe(texto: string): FijaWhatsapp | null {
-  const intenciones = detectarIntenciones(texto);
-  if (intenciones.length === 1 && intenciones[0] === 'gracias') {
-    return 'gracias';
-  }
-  const soloMenuYPrecios = intenciones.every(
-    (i) => i === 'menu' || i === 'precios',
-  );
-  if (intenciones.includes('menu') && soloMenuYPrecios) return 'menu';
-  if (intenciones.length === 1 && intenciones[0] === 'ubicacion') {
-    return 'ubicacion';
-  }
-  return null;
+function pasaAlEquipo(f: FijaWhatsapp): f is 'urgencia' | 'humano' {
+  return f === 'urgencia' || f === 'humano';
 }
 
+// El cliente ya está en WhatsApp: pedir "el número de WhatsApp" es otra cosa.
+const SIN_RESPUESTA_FIJA: IntencionFija[] = ['whatsapp'];
+
+/**
+ * Qué se contesta sin el modelo; vacío → responde Gemini. Primero lo propio de
+ * WhatsApp (anuncio, combo, tiempos) y después las preguntas comunes.
+ */
+export function fijasWhatsappDe(texto: string): FijaWhatsapp[] {
+  const comunes = detectarIntenciones(texto);
+  if (comunes.includes('humano')) return ['humano'];
+  if (comunes.includes('linkPago')) return ['linkPago'];
+  const propia = intencionWhatsapp(texto);
+  // "El menú y precios" es el menú: ahí van las fotos y los precios.
+  const pideMenu = comunes.includes('menu') || comunes.includes('pedir');
+  if (pideMenu && (!propia || propia === 'precios')) return ['menu'];
+  if (propia) return [propia];
+  return comunes.filter((i) => !SIN_RESPUESTA_FIJA.includes(i));
+}
+
+/**
+ * Lo que WhatsApp contesta con texto fijo. El 1 y 2 dic 2026 el modelo
+ * preguntó "¿de qué restaurante?", inventó tiempos y mandó listas sin precios.
+ */
 @Injectable()
 export class RespuestaFijaWhatsappService {
-  constructor(private readonly envios: CheckoutEnviosService) {}
+  constructor(
+    private readonly envios: CheckoutEnviosService,
+    private readonly catalog: CatalogService,
+    private readonly equipo: PasoAEquipoService,
+  ) {}
+
+  /** El botón "Ver el combo" del saludo. */
+  verCombo(ctx: ContextoCheckout): Promise<boolean> {
+    return this.combo(ctx);
+  }
 
   /** true si el mensaje ya quedó contestado. */
   async atender(ctx: ContextoCheckout, texto: string): Promise<boolean> {
-    const fija = fijaWhatsappDe(texto);
-    if (fija === 'menu') {
-      await this.envios.catalogo(ctx, URL_CATALOGO);
+    let atendido = false;
+    for (const fija of fijasWhatsappDe(texto)) {
+      atendido = (await this.responder(ctx, fija, texto)) || atendido;
+    }
+    return atendido;
+  }
+
+  private async responder(
+    ctx: ContextoCheckout,
+    fija: FijaWhatsapp,
+    texto: string,
+  ): Promise<boolean> {
+    if (pasaAlEquipo(fija)) {
+      await this.equipo.derivar(ctx);
       return true;
     }
-    if (fija === 'ubicacion') {
-      await this.envios.texto(ctx, textoUbicacion());
+    switch (fija) {
+      case 'menu':
+        await this.envios.catalogo(ctx, URL_CATALOGO);
+        return true;
+      case 'combo':
+      case 'comboCambios':
+      case 'descuento':
+        return this.combo(ctx);
+      case 'precios':
+        return this.precio(ctx, texto);
+      case 'cobertura':
+        return this.cobertura(ctx);
+      case 'saludo':
+        await this.envios.botones(ctx, textoSaludo(), BOTONES_SALUDO);
+        return true;
+      case 'gracias':
+        return this.agradecer(ctx);
+      default:
+        return this.texto(ctx, fija);
+    }
+  }
+
+  private async texto(
+    ctx: ContextoCheckout,
+    fija: 'descuentoVolumen' | 'enlaceCatalogo' | 'tiempo' | IntencionFija,
+  ): Promise<boolean> {
+    const respuesta = this.textoDe(fija);
+    if (!respuesta) return false;
+    await this.envios.texto(ctx, respuesta);
+    return true;
+  }
+
+  private textoDe(
+    fija: 'descuentoVolumen' | 'enlaceCatalogo' | 'tiempo' | IntencionFija,
+  ): string | null {
+    if (fija === 'descuentoVolumen') return TEXTO_SIN_DESCUENTO_VOLUMEN;
+    if (fija === 'enlaceCatalogo') return textoEnlaceCatalogo(URL_CATALOGO);
+    if (fija === 'tiempo') return textoTiempoEntrega();
+    return textoDeIntencion(fija, new Date());
+  }
+
+  private async combo(ctx: ContextoCheckout): Promise<boolean> {
+    const productos = await this.catalog.getProductos();
+    const texto = textoCombo(productos);
+    // Sin combo en el catálogo, una promoción la contesta el modelo.
+    if (!texto) return false;
+    await this.envios.textoConOpciones(ctx, texto, botonesCombo(productos));
+    return true;
+  }
+
+  private async precio(
+    ctx: ContextoCheckout,
+    consulta: string,
+  ): Promise<boolean> {
+    const texto = textoPrecio(consulta, await this.catalog.getProductos());
+    if (!texto) return false;
+    await this.envios.textoConOpciones(ctx, texto, [
+      { id: BOTON.verMenu, titulo: 'Ver el menú' },
+    ]);
+    return true;
+  }
+
+  private async cobertura(ctx: ContextoCheckout): Promise<boolean> {
+    const productos = await this.catalog.getProductos();
+    const combo = textoCombo(productos);
+    if (!combo) {
+      await this.envios.texto(ctx, textoDomicilio());
       return true;
     }
-    if (fija === 'gracias') return this.agradecer(ctx);
-    return false;
+    await this.envios.textoConOpciones(
+      ctx,
+      `${textoDomicilio()}\n\n${combo}`,
+      botonesCombo(productos),
+    );
+    return true;
   }
 
   /** Un "ok" a una pregunta del bot es un sí: eso lo entiende el modelo, no este texto. */

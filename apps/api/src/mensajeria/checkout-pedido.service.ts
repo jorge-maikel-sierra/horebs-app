@@ -129,6 +129,7 @@ export class CheckoutPedidoService {
       pedido,
       programadoPara: franja.programadoPara,
       metodo,
+      esDomicilio: checkout.modalidad === 'domicilio',
     });
     this.logger.log(
       `id=${ctx.identificadorExterno} pedido ${pedido.id} creado por el bot — total=${pedido.total} pago=${metodo}`,

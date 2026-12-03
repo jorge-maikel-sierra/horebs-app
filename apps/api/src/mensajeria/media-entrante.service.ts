@@ -3,17 +3,24 @@ import {
   ComprobantesService,
   type ProcesarComprobanteInput,
 } from './comprobantes.service';
-import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import { GeminiService } from './gemini.service';
 import { MetaGraphService } from './meta-graph.service';
+import type { ContextoCheckout } from './checkout-whatsapp';
 import type { EventoEntrante } from './parseo-webhook';
+import { PasoAEquipoService } from './paso-a-equipo.service';
+import { MENSAJE_ARCHIVO_RECIBIDO } from './textos-whatsapp';
 
 // Respuesta fija cuando llega algo que el bot no sabe leer.
 export const MENSAJE_SOLO_TEXTO =
   'Por ahora solo puedo leer mensajes de texto 🙏 ¿Me lo escribes?';
 export const MENSAJE_AUDIO_NO_ENTENDIDO =
   'No pude escuchar bien tu audio 🙏 ¿Me lo escribes?';
+
+/** Una foto o un PDF: lo único que puede ser un comprobante. */
+function esArchivo(tipo: string | undefined): boolean {
+  return tipo === 'imagen' || tipo === 'documento';
+}
 
 /** Lo que llega como archivo: notas de voz, fotos y documentos de WhatsApp. */
 @Injectable()
@@ -23,7 +30,7 @@ export class MediaEntranteService {
   constructor(
     private readonly gemini: GeminiService,
     private readonly metaGraph: MetaGraphService,
-    private readonly conversaciones: ConversacionesService,
+    private readonly equipo: PasoAEquipoService,
     private readonly comprobantes: ComprobantesService,
   ) {}
 
@@ -57,39 +64,48 @@ export class MediaEntranteService {
     // Un sticker queda en el historial; contestarle "solo leo texto" sobra.
     if (media.tipo === 'sticker') return true;
 
-    if (await this.esComprobante(evento, conversacion, mensajeId)) return true;
+    if (
+      esArchivo(media.tipo) &&
+      (await this.guardarComprobante({
+        canal: evento.canal,
+        identificadorExterno: evento.identificadorExterno,
+        telefono: evento.telefono ?? conversacion.telefono ?? null,
+        conversacionId: conversacion.id,
+        mensajeId,
+        mediaId: media.id,
+      }))
+    ) {
+      return true;
+    }
     if (conversacion.estado === 'derivado') return true;
 
-    const respuesta =
-      media.tipo === 'audio' ? MENSAJE_AUDIO_NO_ENTENDIDO : MENSAJE_SOLO_TEXTO;
-    await this.metaGraph.enviarMensajeSesion(
-      evento.canal,
-      evento.identificadorExterno,
-      respuesta,
-    );
-    await this.conversaciones.registrarMensaje(
-      conversacion.id,
-      'saliente_bot',
-      respuesta,
-    );
+    await this.contestar(evento, conversacion, mensajeId);
     return true;
   }
 
-  private async esComprobante(
+  /** Lo que no era un comprobante de un pedido registrado. */
+  private async contestar(
     evento: EventoEntrante,
     conversacion: ConversacionCompleta,
     mensajeId: string,
-  ): Promise<boolean> {
-    const { media } = evento;
-    if (media?.tipo !== 'imagen' && media?.tipo !== 'documento') return false;
-    return this.guardarComprobante({
+  ): Promise<void> {
+    const tipo = evento.media?.tipo;
+    const ctx: ContextoCheckout = {
       canal: evento.canal,
       identificadorExterno: evento.identificadorExterno,
       telefono: evento.telefono ?? conversacion.telefono ?? null,
       conversacionId: conversacion.id,
       mensajeId,
-      mediaId: media.id,
-    });
+    };
+    // Casi siempre es el comprobante de un pedido que tomó una persona.
+    if (esArchivo(tipo) && evento.canal === 'whatsapp') {
+      await this.equipo.derivar(ctx, MENSAJE_ARCHIVO_RECIBIDO);
+      return;
+    }
+    await this.equipo.avisar(
+      ctx,
+      tipo === 'audio' ? MENSAJE_AUDIO_NO_ENTENDIDO : MENSAJE_SOLO_TEXTO,
+    );
   }
 
   private async guardarComprobante(

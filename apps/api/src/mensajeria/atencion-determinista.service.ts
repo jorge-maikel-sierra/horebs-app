@@ -10,6 +10,7 @@ import type { EventoEntrante } from './parseo-webhook';
 import type { CarritoValidado } from './respuesta-bot.service';
 import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
+import { BOTON_VER_COMBO } from './textos-whatsapp';
 
 /**
  * Todo lo que el bot contesta sin pasar por el modelo: primero el checkout
@@ -31,30 +32,42 @@ export class AtencionDeterministaService {
     conversacion: ConversacionCompleta,
     carrito: CarritoValidado | null,
   ): Promise<boolean> {
-    if (await this.checkoutPorBotones(evento, conversacion, carrito)) {
-      return true;
+    if (evento.canal !== 'whatsapp') {
+      return (
+        (await this.checkoutPorBotones(evento, conversacion, carrito)) ||
+        this.social.atender(evento, conversacion)
+      );
     }
-    if (evento.canal === 'whatsapp') {
-      return this.respuestaFijaWhatsapp(evento, conversacion);
+    const atendido =
+      (await this.checkoutPorBotones(evento, conversacion, carrito)) ||
+      (await this.respuestaFijaWhatsapp(evento, conversacion));
+    // El modelo no vio este intercambio: la próxima vez recibe el historial.
+    if (atendido) {
+      await this.conversaciones.reiniciarInteraccionGemini(
+        evento.canal,
+        evento.identificadorExterno,
+      );
     }
-    return this.social.atender(evento, conversacion);
+    return atendido;
   }
 
   private async respuestaFijaWhatsapp(
     evento: EventoEntrante,
     conversacion: ConversacionCompleta,
   ): Promise<boolean> {
-    if (evento.entrada && evento.entrada.tipo !== 'texto') return false;
-    return this.fijaWhatsapp.atender(
-      {
-        canal: evento.canal,
-        identificadorExterno: evento.identificadorExterno,
-        telefono: evento.telefono ?? conversacion.telefono ?? null,
-        conversacionId: conversacion.id,
-        mensajeId: evento.mensajeId,
-      },
-      evento.texto,
-    );
+    const ctx = {
+      canal: evento.canal,
+      identificadorExterno: evento.identificadorExterno,
+      telefono: evento.telefono ?? conversacion.telefono ?? null,
+      conversacionId: conversacion.id,
+      mensajeId: evento.mensajeId,
+    };
+    const { entrada } = evento;
+    if (entrada?.tipo === 'boton' && entrada.id === BOTON_VER_COMBO) {
+      return this.fijaWhatsapp.verCombo(ctx);
+    }
+    if (entrada && entrada.tipo !== 'texto') return false;
+    return this.fijaWhatsapp.atender(ctx, evento.texto);
   }
 
   private async checkoutPorBotones(

@@ -40,6 +40,7 @@ import {
   promocionActiva,
 } from '../common/promocion';
 import { armarResumenPedido, pesos } from './resumen-pedido';
+import { TEXTO_COMBO_SIN_CAMBIOS } from './textos-whatsapp';
 
 export const TEXTO_PEDIR_DIRECCION =
   '¿A dónde te lo llevamos? Escríbeme la dirección completa: calle o carrera, barrio y una referencia (por ejemplo, "frente a la tienda X").';
@@ -212,8 +213,16 @@ export class CheckoutPreguntasService {
     );
     if (!adicional) return false;
     const pizzas = pizzasDelCarrito(await this.carritoResuelto(ctx));
-    if (pizzas.length === 0) return false;
+    if (pizzas.length === 0) return this.rechazarEnCombo(ctx);
     await this.elegirAdicional(ctx, checkout, adicional.id);
+    return true;
+  }
+
+  /** Con solo el combo en el carrito no hay a qué pegarle un adicional. */
+  private async rechazarEnCombo(ctx: ContextoCheckout): Promise<boolean> {
+    const carrito = await this.carritoResuelto(ctx);
+    if (!carrito.some((i) => /^combo\b/i.test(i.productoNombre))) return false;
+    await this.envios.texto(ctx, TEXTO_COMBO_SIN_CAMBIOS);
     return true;
   }
 

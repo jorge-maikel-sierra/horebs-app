@@ -83,6 +83,9 @@ export const PREFIJO_ADICIONAL_PIZZA = 'ck:ad:z:';
 /** Prefijo de las filas de la lista de franjas: ck:hora:ya / ck:hora:18:30. */
 export const PREFIJO_HORA = 'ck:hora:';
 
+/** `ck:combo:<varianteId>` arranca el pedido del combo con esa bebida. */
+export const PREFIJO_COMBO = 'ck:combo:';
+
 export const BOTONES_MODALIDAD = [
   { id: BOTON.domicilio, titulo: '🛵 Domicilio' },
   { id: BOTON.retiro, titulo: '🏃 Retiro' },
@@ -227,7 +230,7 @@ const MAX_PALABRAS_NOMBRE = 5;
 // El 1 dic 2026 un cliente escribió "3043223831 este es el número para que me
 // llame el domicilio nairobis zarraga" y todo quedó como su apellido.
 const PALABRAS_DE_FRASE =
-  /\b(numero|llame|llamen|llamar|domicilio|quiero|pedido|este|esta|porfa|favor|gracias|telefono|celular|whatsapp|direccion|barrio|calle|carrera)\b/;
+  /\b(numero|llame|llamen|llamar|domicilio|quiero|pedido|este|esta|porfa|favor|gracias|telefono|celular|whatsapp|direccion|barrio|calle|carrera|pizzas?|combo|menu|retiro|local)\b/;
 
 /** Un nombre y apellido escritos como tal, no una frase con el dato en medio. */
 export function esNombrePlausible(texto: string): boolean {

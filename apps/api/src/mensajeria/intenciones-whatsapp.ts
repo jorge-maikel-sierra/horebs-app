@@ -1,0 +1,80 @@
+/**
+ * Preguntas de WhatsApp que se repiten (muchas son las sugeridas del anuncio)
+ * y se contestan sin el modelo. Salen de las conversaciones del 1 y 2 dic 2026.
+ */
+export type IntencionWhatsapp =
+  | 'urgencia'
+  | 'comboCambios'
+  | 'descuentoVolumen'
+  | 'enlaceCatalogo'
+  | 'tiempo'
+  | 'cobertura'
+  | 'combo'
+  | 'precios';
+
+// Un mensaje más largo trae datos de un pedido, no una sola pregunta.
+const MAX_LARGO_CONSULTA = 140;
+
+export function normalizarConsulta(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9?.!\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Alguien esperando en la puerta o un pedido que no llega: va a una persona.
+const URGENCIA =
+  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|^(esta|estan) cerrados?[.!]*$/;
+
+const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
+  [
+    'comboCambios',
+    (t) =>
+      /\bcombo\b/.test(t) &&
+      /\b(personaliz\w*|cambi\w*|adicional\w*|agreg\w*|quitar\w*|mitad)\b/.test(
+        t,
+      ),
+  ],
+  [
+    'descuentoVolumen',
+    (t) =>
+      /\bdescuentos?\b/.test(t) &&
+      /\b(pedidos? grandes?|cantidad|volumen|al por mayor)\b/.test(t),
+  ],
+  [
+    'enlaceCatalogo',
+    (t) =>
+      /\b(link|enlace|pagina|url)\b/.test(t) &&
+      /\b(catalogo|menu|carta)\b/.test(t),
+  ],
+  [
+    'tiempo',
+    (t) =>
+      /\b(cuanto|que|q) (tiempo )?(se )?(demora\w*|tarda\w*|de mora)\b|\btiempo (de |se )?(entrega|demora|mora|espera)\b/.test(
+        t,
+      ),
+  ],
+  [
+    'cobertura',
+    (t) => /\b(area|zona) de (entrega|cobertura|domicilios?)\b/.test(t),
+  ],
+  ['combo', (t) => /\b(combos?|vombo|promo|promos|promocion\w*)\b/.test(t)],
+  [
+    'precios',
+    (t) =>
+      /\b(precio|precios|valor|vale|valen|cuesta|cuestan|cuanto (sale|es))\b/.test(
+        t,
+      ) &&
+      !/\b(domicilio|envio|total|todo|mitad|adicional\w*|pedido)\b/.test(t),
+  ],
+];
+
+export function intencionWhatsapp(texto: string): IntencionWhatsapp | null {
+  const t = normalizarConsulta(texto);
+  if (URGENCIA.test(t)) return 'urgencia';
+  if (t.length > MAX_LARGO_CONSULTA) return null;
+  return REGLAS.find(([, regla]) => regla(t))?.[0] ?? null;
+}

@@ -52,6 +52,7 @@ function crearServicio(opciones: Opciones = {}): {
     },
   };
   const conversaciones = {
+    reiniciarInteraccionGemini: () => Promise.resolve(),
     obtenerUltimaInteraccionGemini: () =>
       Promise.resolve(opciones.hiloGemini ?? null),
   };

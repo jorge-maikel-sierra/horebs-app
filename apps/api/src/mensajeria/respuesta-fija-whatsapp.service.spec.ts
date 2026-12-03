@@ -1,7 +1,9 @@
+import type { CatalogService } from '../catalog/catalog.service';
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
+import type { PasoAEquipoService } from './paso-a-equipo.service';
 import {
-  fijaWhatsappDe,
+  fijasWhatsappDe,
   RespuestaFijaWhatsappService,
 } from './respuesta-fija-whatsapp.service';
 
@@ -12,46 +14,74 @@ const CTX: ContextoCheckout = {
   mensajeId: 'wamid.1',
 };
 
-describe('fijaWhatsappDe', () => {
+describe('fijasWhatsappDe', () => {
   it.each([
-    'Buenasme puede regalar el menú y precios',
-    'Carta x fa',
-    'Me regala por favor el menú',
-  ])('"%s" pide el menú', (texto) => {
-    expect(fijaWhatsappDe(texto)).toBe('menu');
-  });
-
-  it.each(['Dirección', 'dónde están ubicados', 'cual es la dirección?'])(
-    '"%s" pide la dirección del negocio',
-    (texto) => {
-      expect(fijaWhatsappDe(texto)).toBe('ubicacion');
-    },
-  );
-
-  it.each(['Ok', 'gracias', 'okey'])('"%s" es un agradecimiento', (texto) => {
-    expect(fijaWhatsappDe(texto)).toBe('gracias');
+    ['Buenasme puede regalar el menú y precios', 'menu'],
+    ['Carta x fa', 'menu'],
+    ['Dirección', 'ubicacion'],
+    ['Ok', 'gracias'],
+    ['Hola', 'saludo'],
+    ['¿Cuál es el área de entrega habitual?', 'cobertura'],
+    ['¿Puedo personalizar mi pizza en el combo?', 'comboCambios'],
+    [
+      '¿Hay algún descuento adicional para pedidos grandes?',
+      'descuentoVolumen',
+    ],
+    ['Vengo por una promo que ví', 'combo'],
+    ['q tiempo de mora el pedido', 'tiempo'],
+    ['Solo quería saber cuánto se demora el pedido', 'tiempo'],
+    ['q vale la pizza familiar', 'precios'],
+    ['Por cuanto sale el precio', 'precios'],
+    ['me regalas el link del catálogo', 'enlaceCatalogo'],
+    ['el pedido nada q llega', 'urgencia'],
+    ['Estoy afuera', 'urgencia'],
+    ['Está cerrado', 'urgencia'],
+    ['De cuantas porciones vienen', 'tamanos'],
+  ])('"%s" → %s', (texto, esperada) => {
+    expect(fijasWhatsappDe(texto)).toContain(esperada);
   });
 
   it.each([
     'quiero una pizza hawaiana mediana',
-    'dónde están ubicados y a qué hora abren',
-    '¿Hay algún descuento adicional para pedidos grandes?',
-    'q vale la pizza familiar',
+    'Cra 6 A N 22 A - 45 Barrio 7 de agosto',
   ])('"%s" lo contesta el modelo', (texto) => {
-    expect(fijaWhatsappDe(texto)).toBeNull();
+    expect(fijasWhatsappDe(texto)).toEqual([]);
   });
 });
+
+const PRODUCTOS = [
+  {
+    nombre: 'Combo Personal',
+    descripcion: 'Pizza personal + bebida',
+    variantes: [
+      { id: 'v-coca', nombre: 'Con Coca-Cola 400 ml', precio: 21900 },
+    ],
+  },
+  {
+    nombre: 'Pizza Hawaiana',
+    variantes: [
+      { id: 'v-hp', nombre: 'Personal', precio: 20000 },
+      { id: 'v-hm', nombre: 'Mediana', precio: 35000 },
+    ],
+  },
+];
 
 function crearServicio(ultimosBot: string[]) {
   const envios = {
     catalogo: jest.fn().mockResolvedValue(undefined),
     texto: jest.fn().mockResolvedValue(undefined),
+    textoConOpciones: jest.fn().mockResolvedValue(undefined),
+    botones: jest.fn().mockResolvedValue(undefined),
     ultimosMensajesBot: jest.fn().mockResolvedValue(ultimosBot),
   };
+  const catalog = { getProductos: jest.fn().mockResolvedValue(PRODUCTOS) };
+  const equipo = { derivar: jest.fn().mockResolvedValue(undefined) };
   const servicio = new RespuestaFijaWhatsappService(
     envios as unknown as CheckoutEnviosService,
+    catalog as unknown as CatalogService,
+    equipo as unknown as PasoAEquipoService,
   );
-  return { servicio, envios };
+  return { servicio, envios, equipo };
 }
 
 describe('RespuestaFijaWhatsappService', () => {
@@ -109,5 +139,55 @@ describe('RespuestaFijaWhatsappService', () => {
     );
     expect(envios.texto).not.toHaveBeenCalled();
     expect(envios.catalogo).not.toHaveBeenCalled();
+  });
+
+  it('la pregunta del anuncio sobre el combo ofrece el botón para pedirlo', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, '¿Puedo personalizar mi pizza en el combo?');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('no admite cambios'),
+      [{ id: 'ck:combo:v-coca', titulo: 'Con Coca-Cola 400 ml' }],
+    );
+  });
+
+  it('el precio de un sabor sale del catálogo', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Que precio tiene la hawaiana');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('Mediana: $35.000'),
+      expect.any(Array),
+    );
+  });
+
+  it('"precio" a secas recibe la tabla por tamaño', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'precio');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('Personal: $20.000'),
+      expect.any(Array),
+    );
+  });
+
+  it('da el tiempo aproximado de entrega', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'cuanto se demora');
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('30 minutos'),
+    );
+  });
+
+  it('un reclamo pasa a una persona', async () => {
+    const { servicio, equipo } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Estoy afuera');
+    expect(equipo.derivar).toHaveBeenCalledWith(CTX);
   });
 });
