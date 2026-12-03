@@ -1,3 +1,5 @@
+import { montoDe } from './monto-bot';
+
 /**
  * Preguntas de WhatsApp que se repiten (muchas son las sugeridas del anuncio)
  * y se contestan sin el modelo. Salen de las conversaciones del 1 y 2 dic 2026.
@@ -25,9 +27,10 @@ export function normalizarConsulta(texto: string): string {
     .trim();
 }
 
-// Alguien esperando en la puerta o un pedido que no llega: va a una persona.
+// Alguien esperando en la puerta, un pedido que no llega o quien no puede leer:
+// va a una persona.
 const URGENCIA =
-  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|^(esta|estan) cerrados?[.!]*$/;
+  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|\bpedido lo (realice|hice|pedi) a las\b|\bno se leer\b|^(que|q) mal[.!]*$|^(esta|estan) cerrados?[.!]*$/;
 
 const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
   [
@@ -65,10 +68,11 @@ const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
   [
     'precios',
     (t) =>
-      /\b(precio|precios|valor|vale|valen|cuesta|cuestan|cuanto (sale|es))\b/.test(
+      montoDe(t) !== null ||
+      (/\b(precio|precios|valor|vale|valen|cuesta|cuestan|cuanto (sale|es))\b/.test(
         t,
       ) &&
-      !/\b(domicilio|envio|total|todo|mitad|adicional\w*|pedido)\b/.test(t),
+        !/\b(domicilio|envio|total|todo|mitad|adicional\w*|pedido)\b/.test(t)),
   ],
 ];
 

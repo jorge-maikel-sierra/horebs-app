@@ -37,6 +37,22 @@ describe('fijasWhatsappDe', () => {
     ['Estoy afuera', 'urgencia'],
     ['Está cerrado', 'urgencia'],
     ['De cuantas porciones vienen', 'tamanos'],
+    ['Y cuántos pedazos trae', 'tamanos'],
+    ['Hasta q horas laboran', 'horario'],
+    ['Hola buenas noches', 'saludo'],
+    ['Hola buenas tardes', 'saludo'],
+    ['Acomo el domicilio', 'domicilio'],
+    ['Esa no es domicilio', 'domicilio'],
+    ['Con el domi incluído cierto', 'domicilio'],
+    ['el pedido lo realice a las 8 ya falta poco para las 10', 'urgencia'],
+    ['q mal', 'urgencia'],
+    [
+      'vaya a escribir porque yo no sé leer, me tienen que enviar audio',
+      'urgencia',
+    ],
+    ['Yo quiero una de 15 mil', 'precios'],
+    ['regálame la de 20', 'precios'],
+    ['50 mil pesos  un pizza  o no', 'precios'],
   ])('"%s" → %s', (texto, esperada) => {
     expect(fijasWhatsappDe(texto)).toContain(esperada);
   });
@@ -44,6 +60,8 @@ describe('fijasWhatsappDe', () => {
   it.each([
     'quiero una pizza hawaiana mediana',
     'Cra 6 A N 22 A - 45 Barrio 7 de agosto',
+    'quiero la de 30',
+    'Nellys Cll 23c 1A-04 Barrio claudia Una pizza de 20 de jamón pollo',
   ])('"%s" lo contesta el modelo', (texto) => {
     expect(fijasWhatsappDe(texto)).toEqual([]);
   });
@@ -159,6 +177,17 @@ describe('RespuestaFijaWhatsappService', () => {
     expect(envios.textoConOpciones).toHaveBeenCalledWith(
       CTX,
       expect.stringContaining('Mediana: $35.000'),
+      expect.any(Array),
+    );
+  });
+
+  it('"la de 20" lista las pizzas de ese precio', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'regálame la de 20');
+    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('• Personal: Hawaiana'),
       expect.any(Array),
     );
   });

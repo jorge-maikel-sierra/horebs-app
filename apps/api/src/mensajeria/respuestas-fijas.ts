@@ -198,6 +198,10 @@ function pideWhatsapp(t: string): boolean {
   );
 }
 
+// "Acomo el domicilio", "esa no es domicilio", "con el domi incluido cierto".
+const DOMICILIO_SUELTO =
+  /\b(a ?como|no es) (es )?(el )?domi(cilio)?\b|\bdomi(cilio)? (incluid\w*|gratis)\b/;
+
 const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ['linkPago', (t) => /checkout\.bold\.co/.test(t)],
   [
@@ -226,6 +230,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'domicilio',
     (t) =>
+      DOMICILIO_SUELTO.test(t) ||
       (/\b(domicilio|envio|llegan|reparten)\b/.test(t) &&
         /\b(cuanto|costo|valor|sale|cuesta|barrios?|zonas?|cubren|cobertura|cobran|casa)\b/.test(
           t,
@@ -243,7 +248,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'horario',
     dice(
-      /\b(horario|a que hora (abren|cierran|atienden|abre|cierra)|hasta que hora|abren|cierran|atienden)\b/,
+      /\b(horario|a que hora (abren|cierran|atienden|abre|cierra)|hasta (que|q) horas?|laboran|abren|cierran|atienden)\b/,
     ),
   ],
   [
@@ -254,7 +259,9 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ],
   [
     'tamanos',
-    dice(/\b(porcion\w*|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/),
+    dice(
+      /\b(porcion\w*|pedazos?|tajadas?|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/,
+    ),
   ],
   [
     'pagos',
@@ -276,14 +283,16 @@ const PALABRAS_SALUDO = new Set([
   'iniciar',
 ]);
 const MAX_PALABRAS_SALUDO = 2;
+// "Hola buenas noches": más largo, pero todo es saludo.
+const PALABRAS_DE_CORTESIA = new Set(['tardes', 'noches', 'dias', 'dia']);
 
 /** "hola", "buenas tardes", "buen día": un saludo de una o dos palabras. */
 function esSaludo(t: string): boolean {
   const palabras = t.replace(/[!.]/g, '').split(' ').filter(Boolean);
+  if (!PALABRAS_SALUDO.has(palabras.at(0) ?? '')) return false;
   return (
-    palabras.length > 0 &&
-    palabras.length <= MAX_PALABRAS_SALUDO &&
-    PALABRAS_SALUDO.has(palabras.at(0) ?? '')
+    palabras.length <= MAX_PALABRAS_SALUDO ||
+    palabras.every((p) => PALABRAS_SALUDO.has(p) || PALABRAS_DE_CORTESIA.has(p))
   );
 }
 

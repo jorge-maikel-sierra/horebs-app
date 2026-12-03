@@ -3,6 +3,7 @@ import { esAdicional } from './adicionales';
 import { buscarProductoUnico } from './busqueda-productos';
 import { PREFIJO_COMBO } from './checkout-whatsapp';
 import { normalizarConsulta } from './intenciones-whatsapp';
+import { montoDe } from './monto-bot';
 import type { BotonRespuesta } from './mensajes-interactivos';
 import { pesos } from './resumen-pedido';
 
@@ -69,6 +70,25 @@ function textoPreciosProducto(producto: ProductoDto): string {
   return [`*${producto.nombre}* 🍕`, ...lineas].join('\n');
 }
 
+/** Qué pizzas cuestan exactamente ese monto, por tamaño; null si ninguna. */
+function textoPorMonto(monto: number, productos: ProductoDto[]): string | null {
+  const pizzas = productos.filter((p) => /^pizza\b/i.test(p.nombre));
+  const lineas = TAMANOS.flatMap((tamano) => {
+    const nombres = pizzas
+      .filter((p) =>
+        p.variantes.some((v) => v.nombre === tamano && precioDe(v) === monto),
+      )
+      .map((p) => p.nombre.replace(/^pizza (de )?/i, ''));
+    return nombres.length ? [`• ${tamano}: ${nombres.join(', ')}`] : [];
+  });
+  if (lineas.length === 0) return null;
+  return [
+    `Pizzas de ${pesos(monto)} 🍕`,
+    ...lineas,
+    'Dime cuál quieres y te la anoto.',
+  ].join('\n');
+}
+
 /**
  * La respuesta a una pregunta de precio: la del producto nombrado, o la tabla
  * general si pregunta por pizzas sin decir cuál. null → no se entendió.
@@ -78,6 +98,9 @@ export function textoPrecio(
   productos: ProductoDto[],
 ): string | null {
   const t = normalizarConsulta(consulta);
+  const monto = montoDe(t);
+  const porMonto = monto === null ? null : textoPorMonto(monto, productos);
+  if (porMonto) return porMonto;
   const { encontrado } = buscarProductoUnico(t, productos);
   if (encontrado) return textoPreciosProducto(encontrado);
   const generica =
