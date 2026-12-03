@@ -18,6 +18,10 @@ import {
   ESQUEMA_MENSAJE_CONVERSACION,
   ESQUEMA_SEGUIMIENTO_CONFIG,
 } from './esquemas';
+import {
+  MensajesRecientesService,
+  type MensajeRecienteDto,
+} from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import type {
   ConfiguracionSeguimientoDto,
@@ -32,7 +36,16 @@ import type { MedioMensajeDto } from '../mensajeria/archivos-chat.service';
 @Controller('admin/seguimiento')
 @UseGuards(RolesGuard)
 export class SeguimientoAdminController {
-  constructor(private readonly seguimiento: SeguimientoAdminService) {}
+  constructor(
+    private readonly seguimiento: SeguimientoAdminService,
+    private readonly recientes: MensajesRecientesService,
+  ) {}
+
+  @Get('mensajes')
+  @Roles('admin', 'empleado')
+  listarMensajesRecientes(): Promise<MensajeRecienteDto[]> {
+    return this.recientes.listar();
+  }
 
   @Get('configuracion')
   @Roles('admin', 'empleado')

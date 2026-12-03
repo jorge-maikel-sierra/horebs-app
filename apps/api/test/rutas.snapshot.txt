@@ -42,6 +42,7 @@ GET /admin/respuestas-rapidas
 GET /admin/seguimiento/configuracion
 GET /admin/seguimiento/conversaciones
 GET /admin/seguimiento/conversaciones/:id/mensajes
+GET /admin/seguimiento/mensajes
 GET /admin/seguimiento/mensajes/:id/medio
 GET /admin/usuarios
 GET /blog/posts

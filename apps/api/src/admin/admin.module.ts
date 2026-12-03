@@ -25,6 +25,7 @@ import { CocinaAdminService } from './cocina-admin.service';
 import { PedidosAdminController } from './pedidos-admin.controller';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { SeguimientoAdminController } from './seguimiento-admin.controller';
+import { MensajesRecientesService } from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import { UsuariosAdminController } from './usuarios-admin.controller';
 import { UsuariosAdminService } from './usuarios-admin.service';
@@ -74,6 +75,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     UsuariosAdminService,
     ConfiguracionAdminService,
     SeguimientoAdminService,
+    MensajesRecientesService,
     ModulosService,
     AnunciosAdminService,
     AnunciosMetaService,
