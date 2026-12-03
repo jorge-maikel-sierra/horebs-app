@@ -85,6 +85,7 @@ export class SeguimientoAdminService {
   async actualizarEstadoConversacion(
     id: string,
     estado: string,
+    usuarioId?: string,
   ): Promise<EstadoConversacionDto> {
     if (estado !== 'bot' && estado !== 'derivado') {
       throw new BadRequestException(
@@ -92,6 +93,11 @@ export class SeguimientoAdminService {
       );
     }
     await this.conversaciones.actualizarEstadoManual(id, estado);
+    // Queda en los logs quién devolvió la conversación y cuándo: el 27 nov
+    // 2026 alguien la devolvió al bot desde el panel y no hubo cómo saber quién.
+    this.logger.log(
+      `Conversación ${id} → ${estado} desde el panel (usuario ${usuarioId ?? 'desconocido'}).`,
+    );
     return { id, estado };
   }
 

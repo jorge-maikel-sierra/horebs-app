@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { ArchivosChatService } from '../mensajeria/archivos-chat.service';
@@ -135,6 +136,20 @@ describe('SeguimientoAdminService: conversaciones', () => {
       servicio.actualizarEstadoConversacion('cv-1', 'derivado'),
     ).resolves.toEqual({ id: 'cv-1', estado: 'derivado' });
     expect(llamadas).toEqual(['estado']);
+  });
+
+  it('deja en el log quién devolvió la conversación al bot', async () => {
+    const { servicio } = crearServicio();
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+
+    await servicio.actualizarEstadoConversacion('cv-1', 'bot', 'usr-9');
+
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('cv-1 → bot desde el panel (usuario usr-9)'),
+    );
+    log.mockRestore();
   });
 
   it('los mensajes de una conversación inexistente son 404', async () => {
