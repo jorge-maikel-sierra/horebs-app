@@ -96,3 +96,19 @@
 1. Fase 1 en un PR (puntos 1 a 4), fuera del horario del local.
 2. Fase 2 en un PR por punto.
 3. Fase 3 cuando el dueño decida los puntos 11 y 12.
+
+## Estado (3 dic 2026)
+
+- **Fase 1:** en `main` desde el commit `b01e117`.
+- **Fase 2 (puntos 5 a 10):** hecha.
+  - 5: la regla `ubicacion` lleva `\b` y no responde a un mensaje con forma de dirección (`tieneFormaDeDireccion`) ni con un pedido abierto.
+  - 6: antes de pedir el teléfono se busca en los últimos 10 mensajes del cliente; "ese", "el mismo" y "el que te di" lo buscan en todo el chat (`telefono-escrito.ts`).
+  - 7: una duda del valor dentro del checkout recibe el resumen real con **Corregir pedido** y **Una persona**; la segunda duda en el mismo paso pasa a una persona (`pedido-abierto.ts`, `PedidoAbiertoService`).
+  - 8: con carrito o checkout abierto, "listo" y "no" siguen el pedido y "sí" agrega otro.
+  - 9: "¿ya salió?" contesta con el estado real del último pedido de la conversación; si figura entregado o cancelado, pasa a una persona (`estado-pedido-cliente.ts`).
+  - 10: en Messenger e Instagram, una foto con un pedido abierto o de esa noche pasa al equipo. Un comprobante de transferencia ya se guardaba.
+- **Fase 3:**
+  - 11: el cambio de estado desde el panel deja en el log quién lo hizo, y "Devolver al bot" avisa si una persona le respondió al cliente en las últimas 2 horas. El caso del 19 nov ya estaba resuelto: la pausa al escribir desde el panel o desde Meta llegó el 23 nov.
+  - 12: decisión del dueño (3 dic 2026): si cambian varios estados en menos de 2 minutos, solo se avisa el último (`ultimo-por-clave.ts`). Cada aviso sale 2 minutos después del cambio.
+  - 13: el prompt ya prohibía "Familiar" y nombrar barrios; se agregó no comentar el barrio o la dirección del cliente. Falta medir si conviene otro modelo para Messenger.
+  - 14: pendiente, es una medición del embudo y del toque de los 30 min.
