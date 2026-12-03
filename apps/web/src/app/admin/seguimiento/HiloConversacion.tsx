@@ -13,7 +13,6 @@ import { useHilo } from './hooks';
 import {
   IconBot,
   IconFlechaAbajo,
-  IconPersona,
   IconVolver,
   InsigniaCanal,
 } from './iconos';
@@ -110,15 +109,24 @@ export default function HiloConversacion({
   }
 
   const derivado = conversacion.estado === 'derivado';
+  const [devolviendo, setDevolviendo] = useState(false);
+  const [errorEstado, setErrorEstado] = useState<string | null>(null);
+
+  async function devolverAlBot() {
+    if (!window.confirm(confirmacionDevolverAlBot(mensajes, ahora))) return;
+    setDevolviendo(true);
+    setErrorEstado(await onCambiarEstado(conversacion.id, 'bot'));
+    setDevolviendo(false);
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-zinc-200 px-3 py-3 sm:px-4 dark:border-zinc-800">
+      <header className="flex items-center gap-2.5 border-b border-zinc-200 px-2 py-2 sm:px-3 dark:border-zinc-800">
         <button
           type="button"
           onClick={onVolver}
           aria-label="Volver a la lista de conversaciones"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800 ${ANILLO}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800 ${ANILLO}`}
         >
           <IconVolver className="h-5 w-5" />
         </button>
@@ -137,24 +145,40 @@ export default function HiloConversacion({
             {ETIQUETA_ETAPA[conversacion.seguimiento_etapa]}
           </p>
         </div>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-            derivado
-              ? 'bg-brand-orange/15 text-[var(--accent-ink)]'
-              : 'bg-brand-navy/10 text-brand-navy dark:bg-sky-950 dark:text-sky-200'
-          }`}
-        >
-          {derivado ? (
-            <IconPersona className="h-3.5 w-3.5" />
-          ) : (
+        {derivado ? (
+          <button
+            type="button"
+            disabled={devolviendo}
+            onClick={devolverAlBot}
+            title="El bot vuelve a contestar en esta conversación"
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-zinc-300 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 ${ANILLO}`}
+          >
             <IconBot className="h-3.5 w-3.5" />
-          )}
-          <span className="sm:hidden">{derivado ? 'Equipo' : 'Bot'}</span>
-          <span className="hidden sm:inline">
-            {derivado ? 'Atiende el equipo' : 'Atiende el bot'}
+            {devolviendo ? (
+              'Devolviendo…'
+            ) : (
+              <>
+                <span className="sm:hidden">Al bot</span>
+                <span className="hidden sm:inline">Devolver al bot</span>
+              </>
+            )}
+          </button>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-navy/10 px-3 py-1 text-xs font-semibold text-brand-navy dark:bg-sky-950 dark:text-sky-200">
+            <IconBot className="h-3.5 w-3.5" />
+            <span className="sm:hidden">Bot</span>
+            <span className="hidden sm:inline">Atiende el bot</span>
           </span>
-        </span>
+        )}
       </header>
+      {errorEstado && (
+        <p
+          role="alert"
+          className="border-b border-zinc-200 px-3 py-1.5 text-sm text-red-700 dark:border-zinc-800 dark:text-red-400"
+        >
+          {errorEstado}
+        </p>
+      )}
 
       <div className="relative min-h-0 flex-1">
         <div
@@ -164,7 +188,7 @@ export default function HiloConversacion({
           aria-live="polite"
           aria-relevant="additions"
           aria-label="Mensajes de la conversación"
-          className="h-full overflow-y-auto bg-zinc-50 px-3 py-4 sm:px-5 dark:bg-zinc-950/60"
+          className="h-full overflow-y-auto overscroll-contain bg-zinc-50 px-3 py-2 sm:px-5 dark:bg-zinc-950/60"
         >
           {cargando ? (
             <div className="space-y-3" aria-hidden="true">
@@ -218,7 +242,6 @@ export default function HiloConversacion({
         enviar={enviarYBajar}
         enviarCatalogo={catalogoYBajar}
         onCambiarEstado={onCambiarEstado}
-        confirmacionDevolver={confirmacionDevolverAlBot(mensajes, ahora)}
       />
     </div>
   );
