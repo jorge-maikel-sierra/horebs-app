@@ -67,7 +67,7 @@ function Fila({
         data-fila
         aria-current={activa ? 'true' : undefined}
         onClick={() => onSeleccionar(c.id)}
-        className={`relative grid min-h-[4.5rem] w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-3 text-left transition-colors ${ANILLO} focus-visible:ring-inset ${
+        className={`relative grid min-h-[4.25rem] w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-3 py-2.5 text-left transition-colors ${ANILLO} focus-visible:ring-inset ${
           activa
             ? 'bg-brand-orange/10 dark:bg-brand-orange/15'
             : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/60'
@@ -194,28 +194,54 @@ export default function ListaConversaciones({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="space-y-3 border-b border-zinc-200 p-3 dark:border-zinc-800">
-        <div className="relative">
-          <label htmlFor="buscar-conversacion" className="sr-only">
-            Buscar conversación por teléfono o número
-          </label>
-          <IconBuscar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            id="buscar-conversacion"
-            type="search"
-            inputMode="search"
-            autoComplete="off"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por teléfono…"
-            className={`h-11 w-full rounded-xl border border-zinc-300 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
-          />
+      <div className="space-y-2 border-b border-zinc-200 p-2.5 dark:border-zinc-800">
+        <div className="flex items-center gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="buscar-conversacion" className="sr-only">
+              Buscar conversación por teléfono o número
+            </label>
+            <IconBuscar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <input
+              id="buscar-conversacion"
+              type="search"
+              inputMode="search"
+              autoComplete="off"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por teléfono…"
+              className={`h-10 w-full rounded-full border border-zinc-300 bg-zinc-50 pr-3 pl-9 text-base text-zinc-900 placeholder:text-zinc-500 sm:text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
+            />
+          </div>
+          <div role="group" aria-label="Canal" className="flex shrink-0 gap-1">
+            {CANALES.map((canal) => {
+              const activo = canales.has(canal);
+              return (
+                <button
+                  key={canal}
+                  type="button"
+                  aria-pressed={activo}
+                  aria-label={ETIQUETA_CANAL[canal]}
+                  title={ETIQUETA_CANAL[canal]}
+                  onClick={() => alternarCanal(canal)}
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border-2 transition-[opacity,border-color] ${ANILLO} ${
+                    activo
+                      ? 'border-[var(--accent-ink)]'
+                      : canales.size > 0
+                        ? 'border-transparent opacity-40 hover:opacity-70'
+                        : 'border-transparent'
+                  }`}
+                >
+                  <InsigniaCanal canal={canal} tamano="sm" />
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div
           role="group"
           aria-label="Vista"
-          className="flex gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900"
+          className="flex gap-1 rounded-xl bg-zinc-100 p-0.5 dark:bg-zinc-900"
         >
           {vistas.map((v) => (
             <button
@@ -223,7 +249,7 @@ export default function ListaConversaciones({
               type="button"
               aria-pressed={vista === v.id}
               onClick={() => setVista(v.id)}
-              className={`flex min-h-10 flex-auto items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors ${ANILLO} ${
+              className={`flex min-h-9 flex-auto items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors ${ANILLO} ${
                 vista === v.id
                   ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
                   : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
@@ -241,28 +267,6 @@ export default function ListaConversaciones({
               </span>
             </button>
           ))}
-        </div>
-
-        <div role="group" aria-label="Canal" className="flex flex-wrap gap-2">
-          {CANALES.map((canal) => {
-            const activo = canales.has(canal);
-            return (
-              <button
-                key={canal}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => alternarCanal(canal)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-xs font-medium transition-colors ${ANILLO} ${
-                  activo
-                    ? 'border-[var(--accent-ink)] bg-brand-orange/10 text-zinc-900 dark:text-zinc-50'
-                    : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900'
-                }`}
-              >
-                <InsigniaCanal canal={canal} tamano="sm" />
-                {ETIQUETA_CANAL[canal]}
-              </button>
-            );
-          })}
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import { useRol } from '@/lib/use-rol';
 import DialogoTiempos from './DialogoTiempos';
 import HiloConversacion from './HiloConversacion';
 import { useAhora, useConversaciones } from './hooks';
+import { usePantallaFija } from './use-pantalla-fija';
 import { IconAjustes, IconBandeja } from './iconos';
 import ListaConversaciones from './ListaConversaciones';
 import { resumir, tiempoRelativo } from './utilidades';
@@ -24,19 +25,22 @@ const ANILLO =
 function Cifra({
   valor,
   etiqueta,
+  titulo,
   destacada = false,
 }: {
   valor: number;
   etiqueta: string;
+  titulo: string;
   destacada?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
-      <dt className="font-mono text-[10px] font-semibold tracking-[0.14em] text-zinc-600 uppercase dark:text-zinc-400">
-        {etiqueta}
-      </dt>
+    <div
+      title={titulo}
+      className="flex flex-row-reverse items-baseline justify-end gap-1 whitespace-nowrap"
+    >
+      <dt className="text-xs text-zinc-600 dark:text-zinc-400">{etiqueta}</dt>
       <dd
-        className={`text-2xl leading-none font-semibold tabular-nums [font-family:var(--font-display)] ${
+        className={`text-sm font-semibold tabular-nums [font-family:var(--font-display)] ${
           destacada && valor > 0
             ? 'text-[var(--accent-ink)]'
             : 'text-zinc-900 dark:text-zinc-50'
@@ -56,6 +60,8 @@ export default function SeguimientoPage() {
     useConversaciones();
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const [tiemposAbiertos, setTiemposAbiertos] = useState(false);
+  const { ref: refPantalla, alto: altoPantalla } =
+    usePantallaFija<HTMLDivElement>();
 
   const resumen = useMemo(() => resumir(conversaciones), [conversaciones]);
   const seleccionada =
@@ -64,30 +70,42 @@ export default function SeguimientoPage() {
 
   return (
     <div
-      className={`${display.variable} mx-auto max-w-[96rem] p-4 sm:p-6 lg:p-8`}
+      ref={refPantalla}
+      style={altoPantalla ? { height: altoPantalla } : undefined}
+      className={`${display.variable} mx-auto flex h-[calc(100dvh-4rem)] max-w-[96rem] flex-col lg:h-dvh lg:px-4 lg:pt-3 lg:pb-4`}
     >
       <header
-        className={`items-center justify-between gap-4 sm:items-end ${
+        className={`items-center gap-x-4 gap-y-1 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 ${
           hayHiloAbierto ? 'hidden lg:flex' : 'flex'
         }`}
       >
-        <div className="max-w-2xl">
-          <p className="hidden font-mono text-[11px] font-semibold tracking-[0.18em] text-[var(--accent-ink)] uppercase sm:block">
-            Bot · Messenger · Instagram · WhatsApp
-          </p>
-          <h1 className="mt-1 text-3xl leading-[1.05] sm:text-4xl font-semibold tracking-tight text-zinc-900 [font-family:var(--font-display)] sm:text-5xl dark:text-zinc-50">
-            Seguimiento del bot
-          </h1>
-          <p className="mt-3 hidden text-sm leading-relaxed sm:block text-zinc-700 dark:text-zinc-300">
-            Si un cliente deja el pedido a medias, el bot le manda un
-            recordatorio y, si sigue sin responder, una oferta. Desde aquí
-            atiendes a quienes pidieron hablar con una persona.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+        {/* En celular la barra del panel ya muestra el título. */}
+        <h1 className="sr-only text-xl leading-none font-semibold tracking-tight whitespace-nowrap text-zinc-900 [font-family:var(--font-display)] lg:not-sr-only dark:text-zinc-50">
+          Seguimiento del bot
+        </h1>
+        <dl className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none lg:border-l lg:border-zinc-300 lg:pl-4 dark:lg:border-zinc-700">
+          <Cifra
+            valor={resumen.porAtender}
+            etiqueta="esperan"
+            titulo="Esperan al equipo"
+            destacada
+          />
+          <Cifra valor={resumen.conBot} etiqueta="con el bot" titulo="Atiende el bot" />
+          <Cifra
+            valor={resumen.recordatorios}
+            etiqueta="recordatorios"
+            titulo="Recordatorios enviados"
+          />
+          <Cifra valor={resumen.ofertas} etiqueta="ofertas" titulo="Ofertas enviadas" />
+        </dl>
+        <div className="ml-auto flex shrink-0 items-center gap-3">
           <p
             className="hidden items-center gap-2 font-mono text-[11px] text-zinc-600 sm:flex dark:text-zinc-400"
             aria-live="off"
+            title={
+              'Si un cliente deja el pedido a medias, el bot le manda un ' +
+              'recordatorio y, si sigue sin responder, una oferta.'
+            }
           >
             <span
               aria-hidden="true"
@@ -107,32 +125,18 @@ export default function SeguimientoPage() {
             type="button"
             onClick={() => setTiemposAbiertos(true)}
             aria-label="Configurar tiempos"
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-3 text-sm font-semibold text-zinc-800 sm:px-4 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900 ${ANILLO}`}
+            title="Configurar tiempos"
+            className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900 ${ANILLO}`}
           >
             <IconAjustes className="h-4 w-4" />
-            <span className="hidden sm:inline">Configurar tiempos</span>
+            <span className="hidden xl:inline">Configurar tiempos</span>
           </button>
         </div>
       </header>
 
-      <dl
-        className={`mt-4 grid-cols-2 sm:mt-6 divide-x divide-dashed divide-zinc-300 overflow-hidden rounded-2xl border border-zinc-200 bg-white sm:grid-cols-4 dark:divide-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 ${
-          hayHiloAbierto ? 'hidden lg:grid' : 'grid'
-        }`}
-      >
-        <Cifra valor={resumen.porAtender} etiqueta="Esperan al equipo" destacada />
-        <Cifra valor={resumen.conBot} etiqueta="Atiende el bot" />
-        <Cifra valor={resumen.recordatorios} etiqueta="Recordatorios" />
-        <Cifra valor={resumen.ofertas} etiqueta="Ofertas" />
-      </dl>
-
       <section
         aria-label="Conversaciones"
-        className={`mt-4 flex overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm lg:h-[calc(100dvh-22rem)] lg:min-h-[32rem] dark:border-zinc-800 dark:bg-zinc-950 ${
-          hayHiloAbierto
-            ? 'h-[calc(100dvh-5.5rem)]'
-            : 'h-[calc(100dvh-17rem)] min-h-[26rem]'
-        }`}
+        className="flex min-h-0 flex-1 overflow-hidden border-t border-zinc-200 bg-white lg:rounded-2xl lg:border lg:shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
       >
         <div
           className={`min-h-0 w-full flex-col border-zinc-200 lg:flex lg:w-[24rem] lg:shrink-0 lg:border-r dark:border-zinc-800 ${
