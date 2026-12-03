@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { ArchivosChatService } from '../mensajeria/archivos-chat.service';
@@ -16,6 +17,8 @@ const CONVERSACION = {
   identificador_externo: '573157861208',
   ultima_interaccion: new Date().toISOString(),
 } as ConversacionCompleta;
+
+const USUARIO = { id: 'u-1', email: 'caja@horebs.test' };
 
 describe('SeguimientoAdminService: ventana de 24 h', () => {
   it('pasadas 24 h desde el último mensaje del cliente no deja escribir (409)', async () => {
@@ -129,12 +132,39 @@ describe('SeguimientoAdminService: conversaciones', () => {
     const { servicio, llamadas } = crearServicio();
 
     await expect(
-      servicio.actualizarEstadoConversacion('cv-1', 'cerrado'),
+      servicio.actualizarEstadoConversacion('cv-1', 'cerrado', USUARIO),
     ).rejects.toThrow(BadRequestException);
     await expect(
-      servicio.actualizarEstadoConversacion('cv-1', 'derivado'),
+      servicio.actualizarEstadoConversacion('cv-1', 'derivado', USUARIO),
     ).resolves.toEqual({ id: 'cv-1', estado: 'derivado' });
     expect(llamadas).toEqual(['estado']);
+  });
+
+  it('deja en el log quién devolvió la conversación al bot', async () => {
+    const { servicio } = crearServicio();
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+
+    await servicio.actualizarEstadoConversacion('cv-1', 'bot', USUARIO);
+
+    expect(log).toHaveBeenCalledWith(
+      'Conversación cv-1 pasa a "bot" desde el panel — usuario=caja@horebs.test (u-1)',
+    );
+    log.mockRestore();
+  });
+
+  it('un estado inválido no deja rastro de cambio', async () => {
+    const { servicio } = crearServicio();
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+
+    await expect(
+      servicio.actualizarEstadoConversacion('cv-1', 'cerrado', USUARIO),
+    ).rejects.toThrow(BadRequestException);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it('los mensajes de una conversación inexistente son 404', async () => {

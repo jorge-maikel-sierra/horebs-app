@@ -26,6 +26,11 @@ export interface ConfiguracionSeguimientoDto {
   oferta_minutos: number;
 }
 
+export interface AutorCambioEstado {
+  id: string;
+  email: string;
+}
+
 export interface EstadoConversacionDto {
   id: string;
   estado: EstadoConversacion;
@@ -82,9 +87,14 @@ export class SeguimientoAdminService {
     return this.conversaciones.listar();
   }
 
+  /**
+   * Queda en el log quién lo cambió: el 1 y 2 dic 2026 el bot volvió a hablar
+   * en chats atendidos y solo se supo por qué cruzando los logs HTTP.
+   */
   async actualizarEstadoConversacion(
     id: string,
     estado: string,
+    usuario: AutorCambioEstado,
   ): Promise<EstadoConversacionDto> {
     if (estado !== 'bot' && estado !== 'derivado') {
       throw new BadRequestException(
@@ -92,6 +102,9 @@ export class SeguimientoAdminService {
       );
     }
     await this.conversaciones.actualizarEstadoManual(id, estado);
+    this.logger.log(
+      `Conversación ${id} pasa a "${estado}" desde el panel — usuario=${usuario.email} (${usuario.id})`,
+    );
     return { id, estado };
   }
 
