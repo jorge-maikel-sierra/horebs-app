@@ -173,8 +173,8 @@ function CampanaAlertas({ total }: { total: number }) {
 }
 
 /**
- * Activa o silencia los sonidos del panel: el aviso de pedido nuevo de
- * WhatsApp y el "tic" de los controles en teléfono (lib/retroalimentacion).
+ * Activa o silencia los sonidos del panel: los mensajes del chat, el pedido
+ * nuevo de WhatsApp y el "tic" de los controles en teléfono (lib/retroalimentacion).
  */
 function BotonSonidoPedidos() {
   const [activo, setActivo] = useState(sonidoPedidosActivo);
