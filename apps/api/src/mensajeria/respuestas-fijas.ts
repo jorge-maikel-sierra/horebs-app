@@ -11,7 +11,11 @@ import {
   diaSemanaBogota,
   promocionActiva,
 } from '../common/promocion';
-import { DIRECCION, ESTADO_ATENCION_TEXTO, HORARIO } from './gemini-prompt';
+import {
+  DIRECCION_CON_ZONA,
+  ESTADO_ATENCION_TEXTO,
+  HORARIO,
+} from './gemini-prompt';
 import { pesos } from './resumen-pedido';
 
 /**
@@ -104,7 +108,7 @@ export function textoHorarioFijo(ahora: Date): string {
 }
 
 export function textoUbicacion(): string {
-  return `Estamos en ${DIRECCION} 📍`;
+  return `Estamos en la ${DIRECCION_CON_ZONA} 📍`;
 }
 
 export function textoDomicilio(): string {

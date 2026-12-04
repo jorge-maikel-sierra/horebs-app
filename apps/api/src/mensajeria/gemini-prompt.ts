@@ -16,7 +16,9 @@ import { TEXTO_TAMANOS } from './tamanos-pizza';
 // Datos reales de CLAUDE.md — el modelo nunca los inventa, siempre los
 // recibe a través de la herramienta obtener_horario.
 export const HORARIO = 'Lunes a domingo, 4:00pm – 11:00pm';
-export const DIRECCION = 'Carrera 7 # 17B - 66, Riohacha, La Guajira';
+// Lo que se le dice al cliente: la zona es el sur (confirmado oct 2026), nunca "centro".
+export const DIRECCION_CON_ZONA =
+  'Carrera 7 # 17B - 66, al sur de Riohacha, La Guajira';
 // Confirmado por el dueño (2026-10-27) — ver common/horario.ts.
 export const HORARIO_PEDIDOS_BOT =
   'Por WhatsApp tomamos pedidos de 11:00 a.m. a 11:00 p.m.; los que llegan antes de las 4:00 p.m. quedan como reserva para la hora que elija el cliente, desde las 4:00 p.m.';
@@ -29,7 +31,7 @@ export const ESTADO_ATENCION_TEXTO: Record<EstadoAtencion, string> = {
 };
 export const NOMBRE_NEGOCIO = 'Pizzería Horebs';
 
-// Igual criterio que HORARIO/DIRECCION — dato real de CLAUDE.md, entregado
+// Igual criterio que HORARIO/DIRECCION_CON_ZONA — dato real de CLAUDE.md, entregado
 // solo a través de obtener_tamanos_pizza. Antes no existía en ningún lado
 // del sistema, así que el modelo lo inventaba cuando le preguntaban.
 export const TAMANOS_PIZZA = TEXTO_TAMANOS;
