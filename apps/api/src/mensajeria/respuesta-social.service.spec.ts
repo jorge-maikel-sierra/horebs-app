@@ -31,6 +31,8 @@ interface Opciones {
   carrito?: number;
   duda?: boolean;
   pedidoDeLaNoche?: boolean;
+  /** El cliente tiene un pedido anterior para repetir (Messenger). */
+  loMismo?: boolean;
 }
 
 function crearServicio(opciones: Opciones = {}) {
@@ -71,6 +73,10 @@ function crearServicio(opciones: Opciones = {}) {
     retomarCheckout: () => {
       if (opciones.checkout) llamadas.push('repreguntar');
       return Promise.resolve(opciones.checkout ?? false);
+    },
+    ofrecerLoMismo: () => {
+      if (opciones.loMismo) llamadas.push('loMismo');
+      return Promise.resolve(opciones.loMismo ?? false);
     },
   };
   const vitrina = {
@@ -148,6 +154,17 @@ describe('RespuestaSocialService: respuestas fijas', () => {
       'mnu:descuento',
       'mnu:humano',
     ]);
+  });
+
+  it('un saludo de quien ya pidió por este chat recibe "¿lo mismo de la última vez?" en vez del menú de inicio', async () => {
+    const { servicio, conOpciones, llamadas } = crearServicio({
+      loMismo: true,
+    });
+
+    await expect(servicio.atender(evento(), CONVERSACION)).resolves.toBe(true);
+
+    expect(llamadas).toContain('loMismo');
+    expect(conOpciones).toEqual([]);
   });
 
   it('el descuento del 20% se contesta según el día y la hora', async () => {

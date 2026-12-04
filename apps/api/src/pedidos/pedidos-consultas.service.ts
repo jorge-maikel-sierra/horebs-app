@@ -14,6 +14,8 @@ import type {
 const PEDIDOS_QUE_VE_EL_BOT = 3;
 /** Más atrás la ventana de 24 h de WhatsApp ya está cerrada de todas formas. */
 const HORAS_VENTANA_RECOMPRA = 72;
+// Instagram no: el dueño pidió la recompra para WhatsApp y Messenger.
+const CANALES_RECOMPRA = ['whatsapp', 'messenger'];
 
 interface FilaPedidoBot {
   id: string;
@@ -197,9 +199,9 @@ export class PedidosConsultasService {
   }
 
   /**
-   * Pedidos del bot ya entregados a los que todavía no se les mandó la
-   * invitación a repetir. Solo los de los últimos 3 días: más atrás la
-   * ventana de 24h de WhatsApp ya está cerrada de todas formas.
+   * Pedidos del bot (WhatsApp y Messenger) ya entregados a los que todavía
+   * no se les mandó la invitación a repetir. Solo los de los últimos 3 días:
+   * más atrás la ventana de 24h ya está cerrada de todas formas.
    */
   async pedidosParaRecompra(): Promise<PedidoParaAvisoDto[]> {
     const desde = haceHoras(HORAS_VENTANA_RECOMPRA);
@@ -207,9 +209,9 @@ export class PedidosConsultasService {
       .getClient()
       .from('pedidos')
       .select(
-        'id, canal, estado, modalidad, direccion_entrega, puntos_ganados, clientes(telefono, puntos_actuales)',
+        'id, canal, estado, modalidad, direccion_entrega, puntos_ganados, clientes(telefono, puntos_actuales), conversaciones_bot(identificador_externo)',
       )
-      .eq('canal', 'whatsapp')
+      .in('canal', CANALES_RECOMPRA)
       .eq('estado', 'entregado')
       .is('recompra_enviada_en', null)
       .gte('created_at', desde)
@@ -225,6 +227,7 @@ export class PedidosConsultasService {
             telefono: string | null;
             puntos_actuales: number | null;
           } | null;
+          conversaciones_bot: { identificador_externo: string } | null;
         }[]
       >();
     if (error) throw errorDeBase(error);
@@ -237,6 +240,7 @@ export class PedidosConsultasService {
       telefono: p.clientes?.telefono ?? null,
       puntosGanados: p.puntos_ganados ?? 0,
       puntosActuales: p.clientes?.puntos_actuales ?? 0,
+      identificadorChat: p.conversaciones_bot?.identificador_externo ?? null,
     }));
   }
 

@@ -7,9 +7,33 @@ import { enVentanaDeRecompra, textoRecompra, waId } from './avisos-pedido';
 import { BOTON } from './checkout-whatsapp';
 import { ConversacionesService } from './conversaciones.service';
 import { MetaGraphService } from './meta-graph.service';
+import { BOTON_SOCIAL } from './opciones-social';
+import type { CanalMensajeria } from './conversaciones.tipos';
+
+const TITULO_LO_MISMO = '🍕 Pedir lo mismo';
+
+/** A quién y con qué botón: en WhatsApp el teléfono, en Messenger el PSID del chat. */
+export function destinoRecompra(
+  pedido: PedidoParaAvisoDto,
+): { canal: CanalMensajeria; id: string; boton: string } | null {
+  if (pedido.canal === 'messenger') {
+    return pedido.identificadorChat
+      ? {
+          canal: 'messenger',
+          id: pedido.identificadorChat,
+          boton: BOTON_SOCIAL.repetir,
+        }
+      : null;
+  }
+  return pedido.telefono
+    ? { canal: 'whatsapp', id: waId(pedido.telefono), boton: BOTON.loMismo }
+    : null;
+}
 
 /**
- * Invitación a repetir el pedido por WhatsApp en la última hora de la ventana de 24h.
+ * Invitación a repetir el pedido (WhatsApp y Messenger) en la última hora de
+ * la ventana de 24h. En Messenger fuera de esa ventana Meta no deja mandar
+ * promociones sin una suscripción de mensajes de marketing.
  */
 @Injectable()
 export class RecomprasService {
@@ -42,11 +66,11 @@ export class RecomprasService {
     pedido: PedidoParaAvisoDto,
     ahora: Date,
   ): Promise<void> {
-    if (!pedido.telefono) return;
-    const destino = waId(pedido.telefono);
+    const destino = destinoRecompra(pedido);
+    if (!destino) return;
     const ventana = await this.conversaciones.obtenerVentana(
-      'whatsapp',
-      destino,
+      destino.canal,
+      destino.id,
     );
     if (
       !ventana ||
@@ -63,14 +87,16 @@ export class RecomprasService {
       valorPuntoPesos: config.valorPuntoPesos,
       minimoCanje: config.puntosMinimoCanje,
     });
-    await this.metaGraph.enviarBotones('whatsapp', destino, texto, [
-      { id: BOTON.loMismo, titulo: '🍕 Pedir lo mismo' },
+    await this.metaGraph.enviarBotones(destino.canal, destino.id, texto, [
+      { id: destino.boton, titulo: TITULO_LO_MISMO },
     ]);
     await this.conversaciones.registrarMensaje(
       ventana.conversacionId,
       'saliente_bot',
-      `${texto}\n[🍕 Pedir lo mismo]`,
+      `${texto}\n[${TITULO_LO_MISMO}]`,
     );
-    this.logger.log(`Invitación a repetir enviada — pedido ${pedido.id}`);
+    this.logger.log(
+      `Invitación a repetir enviada por ${destino.canal} — pedido ${pedido.id}`,
+    );
   }
 }

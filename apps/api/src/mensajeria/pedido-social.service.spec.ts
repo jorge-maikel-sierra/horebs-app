@@ -56,6 +56,7 @@ function crearServicio(
   carritoInicial: ItemCarritoPendiente[] = [],
   ultimoPedido: ItemCarritoPendiente[] = [],
   checkoutActivo: object | null = null,
+  ultimoPedidoEn = new Date('2026-11-27T00:00:00Z'),
 ) {
   const textos: string[] = [];
   let repreguntas = 0;
@@ -80,6 +81,12 @@ function crearServicio(
   };
   const origenes = {
     itemsDelUltimoPedido: () => Promise.resolve(ultimoPedido),
+    ultimoPedidoRepetible: () =>
+      Promise.resolve(
+        ultimoPedido.length > 0
+          ? { items: ultimoPedido, creadoEn: ultimoPedidoEn }
+          : null,
+      ),
   };
   const checkout = {
     repreguntar: () => {
@@ -335,5 +342,65 @@ describe('PedidoSocialService: repetir el último pedido', () => {
 
     expect(iniciados).toEqual([]);
     expect(conOpciones[0]?.texto).toContain('Todavía no tienes pedidos');
+  });
+});
+
+describe('PedidoSocialService: "¿lo mismo de la última vez?" al saludar', () => {
+  // Jueves 3 dic 2026, 6:00 p. m. en Bogotá: abierto.
+  const ABIERTO = new Date('2026-12-03T23:00:00Z');
+  beforeEach(() => jest.useFakeTimers().setSystemTime(ABIERTO));
+  afterEach(() => jest.useRealTimers());
+
+  it('ofrece el último pedido del chat con los botones para repetirlo', async () => {
+    const { servicio, conOpciones } = crearServicio(
+      [],
+      [{ varianteId: 'v-hw-m', cantidad: 2 }],
+    );
+
+    await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(true);
+
+    expect(conOpciones[0].texto).toContain('lo mismo de la última vez');
+    expect(conOpciones[0].texto).toContain('2x Pizza Hawaiana (Mediana)');
+    expect(conOpciones[0].texto).toContain('$70.000');
+    expect(conOpciones[0].opciones.map((o) => o.id)).toEqual([
+      'ped:repetir',
+      'mnu:menu',
+      'mnu:humano',
+    ]);
+  });
+
+  it('no ofrece nada si nunca pidió por este chat', async () => {
+    const { servicio, conOpciones } = crearServicio();
+    await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(false);
+    expect(conOpciones).toEqual([]);
+  });
+
+  it('no ofrece otro si el último pedido es de esta misma noche', async () => {
+    const { servicio } = crearServicio(
+      [],
+      [{ varianteId: 'v-hw-m', cantidad: 1 }],
+      null,
+      new Date(ABIERTO.getTime() - 2 * 60 * 60 * 1000),
+    );
+    await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(false);
+  });
+
+  it('en Instagram no aplica', async () => {
+    const { servicio } = crearServicio(
+      [],
+      [{ varianteId: 'v-hw-m', cantidad: 1 }],
+    );
+    await expect(
+      servicio.ofrecerLoMismo({ ...CTX, canal: 'instagram' }),
+    ).resolves.toBe(false);
+  });
+
+  it('con el local cerrado no ofrece (contesta el resto del bot)', async () => {
+    jest.setSystemTime(new Date('2026-12-04T08:00:00Z'));
+    const { servicio } = crearServicio(
+      [],
+      [{ varianteId: 'v-hw-m', cantidad: 1 }],
+    );
+    await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(false);
   });
 });
