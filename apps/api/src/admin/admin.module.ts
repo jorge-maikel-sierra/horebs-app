@@ -17,6 +17,8 @@ import { EntregaWebService } from './entrega-web.service';
 import { AvisosVentaService } from './avisos-venta.service';
 import { ConfiguracionAdminController } from './configuracion-admin.controller';
 import { ConfiguracionAdminService } from './configuracion-admin.service';
+import { CorreosDomiciliariosController } from './correos-domiciliarios.controller';
+import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 import { ModulosController } from './modulos.controller';
 import { ModulosService } from './modulos.service';
 import { MensajeriaAdminController } from './mensajeria-admin.controller';
@@ -55,6 +57,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     CocinaAdminController,
     UsuariosAdminController,
     ConfiguracionAdminController,
+    CorreosDomiciliariosController,
     ModulosController,
     SeguimientoAdminController,
     MensajeriaAdminController,
@@ -74,6 +77,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     AvisosVentaService,
     UsuariosAdminService,
     ConfiguracionAdminService,
+    CorreosDomiciliariosService,
     SeguimientoAdminService,
     MensajesRecientesService,
     ModulosService,
