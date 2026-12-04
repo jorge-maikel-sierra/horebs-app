@@ -2,7 +2,8 @@
 
 import { useId, useState } from 'react';
 import ModuloIcono from '@/components/ModuloIcono';
-import { FOCO, TARJETA } from '@/components/formulario/estilos';
+import Interruptor from '@/components/formulario/Interruptor';
+import { TARJETA } from '@/components/formulario/estilos';
 import { MODULOS, type ModuloId } from '@/lib/modulos';
 import { useModulos } from '@/lib/use-modulos';
 
@@ -105,28 +106,13 @@ export default function SeccionModulos({
                   {m.descripcion}
                 </p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={encendido}
-                aria-labelledby={`${idBase}-nombre`}
-                aria-describedby={`${idBase}-desc`}
-                disabled={cargando || pendiente !== null}
-                onClick={() => alternar(m.id, m.etiqueta)}
-                className={`group flex h-11 w-14 shrink-0 items-center justify-center rounded-full disabled:cursor-wait disabled:opacity-60 ${FOCO}`}
-              >
-                <span
-                  className={`flex h-7 w-12 items-center rounded-full px-1 transition-colors ${
-                    encendido ? 'btn-gradient' : 'bg-zinc-300 dark:bg-zinc-700'
-                  }`}
-                >
-                  <span
-                    className={`h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
-                      encendido ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </span>
-              </button>
+              <Interruptor
+                encendido={encendido}
+                etiquetadoPor={`${idBase}-nombre`}
+                descritoPor={`${idBase}-desc`}
+                deshabilitado={cargando || pendiente !== null}
+                onCambiar={() => alternar(m.id, m.etiqueta)}
+              />
             </li>
           );
         })}
