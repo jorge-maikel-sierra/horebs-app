@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { ItemCarritoResuelto } from '../catalog/catalog.service';
 import { AtencionDeterministaService } from './atencion-determinista.service';
+import { MENSAJE_DERIVACION } from './aviso-equipo.service';
 import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import { GeminiService } from './gemini.service';
 import { MetaGraphService } from './meta-graph.service';
+import { textoEquipoFueraDeHorario } from './reaviso-derivacion';
 import { BOTONES_ARMAR_PEDIDO } from './opciones-social';
 import type { EventoEntrante } from './parseo-webhook';
 
@@ -69,8 +71,30 @@ export class RespuestaBotService {
         'saliente_bot',
         respuesta,
       );
+      if (respuesta.includes(MENSAJE_DERIVACION)) {
+        await this.avisarHorarioEquipo(evento, conversacion);
+      }
     }
     await this.retomarPedido(evento, conversacion);
+  }
+
+  /** El modelo pasó el chat a una persona antes de abrir: desde qué hora le contestan. */
+  private async avisarHorarioEquipo(
+    evento: EventoEntrante,
+    conversacion: ConversacionCompleta,
+  ): Promise<void> {
+    const texto = textoEquipoFueraDeHorario(new Date());
+    if (!texto) return;
+    await this.metaGraph.enviarMensajeSesion(
+      evento.canal,
+      evento.identificadorExterno,
+      texto,
+    );
+    await this.conversaciones.registrarMensaje(
+      conversacion.id,
+      'saliente_bot',
+      texto,
+    );
   }
 
   /**

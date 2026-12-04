@@ -3,6 +3,7 @@ import { MENSAJE_DERIVACION } from './aviso-equipo.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
 import { DerivacionBotService } from './derivacion-bot.service';
+import { textoEquipoFueraDeHorario } from './reaviso-derivacion';
 
 /** Pasa la conversación a una persona sin que decida el modelo, y se lo dice al cliente. */
 @Injectable()
@@ -28,5 +29,7 @@ export class PasoAEquipoService {
       conversacionId: ctx.conversacionId,
     });
     await this.envios.texto(ctx, mensaje);
+    const fueraDeHorario = textoEquipoFueraDeHorario(new Date());
+    if (fueraDeHorario) await this.envios.texto(ctx, fueraDeHorario);
   }
 }

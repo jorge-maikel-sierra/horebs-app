@@ -1,3 +1,4 @@
+import { estadoAtencion } from '../common/horario';
 import { MS_POR_HORA, MS_POR_MINUTO } from '../common/tiempo';
 import type { CanalMensajeria } from './conversaciones.tipos';
 
@@ -30,4 +31,19 @@ export function ventanaReaviso(ahora: Date): { desde: string; hasta: string } {
       ahora.getTime() - MINUTOS_SIN_RESPUESTA * MS_POR_MINUTO,
     ).toISOString(),
   };
+}
+
+/**
+ * Antes de las 4:00 p.m. el bot ya toma pedidos, pero nadie del equipo mira el
+ * chat: el 3 dic 2026 un cliente quedó esperando una respuesta desde las 3:21.
+ * Se le dice desde qué hora le contestan; null con el local abierto.
+ */
+export function textoEquipoFueraDeHorario(ahora: Date): string | null {
+  if (estadoAtencion(ahora) === 'abierto') return null;
+  return 'El equipo atiende el chat desde las 4:00 p.m.: apenas abramos te respondemos por acá 🕓';
+}
+
+/** El re-aviso espera a que abra el local: antes no hay nadie que lo lea. */
+export function tocaReavisar(ahora: Date): boolean {
+  return estadoAtencion(ahora) === 'abierto';
 }

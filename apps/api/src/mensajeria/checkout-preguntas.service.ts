@@ -8,12 +8,14 @@ import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import {
   adicionalesDeCatalogo,
-  adicionalMencionado,
+  adicionalesElegidos,
   nombreCortoAdicional,
+  pareceEleccion,
   pizzasDelCarrito,
   respuestaEsNo,
   respuestaEsSi,
   sumarAlCarrito,
+  TEXTO_ADICIONAL_NO_RECONOCIDO,
   textoAdicionales,
   varianteParaTamano,
 } from './adicionales';
@@ -247,17 +249,36 @@ export class CheckoutPreguntasService {
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
     texto: string,
+    enElPaso = false,
   ): Promise<boolean> {
-    const productos = await this.catalog.getProductos();
-    const adicional = adicionalMencionado(
+    const elegidos = adicionalesElegidos(
       texto,
-      adicionalesDeCatalogo(productos),
+      adicionalesDeCatalogo(await this.catalog.getProductos()),
+      enElPaso,
     );
-    if (!adicional) return false;
+    if (elegidos.length === 0) return false;
     const pizzas = pizzasDelCarrito(await this.carritoResuelto(ctx));
     if (pizzas.length === 0) return this.rechazarEnCombo(ctx);
-    await this.elegirAdicional(ctx, checkout, adicional.id);
+    // Con varias pizzas hay que preguntar a cuál: va de a uno.
+    const aAgregar = pizzas.length > 1 ? elegidos.slice(0, 1) : elegidos;
+    for (const adicional of aAgregar) {
+      await this.elegirAdicional(ctx, checkout, adicional.id);
+    }
     return true;
+  }
+
+  /**
+   * En el paso de adicionales, un texto corto que no es ningún adicional
+   * ("queso") no va al modelo: el 3 dic 2026 contestó "¡Anotado!" sin agregar
+   * nada. Se dice que no está y se vuelve a mostrar la lista.
+   */
+  private async adicionalNoReconocido(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<'esperando' | 'ignorar'> {
+    if (!pareceEleccion(texto)) return 'ignorar';
+    await this.envios.texto(ctx, TEXTO_ADICIONAL_NO_RECONOCIDO);
+    return this.mostrarAdicionales(ctx);
   }
 
   /** Con solo el combo en el carrito no hay a qué pegarle un adicional. */
@@ -280,9 +301,9 @@ export class CheckoutPreguntasService {
     if (entrada.tipo === 'texto') {
       if (respuestaEsNo(entrada.texto)) return 'listo';
       if (respuestaEsSi(entrada.texto)) return this.mostrarAdicionales(ctx);
-      return (await this.adicionalEscrito(ctx, checkout, entrada.texto))
+      return (await this.adicionalEscrito(ctx, checkout, entrada.texto, true))
         ? 'esperando'
-        : 'ignorar';
+        : this.adicionalNoReconocido(ctx, entrada.texto);
     }
     if (entrada.tipo !== 'boton') return 'ignorar';
     if (entrada.id === BOTON.adicionalesNo) return 'listo';

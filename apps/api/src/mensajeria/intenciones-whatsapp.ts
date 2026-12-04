@@ -70,7 +70,7 @@ const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
     'precios',
     (t) =>
       montoDe(t) !== null ||
-      (/\b(precio|precios|valor|vale|valen|cuesta|cuestan|cuanto (sale|es))\b/.test(
+      (/\b(precio|precios|valor|vale|valen|cuesta|cuestan|costo|costos|cuanto (sale|es))\b/.test(
         t,
       ) &&
         !/\b(domicilio|envio|total|todo|mitad|adicional\w*|pedido)\b/.test(t)),

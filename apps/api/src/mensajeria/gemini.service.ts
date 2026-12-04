@@ -14,6 +14,7 @@ import {
 import { HERRAMIENTAS, armarSystemInstruction } from './gemini-prompt';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import { entradaConHistorial } from './historial-modelo';
+import { precioNoVerificado } from './precio-verificado';
 
 const MAX_TURNOS_HERRAMIENTAS = 4;
 const LIMITE_MENSAJES_VENTANA_MINUTOS = 60;
@@ -239,11 +240,14 @@ export class GeminiService {
       (p): p is PasoModelOutput => p.type === 'model_output',
     );
     const texto = salida?.content[0]?.text;
-    if (texto && contieneNumeroNoVerificado(texto, resultadosHerramientas)) {
-      // Un número largo (cuenta, Nequi, teléfono) que ninguna herramienta
-      // devolvió es un dato inventado: no se manda, y una persona sigue.
+    // Un número largo (cuenta, Nequi, teléfono) o un precio que no salió de
+    // ninguna fuente es un dato inventado: no se manda, y una persona sigue.
+    const motivo = texto
+      ? await this.datoInventado(texto, resultadosHerramientas, ctx)
+      : null;
+    if (motivo) {
       this.logger.warn(
-        `id=${ctx.identificadorExterno} respuesta bloqueada: número no verificado — se deriva a una persona.`,
+        `id=${ctx.identificadorExterno} respuesta bloqueada: ${motivo} — se deriva a una persona.`,
       );
       await this.despacho.derivar(ctx);
       return MENSAJE_DERIVACION;
@@ -257,5 +261,31 @@ export class GeminiService {
     return ctx.canal === 'whatsapp'
       ? formatearParaWhatsapp(textoBruto)
       : formatearParaSocial(textoBruto);
+  }
+
+  /** Qué dato inventado trae la respuesta; null si todo sale de alguna fuente. */
+  private async datoInventado(
+    texto: string,
+    resultadosHerramientas: string[],
+    ctx: ContextoHerramienta,
+  ): Promise<string | null> {
+    if (contieneNumeroNoVerificado(texto, resultadosHerramientas)) {
+      return 'número no verificado';
+    }
+    if (precioNoVerificado(texto, resultadosHerramientas) === null) return null;
+    // Antes de bloquear: el precio pudo salir de la base en un mensaje
+    // anterior del bot (ya verificado). Ni el prompt ni lo que escribió una
+    // persona cuentan: todo precio sale de Supabase (Jorge, 3 dic 2026).
+    const mensajes = await this.conversaciones.listarMensajes(
+      ctx.conversacionId,
+    );
+    const fuentes = [
+      ...resultadosHerramientas,
+      ...mensajes
+        .filter((m) => m.direccion === 'saliente_bot')
+        .map((m) => m.texto),
+    ];
+    const precio = precioNoVerificado(texto, fuentes);
+    return precio === null ? null : `precio no verificado ($${precio})`;
   }
 }
