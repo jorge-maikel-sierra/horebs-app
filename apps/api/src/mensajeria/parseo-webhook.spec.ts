@@ -75,6 +75,24 @@ describe('parsearWhatsapp', () => {
     });
   });
 
+  it('guarda el título del anuncio de Click-to-WhatsApp', () => {
+    const [evento] = parsearWhatsapp(
+      conMensajes([
+        {
+          type: 'text',
+          from: '57315',
+          text: { body: 'Hola' },
+          referral: {
+            source_id: 'ad-1',
+            ctwa_clid: 'clid-1',
+            headline: 'Combo personal',
+          },
+        },
+      ]),
+    );
+    expect(evento.procedenciaAnuncio?.tituloAnuncio).toBe('Combo personal');
+  });
+
   it('ignora lo que el bot no sabe leer y los payloads vacíos', () => {
     expect(
       parsearWhatsapp(conMensajes([{ type: 'sticker', from: '57315' }])),
