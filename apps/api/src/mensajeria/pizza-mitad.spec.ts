@@ -1,6 +1,7 @@
 import type { ProductoDto } from '../catalog/catalog.service';
 import {
   armarMitadYMitad,
+  cotizarMitadPorTamano,
   esPizzaPorCategoria,
   pedidoMitadDeHerramienta,
   pedidoMitadDeItem,
@@ -202,5 +203,38 @@ describe('tamanoDichoPorCliente', () => {
   it('sin tamaño o con uno que no se reconoce no se juzga', () => {
     expect(tamanoDichoPorCliente(null, [])).toBe(true);
     expect(tamanoDichoPorCliente('familiar', ['hola'])).toBe(true);
+  });
+});
+
+describe('cotizarMitadPorTamano', () => {
+  const cotizar = (a: string, b: string, lista = productos) =>
+    cotizarMitadPorTamano(
+      { sabor1: a, sabor2: b, tamano: null },
+      lista,
+      esPizza,
+    );
+
+  it('da el precio de cada tamaño con el sabor de mayor valor y pregunta cuál', () => {
+    const r = cotizar('jamón queso', 'especial');
+    expect(r).toEqual({
+      ok: true,
+      texto:
+        'Pizza mitad Pizza de Jamón y Queso y mitad Pizza Horebs Especial, se cobra el sabor de mayor valor:\n' +
+        '- Personal: $20.000\n- Mediana: $40.000\n- Grande: $60.000\n' +
+        '¿De qué tamaño la quieres? 🍕',
+    });
+  });
+
+  it('deja fuera el tamaño en que no viene alguno de los sabores', () => {
+    const sinGrande = pizza('Pizza Pollo', { Personal: 18000, Mediana: 35000 });
+    const r = cotizar('jamón queso', 'pollo', [jamon, sinGrande]);
+    expect(r.ok && r.texto).toContain('- Mediana: $35.000');
+    expect(r.ok && r.texto).not.toContain('Grande');
+  });
+
+  it('con un sabor que no es pizza devuelve el error', () => {
+    const r = cotizar('jamón queso', 'coca-cola');
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toContain('no es una pizza');
   });
 });

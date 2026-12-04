@@ -58,9 +58,6 @@ const FORMAS_DE_DECIR_TAMANO: [string, RegExp][] = [
   ['grande', /\b(grande|40 ?(cm|centimetros)|12 porciones)\b/],
 ];
 
-export const TEXTO_TAMANO_SIN_DECIR =
-  'El cliente todavía no dijo qué tamaño quiere la pizza mitad y mitad: no lo elijas ni se lo recomiendes por tu cuenta, preguntale si la quiere personal, mediana o grande y esperá su respuesta.';
-
 /**
  * El tamaño que el modelo mandó lo tiene que haber dicho el cliente. El 1 dic
  * 2026 el modelo recomendó "mediana o personal", el cliente nunca eligió, y se
@@ -174,4 +171,44 @@ export function armarMitadYMitad(
       `Pizza ${tamanoNombre} mitad ${nombres}. ` +
       `Se cobra el sabor de mayor valor: ${cobrado.producto.nombre}, ${pesos(cobrado.precio)}.`,
   };
+}
+
+const TAMANOS_PIZZA = ['personal', 'mediana', 'grande'];
+
+/**
+ * Cuando el cliente no dijo el tamaño, el sistema le manda el precio del
+ * mitad y mitad en cada tamaño (del catálogo) y le pregunta cuál quiere, para
+ * que el modelo no recomiende uno ni escriba precios por su cuenta.
+ */
+export function cotizarMitadPorTamano(
+  pedido: PedidoMitadYMitad,
+  productos: ProductoDto[],
+  esPizza: (producto: ProductoDto) => boolean,
+): { ok: true; texto: string } | { ok: false; error: string } {
+  const armados = TAMANOS_PIZZA.map((tamano) =>
+    armarMitadYMitad({ ...pedido, tamano }, productos, esPizza),
+  );
+  const lineas = armados.flatMap((r) =>
+    r.ok ? [`- ${r.variante.nombre}: ${pesos(r.precio)}`] : [],
+  );
+  if (lineas.length === 0) {
+    const primero = armados[0];
+    return { ok: false, error: primero.ok ? '' : primero.error };
+  }
+  const sabores = buscarNombres(pedido, productos);
+  return {
+    ok: true,
+    texto:
+      `Pizza mitad ${sabores}, se cobra el sabor de mayor valor:\n` +
+      `${lineas.join('\n')}\n¿De qué tamaño la quieres? 🍕`,
+  };
+}
+
+function buscarNombres(
+  pedido: PedidoMitadYMitad,
+  productos: ProductoDto[],
+): string {
+  const nombre = (buscado: string): string =>
+    buscarProductoUnico(buscado, productos).encontrado?.nombre ?? buscado;
+  return `${nombre(pedido.sabor1)} y mitad ${nombre(pedido.sabor2)}`;
 }

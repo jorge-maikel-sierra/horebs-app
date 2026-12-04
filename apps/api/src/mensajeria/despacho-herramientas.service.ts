@@ -10,7 +10,6 @@ import {
   pedidoMitadDeHerramienta,
   pedidoMitadDeItem,
   tamanoDichoPorCliente,
-  TEXTO_TAMANO_SIN_DECIR,
   type PedidoMitadYMitad,
 } from './pizza-mitad';
 import { ResumenPedidoBotService } from './resumen-pedido-bot.service';
@@ -36,16 +35,34 @@ export class DespachoHerramientasService {
     private readonly historial: CheckoutHistorialService,
   ) {}
 
-  /** true si alguna pizza mitad y mitad trae un tamaño que el cliente no dijo. */
-  private async tamanoNoDicho(
+  /** La primera pizza mitad y mitad sin un tamaño que haya dicho el cliente. */
+  private async sinTamanoDicho(
     ctx: ContextoHerramienta,
     pedidos: PedidoMitadYMitad[],
-  ): Promise<boolean> {
-    if (pedidos.length === 0) return false;
+  ): Promise<PedidoMitadYMitad | undefined> {
+    if (pedidos.length === 0) return undefined;
     const delCliente = await this.historial.mensajesDelCliente(
       ctx.conversacionId,
     );
-    return pedidos.some((p) => !tamanoDichoPorCliente(p.tamano, delCliente));
+    return pedidos.find(
+      (p) => !p.tamano || !tamanoDichoPorCliente(p.tamano, delCliente),
+    );
+  }
+
+  /**
+   * Sin tamaño, el sistema le manda al cliente el precio de cada tamaño y le
+   * pregunta cuál quiere (el 1 dic 2026 el modelo eligió mediana por él).
+   * `null` si salió el mensaje, o el error para el modelo.
+   */
+  private async preguntarTamano(
+    pedido: PedidoMitadYMitad,
+    ctx: ContextoHerramienta,
+    llamada: { herramienta: string; interaccionId: string; llamadaId: string },
+  ): Promise<string | null> {
+    const cotizacion = await this.calculo.mitadPorTamanosDe(pedido);
+    if (!cotizacion.ok) return `${cotizacion.error} ${SIN_TOTAL_INVENTADO}`;
+    await this.resumenes.enviarTamanosMitad(ctx, cotizacion.texto, llamada);
+    return null;
   }
 
   /**
@@ -67,8 +84,13 @@ export class DespachoHerramientasService {
     const mitades = itemsEscritosDe(llamada.arguments)
       .map(pedidoMitadDeItem)
       .filter((p) => p.sabor2 !== '');
-    if (await this.tamanoNoDicho(ctx, mitades)) {
-      return `${TEXTO_TAMANO_SIN_DECIR} ${SIN_TOTAL_INVENTADO}`;
+    const sinTamano = await this.sinTamanoDicho(ctx, mitades);
+    if (sinTamano) {
+      return this.preguntarTamano(sinTamano, ctx, {
+        herramienta: llamada.name,
+        interaccionId,
+        llamadaId: llamada.id,
+      });
     }
     const enCurso = await this.historial.pedidoEnCurso(ctx.conversacionId);
     if (enCurso) return textoPedidoEnCurso(enCurso);
@@ -89,8 +111,12 @@ export class DespachoHerramientasService {
     interaccionId: string,
   ): Promise<string | null> {
     const pedido = pedidoMitadDeHerramienta(llamada.arguments);
-    if (await this.tamanoNoDicho(ctx, [pedido])) {
-      return `${TEXTO_TAMANO_SIN_DECIR} ${SIN_TOTAL_INVENTADO}`;
+    if (await this.sinTamanoDicho(ctx, [pedido])) {
+      return this.preguntarTamano(pedido, ctx, {
+        herramienta: llamada.name,
+        interaccionId,
+        llamadaId: llamada.id,
+      });
     }
     const mitad = await this.calculo.mitadYMitadDe(pedido);
     if (!mitad.ok) return `${mitad.error} ${SIN_TOTAL_INVENTADO}`;

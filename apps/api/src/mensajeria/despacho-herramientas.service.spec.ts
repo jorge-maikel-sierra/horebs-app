@@ -42,6 +42,9 @@ function crearServicio(
   const calculos = {
     calcular: jest.fn(() => Promise.resolve(calculo)),
     mitadYMitadDe: jest.fn(),
+    mitadPorTamanosDe: jest.fn(() =>
+      Promise.resolve({ ok: true, texto: 'PRECIOS POR TAMAÑO' }),
+    ),
   };
   const historial = {
     pedidoEnCurso: jest.fn(() => Promise.resolve(pedidoEnCurso)),
@@ -53,6 +56,7 @@ function crearServicio(
       return Promise.resolve();
     },
     enviarCotizacionMitad: jest.fn(() => Promise.resolve()),
+    enviarTamanosMitad: jest.fn(() => Promise.resolve()),
   };
   const servicio = new DespachoHerramientasService(
     herramientas as unknown as HerramientasBotService,
@@ -102,7 +106,7 @@ describe('DespachoHerramientasService.resultado', () => {
     expect(ejecutadas).toEqual([]);
   });
 
-  it('cotizar_pizza_mitad_y_mitad con un tamaño que el cliente no dijo se lo devuelve al modelo para que pregunte', async () => {
+  it('cotizar_pizza_mitad_y_mitad con un tamaño que el cliente no dijo le manda los precios de cada tamaño', async () => {
     const { servicio, calculos, resumen } = crearServicio(
       { ok: false, texto: 'x' },
       null,
@@ -121,13 +125,75 @@ describe('DespachoHerramientasService.resultado', () => {
       CTX,
       'int-1',
     );
-    expect(texto).toContain('todavía no dijo qué tamaño');
+    expect(texto).toBeNull();
     expect(calculos.mitadYMitadDe).not.toHaveBeenCalled();
+    expect(calculos.mitadPorTamanosDe).toHaveBeenCalledWith({
+      sabor1: 'Jamón y Queso',
+      sabor2: 'Pollo Champiñón',
+      tamano: 'mediana',
+    });
+    expect(resumen.enviarTamanosMitad).toHaveBeenCalledWith(
+      CTX,
+      'PRECIOS POR TAMAÑO',
+      {
+        herramienta: 'cotizar_pizza_mitad_y_mitad',
+        interaccionId: 'int-1',
+        llamadaId: 'call-9',
+      },
+    );
     expect(resumen.enviarCotizacionMitad).not.toHaveBeenCalled();
   });
 
-  it('calcular_pedido con una mitad y mitad de tamaño no dicho no calcula el total', async () => {
-    const { servicio, calculos } = crearServicio(
+  it('cotizar_pizza_mitad_y_mitad sin tamaño le pregunta al cliente con los precios del catálogo', async () => {
+    const { servicio, calculos, resumen } = crearServicio(
+      { ok: false, texto: 'x' },
+      null,
+      ['me la pueden enviar mitad jamón y queso y mitad pollo champiñón'],
+    );
+
+    const texto = await servicio.resultado(
+      {
+        ...llamada('cotizar_pizza_mitad_y_mitad'),
+        arguments: { sabor_1: 'Jamón y Queso', sabor_2: 'Pollo Champiñón' },
+      },
+      CTX,
+      'int-1',
+    );
+    expect(texto).toBeNull();
+    expect(calculos.mitadPorTamanosDe).toHaveBeenCalledWith({
+      sabor1: 'Jamón y Queso',
+      sabor2: 'Pollo Champiñón',
+      tamano: null,
+    });
+    expect(resumen.enviarTamanosMitad).toHaveBeenCalled();
+    expect(calculos.mitadYMitadDe).not.toHaveBeenCalled();
+  });
+
+  it('sin tamaño y con un sabor que no es pizza le devuelve el error al modelo', async () => {
+    const { servicio, calculos, resumen } = crearServicio(
+      { ok: false, texto: 'x' },
+      null,
+      ['mitad y mitad'],
+    );
+    calculos.mitadPorTamanosDe.mockResolvedValueOnce({
+      ok: false,
+      error: '"Coca-Cola" no es una pizza.',
+    } as never);
+
+    const texto = await servicio.resultado(
+      {
+        ...llamada('cotizar_pizza_mitad_y_mitad'),
+        arguments: { sabor_1: 'Hawaiana', sabor_2: 'Coca-Cola' },
+      },
+      CTX,
+      'int-1',
+    );
+    expect(texto).toContain('no es una pizza');
+    expect(resumen.enviarTamanosMitad).not.toHaveBeenCalled();
+  });
+
+  it('calcular_pedido con una mitad y mitad de tamaño no dicho pregunta el tamaño y no calcula el total', async () => {
+    const { servicio, calculos, resumen } = crearServicio(
       { ok: false, texto: 'x' },
       null,
       ['mitad y mitad por favor'],
@@ -149,7 +215,16 @@ describe('DespachoHerramientasService.resultado', () => {
       CTX,
       'int-1',
     );
-    expect(texto).toContain('todavía no dijo qué tamaño');
+    expect(texto).toBeNull();
+    expect(resumen.enviarTamanosMitad).toHaveBeenCalledWith(
+      CTX,
+      'PRECIOS POR TAMAÑO',
+      {
+        herramienta: 'calcular_pedido',
+        interaccionId: 'int-1',
+        llamadaId: 'call-9',
+      },
+    );
     expect(calculos.calcular).not.toHaveBeenCalled();
   });
 
@@ -164,7 +239,14 @@ describe('DespachoHerramientasService.resultado', () => {
     });
 
     const texto = await servicio.resultado(
-      llamada('cotizar_pizza_mitad_y_mitad'),
+      {
+        ...llamada('cotizar_pizza_mitad_y_mitad'),
+        arguments: {
+          sabor_1: 'Marciana',
+          sabor_2: 'Hawaiana',
+          tamano: 'grande',
+        },
+      },
       CTX,
       'int-1',
     );
