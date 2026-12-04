@@ -9,7 +9,7 @@ import { obtenerCapacidades } from './capacidades-canal';
 import { textoDe } from './datos-pedido-bot';
 import type { CanalMensajeria } from './conversaciones.tipos';
 import { ConversacionesService } from './conversaciones.service';
-import { ConversionesSocialService } from './conversiones-social.service';
+import { ConversionesMetaService } from './conversiones-meta.service';
 import type { PasoFunctionCall } from './gemini-cliente.service';
 import { NOMBRE_NEGOCIO } from './gemini-prompt';
 import { TEXTO_SIN_CATALOGO } from './mensajes-interactivos';
@@ -47,7 +47,7 @@ export class EnvioHerramientasService {
     private readonly catalog: CatalogService,
     private readonly metaGraph: MetaGraphService,
     private readonly conversaciones: ConversacionesService,
-    private readonly conversiones: ConversionesSocialService,
+    private readonly conversiones: ConversionesMetaService,
   ) {}
 
   /**
@@ -144,6 +144,13 @@ export class EnvioHerramientasService {
       identificadorExterno,
       await this.retailerIdMiniatura(),
     );
+    if (enviado === 'catalogo') {
+      this.conversiones.avisarConversacion(
+        'ViewContent',
+        canal,
+        identificadorExterno,
+      );
+    }
     return enviado === 'catalogo'
       ? 'Menú enviado como catálogo de WhatsApp.'
       : TEXTO_SIN_CATALOGO;

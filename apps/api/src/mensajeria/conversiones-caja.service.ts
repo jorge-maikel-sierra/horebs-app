@@ -24,6 +24,7 @@ export type ResultadoCompraCaja =
  * identifica con su teléfono y nombre cifrados y Meta lo empareja con quien
  * vio o tocó un anuncio. Si el cliente llegó por un anuncio de WhatsApp que
  * atiende el bot, sale el evento con `ctwa_clid` (más preciso) y este no.
+ * Los pedidos del bot entregados pasan por aquí también (`ventaDePedidoBot`).
  * Mismo dataset que el píxel, la web, Messenger e Instagram.
  */
 @Injectable()

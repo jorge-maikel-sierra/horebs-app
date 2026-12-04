@@ -69,16 +69,30 @@ export class OrigenConversacionService {
   async obtenerCtwa(
     canal: CanalMensajeria,
     identificadorExterno: string,
-  ): Promise<{ id: string; ctwaClid: string } | null> {
+  ): Promise<{
+    id: string;
+    ctwaClid: string;
+    capturadoEn: string | null;
+  } | null> {
     const { data, error } = await this.supabase
       .getClient()
       .from('conversaciones_bot')
-      .select('id, ctwa_clid')
+      .select('id, ctwa_clid, ctwa_capturado_en')
       .eq('canal', canal)
       .eq('identificador_externo', identificadorExterno)
-      .maybeSingle<{ id: string; ctwa_clid: string | null }>();
+      .maybeSingle<{
+        id: string;
+        ctwa_clid: string | null;
+        ctwa_capturado_en: string | null;
+      }>();
     if (error) throw errorDeBase(error);
-    return data?.ctwa_clid ? { id: data.id, ctwaClid: data.ctwa_clid } : null;
+    return data?.ctwa_clid
+      ? {
+          id: data.id,
+          ctwaClid: data.ctwa_clid,
+          capturadoEn: data.ctwa_capturado_en,
+        }
+      : null;
   }
 
   /**

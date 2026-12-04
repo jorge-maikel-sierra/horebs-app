@@ -13,6 +13,11 @@ import {
   type IntencionWhatsapp,
 } from './intenciones-whatsapp';
 import { PasoAEquipoService } from './paso-a-equipo.service';
+import {
+  TEXTO_RESERVA,
+  preguntaDeAnuncio,
+  textoPersonalizar,
+} from './preguntas-anuncio';
 import { estadoAtencion } from '../common/horario';
 import {
   ofertaProducto,
@@ -45,7 +50,11 @@ function pasaAlEquipo(f: FijaWhatsapp): f is 'urgencia' | 'humano' {
 const SIN_RESPUESTA_FIJA: IntencionFija[] = ['whatsapp'];
 
 // Tras contestar el horario se ofrece la pizza de la casa para pedirla ya.
-const OFRECEN_ANCLA: FijaWhatsapp[] = ['horario', 'horarioUbicacion'];
+const OFRECEN_ANCLA: FijaWhatsapp[] = [
+  'horario',
+  'horarioUbicacion',
+  'descuentoVolumen',
+];
 
 /** Qué tamaños mostrar en la oferta de la pizza de la casa; null = no se ofrece. */
 interface Seguimiento {
@@ -91,6 +100,7 @@ export class RespuestaFijaWhatsappService {
 
   /** true si el mensaje ya quedó contestado. */
   async atender(ctx: ContextoCheckout, texto: string): Promise<boolean> {
+    if (await this.preguntaDeAnuncio(ctx, texto)) return true;
     const fijas = fijasWhatsappDe(texto);
     if (fijas.length === 0) return this.trasElCombo(ctx, texto);
     let atendido = false;
@@ -106,6 +116,23 @@ export class RespuestaFijaWhatsappService {
       await this.ofrecerAncla(ctx, seguimiento.ancla);
     }
     return atendido;
+  }
+
+  /** Pregunta sugerida del anuncio: texto fijo y la pizza de la casa lista para pedir. */
+  private async preguntaDeAnuncio(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    const pregunta = preguntaDeAnuncio(texto);
+    if (!pregunta) return false;
+    const respuesta =
+      pregunta === 'reserva'
+        ? TEXTO_RESERVA
+        : textoPersonalizar(await this.catalog.getProductos());
+    if (!respuesta) return false;
+    await this.envios.texto(ctx, respuesta);
+    await this.ofrecerAncla(ctx, '');
+    return true;
   }
 
   private async responder(

@@ -1,7 +1,7 @@
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
-import type { ConversionesSocialService } from './conversiones-social.service';
+import type { ConversionesMetaService } from './conversiones-meta.service';
 import type { OrigenConversacionService } from './origen-conversacion.service';
 import type { PagoBoldService } from './pago-bold.service';
 
@@ -31,7 +31,7 @@ function crear(enlace: string | null) {
     envios as unknown as CheckoutEnviosService,
     pagoBold as unknown as PagoBoldService,
     origenes as unknown as OrigenConversacionService,
-    conversiones as unknown as ConversionesSocialService,
+    conversiones as unknown as ConversionesMetaService,
   );
   return { servicio, envios, pagoBold, origenes, conversiones };
 }

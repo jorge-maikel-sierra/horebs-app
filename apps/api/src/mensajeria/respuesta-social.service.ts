@@ -12,6 +12,7 @@ import { esPreguntaPorElPedido } from './estado-pedido-cliente';
 import { esDudaDelPedido, respuestaCortaConPedido } from './pedido-abierto';
 import { PedidoAbiertoService } from './pedido-abierto.service';
 import { PedidoSocialService } from './pedido-social.service';
+import { preguntaDeAnuncio } from './preguntas-anuncio';
 import {
   detectarIntenciones,
   textoDeIntencion,
@@ -71,6 +72,10 @@ export class RespuestaSocialService {
     ctx: ContextoCheckout,
     texto: string,
   ): Promise<boolean> {
+    const anuncio = preguntaDeAnuncio(texto);
+    if (anuncio && (await this.vitrina.preguntaDeAnuncio(ctx, anuncio))) {
+      return true;
+    }
     const intenciones = await this.intencionesFijas(ctx, texto);
     if (intenciones.length === 0) return false;
     // Si pide una persona, lo demás lo contesta el equipo.

@@ -6,7 +6,7 @@ import {
   type CheckoutWhatsapp,
   type ItemCarritoPendiente,
 } from './conversaciones.service';
-import { ConversionesSocialService } from './conversiones-social.service';
+import { ConversionesMetaService } from './conversiones-meta.service';
 import { InteresProductoService } from './interes-producto.service';
 import type { EventoConversacion } from './conversiones-social';
 import {
@@ -30,7 +30,7 @@ export class CheckoutEnviosService {
   constructor(
     private readonly conversaciones: ConversacionesService,
     private readonly metaGraph: MetaGraphService,
-    private readonly conversiones: ConversionesSocialService,
+    private readonly conversiones: ConversionesMetaService,
     private readonly interes: InteresProductoService,
   ) {}
 
@@ -150,6 +150,7 @@ export class CheckoutEnviosService {
       ctx.canal ?? 'whatsapp',
       ctx.identificadorExterno,
     );
+    if (enviado === 'catalogo') this.avisarMeta(ctx, 'ViewContent');
     await this.registrar(
       ctx,
       enviado === 'catalogo'
@@ -186,7 +187,7 @@ export class CheckoutEnviosService {
     if (items && items.length > 0) this.avisarMeta(ctx, 'AddToCart');
   }
 
-  /** Paso del embudo para la API de conversiones (solo Messenger e Instagram). */
+  /** Paso del embudo para la API de conversiones (WhatsApp solo si llegó por un anuncio). */
   avisarMeta(ctx: ContextoCheckout, evento: EventoConversacion): void {
     this.conversiones.avisarConversacion(
       evento,
