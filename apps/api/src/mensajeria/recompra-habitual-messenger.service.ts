@@ -3,19 +3,19 @@ import { Cron } from '@nestjs/schedule';
 import { CatalogService } from '../catalog/catalog.service';
 import { errorDeBase } from '../common/error-de-base';
 import { SupabaseService } from '../supabase/supabase.service';
-import { VENTANA_SESION_MS } from './avisos-pedido';
+import { dentroDeLaVentana, VENTANA_SESION_MS } from './avisos-pedido';
 import { ConversacionesService } from './conversaciones.service';
 import { diaLocal } from './fechas-bogota';
-import { MetaGraphService } from './meta-graph.service';
-import { BOTONES_LO_MISMO_SOCIAL } from './recompra-social';
 import {
   claveHabitualMessenger,
   claveHabitualWhatsapp,
   textoLoMismoDeSiempre,
   tocaHabitualMessenger,
 } from './recompra-habitual-messenger';
+import { SuscripcionesMessengerService } from './suscripciones-messenger.service';
 
 const NOMBRE_ENVIO = 'messenger_recompra_habitual';
+
 const DUPLICADO = '23505';
 
 interface FilaChat {
@@ -34,12 +34,15 @@ interface Oferta {
   chat: FilaChat;
   clienteId: string;
   items: { varianteId: string; cantidad: number }[];
+  /** Token de marketing si la ventana está cerrada; null si se manda por la ventana. */
+  token: string | null;
 }
 
 /**
  * "¿Lo mismo de siempre?" por Messenger el día y a la hora en que el cliente
- * suele pedir (decisión del dueño, 3 dic 2026), solo con la ventana de 24 h
- * abierta. El botón repite el último pedido de ese chat.
+ * suele pedir (decisión del dueño, 3 dic 2026), con la ventana de 24 h
+ * abierta o, si el cliente aceptó los mensajes de marketing, sin ella. El
+ * botón repite el último pedido de ese chat.
  */
 @Injectable()
 export class RecompraHabitualMessengerService {
@@ -49,7 +52,7 @@ export class RecompraHabitualMessengerService {
     private readonly supabase: SupabaseService,
     private readonly catalog: CatalogService,
     private readonly conversaciones: ConversacionesService,
-    private readonly metaGraph: MetaGraphService,
+    private readonly suscripciones: SuscripcionesMessengerService,
   ) {}
 
   @Cron('*/15 11-20 * * *', {
@@ -68,24 +71,49 @@ export class RecompraHabitualMessengerService {
 
   async enviarPendientes(ahora: Date): Promise<number> {
     let enviados = 0;
-    for (const chat of await this.chatsAbiertos(ahora)) {
-      const oferta = await this.ofertaPara(chat, ahora);
+    const suscritos = await this.suscripciones.suscritosParaEnviar(ahora);
+    for (const chat of await this.chatsAlcanzables(ahora, suscritos)) {
+      const token = dentroDeLaVentana(new Date(chat.ultima_interaccion), ahora)
+        ? null
+        : (suscritos.get(chat.identificador_externo) ?? null);
+      const oferta = await this.ofertaPara(chat, ahora, token);
       if (oferta && (await this.enviar(oferta, diaLocal(ahora)))) enviados++;
     }
     return enviados;
   }
 
-  /** Chats de Messenger con la ventana de 24 h abierta y sin una persona atendiendo. */
-  private async chatsAbiertos(ahora: Date): Promise<FilaChat[]> {
+  /**
+   * Chats de Messenger sin una persona atendiendo: los de ventana abierta y
+   * los de clientes suscritos a los mensajes de marketing.
+   */
+  private async chatsAlcanzables(
+    ahora: Date,
+    suscritos: Map<string, string>,
+  ): Promise<FilaChat[]> {
     const desde = new Date(ahora.getTime() - VENTANA_SESION_MS).toISOString();
-    const { data, error } = await this.supabase
+    const abiertos = await this.chats({ desde });
+    if (suscritos.size === 0) return abiertos;
+    const deSuscritos = await this.chats({ psids: [...suscritos.keys()] });
+    const porId = new Map(
+      [...abiertos, ...deSuscritos].map((c) => [c.id, c] as const),
+    );
+    return [...porId.values()];
+  }
+
+  private async chats(
+    filtro: { desde: string } | { psids: string[] },
+  ): Promise<FilaChat[]> {
+    const base = this.supabase
       .getClient()
       .from('conversaciones_bot')
       .select('id, identificador_externo, ultima_interaccion')
       .eq('canal', 'messenger')
-      .neq('estado', 'derivado')
-      .gte('ultima_interaccion', desde)
-      .returns<FilaChat[]>();
+      .neq('estado', 'derivado');
+    const consulta =
+      'desde' in filtro
+        ? base.gte('ultima_interaccion', filtro.desde)
+        : base.in('identificador_externo', filtro.psids);
+    const { data, error } = await consulta.returns<FilaChat[]>();
     if (error) throw errorDeBase(error);
     return data ?? [];
   }
@@ -93,6 +121,7 @@ export class RecompraHabitualMessengerService {
   private async ofertaPara(
     chat: FilaChat,
     ahora: Date,
+    token: string | null,
   ): Promise<Oferta | null> {
     const db = this.supabase.getClient();
     const { data: ultimo, error } = await db
@@ -107,12 +136,14 @@ export class RecompraHabitualMessengerService {
     if (!ultimo?.cliente_id) return null;
     const pedidos = await this.fechasDePedidos(ultimo.cliente_id);
     const ultimaInteraccion = new Date(chat.ultima_interaccion);
-    if (!tocaHabitualMessenger({ pedidos, ultimaInteraccion }, ahora)) {
+    const candidato = { pedidos, ultimaInteraccion, suscrito: token !== null };
+    if (!tocaHabitualMessenger(candidato, ahora)) {
       return null;
     }
     return {
       chat,
       clienteId: ultimo.cliente_id,
+      token,
       items: (ultimo.items_pedido ?? []).map((i) => ({
         varianteId: i.variante_id,
         cantidad: i.cantidad,
@@ -142,11 +173,10 @@ export class RecompraHabitualMessengerService {
     if (!reserva) return false;
     const texto = textoLoMismoDeSiempre(disponibles);
     try {
-      await this.metaGraph.enviarBotones(
-        'messenger',
-        oferta.chat.identificador_externo,
+      await this.suscripciones.enviarLoMismo(
+        { psid: oferta.chat.identificador_externo, token: oferta.token },
         texto,
-        BOTONES_LO_MISMO_SOCIAL,
+        disponibles,
       );
     } catch (err) {
       await this.marcar(reserva, 'error', (err as Error).message);
@@ -161,7 +191,9 @@ export class RecompraHabitualMessengerService {
       'saliente_bot',
       texto,
     );
-    this.logger.log(`Recompra por costumbre enviada — chat ${oferta.chat.id}`);
+    this.logger.log(
+      `Recompra por costumbre enviada — chat ${oferta.chat.id}${oferta.token ? ' (mensaje de marketing)' : ''}`,
+    );
     return true;
   }
 

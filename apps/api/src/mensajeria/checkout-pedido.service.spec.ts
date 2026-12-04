@@ -4,7 +4,7 @@ import type { CheckoutEnviosService } from './checkout-envios.service';
 import { textoConfirmacionPedido } from './confirmacion-pedido';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
 import type { ConversionesMetaService } from './conversiones-meta.service';
-import type { OrigenConversacionService } from './origen-conversacion.service';
+import type { TrasPedidoService } from './tras-pedido.service';
 import type { PagoBoldService } from './pago-bold.service';
 import {
   CheckoutPedidoService,
@@ -207,8 +207,9 @@ describe('CheckoutPedidoService.crear', () => {
         envios as unknown as CheckoutEnviosService,
         pagoBold as unknown as PagoBoldService,
         {
-          vincularPedido: () => Promise.resolve(),
-        } as unknown as OrigenConversacionService,
+          vincularOrigen: () => undefined,
+          pedirSuscripcion: () => undefined,
+        } as unknown as TrasPedidoService,
         {
           avisarPedido: () => undefined,
         } as unknown as ConversionesMetaService,

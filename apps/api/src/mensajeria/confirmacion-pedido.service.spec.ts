@@ -4,6 +4,8 @@ import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
 import type { ConversionesMetaService } from './conversiones-meta.service';
 import type { OrigenConversacionService } from './origen-conversacion.service';
 import type { PagoBoldService } from './pago-bold.service';
+import type { SuscripcionesMessengerService } from './suscripciones-messenger.service';
+import { TrasPedidoService } from './tras-pedido.service';
 
 const CTX: ContextoCheckout = {
   identificadorExterno: '573157861208',
@@ -27,13 +29,17 @@ function crear(enlace: string | null) {
   const origenes = {
     vincularPedido: jest.fn().mockResolvedValue(undefined),
   };
+  const suscripciones = { pedirTrasPedido: jest.fn() };
   const servicio = new ConfirmacionPedidoService(
     envios as unknown as CheckoutEnviosService,
     pagoBold as unknown as PagoBoldService,
-    origenes as unknown as OrigenConversacionService,
+    new TrasPedidoService(
+      origenes as unknown as OrigenConversacionService,
+      suscripciones as unknown as SuscripcionesMessengerService,
+    ),
     conversiones as unknown as ConversionesMetaService,
   );
-  return { servicio, envios, pagoBold, origenes, conversiones };
+  return { servicio, envios, pagoBold, origenes, conversiones, suscripciones };
 }
 
 describe('ConfirmacionPedidoService', () => {
@@ -141,5 +147,37 @@ describe('ConfirmacionPedidoService', () => {
       CTX,
       expect.stringContaining('No pude registrar tu pedido'),
     );
+  });
+
+  it('en Messenger pide la suscripción a los mensajes de marketing después de la confirmación', async () => {
+    const { servicio, envios, suscripciones } = crear(null);
+    const orden: string[] = [];
+    envios.texto.mockImplementation(() => {
+      orden.push('confirmacion');
+      return Promise.resolve();
+    });
+    suscripciones.pedirTrasPedido.mockImplementation(() =>
+      orden.push('suscripcion'),
+    );
+
+    await servicio.confirmar(
+      { ...CTX, canal: 'messenger' },
+      { ...DATOS, metodo: 'efectivo' },
+    );
+
+    expect(suscripciones.pedirTrasPedido).toHaveBeenCalledWith(
+      CTX.identificadorExterno,
+    );
+    expect(orden).toEqual(['confirmacion', 'suscripcion']);
+  });
+
+  it('en WhatsApp e Instagram no pide la suscripción de Messenger', async () => {
+    const { servicio, suscripciones } = crear(null);
+    await servicio.confirmar(CTX, { ...DATOS, metodo: 'efectivo' });
+    await servicio.confirmar(
+      { ...CTX, canal: 'instagram' },
+      { ...DATOS, metodo: 'efectivo' },
+    );
+    expect(suscripciones.pedirTrasPedido).not.toHaveBeenCalled();
   });
 });

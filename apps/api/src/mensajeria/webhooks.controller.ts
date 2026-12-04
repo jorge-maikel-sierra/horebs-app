@@ -18,6 +18,7 @@ import type {
   WhatsappWebhookPayload,
 } from './parseo-webhook';
 import { ComentariosService } from './comentarios.service';
+import { SuscripcionesMessengerService } from './suscripciones-messenger.service';
 import { WebhooksService } from './webhooks.service';
 
 /**
@@ -39,6 +40,7 @@ export class WebhooksController {
     private readonly webhooks: WebhooksService,
     private readonly config: ConfigService,
     private readonly comentarios: ComentariosService,
+    private readonly suscripciones: SuscripcionesMessengerService,
   ) {}
 
   @Get('whatsapp')
@@ -72,6 +74,7 @@ export class WebhooksController {
     const payload = req.body as MessengerWebhookPayload;
     this.webhooks.procesarMessenger(payload, pageId);
     this.comentarios.procesar(payload.entry, 'messenger');
+    this.suscripciones.procesarWebhook(payload, pageId);
     return { ok: true };
   }
 

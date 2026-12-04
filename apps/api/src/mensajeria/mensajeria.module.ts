@@ -41,6 +41,8 @@ import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import { AvisosPedidoService } from './avisos-pedido.service';
 import { RecomprasService } from './recompras.service';
 import { RecompraHabitualMessengerService } from './recompra-habitual-messenger.service';
+import { SuscripcionesMessengerService } from './suscripciones-messenger.service';
+import { TrasPedidoService } from './tras-pedido.service';
 import { ComprobantesService } from './comprobantes.service';
 import { MediaEntranteService } from './media-entrante.service';
 import { RespuestaBotService } from './respuesta-bot.service';
@@ -96,6 +98,8 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     AvisosPedidoService,
     RecomprasService,
     RecompraHabitualMessengerService,
+    SuscripcionesMessengerService,
+    TrasPedidoService,
     ComprobantesService,
     MediaEntranteService,
     RespuestaBotService,
