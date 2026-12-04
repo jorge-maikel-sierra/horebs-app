@@ -104,6 +104,17 @@ ventana de 24h (entre 23h y 24h desde el último mensaje) e invita a repetir
 con un toque (`🍕 Pedir lo mismo`), indicando los puntos de fidelidad ganados
 y saldo disponible.
 
+**Recompra por costumbre** (`recompra-habitual.ts`, dentro del envío de
+plantillas `plantillas-whatsapp.service.ts`): si un cliente pide con
+regularidad un mismo día de la semana (3 o más días de compra, al menos 2 en
+ese día y el 40% de sus compras), el bot le escribe ese día, una hora antes de
+su hora de siempre (entre 11 a. m. y 8 p. m.), con la plantilla aprobada
+`horebs_recompra_dia10` y el producto de su último pedido. El botón
+`Pedir lo mismo` arma el carrito del último pedido para confirmar. Solo si
+pasaron de 6 a 45 días desde el último pedido; quien tiene costumbre ya no
+recibe la recompra del día 10. Respeta los mismos topes y el mismo interruptor
+(`plantillas_whatsapp_activas`, apagado) que el resto de plantillas.
+
 ---
 
 ## 5. Variables de entorno (Railway → Service → Variables)
