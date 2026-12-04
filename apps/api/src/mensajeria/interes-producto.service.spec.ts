@@ -37,3 +37,35 @@ describe('InteresProductoService.atendidoDesde', () => {
     ).resolves.toBe(true);
   });
 });
+
+describe('InteresProductoService.marcarCarrito', () => {
+  it('solo escribe carrito_en si el chat todavía no lo tenía', async () => {
+    const filtros: [string, unknown][] = [];
+    let datos: Record<string, unknown> = {};
+    const q = {
+      update: (d: Record<string, unknown>) => {
+        datos = d;
+        return q;
+      },
+      eq: (c: string, v: unknown) => {
+        filtros.push([c, v]);
+        return q;
+      },
+      is: (c: string, v: unknown) => {
+        filtros.push([c, v]);
+        return Promise.resolve({ error: null });
+      },
+    };
+    const servicio = new InteresProductoService({
+      getClient: () => ({ from: () => q }),
+    } as unknown as SupabaseService);
+
+    await servicio.marcarCarrito('cv-1');
+
+    expect(typeof datos.carrito_en).toBe('string');
+    expect(filtros).toEqual([
+      ['id', 'cv-1'],
+      ['carrito_en', null],
+    ]);
+  });
+});
