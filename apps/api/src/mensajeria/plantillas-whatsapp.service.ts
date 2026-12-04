@@ -10,9 +10,9 @@ import {
   cuerpoPlantilla,
   definicion,
   diaLocal,
-  diasEntre,
   motivoPorDefecto,
   MS_DIA,
+  necesitaProducto,
   planificarEnvios,
   productoPrincipal,
   type ClienteHistorial,
@@ -31,8 +31,6 @@ const PAUSA_ENTRE_ENVIOS_MS = 300;
 const LARGO_ERROR = 500;
 const DIGITOS_VISIBLES = 4;
 const DIAS_HISTORIAL_ENVIOS = 30;
-/** Ventana de la recompra (día 10 más el margen) para buscar el producto. */
-const DIAS_PRODUCTO = { desde: 9, hasta: 13 } as const;
 const DUPLICADO = '23505';
 
 interface ConfiguracionPlantillas {
@@ -113,7 +111,8 @@ function agruparPorCliente(pedidos: FilaPedido[]): ClienteHistorial[] {
 
 /**
  * Envío automático de las plantillas aprobadas de WhatsApp: reseña al día
- * siguiente del primer pedido, recompra a los 10 días, dormido a los 30,
+ * siguiente del primer pedido, recompra a los 10 días (o el día y la hora en
+ * que el cliente suele pedir, si tiene costumbre), dormido a los 30,
  * último mensaje a los 60, difusión de los viernes y fechas especiales.
  * Arranca apagado: se enciende con la clave plantillas_whatsapp_activas.
  */
@@ -265,17 +264,14 @@ export class PlantillasWhatsappService {
     );
     const clientes = agruparPorCliente(pedidos);
     const hoy = diaLocal(ahora);
-    const enVentana = clientes
-      .map((c) => c.pedidos[c.pedidos.length - 1])
-      .filter((p) => {
-        const dias = diasEntre(diaLocal(p.fecha), hoy);
-        return dias >= DIAS_PRODUCTO.desde && dias <= DIAS_PRODUCTO.hasta;
-      });
-    await this.completarProductos(enVentana);
+    const conRecompra = clientes
+      .filter((c) => necesitaProducto(c, hoy))
+      .map((c) => c.pedidos[c.pedidos.length - 1]);
+    await this.completarProductos(conRecompra);
     return clientes;
   }
 
-  /** Solo hace falta para la recompra del día 10: el producto del último pedido. */
+  /** Solo hace falta para las recompras (día 10 y por costumbre): el producto del último pedido. */
   private async completarProductos(pedidos: PedidoHistorial[]): Promise<void> {
     if (pedidos.length === 0) return;
     const { data, error } = await this.supabase

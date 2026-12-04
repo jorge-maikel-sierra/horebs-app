@@ -1,4 +1,12 @@
 import { BOTON } from './checkout-whatsapp';
+import { diaLocal, diasEntre, horaLocal, MS_DIA } from './fechas-bogota';
+import {
+  habitoDeCliente,
+  productoPrincipal,
+  recompraHabitualDeHoy,
+} from './recompra-habitual';
+
+export { diaLocal, diasEntre, horaLocal, MS_DIA, productoPrincipal };
 
 /**
  * Plantillas de WhatsApp aprobadas por Meta (28 nov 2026) y las reglas de
@@ -7,6 +15,7 @@ import { BOTON } from './checkout-whatsapp';
 export type TipoPlantilla =
   | 'resena_dia1'
   | 'recompra_dia10'
+  | 'recompra_habitual'
   | 'dormido_dia30'
   | 'ultimo_dia60'
   | 'viernes'
@@ -36,6 +45,17 @@ const DEFINICIONES: Record<TipoPlantilla, DefinicionPlantilla> = {
     promocional: true,
     botones: [BOTON.loMismo, BOTON.verMenu, BOTON.noRecibir],
     desdeHora: 17,
+  },
+  /**
+   * Misma plantilla aprobada que la del día 10 (nombre y producto del último
+   * pedido), pero el día y la hora en que el cliente suele pedir. La hora
+   * real sale de su costumbre: esta es solo el piso.
+   */
+  recompra_habitual: {
+    nombre: 'horebs_recompra_dia10',
+    promocional: true,
+    botones: [BOTON.loMismo, BOTON.verMenu, BOTON.noRecibir],
+    desdeHora: 11,
   },
   dormido_dia30: {
     nombre: 'horebs_cliente_dormido_dia30',
@@ -103,12 +123,9 @@ const DIA_RECOMPRA = 10;
 const DIA_DORMIDO = 30;
 const DIA_ULTIMO = 60;
 const DIAS_SEMANA = 7;
-export const MS_DIA = 86_400_000;
 const VIERNES = 5;
 /** 'YYYY-MM-DD' → mes; diciembre. */
 const PATRON_DICIEMBRE = /^\d{4}-12-/;
-
-const ZONA = 'America/Bogota';
 
 export interface PedidoHistorial {
   id: string;
@@ -163,33 +180,6 @@ const ESTADO_VACIO: EstadoContacto = {
   envios: [],
 };
 
-/** Fecha local de Bogotá como 'YYYY-MM-DD'. */
-export function diaLocal(fecha: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: ZONA,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(fecha);
-}
-
-export function horaLocal(fecha: Date): number {
-  return Number(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: ZONA,
-      hour: '2-digit',
-      hourCycle: 'h23',
-    }).format(fecha),
-  );
-}
-
-/** Días calendario entre dos fechas 'YYYY-MM-DD'. */
-export function diasEntre(desde: string, hasta: string): number {
-  const ms =
-    Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`);
-  return Math.round(ms / MS_DIA);
-}
-
 function esViernes(dia: string): boolean {
   return new Date(`${dia}T12:00:00Z`).getUTCDay() === VIERNES;
 }
@@ -214,7 +204,8 @@ function parametrosDe(
 ): string[] {
   const nombre = primerNombre(cliente.nombre);
   switch (tipo) {
-    case 'recompra_dia10': {
+    case 'recompra_dia10':
+    case 'recompra_habitual': {
       const ultimo = cliente.pedidos[cliente.pedidos.length - 1];
       return [nombre, ultimo?.producto?.trim() || 'pizza de siempre'];
     }
@@ -239,10 +230,36 @@ function enRango(dias: number, base: number): boolean {
   return dias >= base && dias <= base + MARGEN_DIAS;
 }
 
-type Eleccion = { tipo: TipoPlantilla; clave: string } | null;
+type Eleccion = {
+  tipo: TipoPlantilla;
+  clave: string;
+  /** Hora propia del cliente; si no, la de la plantilla. */
+  desdeHora?: number;
+} | null;
 
-/** Secuencia tras el último pedido: reseña, día 10, día 30 y día 60. */
-function secuenciaDePedido(cliente: ClienteHistorial, dias: number): Eleccion {
+/** Hace falta el producto del último pedido: día 10 o recompra por costumbre. */
+export function necesitaProducto(
+  cliente: ClienteHistorial,
+  hoy: string,
+): boolean {
+  const ultimo = cliente.pedidos[cliente.pedidos.length - 1];
+  if (!ultimo) return false;
+  const dias = diasEntre(diaLocal(ultimo.fecha), hoy);
+  return (
+    enRango(dias, DIA_RECOMPRA) ||
+    recompraHabitualDeHoy(cliente, habitoDeCliente(cliente), hoy, dias) !== null
+  );
+}
+
+/**
+ * Secuencia tras el último pedido: reseña, día 10, día 30 y día 60. Quien
+ * tiene costumbre no recibe el día 10: ya recibe la recompra en su día.
+ */
+function secuenciaDePedido(
+  cliente: ClienteHistorial,
+  dias: number,
+  conHabito: boolean,
+): Eleccion {
   const ultimo = cliente.pedidos[cliente.pedidos.length - 1];
   if (cliente.pedidos.length === 1 && dias >= 1 && dias <= MARGEN_DIAS) {
     return { tipo: 'resena_dia1', clave: `resena:${cliente.clienteId}` };
@@ -252,7 +269,10 @@ function secuenciaDePedido(cliente: ClienteHistorial, dias: number): Eleccion {
     [DIA_DORMIDO, 'dormido_dia30', 'dia30'],
     [DIA_ULTIMO, 'ultimo_dia60', 'dia60'],
   ];
-  const paso = pasos.find(([base]) => enRango(dias, base));
+  const paso = pasos.find(
+    ([base, tipo]) =>
+      enRango(dias, base) && !(conHabito && tipo === 'recompra_dia10'),
+  );
   return paso ? { tipo: paso[1], clave: `${paso[2]}:${ultimo.id}` } : null;
 }
 
@@ -276,7 +296,10 @@ function tipoParaHoy(cliente: ClienteHistorial, hoy: string): Eleccion {
   const ultimo = cliente.pedidos[cliente.pedidos.length - 1];
   if (!ultimo) return null;
   const dias = diasEntre(diaLocal(ultimo.fecha), hoy);
-  const secuencia = secuenciaDePedido(cliente, dias);
+  const habito = habitoDeCliente(cliente);
+  const habitual = recompraHabitualDeHoy(cliente, habito, hoy, dias);
+  if (habitual) return habitual;
+  const secuencia = secuenciaDePedido(cliente, dias, habito !== null);
   if (secuencia) return secuencia;
   const recurrente =
     cliente.pedidos.length >= PEDIDOS_PARA_RECURRENTE &&
@@ -284,12 +307,6 @@ function tipoParaHoy(cliente: ClienteHistorial, hoy: string): Eleccion {
   return recurrente ? difusionDeHoy(cliente, hoy) : null;
 }
 
-/**
- * Lo que hay que mandar en esta corrida. Reglas: nada antes de las 9 a. m.
- * ni desde las 9 p. m.; nada a quien pidió no recibir más; dos sin respuesta
- * pausan 30 días; promociones solo si no pidió en los últimos 3 días y como
- * máximo 2 por semana; un mensaje por persona al día.
- */
 /** El contacto no recibe nada hoy: baja, audiencia, pausa o ya recibió algo hoy. */
 function contactoBloqueado(
   estado: EstadoContacto,
@@ -336,7 +353,7 @@ function envioDeCliente(
   const elegido = tipoParaHoy(cliente, hoy);
   if (!elegido) return null;
   const def = definicion(elegido.tipo);
-  if (horaLocal(ahora) < def.desdeHora) return null;
+  if (horaLocal(ahora) < (elegido.desdeHora ?? def.desdeHora)) return null;
   if (estado.envios.some((e) => e.clave === elegido.clave)) return null;
   if (def.promocional && superaTopes(cliente, estado, ahora)) return null;
   return {
@@ -460,22 +477,4 @@ export function construirEstados(
     });
   }
   return estados;
-}
-
-/** "pizza hawaiana personal": el ítem de mayor valor del pedido. */
-export function productoPrincipal(
-  items: {
-    subtotal: number;
-    producto: string | null;
-    variante: string | null;
-  }[],
-): string | null {
-  const principal = [...items].sort((a, b) => b.subtotal - a.subtotal)[0];
-  if (!principal?.producto) return null;
-  const variante = principal.variante?.trim() ?? '';
-  return (
-    /^(única?|)$/i.test(variante)
-      ? principal.producto
-      : `${principal.producto} ${variante}`
-  ).toLowerCase();
 }

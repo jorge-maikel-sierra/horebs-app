@@ -86,6 +86,32 @@ describe('planificarEnvios', () => {
     });
   });
 
+  it('a quien suele pedir los miércoles le escribe el miércoles, una hora antes', () => {
+    const c = cliente(['2026-11-18', '2026-11-25', '2026-12-02']);
+    c.pedidos[2].producto = 'pizza horebs especial grande';
+    expect(planificarEnvios([c], estado(), AHORA, OPCIONES)).toEqual([
+      expect.objectContaining({
+        tipo: 'recompra_habitual',
+        clave: 'habitual:cli-1:2026-12-09',
+        parametros: ['María', 'pizza horebs especial grande'],
+      }),
+    ]);
+    const cincoYMedia = new Date('2026-12-09T22:30:00Z');
+    expect(planificarEnvios([c], estado(), cincoYMedia, OPCIONES)).toEqual([]);
+  });
+
+  it('quien tiene costumbre no recibe la recompra del día 10 en otro día', () => {
+    // Martes de costumbre; el último pedido fue un domingo, hace 10 días.
+    const c = cliente(['2026-11-10', '2026-11-17', '2026-11-24', '2026-11-29']);
+    expect(planificarEnvios([c], estado(), AHORA, OPCIONES)).toEqual([]);
+  });
+
+  it('la recompra por costumbre usa la plantilla aprobada de recompra', () => {
+    expect(cuerpoPlantilla('recompra_habitual', ['Ana', 'x'])).toMatchObject({
+      template: { name: 'horebs_recompra_dia10' },
+    });
+  });
+
   it('dormido a los 30 días y último mensaje a los 60', () => {
     expect(
       planificarEnvios([cliente(['2026-11-09'])], estado(), AHORA, OPCIONES)[0],
