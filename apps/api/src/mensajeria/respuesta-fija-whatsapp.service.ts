@@ -13,7 +13,13 @@ import {
   type IntencionWhatsapp,
 } from './intenciones-whatsapp';
 import { PasoAEquipoService } from './paso-a-equipo.service';
-import { botonesCombo, textoCombo, textoPrecio } from './precios-bot';
+import { estadoAtencion } from '../common/horario';
+import {
+  ofertaProducto,
+  productoAncla,
+  type OfertaPedir,
+} from './oferta-pedir';
+import { botonesCombo, respuestaPrecio, textoCombo } from './precios-bot';
 import {
   detectarIntenciones,
   textoDeIntencion,
@@ -37,6 +43,14 @@ function pasaAlEquipo(f: FijaWhatsapp): f is 'urgencia' | 'humano' {
 
 // El cliente ya está en WhatsApp: pedir "el número de WhatsApp" es otra cosa.
 const SIN_RESPUESTA_FIJA: IntencionFija[] = ['whatsapp'];
+
+// Tras contestar el horario se ofrece la pizza de la casa para pedirla ya.
+const OFRECEN_ANCLA: FijaWhatsapp[] = ['horario', 'horarioUbicacion'];
+
+/** Qué tamaños mostrar en la oferta de la pizza de la casa; null = no se ofrece. */
+interface Seguimiento {
+  ancla: string | null;
+}
 
 /**
  * Qué se contesta sin el modelo; vacío → responde Gemini. Primero lo propio de
@@ -80,8 +94,16 @@ export class RespuestaFijaWhatsappService {
     const fijas = fijasWhatsappDe(texto);
     if (fijas.length === 0) return this.trasElCombo(ctx, texto);
     let atendido = false;
+    const seguimiento: Seguimiento = { ancla: null };
     for (const fija of fijas) {
-      atendido = (await this.responder(ctx, fija, texto)) || atendido;
+      atendido =
+        (await this.responder(ctx, fija, texto, seguimiento)) || atendido;
+    }
+    if (atendido && fijas.some((f) => OFRECEN_ANCLA.includes(f))) {
+      seguimiento.ancla ??= '';
+    }
+    if (atendido && seguimiento.ancla !== null) {
+      await this.ofrecerAncla(ctx, seguimiento.ancla);
     }
     return atendido;
   }
@@ -90,6 +112,7 @@ export class RespuestaFijaWhatsappService {
     ctx: ContextoCheckout,
     fija: FijaWhatsapp,
     texto: string,
+    seguimiento: Seguimiento,
   ): Promise<boolean> {
     if (pasaAlEquipo(fija)) {
       await this.equipo.derivar(ctx);
@@ -104,7 +127,7 @@ export class RespuestaFijaWhatsappService {
       case 'descuento':
         return this.combo(ctx);
       case 'precios':
-        return this.precio(ctx, texto);
+        return this.precio(ctx, texto, seguimiento);
       case 'cobertura':
         return this.cobertura(ctx);
       case 'saludo':
@@ -146,16 +169,51 @@ export class RespuestaFijaWhatsappService {
     return true;
   }
 
+  /**
+   * Producto nombrado: su foto, precios y "Pedir ahora". Pregunta general:
+   * la tabla de precios y, después, la pizza de la casa lista para pedir.
+   */
   private async precio(
     ctx: ContextoCheckout,
     consulta: string,
+    seguimiento: Seguimiento,
   ): Promise<boolean> {
-    const texto = textoPrecio(consulta, await this.catalog.getProductos());
-    if (!texto) return false;
-    await this.envios.textoConOpciones(ctx, texto, [
+    const respuesta = respuestaPrecio(
+      consulta,
+      await this.catalog.getProductos(),
+    );
+    if (!respuesta) return false;
+    if (respuesta.tipo === 'producto') {
+      await this.ofrecer(ctx, ofertaProducto(respuesta.producto, consulta));
+      return true;
+    }
+    await this.envios.textoConOpciones(ctx, respuesta.texto, [
       { id: BOTON.verMenu, titulo: 'Ver el menú' },
     ]);
+    if (respuesta.tipo === 'general') seguimiento.ancla = consulta;
     return true;
+  }
+
+  /** La pizza de la casa con sus botones; nada si está cerrado o no está en el catálogo. */
+  private async ofrecerAncla(
+    ctx: ContextoCheckout,
+    consulta: string,
+  ): Promise<void> {
+    if (estadoAtencion(new Date()) === 'cerrado') return;
+    const ancla = productoAncla(await this.catalog.getProductos());
+    if (!ancla) return;
+    await this.ofrecer(
+      ctx,
+      ofertaProducto(ancla, consulta, '⭐ La firma de la casa'),
+    );
+  }
+
+  private async ofrecer(
+    ctx: ContextoCheckout,
+    oferta: OfertaPedir,
+  ): Promise<void> {
+    this.envios.marcarInteres(ctx, oferta.productoId);
+    await this.envios.tarjeta(ctx, oferta);
   }
 
   private async cobertura(ctx: ContextoCheckout): Promise<boolean> {

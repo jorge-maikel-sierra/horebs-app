@@ -86,13 +86,17 @@ const cuerpoDe = (texto: string): { text: string } => ({
 const precioDesde = (valor: number): string =>
   `Desde $${valor.toLocaleString('es-CO')}`;
 
-/** Hasta 3 botones de respuesta; el id vuelve como `button_reply.id`. */
+/** Hasta 3 botones de respuesta (con foto arriba si hay); el id vuelve como `button_reply.id`. */
 export function interactivoBotones(
   cuerpo: string,
   botones: BotonRespuesta[],
+  imagenUrl?: string | null,
 ): Interactivo {
   return {
     type: 'button',
+    ...(imagenUrl
+      ? { header: { type: 'image', image: { link: imagenUrl } } }
+      : {}),
     body: cuerpoDe(cuerpo),
     action: {
       buttons: botones.slice(0, MAX_BOTONES).map((b) => ({

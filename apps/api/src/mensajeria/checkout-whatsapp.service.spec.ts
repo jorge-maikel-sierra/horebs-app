@@ -704,6 +704,15 @@ describe('CheckoutWhatsappService: fuera de turno y tras una persona', () => {
     expect(historial.carritoDeVariante).toHaveBeenCalledWith('v-1');
   });
 
+  it('"Pedir ahora" de la respuesta a un precio arranca el pedido con ese tamaño', async () => {
+    const { servicio, historial } = crearServicio(null);
+
+    await expect(servicio.manejar(CTX, boton('ck:pedir:v-9'))).resolves.toBe(
+      true,
+    );
+    expect(historial.carritoDeVariante).toHaveBeenCalledWith('v-9');
+  });
+
   it('"Ver el combo" no es un botón viejo del checkout', async () => {
     const { servicio, envios } = crearServicio(null);
 

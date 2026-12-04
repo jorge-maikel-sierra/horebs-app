@@ -85,7 +85,21 @@ const PRODUCTOS = [
       { id: 'v-hm', nombre: 'Mediana', precio: 35000 },
     ],
   },
+  {
+    id: 'p-esp',
+    nombre: 'Pizza Horebs Especial',
+    imagen_url: 'https://fotos.test/especial.jpg',
+    variantes: [
+      { id: 'v-ep', nombre: 'Personal', precio: 26000 },
+      { id: 'v-em', nombre: 'Mediana', precio: 42000 },
+      { id: 'v-eg', nombre: 'Grande', precio: 56000 },
+    ],
+  },
 ];
+
+// 6:00 p.m. y 8:00 a.m. en Bogotá (UTC-5).
+const ABIERTO = new Date('2026-12-03T23:00:00Z');
+const CERRADO = new Date('2026-12-03T13:00:00Z');
 
 function crearServicio(ultimosBot: string[]) {
   const envios = {
@@ -94,6 +108,8 @@ function crearServicio(ultimosBot: string[]) {
     textoConOpciones: jest.fn().mockResolvedValue(undefined),
     botones: jest.fn().mockResolvedValue(undefined),
     ultimosMensajesBot: jest.fn().mockResolvedValue(ultimosBot),
+    tarjeta: jest.fn().mockResolvedValue(undefined),
+    marcarInteres: jest.fn(),
   };
   const catalog = { getProductos: jest.fn().mockResolvedValue(PRODUCTOS) };
   const equipo = { derivar: jest.fn().mockResolvedValue(undefined) };
@@ -175,14 +191,35 @@ describe('RespuestaFijaWhatsappService', () => {
     );
   });
 
-  it('el precio de un sabor sale del catálogo', async () => {
+  it('el precio de un sabor va con su foto y un botón por tamaño', async () => {
     const { servicio, envios } = crearServicio([]);
 
     await servicio.atender(CTX, 'Que precio tiene la hawaiana');
-    expect(envios.textoConOpciones).toHaveBeenCalledWith(
+    expect(envios.tarjeta).toHaveBeenCalledWith(
       CTX,
-      expect.stringContaining('Mediana: $35.000'),
-      expect.any(Array),
+      expect.objectContaining({
+        cuerpo: expect.stringContaining('Mediana: $35.000') as string,
+        botones: [
+          { id: 'ck:pedir:v-hp', titulo: '🛒 Personal' },
+          { id: 'ck:pedir:v-hm', titulo: '🛒 Mediana' },
+        ],
+      }),
+    );
+    expect(envios.textoConOpciones).not.toHaveBeenCalled();
+  });
+
+  it('con el tamaño nombrado el botón es "Pedir ahora"', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'precio de la hawaiana mediana');
+    expect(envios.tarjeta).toHaveBeenCalledWith(
+      CTX,
+      expect.objectContaining({
+        botones: [
+          { id: 'ck:pedir:v-hm', titulo: '🛒 Pedir ahora' },
+          { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
+        ],
+      }),
     );
   });
 
@@ -209,15 +246,68 @@ describe('RespuestaFijaWhatsappService', () => {
     );
   });
 
-  it('"precio" a secas recibe la tabla por tamaño', async () => {
-    const { servicio, envios } = crearServicio([]);
+  describe('la pizza de la casa después de la respuesta', () => {
+    afterEach(() => jest.useRealTimers());
 
-    await servicio.atender(CTX, 'precio');
-    expect(envios.textoConOpciones).toHaveBeenCalledWith(
-      CTX,
-      expect.stringContaining('Personal: $20.000'),
-      expect.any(Array),
-    );
+    it('"precio" a secas recibe la tabla y la Especial lista para pedir', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(CTX, 'precio');
+      expect(envios.textoConOpciones).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('Personal: de $20.000 a $26.000'),
+        expect.any(Array),
+      );
+      expect(envios.tarjeta).toHaveBeenCalledTimes(1);
+      expect(envios.tarjeta).toHaveBeenCalledWith(
+        CTX,
+        expect.objectContaining({
+          cuerpo: expect.stringContaining('La firma de la casa') as string,
+          imagenUrl: 'https://fotos.test/especial.jpg',
+        }),
+      );
+      expect(envios.marcarInteres).toHaveBeenCalledWith(CTX, 'p-esp');
+    });
+
+    it('el horario va seguido de la Especial con sus tres tamaños', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(CTX, 'Hasta q horas laboran');
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('Nuestro horario'),
+      );
+      expect(envios.tarjeta).toHaveBeenCalledWith(
+        CTX,
+        expect.objectContaining({
+          botones: [
+            { id: 'ck:pedir:v-ep', titulo: '🛒 Personal' },
+            { id: 'ck:pedir:v-em', titulo: '🛒 Mediana' },
+            { id: 'ck:pedir:v-eg', titulo: '🛒 Grande' },
+          ],
+        }),
+      );
+    });
+
+    it('con el local cerrado solo va el horario', async () => {
+      jest.useFakeTimers({ now: CERRADO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(CTX, 'Hasta q horas laboran');
+      expect(envios.texto).toHaveBeenCalled();
+      expect(envios.tarjeta).not.toHaveBeenCalled();
+    });
+
+    it('el precio de un sabor no trae además la Especial', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(CTX, 'precio de la hawaiana');
+      expect(envios.tarjeta).toHaveBeenCalledTimes(1);
+      expect(envios.marcarInteres).not.toHaveBeenCalledWith(CTX, 'p-esp');
+    });
   });
 
   it('da el tiempo aproximado de entrega', async () => {

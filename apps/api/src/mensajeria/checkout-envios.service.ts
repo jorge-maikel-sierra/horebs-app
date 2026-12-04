@@ -11,8 +11,10 @@ import { InteresProductoService } from './interes-producto.service';
 import type { EventoConversacion } from './conversiones-social';
 import {
   TEXTO_SIN_CATALOGO,
+  interactivoBotones,
   type BotonRespuesta,
 } from './mensajes-interactivos';
+import { imagenAptaWhatsapp } from './imagen-whatsapp';
 import { MetaGraphService } from './meta-graph.service';
 
 import { telefonoEnMensajes } from './telefono-escrito';
@@ -67,6 +69,42 @@ export class CheckoutEnviosService {
       cuerpo,
       botones,
     );
+    await this.registrar(ctx, conOpciones(cuerpo, botones));
+  }
+
+  /**
+   * Botones con la foto del producto arriba. Si la foto no sirve para
+   * WhatsApp (o no hay, o es otro canal) salen los mismos botones sin foto.
+   */
+  async tarjeta(
+    ctx: ContextoCheckout,
+    tarjeta: {
+      cuerpo: string;
+      imagenUrl: string | null;
+      botones: BotonRespuesta[];
+    },
+  ): Promise<void> {
+    const { cuerpo, imagenUrl, botones } = tarjeta;
+    const conFoto =
+      (ctx.canal ?? 'whatsapp') === 'whatsapp' &&
+      !!imagenUrl &&
+      (await imagenAptaWhatsapp(imagenUrl));
+    if (!conFoto) {
+      await this.botones(ctx, cuerpo, botones);
+      return;
+    }
+    try {
+      await this.metaGraph.enviarInteractivo(
+        ctx.identificadorExterno,
+        interactivoBotones(cuerpo, botones, imagenUrl),
+      );
+    } catch (err) {
+      this.logger.warn(
+        `La foto no salió, van los botones sin ella: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      await this.botones(ctx, cuerpo, botones);
+      return;
+    }
     await this.registrar(ctx, conOpciones(cuerpo, botones));
   }
 

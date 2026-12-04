@@ -89,6 +89,15 @@ export const PREFIJO_HORA = 'ck:hora:';
 /** `ck:combo:<varianteId>` arranca el pedido del combo con esa bebida. */
 export const PREFIJO_COMBO = 'ck:combo:';
 
+/** `ck:pedir:<varianteId>`: el "Pedir ahora" de la respuesta a un precio. */
+export const PREFIJO_PEDIR = 'ck:pedir:';
+
+/** La variante que arranca el pedido de un toque (combo o "Pedir ahora"); null si no es uno de esos. */
+export function varianteDeBoton(id: string): string | null {
+  const prefijo = [PREFIJO_COMBO, PREFIJO_PEDIR].find((p) => id.startsWith(p));
+  return prefijo ? id.slice(prefijo.length) || null : null;
+}
+
 export const BOTONES_MODALIDAD = [
   { id: BOTON.domicilio, titulo: '🛵 Domicilio' },
   { id: BOTON.retiro, titulo: '🏃 Retiro' },
