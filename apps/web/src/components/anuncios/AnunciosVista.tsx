@@ -15,6 +15,7 @@ import SeccionCampanas from '@/components/anuncios/secciones/SeccionCampanas';
 import SeccionClientes from '@/components/anuncios/secciones/SeccionClientes';
 import SeccionPublicos from '@/components/anuncios/secciones/SeccionPublicos';
 import SeccionResumen from '@/components/anuncios/secciones/SeccionResumen';
+import SeccionSemanas from '@/components/anuncios/secciones/SeccionSemanas';
 import { useRecurso } from '@/components/anuncios/use-recurso';
 import { adminFetch } from '@/lib/admin-fetch';
 import { tocar } from '@/lib/retroalimentacion';
@@ -31,6 +32,7 @@ import {
   type ResultadoPublicos,
   type Sincronizacion,
   type Tablero,
+  type TableroSemanal,
   type VistaAnuncios,
 } from '@/components/anuncios/anuncios.tipos';
 
@@ -83,6 +85,10 @@ export default function AnunciosVista() {
   const cohortes = useRecurso<Cohortes>(
     vista === 'clientes' ? `/admin/anuncios/cohortes?desde=${desde}` : null,
     'No se pudieron cargar las cohortes.',
+  );
+  const semanas = useRecurso<TableroSemanal>(
+    vista === 'semanas' ? '/admin/anuncios/semanas' : null,
+    'No se pudo cargar el tablero semanal.',
   );
   const publicos = useRecurso<PanelPublicos>(
     vista === 'publicos' ? '/admin/audiencias' : null,
@@ -160,6 +166,7 @@ export default function AnunciosVista() {
   const recargando =
     (tablero.cargando && tablero.datos) ||
     (vista === 'clientes' && cohortes.cargando && cohortes.datos) ||
+    (vista === 'semanas' && semanas.cargando && semanas.datos) ||
     (vista === 'publicos' && publicos.cargando && publicos.datos);
 
   const esqueletoTablero =
@@ -181,7 +188,7 @@ export default function AnunciosVista() {
             Facebook e Instagram
           </h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-            <span>Últimos {dias} días</span>
+            <span>{vista === 'semanas' ? 'Últimas 8 semanas' : `Últimos ${dias} días`}</span>
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -209,7 +216,7 @@ export default function AnunciosVista() {
         </button>
       </header>
 
-      <div className="mt-4 @2xl:hidden">
+      <div className={`mt-4 @2xl:hidden ${vista === 'semanas' ? 'hidden' : ''}`}>
         <SelectorRango opciones={RANGOS_ANUNCIOS} dias={dias} onCambiar={cambiarDias} ancho />
       </div>
 
@@ -233,7 +240,7 @@ export default function AnunciosVista() {
               className="w-max min-w-full"
             />
           </div>
-          <div className="ml-auto hidden @2xl:block">
+          <div className={`ml-auto hidden ${vista === 'semanas' ? '' : '@2xl:block'}`}>
             <SelectorRango opciones={RANGOS_ANUNCIOS} dias={dias} onCambiar={cambiarDias} />
           </div>
         </div>
@@ -268,6 +275,11 @@ export default function AnunciosVista() {
               </div>
             </>
           ))}
+        {vista === 'semanas' && (
+          <Contenido recurso={semanas} titulo="No pudimos cargar el tablero semanal" esqueleto={<EsqueletoTabla />}>
+            {(d) => <SeccionSemanas datos={d} />}
+          </Contenido>
+        )}
         {vista === 'campanas' && conTablero((t) => <SeccionCampanas campanas={t.campanas} />)}
         {vista === 'anuncios' && conTablero((t) => <SeccionAnuncios anuncios={t.anuncios} />)}
         {vista === 'clientes' && (

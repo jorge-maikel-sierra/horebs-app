@@ -122,10 +122,38 @@ export type ResultadoPublicos = {
   errores: string[];
 };
 
-export type VistaAnuncios = 'resumen' | 'campanas' | 'anuncios' | 'clientes' | 'publicos';
+export type EtapasSemana = {
+  chats: number;
+  carritos: number;
+  pedidos: number;
+  entregados: number;
+  ventas: number;
+};
+
+export type AnuncioSemana = EtapasSemana & {
+  anuncio_id: string;
+  nombre: string;
+  canales: string[];
+  gasto: number;
+  costo_por_pedido: number | null;
+};
+
+export type Semana = {
+  inicio: string;
+  fin: string;
+  total: EtapasSemana;
+  canales: (EtapasSemana & { canal: string })[];
+  anuncios: AnuncioSemana[];
+  gasto: number;
+};
+
+export type TableroSemanal = { semanas: Semana[] };
+
+export type VistaAnuncios = 'resumen' | 'semanas' | 'campanas' | 'anuncios' | 'clientes' | 'publicos';
 
 export const VISTAS_ANUNCIOS: { key: VistaAnuncios; label: string }[] = [
   { key: 'resumen', label: 'Resumen' },
+  { key: 'semanas', label: 'Semana a semana' },
   { key: 'campanas', label: 'Campañas' },
   { key: 'anuncios', label: 'Anuncios' },
   { key: 'clientes', label: 'Clientes' },
