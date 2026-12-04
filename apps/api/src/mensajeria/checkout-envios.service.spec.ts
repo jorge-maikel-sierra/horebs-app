@@ -7,6 +7,11 @@ import type {
   ConversacionesService,
 } from './conversaciones.service';
 import type { MetaGraphService } from './meta-graph.service';
+import { imagenAptaWhatsapp } from './imagen-whatsapp';
+
+jest.mock('./imagen-whatsapp', () => ({
+  imagenAptaWhatsapp: jest.fn().mockResolvedValue(true),
+}));
 
 const CTX: ContextoCheckout = {
   identificadorExterno: '573157861208',
@@ -37,6 +42,7 @@ function crearServicio() {
     enviarBotones: jest.fn().mockResolvedValue(undefined),
     enviarLista: jest.fn().mockResolvedValue(undefined),
     enviarCatalogo: jest.fn().mockResolvedValue('catalogo'),
+    enviarInteractivo: jest.fn().mockResolvedValue(undefined),
   };
   const conversiones = { avisarConversacion: jest.fn() };
   const interes = {
@@ -53,6 +59,61 @@ function crearServicio() {
 }
 
 describe('CheckoutEnviosService', () => {
+  describe('tarjeta', () => {
+    const TARJETA = {
+      cuerpo: '*Pizza Hawaiana* 🍕',
+      imagenUrl: 'https://fotos.test/h.jpg',
+      botones: BOTONES,
+    };
+
+    it('manda los botones con la foto arriba y lo registra', async () => {
+      const { servicio, metaGraph, conversaciones } = crearServicio();
+
+      await servicio.tarjeta(CTX, TARJETA);
+      expect(metaGraph.enviarInteractivo).toHaveBeenCalledWith(
+        '573157861208',
+        expect.objectContaining({
+          header: {
+            type: 'image',
+            image: { link: 'https://fotos.test/h.jpg' },
+          },
+        }),
+      );
+      expect(metaGraph.enviarBotones).not.toHaveBeenCalled();
+      expect(conversaciones.registrarMensaje).toHaveBeenCalled();
+    });
+
+    it('si WhatsApp rechaza la foto, van los botones sin ella', async () => {
+      const { servicio, metaGraph } = crearServicio();
+      metaGraph.enviarInteractivo.mockRejectedValue(new Error('imagen'));
+
+      await servicio.tarjeta(CTX, TARJETA);
+      expect(metaGraph.enviarBotones).toHaveBeenCalledWith(
+        'whatsapp',
+        '573157861208',
+        TARJETA.cuerpo,
+        BOTONES,
+      );
+    });
+
+    it('una foto que WhatsApp no acepta (más de 5 MB) no se manda', async () => {
+      const { servicio, metaGraph } = crearServicio();
+      jest.mocked(imagenAptaWhatsapp).mockResolvedValueOnce(false);
+
+      await servicio.tarjeta(CTX, TARJETA);
+      expect(metaGraph.enviarInteractivo).not.toHaveBeenCalled();
+      expect(metaGraph.enviarBotones).toHaveBeenCalled();
+    });
+
+    it('sin foto son botones normales', async () => {
+      const { servicio, metaGraph } = crearServicio();
+
+      await servicio.tarjeta(CTX, { ...TARJETA, imagenUrl: null });
+      expect(metaGraph.enviarInteractivo).not.toHaveBeenCalled();
+      expect(metaGraph.enviarBotones).toHaveBeenCalled();
+    });
+  });
+
   it('texto envía el mensaje y lo registra como saliente del bot', async () => {
     const { servicio, metaGraph, conversaciones } = crearServicio();
 

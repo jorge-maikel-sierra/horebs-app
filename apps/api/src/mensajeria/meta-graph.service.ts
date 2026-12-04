@@ -315,7 +315,7 @@ export class MetaGraphService {
     this.logger.log(`Perfil de ${canal} configurado exitosamente en Meta.`);
   }
 
-  private enviarInteractivo(
+  enviarInteractivo(
     destinatarioId: string,
     interactive: Interactivo,
   ): Promise<void> {

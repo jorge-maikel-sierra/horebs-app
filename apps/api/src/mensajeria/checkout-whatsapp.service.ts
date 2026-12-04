@@ -18,7 +18,7 @@ import {
   faltaTelefono,
   listaItems,
   MENSAJE_CERRADO,
-  PREFIJO_COMBO,
+  varianteDeBoton,
   metodoPagoDe,
   siguientePaso,
   telefonoDelContexto,
@@ -204,8 +204,9 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     id: string,
   ): Promise<boolean> {
-    if (id.startsWith(PREFIJO_COMBO)) {
-      await this.pedirCombo(ctx, id.slice(PREFIJO_COMBO.length));
+    const varianteId = varianteDeBoton(id);
+    if (varianteId) {
+      await this.pedirVariante(ctx, varianteId);
     } else if (id === BOTON.loMismo) {
       await this.repetirUltimoPedido(ctx);
     } else if (id === BOTON.verMenu) {
@@ -218,7 +219,7 @@ export class CheckoutWhatsappService {
     return true;
   }
 
-  private async pedirCombo(
+  private async pedirVariante(
     ctx: ContextoCheckout,
     varianteId: string,
   ): Promise<void> {
