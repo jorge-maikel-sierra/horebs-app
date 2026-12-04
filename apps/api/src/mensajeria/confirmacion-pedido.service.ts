@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import { textoConfirmacionPedido } from './confirmacion-pedido';
 import type { ContextoCheckout, MetodoPagoBot } from './checkout-whatsapp';
-import { ConversionesSocialService } from './conversiones-social.service';
+import { ConversionesMetaService } from './conversiones-meta.service';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { PagoBoldService } from './pago-bold.service';
 
@@ -19,7 +19,7 @@ export class ConfirmacionPedidoService {
     private readonly envios: CheckoutEnviosService,
     private readonly pagoBold: PagoBoldService,
     private readonly origenes: OrigenConversacionService,
-    private readonly conversiones: ConversionesSocialService,
+    private readonly conversiones: ConversionesMetaService,
   ) {}
 
   /** Cierra el checkout y confirma. Devuelve true si el cobro quedó pendiente de pago. */

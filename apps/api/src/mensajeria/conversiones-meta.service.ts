@@ -3,35 +3,53 @@ import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../supabase/supabase.service';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { ConversionesSocialService } from './conversiones-social.service';
-import { MS_POR_SEGUNDO } from '../common/tiempo';
+import {
+  esCanalSocial,
+  type EventoConversacion,
+  type EventoPedido,
+} from './conversiones-social';
+import {
+  claveCtwa,
+  ctwaVigente,
+  payloadEventoWhatsapp,
+  type EventoWhatsapp,
+} from './conversiones-whatsapp';
 import { enviarEventoUnaVez, postearEventoMeta } from './eventos-meta';
 
 const DIGITOS_TELEFONO_COLOMBIA = 10;
-const MONEDA = 'COP';
-
-type EventoMensajeria = 'LeadSubmitted' | 'Purchase';
 
 interface EventoParaEnviar {
-  evento: EventoMensajeria;
-  /** Clave de idempotencia: conversación (LeadSubmitted) o pedido (Purchase). */
+  evento: EventoWhatsapp;
+  /** Clave de idempotencia: el clic del anuncio (embudo) o el pedido. */
   referenciaId: string;
   ctwaClid: string;
   valor?: number;
 }
 
+interface PedidoDelChat {
+  canal: string;
+  identificadorExterno: string;
+  pedidoId: string;
+  total: number;
+}
+
 /**
  * Conversions API for Business Messaging (Click-to-WhatsApp): le avisa a
- * Meta qué conversaciones que empezaron en un anuncio terminaron en Lead o
- * en venta, usando el `ctwa_clid` que llega en el `referral` del primer
- * mensaje. Así Meta puede optimizar la campaña hacia gente que compra y no
- * solo hacia gente que escribe.
+ * Meta qué hizo dentro del chat quien llegó por un anuncio (vio el menú,
+ * armó carrito, empezó el pedido, pidió, compró), usando el `ctwa_clid` que
+ * llega en el `referral` del primer mensaje. Así Meta puede optimizar la
+ * campaña hacia gente que compra y no solo hacia gente que escribe. Es
+ * también la puerta única del embudo del chat: Messenger e Instagram se
+ * pasan a `ConversionesSocialService`.
  * https://developers.facebook.com/docs/marketing-api/conversions-api/business-messaging
  *
  * Reglas de diseño:
  * - Nunca rompe el flujo del que lo llama (bot, alta de pedido): todos los
  *   métodos públicos tragan y loguean el error.
  * - Meta NO deduplica eventos de mensajería, así que la idempotencia vive
- *   acá, en `eventos_meta_enviados` (clave primaria evento + referencia).
+ *   acá, en `eventos_meta_enviados`: los pasos del embudo una vez por clic de
+ *   anuncio, los pedidos una vez por pedido.
+ * - El `ctwa_clid` vale 7 días (ventana de atribución por clic de Meta).
  * - Sin configuración completa el servicio queda apagado (no-op) en vez de
  *   fallar — se puede desplegar antes de tener el token.
  */
@@ -66,33 +84,59 @@ export class ConversionesMetaService {
     }
   }
 
+  /** Cliente listo para comprar: el bot lo derivó a una persona. */
+  notificarLead(canal: string, identificadorExterno: string): Promise<void> {
+    return this.notificarConversacion(
+      'LeadSubmitted',
+      canal,
+      identificadorExterno,
+    );
+  }
+
   /**
-   * Cliente listo para comprar: el bot lo derivó a una persona. Messenger e
-   * Instagram van por su propio servicio (otro dataset y otros ids).
+   * Paso del embudo dentro del chat. WhatsApp cuenta una vez por clic de
+   * anuncio y solo si el cliente llegó por uno; Messenger e Instagram van
+   * por su propio servicio (otro dataset y otros ids).
    */
-  async notificarLead(
+  async notificarConversacion(
+    evento: EventoConversacion,
     canal: string,
     identificadorExterno: string,
   ): Promise<void> {
-    if (canal === 'messenger' || canal === 'instagram') {
-      this.social.avisarConversacion(
-        'LeadSubmitted',
-        canal,
-        identificadorExterno,
-      );
+    if (esCanalSocial(canal)) {
+      this.social.avisarConversacion(evento, canal, identificadorExterno);
       return;
     }
     if (canal !== 'whatsapp') return;
-    await this.protegido('LeadSubmitted', async () => {
-      const ctwa = await this.origenes.obtenerCtwa(
-        'whatsapp',
-        identificadorExterno,
-      );
+    await this.protegido(evento, async () => {
+      const ctwa = await this.ctwaVigente(identificadorExterno);
       if (!ctwa) return;
       await this.enviarUnaVez({
-        evento: 'LeadSubmitted',
-        referenciaId: ctwa.id,
-        ctwaClid: ctwa.ctwaClid,
+        evento,
+        referenciaId: claveCtwa(ctwa),
+        ctwaClid: ctwa,
+      });
+    });
+  }
+
+  /** Pedido recién creado por el bot (OrderCreated), con su valor. */
+  async notificarPedido(
+    evento: EventoPedido,
+    pedido: PedidoDelChat,
+  ): Promise<void> {
+    if (esCanalSocial(pedido.canal)) {
+      this.social.avisarPedido(evento, pedido);
+      return;
+    }
+    if (pedido.canal !== 'whatsapp' || evento !== 'OrderCreated') return;
+    await this.protegido(evento, async () => {
+      const ctwa = await this.ctwaVigente(pedido.identificadorExterno);
+      if (!ctwa) return;
+      await this.enviarUnaVez({
+        evento,
+        referenciaId: pedido.pedidoId,
+        ctwaClid: ctwa,
+        valor: pedido.total,
       });
     });
   }
@@ -100,8 +144,9 @@ export class ConversionesMetaService {
   /**
    * Venta registrada por el equipo. Se liga a la conversación por teléfono
    * (el POS guarda 10 dígitos locales; el wa_id de WhatsApp trae el 57).
-   * Si ese cliente nunca llegó por un anuncio, no hay nada que enviar y
-   * devuelve false (la caja manda entonces su propio Purchase).
+   * Si ese cliente no llegó por un anuncio en los últimos 7 días, no hay
+   * nada que enviar y devuelve false (la caja manda entonces su propio
+   * Purchase con el teléfono cifrado).
    */
   async notificarCompra(compra: {
     telefono: string | null | undefined;
@@ -112,13 +157,13 @@ export class ConversionesMetaService {
     if (!waId) return false;
     let llegoPorAnuncio = false;
     await this.protegido('Purchase', async () => {
-      const ctwa = await this.origenes.obtenerCtwa('whatsapp', waId);
+      const ctwa = await this.ctwaVigente(waId);
       if (!ctwa) return;
       llegoPorAnuncio = true;
       await this.enviarUnaVez({
         evento: 'Purchase',
         referenciaId: compra.pedidoId,
-        ctwaClid: ctwa.ctwaClid,
+        ctwaClid: ctwa,
         valor: compra.total,
       });
     });
@@ -127,29 +172,43 @@ export class ConversionesMetaService {
 
   /**
    * Fire-and-forget para los flujos que no deben esperar a Meta (derivar,
-   * registrar una venta): mismo patrón que MailService. Las versiones
-   * async de arriba quedan para los tests y para quien sí necesite esperar.
+   * mostrar el menú, armar el carrito): mismo patrón que MailService. Las
+   * versiones async de arriba quedan para los tests y para quien sí
+   * necesite esperar.
    */
   avisarLead(canal: string, identificadorExterno: string): void {
-    this.notificarLead(canal, identificadorExterno).catch((err) =>
-      this.logger.error(`Lead no enviado: ${(err as Error).message}`),
+    this.avisarConversacion('LeadSubmitted', canal, identificadorExterno);
+  }
+
+  avisarConversacion(
+    evento: EventoConversacion,
+    canal: string,
+    identificadorExterno: string,
+  ): void {
+    this.notificarConversacion(evento, canal, identificadorExterno).catch(
+      (err) =>
+        this.logger.error(`${evento} no enviado: ${(err as Error).message}`),
     );
   }
 
-  avisarCompra(compra: {
-    telefono: string | null | undefined;
-    pedidoId: string;
-    total: number;
-  }): void {
-    this.notificarCompra(compra).catch((err) =>
+  avisarPedido(evento: EventoPedido, pedido: PedidoDelChat): void {
+    this.notificarPedido(evento, pedido).catch((err) =>
       this.logger.error(
-        `Purchase del pedido ${compra.pedidoId} no enviado: ${(err as Error).message}`,
+        `${evento} del pedido ${pedido.pedidoId} no enviado: ${(err as Error).message}`,
       ),
     );
   }
 
+  /** El `ctwa_clid` de la conversación si sigue dentro de la ventana de 7 días. */
+  private async ctwaVigente(waId: string): Promise<string | null> {
+    const ctwa = await this.origenes.obtenerCtwa('whatsapp', waId);
+    return ctwa && ctwaVigente(ctwa.capturadoEn, new Date())
+      ? ctwa.ctwaClid
+      : null;
+  }
+
   private async protegido(
-    evento: EventoMensajeria,
+    evento: EventoWhatsapp,
     accion: () => Promise<void>,
   ): Promise<void> {
     if (!this.token || !this.datasetId || !this.wabaId) return;
@@ -176,27 +235,19 @@ export class ConversionesMetaService {
   }
 
   private async enviar(e: EventoParaEnviar): Promise<void> {
-    const evento: Record<string, unknown> = {
-      event_name: e.evento,
-      event_time: Math.floor(Date.now() / MS_POR_SEGUNDO),
-      action_source: 'business_messaging',
-      messaging_channel: 'whatsapp',
-      user_data: {
-        whatsapp_business_account_id: this.wabaId,
-        ctwa_clid: e.ctwaClid,
-      },
-    };
-    if (e.valor !== undefined) {
-      evento.custom_data = { currency: MONEDA, value: e.valor };
-    }
-
     await postearEventoMeta(
       {
         version: this.version,
         datasetId: this.datasetId ?? '',
         token: this.token ?? '',
       },
-      evento,
+      payloadEventoWhatsapp({
+        evento: e.evento,
+        wabaId: this.wabaId ?? '',
+        ctwaClid: e.ctwaClid,
+        ahora: new Date(),
+        valor: e.valor,
+      }),
     );
   }
 }

@@ -3,7 +3,7 @@ import type { AvisoEquipoService } from './aviso-equipo.service';
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import { textoConfirmacionPedido } from './confirmacion-pedido';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
-import type { ConversionesSocialService } from './conversiones-social.service';
+import type { ConversionesMetaService } from './conversiones-meta.service';
 import type { OrigenConversacionService } from './origen-conversacion.service';
 import type { PagoBoldService } from './pago-bold.service';
 import {
@@ -211,7 +211,7 @@ describe('CheckoutPedidoService.crear', () => {
         } as unknown as OrigenConversacionService,
         {
           avisarPedido: () => undefined,
-        } as unknown as ConversionesSocialService,
+        } as unknown as ConversionesMetaService,
       ),
     );
     return { servicio, conversaciones, avisoEquipo, envios, pagoBold };

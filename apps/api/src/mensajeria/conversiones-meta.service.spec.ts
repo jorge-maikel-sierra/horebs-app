@@ -1,19 +1,26 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/require-await -- mocks de jest y fetch */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/require-await, @typescript-eslint/no-unsafe-return -- mocks de jest y fetch */
 import {
   ConversionesMetaService,
   waIdColombia,
 } from './conversiones-meta.service';
+import { claveCtwa } from './conversiones-whatsapp';
 
 type Fila = { evento: string; referencia_id: string };
 
 function crearServicio(
   opciones: {
     configurado?: boolean;
-    ctwa?: { id: string; ctwaClid: string } | null;
+    ctwa?: { id: string; ctwaClid: string; capturadoEn: string | null } | null;
   } = {},
 ) {
-  const { configurado = true, ctwa = { id: 'conv-1', ctwaClid: 'CLID-123' } } =
-    opciones;
+  const {
+    configurado = true,
+    ctwa = {
+      id: 'conv-1',
+      ctwaClid: 'CLID-123',
+      capturadoEn: new Date().toISOString(),
+    },
+  } = opciones;
   const claves: Fila[] = [];
   let ultimoDelete: Fila | null = null;
 
@@ -42,7 +49,7 @@ function crearServicio(
   };
   const supabase = { getClient: () => ({ from: () => tabla }) };
   const conversaciones = { obtenerCtwa: jest.fn().mockResolvedValue(ctwa) };
-  const social = { avisarConversacion: jest.fn() };
+  const social = { avisarConversacion: jest.fn(), avisarPedido: jest.fn() };
   const valores = new Map(
     configurado
       ? Object.entries({
@@ -188,6 +195,87 @@ describe('ConversionesMetaService', () => {
       total: 1000,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('un ctwa_clid de más de 7 días ya no cuenta: la compra va por el teléfono', async () => {
+    const hace8Dias = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    const { servicio } = crearServicio({
+      ctwa: { id: 'conv-1', ctwaClid: 'CLID-VIEJO', capturadoEn: hace8Dias },
+    });
+    const porAnuncio = await servicio.notificarCompra({
+      telefono: '3157861208',
+      pedidoId: 'ped-1',
+      total: 1000,
+    });
+    expect(porAnuncio).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('WhatsApp manda los pasos del embudo una vez por clic de anuncio', async () => {
+    const { servicio, claves } = crearServicio();
+    await servicio.notificarConversacion(
+      'ViewContent',
+      'whatsapp',
+      '573157861208',
+    );
+    await servicio.notificarConversacion(
+      'ViewContent',
+      'whatsapp',
+      '573157861208',
+    );
+    await servicio.notificarConversacion(
+      'AddToCart',
+      'whatsapp',
+      '573157861208',
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const eventos = fetchMock.mock.calls.map(
+      (c) => JSON.parse(c[1].body).data[0],
+    );
+    expect(eventos.map((e) => e.event_name)).toEqual([
+      'ViewContent',
+      'AddToCart',
+    ]);
+    expect(eventos[0].user_data.ctwa_clid).toBe('CLID-123');
+    expect(eventos[0].custom_data).toBeUndefined();
+    expect(claves[0].referencia_id).toBe(claveCtwa('CLID-123'));
+  });
+
+  it('el embudo de WhatsApp no sale si el cliente no llegó por un anuncio', async () => {
+    const { servicio } = crearServicio({ ctwa: null });
+    await servicio.notificarConversacion(
+      'AddToCart',
+      'whatsapp',
+      '573157861208',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('OrderCreated de WhatsApp lleva el valor del pedido; Messenger va por la vía social', async () => {
+    const { servicio, social } = crearServicio();
+    const pedido = {
+      canal: 'whatsapp',
+      identificadorExterno: '573157861208',
+      pedidoId: 'ped-9',
+      total: 45000,
+    };
+    await servicio.notificarPedido('OrderCreated', pedido);
+    const evento = JSON.parse(fetchMock.mock.calls[0][1].body).data[0];
+    expect(evento).toMatchObject({
+      event_name: 'OrderCreated',
+      custom_data: { currency: 'COP', value: 45000 },
+    });
+
+    await servicio.notificarPedido('OrderCreated', {
+      ...pedido,
+      canal: 'messenger',
+    });
+    expect(social.avisarPedido).toHaveBeenCalledWith(
+      'OrderCreated',
+      expect.objectContaining({ canal: 'messenger' }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('sin configuración completa queda apagado y no llama a Meta', async () => {
