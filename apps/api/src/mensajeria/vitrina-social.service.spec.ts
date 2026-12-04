@@ -221,3 +221,27 @@ describe('VitrinaSocialService: menú', () => {
     expect(conOpciones[0].opciones.map((o) => o.id)).toEqual(['mnu:humano']);
   });
 });
+
+describe('VitrinaSocialService: preguntas sugeridas del anuncio', () => {
+  it('la reserva explica el pedido programado con el botón para pedir', async () => {
+    const { servicio, conOpciones } = crearServicio();
+
+    await expect(servicio.preguntaDeAnuncio(CTX, 'reserva')).resolves.toBe(
+      true,
+    );
+    expect(conOpciones[0].texto).toContain('desde las 4:00 p. m.');
+    expect(conOpciones[0].opciones.map((o) => o.id)).toEqual([
+      'mnu:pedir',
+      'mnu:menu',
+    ]);
+  });
+
+  it('personalizar sin adicionales en el catálogo no contesta nada', async () => {
+    const { servicio, conOpciones } = crearServicio();
+
+    await expect(servicio.preguntaDeAnuncio(CTX, 'personalizar')).resolves.toBe(
+      false,
+    );
+    expect(conOpciones).toHaveLength(0);
+  });
+});

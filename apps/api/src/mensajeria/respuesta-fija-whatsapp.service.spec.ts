@@ -331,4 +331,46 @@ describe('RespuestaFijaWhatsappService', () => {
     await servicio.atender(CTX, 'Estoy afuera');
     expect(equipo.derivar).toHaveBeenCalledWith(CTX);
   });
+
+  describe('preguntas sugeridas del anuncio', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('la reserva explica el pedido programado y ofrece la pizza de la casa', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await expect(
+        servicio.atender(CTX, 'Quiero hacer una reserva.'),
+      ).resolves.toBe(true);
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('desde las 4:00 p. m.'),
+      );
+      expect(envios.tarjeta).toHaveBeenCalledTimes(1);
+    });
+
+    it('sin adicionales en el catálogo, personalizar lo contesta el flujo normal', async () => {
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(
+        CTX,
+        '¿Se puede personalizar la pizza con ingredientes adicionales?',
+      );
+      expect(envios.texto).not.toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('Le puedes agregar'),
+      );
+    });
+
+    it('el descuento por volumen también ofrece la pizza de la casa', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(
+        CTX,
+        '¿Hay algún descuento adicional para pedidos grandes?',
+      );
+      expect(envios.tarjeta).toHaveBeenCalledTimes(1);
+    });
+  });
 });
