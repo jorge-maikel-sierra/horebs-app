@@ -31,7 +31,8 @@ import {
 } from './utilidades';
 
 const DISTANCIA_AL_FINAL_PX = 80;
-const ANCHO_ESCRITORIO_PX = 1024;
+// Desde aquí la lista y el chat se ven lado a lado (`md` de Tailwind).
+const ANCHO_ESCRITORIO_PX = 768;
 
 type Props = {
   conversacion: Conversacion;
@@ -126,7 +127,7 @@ export default function HiloConversacion({
           type="button"
           onClick={onVolver}
           aria-label="Volver a la lista de conversaciones"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800 ${ANILLO}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 md:hidden dark:text-zinc-300 dark:hover:bg-zinc-800 ${ANILLO}`}
         >
           <IconVolver className="h-5 w-5" />
         </button>
