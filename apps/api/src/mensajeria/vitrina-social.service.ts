@@ -7,7 +7,16 @@ import type { ContextoCheckout } from './checkout-whatsapp';
 import { EnvioHerramientasService } from './envio-herramientas.service';
 import { textoMasPedidas } from './mas-pedidas';
 import { MasPedidasService } from './mas-pedidas.service';
-import { BOTONES_INICIO, botonesMasPedidas } from './opciones-social';
+import {
+  BOTON_SOCIAL,
+  BOTONES_INICIO,
+  botonesMasPedidas,
+} from './opciones-social';
+import {
+  TEXTO_RESERVA,
+  textoPersonalizar,
+  type PreguntaAnuncio,
+} from './preguntas-anuncio';
 import { textoTamanos } from './respuestas-fijas';
 import { tamanoMencionado } from './tamanos-pizza';
 import {
@@ -121,6 +130,26 @@ export class VitrinaSocialService {
       especifica.botones,
     );
     this.envios.marcarInteres(ctx, producto.id);
+    return true;
+  }
+
+  /**
+   * Pregunta sugerida del anuncio: texto fijo con los datos de la base y el
+   * botón para pedir. false si no hay con qué contestarla (sin adicionales).
+   */
+  async preguntaDeAnuncio(
+    ctx: ContextoCheckout,
+    pregunta: PreguntaAnuncio,
+  ): Promise<boolean> {
+    const texto =
+      pregunta === 'reserva'
+        ? TEXTO_RESERVA
+        : textoPersonalizar(await this.catalog.getProductos());
+    if (!texto) return false;
+    await this.envios.textoConOpciones(ctx, texto, [
+      { id: BOTON_SOCIAL.pedir, titulo: '🛒 Hacer un pedido' },
+      { id: BOTON_SOCIAL.menu, titulo: '🍕 Ver menú' },
+    ]);
     return true;
   }
 

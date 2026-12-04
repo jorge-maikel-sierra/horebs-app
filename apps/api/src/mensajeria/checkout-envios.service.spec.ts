@@ -1,6 +1,6 @@
 import type { InteresProductoService } from './interes-producto.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
-import type { ConversionesSocialService } from './conversiones-social.service';
+import type { ConversionesMetaService } from './conversiones-meta.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import type {
   CheckoutWhatsapp,
@@ -52,7 +52,7 @@ function crearServicio() {
   const servicio = new CheckoutEnviosService(
     conversaciones as unknown as ConversacionesService,
     metaGraph as unknown as MetaGraphService,
-    conversiones as unknown as ConversionesSocialService,
+    conversiones as unknown as ConversionesMetaService,
     interes as unknown as InteresProductoService,
   );
   return { servicio, conversaciones, metaGraph, conversiones, interes };
