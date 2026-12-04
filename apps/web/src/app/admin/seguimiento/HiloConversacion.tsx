@@ -142,7 +142,9 @@ export default function HiloConversacion({
           <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
             {ETIQUETA_CANAL[conversacion.canal]} · activo{' '}
             {tiempoRelativo(conversacion.ultima_interaccion, ahora)} ·{' '}
-            {ETIQUETA_ETAPA[conversacion.seguimiento_etapa]}
+            {derivado
+              ? 'vuelve sola al bot tras 30 min sin mensajes'
+              : ETIQUETA_ETAPA[conversacion.seguimiento_etapa]}
           </p>
         </div>
         {derivado ? (
@@ -150,7 +152,7 @@ export default function HiloConversacion({
             type="button"
             disabled={devolviendo}
             onClick={devolverAlBot}
-            title="El bot vuelve a contestar en esta conversación"
+            title="No hace falta: la conversación vuelve sola al bot tras 30 minutos sin mensajes"
             className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-zinc-300 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 ${ANILLO}`}
           >
             <IconBot className="h-3.5 w-3.5" />
@@ -158,8 +160,8 @@ export default function HiloConversacion({
               'Devolviendo…'
             ) : (
               <>
-                <span className="sm:hidden">Al bot</span>
-                <span className="hidden sm:inline">Devolver al bot</span>
+                <span className="sm:hidden">Al bot ya</span>
+                <span className="hidden sm:inline">Devolver ya al bot</span>
               </>
             )}
           </button>

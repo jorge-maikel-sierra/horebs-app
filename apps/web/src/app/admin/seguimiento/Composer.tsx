@@ -136,7 +136,7 @@ export default function Composer({
         <div className="flex items-center gap-2">
           <p
             className="min-w-0 flex-1 truncate text-sm leading-snug text-zinc-700 dark:text-zinc-300"
-            title="Si tomas la conversación, el bot deja de responder y los mensajes los escribes tú."
+            title="Si tomas la conversación, el bot deja de responder y los mensajes los escribes tú. Vuelve sola al bot tras 30 minutos sin mensajes."
           >
             <span className="font-semibold text-zinc-900 dark:text-zinc-50">
               El bot está atendiendo.
