@@ -115,17 +115,27 @@ function crearServicio(ultimosBot: string[]) {
     ultimosMensajesBot: jest.fn().mockResolvedValue(ultimosBot),
     tarjeta: jest.fn().mockResolvedValue(undefined),
     marcarInteres: jest.fn(),
+    obtener: jest.fn().mockResolvedValue(null),
   };
-  const catalog = { getProductos: jest.fn().mockResolvedValue(PRODUCTOS) };
+  const catalog = {
+    getProductos: jest.fn().mockResolvedValue(PRODUCTOS),
+    resolverCarrito: jest.fn().mockResolvedValue({
+      disponibles: [{ varianteId: 'v-eg', cantidad: 2 }],
+      noDisponibles: 0,
+    }),
+  };
   const equipo = { derivar: jest.fn().mockResolvedValue(undefined) };
-  const checkout = { manejar: jest.fn().mockResolvedValue(true) };
+  const checkout = {
+    manejar: jest.fn().mockResolvedValue(true),
+    iniciar: jest.fn().mockResolvedValue(undefined),
+  };
   const servicio = new RespuestaFijaWhatsappService(
     envios as unknown as CheckoutEnviosService,
     catalog as unknown as CatalogService,
     equipo as unknown as PasoAEquipoService,
     checkout as unknown as CheckoutWhatsappService,
   );
-  return { servicio, envios, equipo, checkout };
+  return { servicio, envios, equipo, checkout, catalog };
 }
 
 describe('RespuestaFijaWhatsappService', () => {
@@ -372,5 +382,44 @@ describe('RespuestaFijaWhatsappService', () => {
       );
       expect(envios.tarjeta).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('RespuestaFijaWhatsappService: "1 grande" tras mostrar un producto', () => {
+  const TARJETA = ['⭐ La firma de la casa\nPizza Horebs Especial 🍕'];
+
+  it('arranca el pedido del producto mostrado en ese tamaño y cantidad', async () => {
+    const { servicio, checkout, catalog } = crearServicio(TARJETA);
+
+    await expect(servicio.atender(CTX, '2 grandes')).resolves.toBe(true);
+
+    expect(catalog.resolverCarrito).toHaveBeenCalledWith([
+      { varianteId: 'v-eg', cantidad: 2 },
+    ]);
+    expect(checkout.iniciar).toHaveBeenCalledWith(
+      CTX,
+      [{ varianteId: 'v-eg', cantidad: 2 }],
+      0,
+      null,
+    );
+  });
+
+  it('si el producto mostrado no tiene ese tamaño no arranca nada', async () => {
+    const { servicio, checkout } = crearServicio([
+      'Pizza Hawaiana 🍕\n• Personal $20.000',
+    ]);
+
+    await servicio.atender(CTX, 'una grande');
+
+    expect(checkout.iniciar).not.toHaveBeenCalled();
+  });
+
+  it('con un checkout en curso no lo reinicia', async () => {
+    const { servicio, checkout, envios } = crearServicio(TARJETA);
+    envios.obtener.mockResolvedValue({ paso: 'direccion' });
+
+    await servicio.atender(CTX, '1 grande');
+
+    expect(checkout.iniciar).not.toHaveBeenCalled();
   });
 });

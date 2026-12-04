@@ -64,6 +64,7 @@ export class RespuestaSocialService {
     if (producto && (await this.pedido.iniciarProducto(ctx, producto[1]))) {
       return true;
     }
+    if (await this.pedido.pedidoCorto(ctx, evento.texto)) return true;
     if (await this.conPedidoAbierto(ctx, evento.texto)) return true;
     return this.responderFijas(ctx, evento.texto);
   }
