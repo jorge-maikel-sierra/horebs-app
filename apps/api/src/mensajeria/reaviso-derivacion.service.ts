@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { errorDeBase } from '../common/error-de-base';
-import { estadoAtencion } from '../common/horario';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AvisoEquipoService } from './aviso-equipo.service';
 import {
   MOTIVO_REAVISO,
+  tocaReavisar,
   ventanaReaviso,
   type CandidataReaviso,
 } from './reaviso-derivacion';
@@ -23,7 +23,7 @@ export class ReavisoDerivacionService {
 
   @Cron('*/5 * * * *', { name: 'reaviso-derivacion' })
   async ejecutar(ahora: Date = new Date()): Promise<void> {
-    if (this.ejecutando || estadoAtencion(ahora) === 'cerrado') return;
+    if (this.ejecutando || !tocaReavisar(ahora)) return;
     this.ejecutando = true;
     try {
       for (const c of await this.candidatas(ahora)) {
