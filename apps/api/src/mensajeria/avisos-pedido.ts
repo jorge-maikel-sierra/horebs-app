@@ -35,7 +35,7 @@ export function textoRecompra(puntos: PuntosRecompra | null): string {
   return [
     '¿Qué tal estuvo tu pedido? 🍕',
     lineaPuntos,
-    'Si te quedaste con ganas, repetilo con un toque 👇',
+    'Si te quedaste con ganas, repítelo con un toque 👇',
   ]
     .filter((l) => l !== null)
     .join('\n');

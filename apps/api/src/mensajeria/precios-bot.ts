@@ -18,7 +18,7 @@ const TAMANOS = MEDIDAS_TAMANO.map((m) => m.nombre);
 const MAX_BOTONES = 3;
 // Quitadas estas palabras, un "precio" a secas no nombra nada.
 const RELLENO =
-  /\b(q|que|cual|cuales|por|cuanto|sale|salen|vale|valen|cuesta|cuestan|precio|precios|valor|el|la|las|los|de|tiene|tienen|me|regala|regalas|favor|porfa|es|y|a|como|son)\b|[?.!]/g;
+  /\b(q|que|cual|cuales|por|cuanto|sale|salen|vale|valen|cuesta|cuestan|costo|costos|rango|precio|precios|valor|el|la|las|los|de|del|tiene|tienen|me|regala|regalas|favor|porfa|es|y|a|como|son|restaurante|negocio|buenas|noches|tardes|hola)\b|[?.!]/g;
 
 export function precioDe(v: ProductoDto['variantes'][number]): number {
   return v.precio_oferta ?? v.precio;
@@ -130,8 +130,9 @@ export function respuestaPrecio(
     return { tipo: 'producto', producto: encontrado, texto };
   }
   const generica =
-    /\b(pizzas?|pieza|personal|mediana|grande|porcion\w*|familiar)\b/.test(t) ||
-    t.replace(RELLENO, '').trim() === '';
+    /\b(pizzas?|pizas?|pisas?|pieza|personal|mediana|grande|porcion\w*|familiar)\b/.test(
+      t,
+    ) || t.replace(RELLENO, '').trim() === '';
   const texto = generica ? textoPreciosGenerales(productos, t) : null;
   return texto ? { tipo: 'general', texto } : null;
 }

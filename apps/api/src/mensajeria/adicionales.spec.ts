@@ -4,10 +4,12 @@ import type {
 } from '../catalog/catalog.service';
 import {
   adicionalesDeCatalogo,
+  adicionalesNombrados,
   adicionalMencionado,
   esAdicional,
   esPreguntaDeAdicionales,
   nombreCortoAdicional,
+  pareceEleccion,
   pizzasDelCarrito,
   respuestaEsNo,
   respuestaEsSi,
@@ -151,6 +153,28 @@ describe('adicionales', () => {
     expect(respuestaEsNo('sí quiero')).toBe(false);
     expect(respuestaEsSi('Sí, dale')).toBe(true);
     expect(respuestaEsSi('no')).toBe(false);
+    expect(respuestaEsNo('Si Ya')).toBe(true);
+    expect(respuestaEsNo('sí, listo')).toBe(true);
+  });
+});
+
+describe('adicionalesNombrados (en el paso de adicionales)', () => {
+  it('toma los nombres sueltos, con plural, y no los que no existen', () => {
+    expect(
+      adicionalesNombrados('Pimentones y piña', ADICIONALES).map((a) => a.id),
+    ).toEqual([PIMENTON.id, PIÑA.id]);
+    expect(adicionalesNombrados('Queso y jamón', ADICIONALES)).toEqual([]);
+  });
+
+  it('no toma una pizza ni una palabra que solo contiene el nombre', () => {
+    expect(adicionalesNombrados('una pizza de piña', ADICIONALES)).toEqual([]);
+    expect(adicionalesNombrados('piñata', ADICIONALES)).toEqual([]);
+  });
+
+  it('pareceEleccion: corto y sin pregunta', () => {
+    expect(pareceEleccion('Queso')).toBe(true);
+    expect(pareceEleccion('¿cuánto demora?')).toBe(false);
+    expect(pareceEleccion('es que no sé cuál me conviene más')).toBe(false);
   });
 });
 

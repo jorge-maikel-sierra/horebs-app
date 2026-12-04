@@ -37,6 +37,7 @@ interface Opciones {
   respuestas?: (RespuestaInteraction | Error)[];
   mandoElMensaje?: boolean;
   resultado?: string | null;
+  mensajes?: { direccion: string; texto: string }[];
 }
 
 function crearServicio(opciones: Opciones = {}) {
@@ -55,7 +56,7 @@ function crearServicio(opciones: Opciones = {}) {
     },
   };
   const conversaciones = {
-    listarMensajes: () => Promise.resolve([]),
+    listarMensajes: () => Promise.resolve(opciones.mensajes ?? []),
     dentroDelLimiteDeMensajes: () =>
       Promise.resolve(opciones.dentroDelLimite ?? true),
     obtenerUltimaInteraccionGemini: () => Promise.resolve(null),
@@ -184,6 +185,60 @@ describe('GeminiService.responder', () => {
       MENSAJE_DERIVACION,
     );
     expect(derivaciones).toHaveLength(1);
+  });
+
+  it('un precio que no salió de ninguna fuente se bloquea y se deriva (3 dic 2026)', async () => {
+    const { servicio, derivaciones } = crearServicio({
+      respuestas: [
+        texto('r-1', 'La pizza mediana con esos ingredientes es de *$200*.'),
+      ],
+      mensajes: [{ direccion: 'entrante', texto: 'cuesta $200 el domicilio?' }],
+    });
+
+    await expect(servicio.responder(CTX, 'Si cuánto sería')).resolves.toBe(
+      MENSAJE_DERIVACION,
+    );
+    expect(derivaciones).toHaveLength(1);
+  });
+
+  it('un precio que ya dijo el bot o el equipo en el chat sí pasa', async () => {
+    const { servicio, derivaciones } = crearServicio({
+      respuestas: [texto('r-1', '¿Te anoto la Tres Carnes de *$23.000*?')],
+      mensajes: [
+        {
+          direccion: 'saliente_bot',
+          texto: 'La Tres Carnes personal: $23.000',
+        },
+      ],
+    });
+
+    await expect(servicio.responder(CTX, 'sí')).resolves.toContain('$23.000');
+    expect(derivaciones).toHaveLength(0);
+  });
+
+  it('un precio que solo escribió una persona del equipo no cuenta: sale de la base o no sale', async () => {
+    const { servicio, derivaciones } = crearServicio({
+      respuestas: [texto('r-1', 'El maíz te sale en $5.000.')],
+      mensajes: [
+        { direccion: 'saliente_humano', texto: 'el maíz te lo cobro a 5 mil' },
+      ],
+    });
+
+    await servicio.responder(CTX, 'y el maíz?');
+    expect(derivaciones).toHaveLength(1);
+  });
+
+  it('un precio que devolvió una herramienta en este turno sí pasa', async () => {
+    const { servicio, derivaciones } = crearServicio({
+      respuestas: [
+        conHerramienta('r-1', 'consultar_adicionales'),
+        texto('r-2', 'El adicional para mediana vale $9.000.'),
+      ],
+      resultado: 'Adicionales: Personal $5.000, Mediana $9.000',
+    });
+
+    await servicio.responder(CTX, 'cuánto el adicional');
+    expect(derivaciones).toHaveLength(0);
   });
 
   it('un error del modelo se responde con una disculpa y la opción humana', async () => {

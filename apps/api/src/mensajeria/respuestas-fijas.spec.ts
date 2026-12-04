@@ -10,6 +10,7 @@ import {
   textoHorarioFijo,
   textoMitadYMitad,
   textoTamanos,
+  textoUbicacion,
   type IntencionFija,
 } from './respuestas-fijas';
 
@@ -80,6 +81,12 @@ describe('textos fijos del negocio', () => {
     expect(textoTamanos()).toContain('Mediana: 8 porciones, 30 centímetros');
     expect(textoMitadYMitad()).toContain('sabor de mayor valor');
     expect(textoMitadYMitad()).not.toMatch(/\$\d/);
+  });
+
+  it('la dirección dice que estamos al sur de Riohacha', () => {
+    expect(textoUbicacion()).toBe(
+      'Estamos en la Carrera 7 # 17B - 66, al sur de Riohacha, La Guajira 📍',
+    );
   });
 });
 
