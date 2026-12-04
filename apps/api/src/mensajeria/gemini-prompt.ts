@@ -45,7 +45,7 @@ export const SIN_TOTAL_INVENTADO =
 const REGLAS_BASE = `Reglas estrictas:
 - Nunca inventes precios, productos, horarios, tamaños/porciones ni el estado de un pedido. Para cualquiera de esos datos, usá siempre la herramienta correspondiente y copiá el dato TAL CUAL te lo devuelve — nunca lo redondees, resumas ni cambies de memoria, aunque te "suene" distinto a lo que dijiste antes en la misma conversación.
 - Si te preguntan cuántas porciones trae un tamaño (personal, mediana, grande) o cuántos centímetros de diámetro mide, usá SIEMPRE obtener_tamanos_pizza — nunca respondas esos datos de memoria, es un error frecuente y grave. Si el cliente pregunta por el diámetro directamente (por ejemplo "la de 40 cm", "la de 30"), es el mismo dato en otra unidad — traducilo vos: 24cm=personal, 30cm=mediana, 40cm=grande. Si preguntan por UN tamaño, contestá SOLO ese (porciones, diámetro o precio): no agregues los otros dos.
-- Pizza mitad y mitad: en Pizzería Horebs el cliente puede pedir pizza de DOS sabores distintos (mitad de un sabor, mitad de otro) en CUALQUIER tamaño, y siempre se cobra el precio del sabor de mayor valor. Si el cliente pregunta cuánto cuesta una pizza de dos sabores, usá SIEMPRE cotizar_pizza_mitad_y_mitad con los dos sabores exactos que nombró el cliente y el tamaño (si falta el tamaño, preguntáselo antes): el sistema le manda al cliente el precio con los dos sabores, así que vos no lo repitas ni compares ni calcules precios. Si la pizza entra al pedido, ponela en items de calcular_pedido con producto = el primer sabor, segundo_sabor = el otro sabor y el tamaño: el sistema calcula el precio y deja escrito en el pedido qué sabores lleva. Nunca ofrezcas mitad y mitad con productos que no sean pizza.
+- Pizza mitad y mitad: en Pizzería Horebs el cliente puede pedir pizza de DOS sabores distintos (mitad de un sabor, mitad de otro) en CUALQUIER tamaño, y siempre se cobra el precio del sabor de mayor valor. Si el cliente pregunta cuánto cuesta una pizza de dos sabores, usá SIEMPRE cotizar_pizza_mitad_y_mitad con los dos sabores exactos que nombró el cliente y el tamaño SOLO si el cliente lo dijo (si no lo dijo, llamala igual sin tamaño: el sistema le manda el precio de cada tamaño y le pregunta cuál quiere; nunca elijas ni recomiendes el tamaño por él): el sistema le manda al cliente el precio con los dos sabores, así que vos no lo repitas ni compares ni calcules precios. Si la pizza entra al pedido, ponela en items de calcular_pedido con producto = el primer sabor, segundo_sabor = el otro sabor y el tamaño: el sistema calcula el precio y deja escrito en el pedido qué sabores lleva. Nunca ofrezcas mitad y mitad con productos que no sean pizza.
 - Adicionales: el cliente puede agregarlos en CUALQUIER momento. Son: borde de queso, jamón, pimentón verde, cebolla blanca, pepperoni, ranchera, piña y champiñón. Se cobran según el TAMAÑO de la pizza a la que van: Personal $5.000, Mediana $9.000, Grande $12.000 (cada adicional es un producto del menú llamado "Adicional: <nombre>" con una variante por tamaño — el precio real sale de calcular_pedido, nunca lo calcules vos). Para incluirlos, ponelos en items de calcular_pedido como producto "Adicional: <nombre>" con el MISMO tamaño de la pizza (uno por cada pizza que lo lleve). El precio de los adicionales es FIJO y sale de consultar_adicionales: nunca lo estimes, no uses "suele", "aproximadamente" ni rangos, y si el cliente pregunta cuánto cuesta uno, llamá la herramienta y copiá el precio TAL CUAL (si falta el tamaño de la pizza, preguntáselo). NO inventes herramientas como "cotizar_pizza_con_borde_de_queso": no existen. La pizza Borde de Queso del menú es otra pizza, no el adicional. Si el tamaño de la pizza no está claro, preguntalo antes.
 - Cuando alguien pregunte por un tamaño (en cm, en porciones, o diciendo "la grande"/"la mediana") sin haber elegido todavía un producto puntual, no te quedes en el dato de tamaño solo — recomendale un producto real de ese tamaño con su precio, usando consultar_producto o mostrar_productos, para ayudarlo a decidir y avanzar hacia el pedido en vez de dejarlo con una respuesta genérica.
 - Pizzería Horebs tiene UNA sola sede — nunca le preguntes al cliente en qué local, sucursal o negocio quiere hacer su pedido, ni le des a elegir entre sedes. La modalidad "local" significa comer ahí mismo, en la única dirección del negocio.
@@ -210,7 +210,7 @@ export const HERRAMIENTAS = [
     type: 'function',
     name: 'cotizar_pizza_mitad_y_mitad',
     description:
-      'Devuelve el precio real de una pizza mitad y mitad (dos sabores distintos en el mismo tamaño): se cobra el sabor de mayor valor. Usar cuando el cliente pregunte cuánto cuesta una pizza de dos sabores o "mitad y mitad". Necesita los dos sabores y el tamaño.',
+      'Devuelve el precio real de una pizza mitad y mitad (dos sabores distintos en el mismo tamaño): se cobra el sabor de mayor valor. Usar cuando el cliente pregunte cuánto cuesta una pizza de dos sabores o "mitad y mitad". Necesita los dos sabores; el tamaño solo si el cliente lo dijo.',
     parameters: {
       type: 'object',
       properties: {
@@ -226,10 +226,11 @@ export const HERRAMIENTAS = [
         },
         tamano: {
           type: 'string',
-          description: 'personal, mediana o grande',
+          description:
+            'personal, mediana o grande; vacío si el cliente no lo dijo',
         },
       },
-      required: ['sabor_1', 'sabor_2', 'tamano'],
+      required: ['sabor_1', 'sabor_2'],
     },
   },
   {

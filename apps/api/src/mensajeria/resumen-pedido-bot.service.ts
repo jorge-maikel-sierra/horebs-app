@@ -83,6 +83,25 @@ export class ResumenPedidoBotService {
     });
   }
 
+  /**
+   * El cliente pidió mitad y mitad sin decir el tamaño: el sistema le manda el
+   * precio de cada tamaño, sacado del catálogo, y le pregunta cuál quiere.
+   */
+  async enviarTamanosMitad(
+    ctx: ContextoHerramienta,
+    cotizacion: string,
+    llamada: { herramienta: string; interaccionId: string; llamadaId: string },
+  ): Promise<void> {
+    await this.envios.texto({ ...ctx, mensajeId: null }, cotizacion);
+    this.logger.log(
+      `id=${ctx.identificadorExterno} herramienta=${llamada.herramienta} → precios por tamaño del mitad y mitad enviados por el sistema`,
+    );
+    await this.avisar(ctx, {
+      ...llamada,
+      aviso: `El cliente no había dicho el tamaño. El sistema ya le mandó estos precios y le preguntó de qué tamaño la quiere — no los repitas ni elijas el tamaño por él:\n${cotizacion}\nCuando diga el tamaño, vuelve a llamar ${llamada.herramienta} con ese tamaño.`,
+    });
+  }
+
   /** Le cuenta a Gemini lo que el sistema ya le mandó al cliente; su respuesta no llega al cliente. */
   private async avisar(
     ctx: ContextoHerramienta,

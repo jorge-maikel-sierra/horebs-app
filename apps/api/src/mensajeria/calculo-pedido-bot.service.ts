@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CatalogService } from '../catalog/catalog.service';
+import { CatalogService, type ProductoDto } from '../catalog/catalog.service';
 import { buscarProductoUnico, elegirVariante } from './busqueda-productos';
 import {
   cantidadDe,
@@ -16,6 +16,7 @@ import {
 } from './conversaciones.service';
 import {
   armarMitadYMitad,
+  cotizarMitadPorTamano,
   esPizzaPorCategoria,
   pedidoMitadDeItem,
   type MitadYMitad,
@@ -63,11 +64,27 @@ export class CalculoPedidoBotService {
   async mitadYMitadDe(
     pedido: Parameters<typeof armarMitadYMitad>[0],
   ): Promise<MitadYMitad> {
+    const { productos, esPizza } = await this.pizzasDelCatalogo();
+    return armarMitadYMitad(pedido, productos, esPizza);
+  }
+
+  /** Precio del mitad y mitad en cada tamaño, para preguntarle al cliente. */
+  async mitadPorTamanosDe(
+    pedido: Parameters<typeof armarMitadYMitad>[0],
+  ): Promise<ReturnType<typeof cotizarMitadPorTamano>> {
+    const { productos, esPizza } = await this.pizzasDelCatalogo();
+    return cotizarMitadPorTamano(pedido, productos, esPizza);
+  }
+
+  private async pizzasDelCatalogo(): Promise<{
+    productos: ProductoDto[];
+    esPizza: (producto: ProductoDto) => boolean;
+  }> {
     const [productos, categorias] = await Promise.all([
       this.catalog.getProductos(),
       this.catalog.getCategorias(),
     ]);
-    return armarMitadYMitad(pedido, productos, esPizzaPorCategoria(categorias));
+    return { productos, esPizza: esPizzaPorCategoria(categorias) };
   }
 
   async calcular(
