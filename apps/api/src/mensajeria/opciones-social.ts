@@ -26,12 +26,6 @@ export const PREFIJO_PRODUCTO_SOCIAL = 'ped:p:';
 export const PREFIJO_VARIANTE_SOCIAL = 'ped:v:';
 export const PREFIJO_CANTIDAD_SOCIAL = 'ped:q:';
 
-// Cuántos botones de cantidad se ofrecen (1 a 4); para más, el cliente escribe.
-const BOTONES_DE_CANTIDAD = 4;
-export const CANTIDADES_SOCIAL = Array.from(
-  { length: BOTONES_DE_CANTIDAD },
-  (_, i) => i + 1,
-);
 // Mismo tope que valida calcular_pedido para un carrito.
 export const MAX_CANTIDAD_ITEM = 20;
 
@@ -74,11 +68,20 @@ export function botonesDeTamano(producto: ProductoDto): BotonRespuesta[] {
   }));
 }
 
-export function botonesDeCantidad(varianteId: string): BotonRespuesta[] {
-  return CANTIDADES_SOCIAL.map((n) => ({
-    id: `${PREFIJO_CANTIDAD_SOCIAL}${varianteId}:${n}`,
-    titulo: String(n),
-  }));
+/**
+ * Tras anotar un producto: "Agregar otra" suma una unidad más del mismo
+ * tamaño (reemplaza la pregunta de cantidad, que era un paso más antes de
+ * poder seguir), otro producto, seguir o vaciar.
+ */
+export function botonesTrasAnotar(varianteId: string): BotonRespuesta[] {
+  return [
+    {
+      id: `${PREFIJO_CANTIDAD_SOCIAL}${varianteId}:1`,
+      titulo: '➕ Agregar otra',
+    },
+    { id: BOTON_SOCIAL.mas, titulo: '🍕 Otro producto' },
+    ...BOTONES_ARMAR_PEDIDO.filter((b) => b.id !== BOTON_SOCIAL.mas),
+  ];
 }
 
 /** "Pizza Hawaiana: Personal $20.000 · Mediana $35.000 · Grande $45.000". */

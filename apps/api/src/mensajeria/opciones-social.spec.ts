@@ -1,7 +1,7 @@
 import {
   BOTONES_ARMAR_PEDIDO,
   BOTONES_INICIO,
-  CANTIDADES_SOCIAL,
+  botonesTrasAnotar,
   leerCantidad,
   botonesMasPedidas,
   sumarItem,
@@ -18,8 +18,17 @@ describe('opciones-social', () => {
     }
   });
 
-  it('ofrece los botones de cantidad del 1 al 4', () => {
-    expect(CANTIDADES_SOCIAL).toEqual([1, 2, 3, 4]);
+  it('tras anotar ofrece agregar otra del mismo tamaño, otro producto, seguir o vaciar', () => {
+    const botones = botonesTrasAnotar('v-1');
+    expect(botones.map((b) => b.id)).toEqual([
+      'ped:q:v-1:1',
+      'ped:mas',
+      'ped:fin',
+      'ped:vaciar',
+    ]);
+    for (const { titulo } of botones) {
+      expect([...titulo].length).toBeLessThanOrEqual(MAX_TITULO_BOTON);
+    }
   });
 
   it('sumarItem agrega una variante nueva y acumula la que ya estaba hasta 20', () => {

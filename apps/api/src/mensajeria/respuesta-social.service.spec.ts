@@ -33,6 +33,8 @@ interface Opciones {
   pedidoDeLaNoche?: boolean;
   /** El cliente tiene un pedido anterior para repetir (Messenger). */
   loMismo?: boolean;
+  /** "1 grande" con un producto recién mostrado. */
+  pedidoCorto?: boolean;
 }
 
 function crearServicio(opciones: Opciones = {}) {
@@ -77,6 +79,10 @@ function crearServicio(opciones: Opciones = {}) {
     ofrecerLoMismo: () => {
       if (opciones.loMismo) llamadas.push('loMismo');
       return Promise.resolve(opciones.loMismo ?? false);
+    },
+    pedidoCorto: (_c: unknown, texto: string) => {
+      if (opciones.pedidoCorto) llamadas.push(`corto:${texto}`);
+      return Promise.resolve(opciones.pedidoCorto ?? false);
     },
   };
   const vitrina = {
@@ -239,6 +245,19 @@ describe('RespuestaSocialService: respuestas fijas', () => {
 });
 
 describe('RespuestaSocialService: menú, pedido y persona', () => {
+  it('"1 grande" tras mostrar un producto lo anota el pedido, sin pasar por Gemini', async () => {
+    const { servicio, llamadas, conOpciones } = crearServicio({
+      pedidoCorto: true,
+    });
+
+    await expect(
+      servicio.atender(evento({ texto: '1 grande' }), CONVERSACION),
+    ).resolves.toBe(true);
+
+    expect(llamadas).toEqual(['corto:1 grande']);
+    expect(conOpciones).toEqual([]);
+  });
+
   it('"el menú" manda el menú de la vitrina', async () => {
     const { servicio, llamadas, conOpciones } = crearServicio();
 

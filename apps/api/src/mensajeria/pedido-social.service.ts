@@ -11,19 +11,19 @@ import {
 } from './checkout-whatsapp';
 import { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import { OrigenConversacionService } from './origen-conversacion.service';
+import { resolverPedidoCorto } from './pedido-corto';
 import {
   BOTONES_LO_MISMO_SOCIAL,
   puedeOfrecerLoMismo,
 } from './recompra-social';
 import {
   BOTON_SOCIAL,
-  BOTONES_ARMAR_PEDIDO,
   BOTONES_INICIO,
   PREFIJO_CANTIDAD_SOCIAL,
   PREFIJO_PRODUCTO_SOCIAL,
   PREFIJO_VARIANTE_SOCIAL,
-  botonesDeCantidad,
   botonesDeTamano,
+  botonesTrasAnotar,
   leerCantidad,
   sumarItem,
 } from './opciones-social';
@@ -34,8 +34,8 @@ export const TEXTO_PEDIDO_EN_MARCHA =
   'Tu pedido ya va en marcha 🍕 Si quieres cambiarlo, escribe "cancelar" y lo armamos de nuevo.';
 
 /**
- * El pedido de Messenger e Instagram por botones: producto → tamaño →
- * cantidad → "¿algo más?" y de ahí al checkout de siempre (modalidad,
+ * El pedido de Messenger e Instagram por botones: producto → tamaño (que
+ * ya lo agrega, con "Agregar otra" para sumar más) → "¿algo más?" y de ahí al checkout de siempre (modalidad,
  * dirección, nombre, teléfono, hora y pago). Nada de esto pasa por el modelo,
  * así que el cliente ve siempre las mismas opciones y los precios reales.
  */
@@ -70,18 +70,36 @@ export class PedidoSocialService {
       return this.productoPorId(ctx, id.slice(PREFIJO_PRODUCTO_SOCIAL.length));
     }
     if (id.startsWith(PREFIJO_VARIANTE_SOCIAL)) {
-      return this.preguntarCantidad(
-        ctx,
-        id.slice(PREFIJO_VARIANTE_SOCIAL.length),
-      );
+      return this.anotar(ctx, id.slice(PREFIJO_VARIANTE_SOCIAL.length), 1);
     }
     if (id.startsWith(PREFIJO_CANTIDAD_SOCIAL)) {
-      return this.agregar(ctx, id.slice(PREFIJO_CANTIDAD_SOCIAL.length));
+      const lectura = leerCantidad(id.slice(PREFIJO_CANTIDAD_SOCIAL.length));
+      return (
+        lectura !== null &&
+        this.anotar(ctx, lectura.varianteId, lectura.cantidad)
+      );
     }
     if (id === BOTON_SOCIAL.fin) return this.seguirConElPedido(ctx);
     if (id === BOTON_SOCIAL.vaciar) return this.vaciar(ctx);
     if (id === BOTON_SOCIAL.repetir) return this.repetir(ctx);
     return false;
+  }
+
+  /**
+   * "1 grande" escrito justo después de mostrar un producto: se anota ese
+   * producto en ese tamaño. false si no es eso, no hay un producto claro o
+   * ya hay un checkout en curso (ahí manda el paso del checkout).
+   */
+  async pedidoCorto(ctx: ContextoCheckout, texto: string): Promise<boolean> {
+    if (await this.envios.obtener(ctx)) return false;
+    const pedido = resolverPedidoCorto(
+      texto,
+      await this.envios.ultimosMensajesBot(ctx),
+      await this.catalog.getProductos(),
+    );
+    return (
+      pedido !== null && this.anotar(ctx, pedido.varianteId, pedido.cantidad)
+    );
   }
 
   /**
@@ -137,7 +155,7 @@ export class PedidoSocialService {
     producto: ProductoDto,
   ): Promise<void> {
     if (producto.variantes.length === 1) {
-      await this.preguntarCantidad(ctx, producto.variantes[0].id);
+      await this.anotar(ctx, producto.variantes[0].id, 1);
       return;
     }
     await this.envios.botones(
@@ -147,39 +165,21 @@ export class PedidoSocialService {
     );
   }
 
-  private async preguntarCantidad(
+  /** Suma al carrito y muestra cómo va, con "Agregar otra" del mismo tamaño. */
+  private async anotar(
     ctx: ContextoCheckout,
     varianteId: string,
+    cantidad: number,
   ): Promise<boolean> {
-    const hallado = await this.buscarVariante(varianteId);
-    if (!hallado) return false;
-    const { producto, variante } = hallado;
-    const detalle =
-      producto.variantes.length > 1 ? ` (${variante.nombre})` : '';
-    await this.envios.botones(
-      ctx,
-      `¿Cuántas ${producto.nombre}${detalle} quieres?`,
-      botonesDeCantidad(varianteId),
-    );
-    return true;
-  }
-
-  private async agregar(
-    ctx: ContextoCheckout,
-    resto: string,
-  ): Promise<boolean> {
-    const lectura = leerCantidad(resto);
-    if (!lectura || !(await this.buscarVariante(lectura.varianteId))) {
-      return false;
-    }
+    if (!(await this.buscarVariante(varianteId))) return false;
     const actual = await this.envios.obtenerCarrito(ctx);
-    const carrito = sumarItem(actual, lectura.varianteId, lectura.cantidad);
+    const carrito = sumarItem(actual, varianteId, cantidad);
     await this.envios.guardarCarrito(ctx, carrito);
     const { disponibles } = await this.catalog.resolverCarrito(carrito);
     await this.envios.botones(
       ctx,
       `¡Anotado! ✅\n${listaItems(disponibles)}\n\n¿Quieres agregar algo más?`,
-      BOTONES_ARMAR_PEDIDO,
+      botonesTrasAnotar(varianteId),
     );
     return true;
   }

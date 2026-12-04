@@ -13,6 +13,7 @@ import {
   type IntencionWhatsapp,
 } from './intenciones-whatsapp';
 import { PasoAEquipoService } from './paso-a-equipo.service';
+import { leerPedidoCorto, resolverPedidoCorto } from './pedido-corto';
 import {
   TEXTO_RESERVA,
   preguntaDeAnuncio,
@@ -100,7 +101,7 @@ export class RespuestaFijaWhatsappService {
 
   /** true si el mensaje ya quedó contestado. */
   async atender(ctx: ContextoCheckout, texto: string): Promise<boolean> {
-    if (await this.preguntaDeAnuncio(ctx, texto)) return true;
+    if (await this.antesDeLasFijas(ctx, texto)) return true;
     const fijas = fijasWhatsappDe(texto);
     if (fijas.length === 0) return this.trasElCombo(ctx, texto);
     let atendido = false;
@@ -116,6 +117,41 @@ export class RespuestaFijaWhatsappService {
       await this.ofrecerAncla(ctx, seguimiento.ancla);
     }
     return atendido;
+  }
+
+  /** La pregunta sugerida del anuncio o "1 grande" tras mostrar un producto. */
+  private async antesDeLasFijas(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    return (
+      (await this.preguntaDeAnuncio(ctx, texto)) || this.pedidoCorto(ctx, texto)
+    );
+  }
+
+  /**
+   * "1 grande" justo después de mostrar un producto (su foto con "Pedir
+   * ahora"): arranca el pedido de ese producto en ese tamaño, sin volver a
+   * preguntar el sabor. false si no hay un producto claro o ya hay checkout.
+   */
+  private async pedidoCorto(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    if (!leerPedidoCorto(texto) || (await this.envios.obtener(ctx))) {
+      return false;
+    }
+    const pedido = resolverPedidoCorto(
+      texto,
+      await this.envios.ultimosMensajesBot(ctx),
+      await this.catalog.getProductos(),
+    );
+    if (!pedido) return false;
+    const { disponibles, noDisponibles } = await this.catalog.resolverCarrito([
+      { varianteId: pedido.varianteId, cantidad: pedido.cantidad },
+    ]);
+    await this.checkout.iniciar(ctx, disponibles, noDisponibles, null);
+    return true;
   }
 
   /** Pregunta sugerida del anuncio: texto fijo y la pizza de la casa lista para pedir. */
