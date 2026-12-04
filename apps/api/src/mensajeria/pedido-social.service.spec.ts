@@ -57,6 +57,7 @@ function crearServicio(
   ultimoPedido: ItemCarritoPendiente[] = [],
   checkoutActivo: object | null = null,
   ultimoPedidoEn = new Date('2026-11-27T00:00:00Z'),
+  mensajesBot: string[] = [],
 ) {
   const textos: string[] = [];
   let repreguntas = 0;
@@ -100,6 +101,7 @@ function crearServicio(
   };
   const envios = {
     obtener: () => Promise.resolve(checkoutActivo),
+    ultimosMensajesBot: () => Promise.resolve(mensajesBot),
     texto: (_ctx: unknown, texto: string) => {
       textos.push(texto);
       return Promise.resolve();
@@ -188,18 +190,14 @@ describe('PedidoSocialService: pedir un producto', () => {
     ]);
   });
 
-  it('un producto sin tamaños pregunta la cantidad directamente', async () => {
-    const { servicio, botones } = crearServicio();
+  it('un producto sin tamaños se anota directo, sin preguntar la cantidad', async () => {
+    const { servicio, botones, carrito } = crearServicio();
 
     await servicio.iniciarProducto(CTX, 'Panzerotti');
 
-    expect(botones[0].cuerpo).toContain('¿Cuántas Panzerotti');
-    expect(botones[0].opciones.map((b) => b.id)).toEqual([
-      'ped:q:v-pz:1',
-      'ped:q:v-pz:2',
-      'ped:q:v-pz:3',
-      'ped:q:v-pz:4',
-    ]);
+    expect(carrito()).toEqual([{ varianteId: 'v-pz', cantidad: 1 }]);
+    expect(botones[0].cuerpo).toContain('¡Anotado!');
+    expect(botones[0].opciones[0].id).toBe('ped:q:v-pz:1');
   });
 
   it('un adicional o algo que no es del menú no inicia el pedido (responde Gemini)', async () => {
@@ -214,21 +212,36 @@ describe('PedidoSocialService: pedir un producto', () => {
     expect(botones).toEqual([]);
   });
 
-  it('el tamaño elegido pregunta la cantidad con el tamaño en el texto', async () => {
-    const { servicio, botones } = crearServicio();
+  it('tocar el tamaño agrega 1 pizza y deja "Agregar otra" del mismo tamaño', async () => {
+    const { servicio, botones, carrito } = crearServicio();
 
     await expect(servicio.atenderBoton(CTX, 'ped:v:v-hw-m')).resolves.toBe(
       true,
     );
 
-    expect(botones[0].cuerpo).toBe(
-      '¿Cuántas Pizza Hawaiana (Mediana) quieres?',
-    );
+    expect(carrito()).toEqual([{ varianteId: 'v-hw-m', cantidad: 1 }]);
+    expect(botones[0].cuerpo).toContain('¡Anotado!');
+    expect(botones[0].opciones.map((b) => b.id)).toEqual([
+      'ped:q:v-hw-m:1',
+      'ped:mas',
+      'ped:fin',
+      'ped:vaciar',
+    ]);
+  });
+
+  it('"Agregar otra" suma una unidad más del mismo tamaño', async () => {
+    const { servicio, carrito } = crearServicio([
+      { varianteId: 'v-hw-m', cantidad: 1 },
+    ]);
+
+    await servicio.atenderBoton(CTX, 'ped:q:v-hw-m:1');
+
+    expect(carrito()).toEqual([{ varianteId: 'v-hw-m', cantidad: 2 }]);
   });
 });
 
 describe('PedidoSocialService: armar y seguir con el pedido', () => {
-  it('la cantidad elegida queda en el carrito y ofrece agregar otro, seguir o vaciar', async () => {
+  it('un botón de cantidad viejo sigue sumando lo que dice', async () => {
     const { servicio, botones, carrito } = crearServicio();
 
     await expect(servicio.atenderBoton(CTX, 'ped:q:v-hw-m:2')).resolves.toBe(
@@ -239,6 +252,7 @@ describe('PedidoSocialService: armar y seguir con el pedido', () => {
     expect(botones[0].cuerpo).toContain('¡Anotado!');
     expect(botones[0].cuerpo).toContain('2x Pizza Hawaiana (Mediana)');
     expect(botones[0].opciones.map((b) => b.id)).toEqual([
+      'ped:q:v-hw-m:1',
       'ped:mas',
       'ped:fin',
       'ped:vaciar',
@@ -402,5 +416,47 @@ describe('PedidoSocialService: "¿lo mismo de la última vez?" al saludar', () =
       [{ varianteId: 'v-hw-m', cantidad: 1 }],
     );
     await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(false);
+  });
+});
+
+describe('PedidoSocialService: "1 grande" tras mostrar un producto', () => {
+  const TARJETA = ['Productos mostrados: Pizza Hawaiana'];
+  const HACE = new Date('2026-11-27T00:00:00Z');
+
+  it('anota el producto que se acaba de mostrar en ese tamaño y cantidad', async () => {
+    const { servicio, carrito, botones } = crearServicio(
+      [],
+      [],
+      null,
+      HACE,
+      TARJETA,
+    );
+
+    await expect(servicio.pedidoCorto(CTX, '2 grandes')).resolves.toBe(true);
+
+    expect(carrito()).toEqual([{ varianteId: 'v-hw-g', cantidad: 2 }]);
+    expect(botones[0].cuerpo).toContain('¡Anotado!');
+  });
+
+  it('sin un producto claro en los últimos mensajes no lo atiende', async () => {
+    const { servicio, carrito } = crearServicio([], [], null, HACE, [
+      'Las más pedidas: Pizza Hawaiana, Panzerotti',
+    ]);
+
+    await expect(servicio.pedidoCorto(CTX, 'una grande')).resolves.toBe(false);
+    expect(carrito()).toEqual([]);
+  });
+
+  it('con el checkout en curso lo deja al paso del checkout', async () => {
+    const { servicio, botones } = crearServicio(
+      [],
+      [],
+      { paso: 'direccion' },
+      HACE,
+      TARJETA,
+    );
+
+    await expect(servicio.pedidoCorto(CTX, '1 grande')).resolves.toBe(false);
+    expect(botones).toEqual([]);
   });
 });
