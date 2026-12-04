@@ -40,6 +40,7 @@ import { CheckoutPedidoService } from './checkout-pedido.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import { AvisosPedidoService } from './avisos-pedido.service';
 import { RecomprasService } from './recompras.service';
+import { RecompraHabitualMessengerService } from './recompra-habitual-messenger.service';
 import { ComprobantesService } from './comprobantes.service';
 import { MediaEntranteService } from './media-entrante.service';
 import { RespuestaBotService } from './respuesta-bot.service';
@@ -92,6 +93,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     CheckoutPreguntasService,
     AvisosPedidoService,
     RecomprasService,
+    RecompraHabitualMessengerService,
     ComprobantesService,
     MediaEntranteService,
     RespuestaBotService,
