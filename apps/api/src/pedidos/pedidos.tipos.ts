@@ -87,6 +87,8 @@ export interface PedidoParaAvisoDto {
   /** Solo en pedidosParaRecompra: puntos de este pedido y saldo actual. */
   puntosGanados?: number;
   puntosActuales?: number;
+  /** Solo en pedidosParaRecompra: id del cliente en el chat (PSID en Messenger). */
+  identificadorChat?: string | null;
 }
 
 export interface UltimoPedidoDto {

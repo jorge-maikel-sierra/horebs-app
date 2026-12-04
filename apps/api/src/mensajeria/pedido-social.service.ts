@@ -1,11 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { CatalogService, type ProductoDto } from '../catalog/catalog.service';
+import { estadoAtencion } from '../common/horario';
 import { esAdicional } from './adicionales';
 import { buscarProductoUnico } from './busqueda-productos';
 import { CheckoutEnviosService } from './checkout-envios.service';
-import { listaItems, type ContextoCheckout } from './checkout-whatsapp';
+import {
+  listaItems,
+  textoLoMismo,
+  type ContextoCheckout,
+} from './checkout-whatsapp';
 import { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import { OrigenConversacionService } from './origen-conversacion.service';
+import {
+  BOTONES_LO_MISMO_SOCIAL,
+  puedeOfrecerLoMismo,
+} from './recompra-social';
 import {
   BOTON_SOCIAL,
   BOTONES_ARMAR_PEDIDO,
@@ -73,6 +82,30 @@ export class PedidoSocialService {
     if (id === BOTON_SOCIAL.vaciar) return this.vaciar(ctx);
     if (id === BOTON_SOCIAL.repetir) return this.repetir(ctx);
     return false;
+  }
+
+  /**
+   * Al saludar en Messenger: "¿Te mando lo mismo de la última vez?" con lo
+   * de su último pedido por este chat. false si no aplica (otro canal,
+   * cerrado, sin pedidos o con uno de esta misma noche).
+   */
+  async ofrecerLoMismo(ctx: ContextoCheckout): Promise<boolean> {
+    const ahora = new Date();
+    if (ctx.canal !== 'messenger' || estadoAtencion(ahora) === 'cerrado') {
+      return false;
+    }
+    const ultimo = await this.origenes.ultimoPedidoRepetible(
+      ctx.conversacionId,
+    );
+    if (!ultimo || !puedeOfrecerLoMismo(ultimo.creadoEn, ahora)) return false;
+    const { disponibles } = await this.catalog.resolverCarrito(ultimo.items);
+    if (disponibles.length === 0) return false;
+    await this.envios.textoConOpciones(
+      ctx,
+      textoLoMismo(null, disponibles),
+      BOTONES_LO_MISMO_SOCIAL,
+    );
+    return true;
   }
 
   /** Repite la pregunta del paso en curso. false si no hay checkout (o lo atiende una persona). */

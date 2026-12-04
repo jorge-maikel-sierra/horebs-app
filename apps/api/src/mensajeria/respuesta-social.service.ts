@@ -164,6 +164,9 @@ export class RespuestaSocialService {
     if (intencion === 'pedir') return this.vitrina.enviarMenu(ctx, true);
     if (intencion === 'precios') return this.vitrina.precios(ctx, texto);
     if (intencion === 'tamanos') return this.vitrina.tamanos(ctx, texto);
+    if (intencion === 'saludo' && (await this.pedido.ofrecerLoMismo(ctx))) {
+      return;
+    }
     const respuesta = textoDeIntencion(intencion, new Date());
     if (respuesta) {
       await this.envios.textoConOpciones(ctx, respuesta, BOTONES_INICIO);

@@ -88,22 +88,35 @@ export class OrigenConversacionService {
   async itemsDelUltimoPedido(
     conversacionId: string,
   ): Promise<{ varianteId: string; cantidad: number }[]> {
+    return (await this.ultimoPedidoRepetible(conversacionId))?.items ?? [];
+  }
+
+  /** El último pedido no cancelado de esta conversación con su fecha, o null. */
+  async ultimoPedidoRepetible(conversacionId: string): Promise<{
+    items: { varianteId: string; cantidad: number }[];
+    creadoEn: Date;
+  } | null> {
     const { data, error } = await this.supabase
       .getClient()
       .from('pedidos')
-      .select('items_pedido(variante_id, cantidad)')
+      .select('created_at, items_pedido(variante_id, cantidad)')
       .eq('conversacion_id', conversacionId)
       .neq('estado', 'cancelado')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle<{
+        created_at: string;
         items_pedido: { variante_id: string; cantidad: number }[] | null;
       }>();
     if (error) throw errorDeBase(error);
-    return (data?.items_pedido ?? []).map((i) => ({
-      varianteId: i.variante_id,
-      cantidad: i.cantidad,
-    }));
+    if (!data) return null;
+    return {
+      creadoEn: new Date(data.created_at),
+      items: (data.items_pedido ?? []).map((i) => ({
+        varianteId: i.variante_id,
+        cantidad: i.cantidad,
+      })),
+    };
   }
 
   async vincularPedido(
