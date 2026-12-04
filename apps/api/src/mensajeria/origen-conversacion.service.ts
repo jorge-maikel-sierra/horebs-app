@@ -5,9 +5,12 @@ import { payloadCtwa } from './conversaciones-reglas';
 import type { CanalMensajeria } from './conversaciones.tipos';
 import {
   COLUMNAS_ORIGEN,
+  COLUMNAS_ORIGEN_CON_FECHAS,
   payloadOrigenPedido,
+  payloadOrigenVentaCaja,
   payloadPrimerOrigen,
   payloadUltimoOrigen,
+  type FilaOrigenConFechas,
   type FilaOrigenConversacion,
   type OrigenContacto,
 } from './origen-conversacion';
@@ -121,5 +124,34 @@ export class OrigenConversacionService {
     if (!cambios) return;
     const res = await client.from('pedidos').update(cambios).eq('id', pedidoId);
     if (res.error) throw errorDeBase(res.error);
+  }
+
+  /**
+   * Venta de caja de un cliente que llegó al bot por un anuncio: se le copia
+   * el anuncio si la caja no trae ya uno. Devuelve si la ligó.
+   */
+  async vincularVentaCaja(venta: {
+    waId: string;
+    pedidoId: string;
+    creadoEn: Date;
+  }): Promise<boolean> {
+    const client = this.supabase.getClient();
+    const { data, error } = await client
+      .from('conversaciones_bot')
+      .select(COLUMNAS_ORIGEN_CON_FECHAS)
+      .eq('canal', 'whatsapp')
+      .eq('identificador_externo', venta.waId)
+      .maybeSingle<FilaOrigenConFechas>();
+    if (error) throw errorDeBase(error);
+
+    const cambios = payloadOrigenVentaCaja(data, venta.creadoEn);
+    if (!cambios) return false;
+    const res = await client
+      .from('pedidos')
+      .update(cambios)
+      .eq('id', venta.pedidoId)
+      .is('origen_anuncio_id', null);
+    if (res.error) throw errorDeBase(res.error);
+    return true;
   }
 }

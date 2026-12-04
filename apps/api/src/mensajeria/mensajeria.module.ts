@@ -130,6 +130,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     ConversionesWebService,
     EnvioHerramientasService,
     MetaGraphService,
+    OrigenConversacionService,
   ],
 })
 export class MensajeriaModule {}

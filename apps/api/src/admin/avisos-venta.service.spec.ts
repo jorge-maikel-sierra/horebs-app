@@ -1,5 +1,6 @@
 import type { MailService } from '../mail/mail.service';
 import type { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
+import type { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
 import { AvisosVentaService } from './avisos-venta.service';
 import type {
   FilaClienteVenta,
@@ -55,11 +56,13 @@ function pedido(cambios: Partial<FilaPedidoVenta> = {}): FilaPedidoVenta {
 function crearServicio() {
   const mail = { enviarNotificacionDomicilio: jest.fn() };
   const conversionesCaja = { avisarVenta: jest.fn() };
+  const origenes = { vincularVentaCaja: jest.fn().mockResolvedValue(true) };
   const servicio = new AvisosVentaService(
     mail as unknown as MailService,
     conversionesCaja as unknown as ConversionesCajaService,
+    origenes as unknown as OrigenConversacionService,
   );
-  return { servicio, mail, conversionesCaja };
+  return { servicio, mail, conversionesCaja, origenes };
 }
 
 describe('AvisosVentaService.avisar', () => {
@@ -132,5 +135,50 @@ describe('AvisosVentaService.avisar', () => {
     });
 
     expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+  });
+
+  it('una venta de WhatsApp busca el anuncio del chat del bot por el teléfono', () => {
+    const { servicio, origenes } = crearServicio();
+
+    servicio.avisar({
+      pedido: pedido({ origen_venta: 'whatsapp_bot' }),
+      cliente: { ...CLIENTE, telefono: '3157861208' },
+      items: ITEMS,
+      notas: null,
+    });
+
+    expect(origenes.vincularVentaCaja).toHaveBeenCalledWith({
+      waId: '573157861208',
+      pedidoId: 'ped-1',
+      creadoEn: new Date('2026-11-01T20:00:00Z'),
+    });
+  });
+
+  it('una venta de mostrador o de otra red no se liga al chat de WhatsApp', () => {
+    const { servicio, origenes } = crearServicio();
+
+    for (const origen of ['mostrador', 'messenger'] as const) {
+      servicio.avisar({
+        pedido: pedido({ origen_venta: origen }),
+        cliente: CLIENTE,
+        items: ITEMS,
+        notas: null,
+      });
+    }
+
+    expect(origenes.vincularVentaCaja).not.toHaveBeenCalled();
+  });
+
+  it('sin teléfono no hay chat que buscar', () => {
+    const { servicio, origenes } = crearServicio();
+
+    servicio.avisar({
+      pedido: pedido({ origen_venta: 'whatsapp' }),
+      cliente: { ...CLIENTE, telefono: null },
+      items: ITEMS,
+      notas: null,
+    });
+
+    expect(origenes.vincularVentaCaja).not.toHaveBeenCalled();
   });
 });
