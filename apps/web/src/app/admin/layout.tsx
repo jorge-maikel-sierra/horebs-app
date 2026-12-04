@@ -12,7 +12,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <>
       {/* Solo en el panel: permite instalarlo en la pantalla de inicio (iOS lo exige para push). */}
       <link rel="manifest" href="/admin.webmanifest" />
-      <link rel="apple-touch-icon" href="/logo-horebs.png" />
       <RequireRol roles={['admin', 'empleado']}>
         <ModulosProvider>
           <div className="flex min-h-screen flex-col lg:flex-row">
