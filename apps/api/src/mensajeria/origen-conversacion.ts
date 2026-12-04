@@ -1,3 +1,4 @@
+import { MS_POR_DIA } from '../common/tiempo';
 import type { ProcedenciaAnuncio } from './parseo-webhook';
 
 // El `ref` de un m.me admite hasta 2083 caracteres; para medir basta mucho menos.
@@ -23,6 +24,20 @@ export interface FilaOrigenConversacion {
 
 export const COLUMNAS_ORIGEN =
   'id, origen_fuente, origen_anuncio_id, origen_ref, ultimo_origen_fuente, ultimo_anuncio_id, ultimo_ref';
+
+/** La conversación con las fechas de sus toques, para decidir si una venta de caja cuenta. */
+export interface FilaOrigenConFechas extends FilaOrigenConversacion {
+  origen_capturado_en: string | null;
+  ultimo_origen_en: string | null;
+}
+
+export const COLUMNAS_ORIGEN_CON_FECHAS = `${COLUMNAS_ORIGEN}, origen_capturado_en, ultimo_origen_en`;
+
+/**
+ * Ventana para atribuir una venta de caja al anuncio por el que el cliente
+ * escribió al bot: la misma de "7 días después del clic" que usa Meta.
+ */
+export const DIAS_VENTANA_VENTA_CAJA = 7;
 
 function recortar(valor: string | undefined): string | null {
   const limpio = valor?.trim();
@@ -99,5 +114,36 @@ export function payloadOrigenPedido(
       ? fila.ultimo_anuncio_id
       : fila.origen_anuncio_id,
     origen_ref: usarUltimo ? fila.ultimo_ref : fila.origen_ref,
+  };
+}
+
+/**
+ * Venta que el equipo registró en la caja de un cliente que antes le escribió
+ * al bot desde un anuncio (el bot lo derivó, o terminó pidiendo por el número
+ * del local): se le copia el anuncio para que cuente en el panel. Solo si el
+ * último toque fue hace 7 días o menos y no es posterior a la venta. Null si
+ * no hay nada que copiar. No liga la conversación: el bot no debe tomar una
+ * venta de caja como un pedido suyo.
+ */
+export function payloadOrigenVentaCaja(
+  fila: FilaOrigenConFechas | null,
+  venta: Date,
+): Record<string, unknown> | null {
+  if (!fila) return null;
+  const usarUltimo = Boolean(fila.ultimo_origen_fuente);
+  const tocadoEn = usarUltimo
+    ? fila.ultimo_origen_en
+    : fila.origen_capturado_en;
+  if (!tocadoEn) return null;
+  const transcurrido = venta.getTime() - new Date(tocadoEn).getTime();
+  if (transcurrido < 0 || transcurrido > DIAS_VENTANA_VENTA_CAJA * MS_POR_DIA) {
+    return null;
+  }
+  const origen = payloadOrigenPedido(fila);
+  if (!origen?.origen_anuncio_id && !origen?.origen_ref) return null;
+  return {
+    origen_fuente: origen.origen_fuente,
+    origen_anuncio_id: origen.origen_anuncio_id,
+    origen_ref: origen.origen_ref,
   };
 }

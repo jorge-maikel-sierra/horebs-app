@@ -105,6 +105,8 @@ export interface MetaReferral {
   source_id?: string;
   source_type?: string;
   ctwa_clid?: string;
+  /** Click-to-WhatsApp: el título del anuncio. */
+  headline?: string;
   source?: string;
   ad_id?: string;
   ref?: string;
@@ -289,6 +291,7 @@ function procedenciaWhatsapp(
     anuncioId: referral.source_id ?? referral.ctwa_clid,
     fuente: referral.source_type ?? 'ad',
     ctwaClid: referral.ctwa_clid,
+    tituloAnuncio: referral.headline,
   };
 }
 

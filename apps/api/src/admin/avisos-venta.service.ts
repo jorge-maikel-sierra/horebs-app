@@ -1,23 +1,36 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
+import { waIdColombia } from '../mensajeria/conversiones-meta.service';
+import { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
 import type {
   FilaClienteVenta,
   FilaPedidoVenta,
   ItemVentaCalculado,
+  OrigenVenta,
 } from './pedidos-admin.tipos';
+
+/** Por dónde puede cerrar la caja una venta que empezó en el chat del bot. */
+const ORIGENES_DE_WHATSAPP: (OrigenVenta | null)[] = [
+  'whatsapp',
+  'whatsapp_bot',
+  null,
+];
 
 /**
  * Lo que sale hacia afuera cuando el POS registra una venta. Ninguno espera ni
  * puede tumbar la venta: el Purchase a Meta (por el anuncio Click-to-WhatsApp
- * si el cliente llegó así, y si no con sus datos cifrados) y el correo al
- * domiciliario.
+ * si el cliente llegó así, y si no con sus datos cifrados), el anuncio del
+ * que vino el cliente para el panel y el correo al domiciliario.
  */
 @Injectable()
 export class AvisosVentaService {
+  private readonly logger = new Logger(AvisosVentaService.name);
+
   constructor(
     private readonly mail: MailService,
     private readonly conversionesCaja: ConversionesCajaService,
+    private readonly origenes: OrigenConversacionService,
   ) {}
 
   avisar(venta: {
@@ -39,6 +52,7 @@ export class AvisosVentaService {
         cantidad: i.cantidad,
       })),
     });
+    this.ligarAnuncio(pedido, cliente);
 
     if (pedido.modalidad !== 'domicilio' || !pedido.direccion_entrega) return;
     this.mail.enviarNotificacionDomicilio({
@@ -58,5 +72,33 @@ export class AvisosVentaService {
       total: pedido.total,
       notas,
     });
+  }
+
+  /**
+   * Fire-and-forget: si el cliente le escribió al bot desde un anuncio, la
+   * venta de caja queda ligada a ese anuncio en el panel de marketing.
+   */
+  private ligarAnuncio(
+    pedido: FilaPedidoVenta,
+    cliente: FilaClienteVenta,
+  ): void {
+    const waId = waIdColombia(cliente.telefono);
+    if (!waId || !ORIGENES_DE_WHATSAPP.includes(pedido.origen_venta)) return;
+    this.origenes
+      .vincularVentaCaja({
+        waId,
+        pedidoId: pedido.id,
+        creadoEn: new Date(pedido.created_at),
+      })
+      .then((ligada) => {
+        if (ligada) {
+          this.logger.log(`Venta de caja ${pedido.id} ligada a su anuncio.`);
+        }
+      })
+      .catch((err: Error) =>
+        this.logger.error(
+          `No se pudo ligar la venta ${pedido.id} a su anuncio: ${err.message}`,
+        ),
+      );
   }
 }
