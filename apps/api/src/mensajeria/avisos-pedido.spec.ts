@@ -65,7 +65,7 @@ describe('textoRecompra', () => {
   it('sin puntos queda solo la invitación', () => {
     const texto = textoRecompra(null);
     expect(texto).not.toContain('⭐');
-    expect(texto).toContain('repetilo con un toque');
+    expect(texto).toContain('repítelo con un toque');
   });
 });
 

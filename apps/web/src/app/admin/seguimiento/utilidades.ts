@@ -186,7 +186,7 @@ export function confirmacionDevolverAlBot(
   ahora: number,
 ): string {
   const base =
-    '¿Devolver la conversación al bot? Volverá a contestarle al cliente.';
+    '¿Devolver la conversación al bot ahora? No hace falta: vuelve sola al bot cuando lleva 30 minutos sin mensajes. Si la devuelves, el bot le contesta al cliente desde su próximo mensaje.';
   const ultima = mensajes
     .filter((m) => m.direccion === 'saliente_humano')
     .at(-1);

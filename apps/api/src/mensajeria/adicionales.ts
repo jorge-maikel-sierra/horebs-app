@@ -101,9 +101,61 @@ export function adicionalMencionado(
   );
 }
 
+// "Si ya" / "sí, listo" (3 dic 2026) también cierra: el sí confirma que ya terminó.
 export function respuestaEsNo(texto: string): boolean {
   return /^(no|nop|nada|listo|ya|seguir|continuar|eso es todo|asi esta bien)\b/.test(
-    normalizar(texto),
+    normalizar(texto).replace(/^sii?,? /, ''),
+  );
+}
+
+/**
+ * En el paso de adicionales el cliente escribe solo los nombres ("Queso y
+ * jamón", 3 dic 2026): ahí no hace falta "con" ni "agrega" antes. Admite el
+ * plural ("champiñones") y descarta lo que nombra una pizza.
+ */
+export function adicionalesNombrados(
+  texto: string,
+  adicionales: ProductoDto[],
+): ProductoDto[] {
+  const t = normalizar(texto);
+  // "¿cuánto vale el borde?" pregunta, no elige.
+  if (/\bpizza\b|\?|\b(cuanto|cuesta|vale|valen|precio)\b/.test(t)) return [];
+  return adicionales.filter((a) => {
+    const nombre = normalizar(nombreCortoAdicional(a.nombre));
+    // "pimentón", "cebolla", "borde": la primera palabra basta.
+    return [nombre, nombre.split(' ')[0]].some((n) => palabraEn(t, n));
+  });
+}
+
+/** `palabra` aparece entera en `t`, con o sin plural. */
+function palabraEn(t: string, palabra: string): boolean {
+  const inicio = t.indexOf(palabra);
+  if (inicio < 0 || /[a-z0-9]/.test(t.charAt(inicio - 1))) return false;
+  return /^(s|es)?(?![a-z0-9])/.test(t.slice(inicio + palabra.length));
+}
+
+/** Lo que escribió el cliente: en el paso basta el nombre; fuera, hace falta "con …". */
+export function adicionalesElegidos(
+  texto: string,
+  adicionales: ProductoDto[],
+  enElPaso: boolean,
+): ProductoDto[] {
+  if (enElPaso) return adicionalesNombrados(texto, adicionales);
+  const mencionado = adicionalMencionado(texto, adicionales);
+  return mencionado ? [mencionado] : [];
+}
+
+export const TEXTO_ADICIONAL_NO_RECONOCIDO =
+  'Ese no lo tenemos como adicional 😕 Estos son los que hay:';
+
+const MAX_PALABRAS_ELECCION = 4;
+
+/** Un texto corto sin pregunta, en el paso de adicionales, quiere ser un adicional. */
+export function pareceEleccion(texto: string): boolean {
+  const t = normalizar(texto);
+  return (
+    !t.includes('?') &&
+    t.split(/\s+/).filter(Boolean).length <= MAX_PALABRAS_ELECCION
   );
 }
 

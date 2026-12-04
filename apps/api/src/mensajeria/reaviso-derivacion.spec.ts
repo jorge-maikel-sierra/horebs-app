@@ -3,6 +3,8 @@ import type { AvisoEquipoService } from './aviso-equipo.service';
 import {
   MINUTOS_SIN_RESPUESTA,
   MOTIVO_REAVISO,
+  textoEquipoFueraDeHorario,
+  tocaReavisar,
   ventanaReaviso,
   type CandidataReaviso,
 } from './reaviso-derivacion';
@@ -107,5 +109,22 @@ describe('ReavisoDerivacionService', () => {
     const { servicio, notificar } = crear({ candidatas: [CANDIDATA] });
     await servicio.ejecutar(CERRADO);
     expect(notificar).not.toHaveBeenCalled();
+  });
+});
+
+describe('derivaciones antes de abrir (3 dic 2026)', () => {
+  // 3:21 p.m. en Bogotá: el bot toma reservas, el equipo todavía no está.
+  const RESERVAS = new Date('2026-12-03T20:21:00.000Z');
+
+  it('al cliente se le dice desde qué hora le contestan, salvo con el local abierto', () => {
+    expect(textoEquipoFueraDeHorario(RESERVAS)).toContain('4:00 p.m.');
+    expect(textoEquipoFueraDeHorario(CERRADO)).toContain('4:00 p.m.');
+    expect(textoEquipoFueraDeHorario(ABIERTO)).toBeNull();
+  });
+
+  it('el re-aviso al equipo espera a que abra el local', () => {
+    expect(tocaReavisar(RESERVAS)).toBe(false);
+    expect(tocaReavisar(CERRADO)).toBe(false);
+    expect(tocaReavisar(ABIERTO)).toBe(true);
   });
 });

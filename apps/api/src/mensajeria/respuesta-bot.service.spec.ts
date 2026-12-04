@@ -1,3 +1,4 @@
+import { MENSAJE_DERIVACION } from './aviso-equipo.service';
 import type { AtencionDeterministaService } from './atencion-determinista.service';
 import type { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
@@ -94,6 +95,36 @@ describe('RespuestaBotService.responder', () => {
     expect(llamadas).toEqual(['leido', 'determinista', 'gemini']);
     expect(enviados).toEqual(['Claro, ¿de qué tamaño?']);
     expect(registrados).toEqual(['Claro, ¿de qué tamaño?']);
+  });
+
+  describe('el modelo pasa el chat a una persona', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('antes de las 4:00 p.m. le dice al cliente desde qué hora le contestan (3 dic 2026)', async () => {
+      // 3:21 p.m. en Bogotá: el bot toma reservas, el equipo no está.
+      jest.useFakeTimers({ now: new Date('2026-12-03T20:21:00.000Z') });
+      const { servicio, enviados } = crearServicio({
+        respuestaGemini: MENSAJE_DERIVACION,
+      });
+
+      await servicio.responder(evento(), CONVERSACION, null);
+
+      expect(enviados).toEqual([
+        MENSAJE_DERIVACION,
+        expect.stringContaining('desde las 4:00 p.m.'),
+      ]);
+    });
+
+    it('con el local abierto no agrega nada', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-04T00:21:00.000Z') });
+      const { servicio, enviados } = crearServicio({
+        respuestaGemini: MENSAJE_DERIVACION,
+      });
+
+      await servicio.responder(evento(), CONVERSACION, null);
+
+      expect(enviados).toEqual([MENSAJE_DERIVACION]);
+    });
   });
 
   it('si lo determinístico atiende el mensaje, Gemini no responde', async () => {

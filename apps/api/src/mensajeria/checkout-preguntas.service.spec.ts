@@ -365,6 +365,59 @@ describe('CheckoutPreguntasService · adicionales', () => {
     ).resolves.toBe('ignorar');
   });
 
+  it('en el paso, los nombres sueltos ("Piña y borde de queso") se agregan todos', async () => {
+    const { servicio, envios } = crear([HAWAIANA]);
+
+    await expect(
+      servicio.responderAdicionales(
+        CTX,
+        { paso: 'adicionales' },
+        { tipo: 'texto', texto: 'Piña y borde de queso' },
+      ),
+    ).resolves.toBe('esperando');
+
+    expect(envios.guardarCarrito).toHaveBeenCalledWith(
+      CTX,
+      expect.arrayContaining([{ varianteId: 'ad-pina-Mediana', cantidad: 1 }]),
+    );
+    expect(envios.guardarCarrito).toHaveBeenCalledWith(
+      CTX,
+      expect.arrayContaining([{ varianteId: 'ad-borde-Mediana', cantidad: 1 }]),
+    );
+  });
+
+  it('en el paso, un nombre que no es adicional ("queso") vuelve a mostrar la lista', async () => {
+    const { servicio, envios } = crear([HAWAIANA]);
+
+    await expect(
+      servicio.responderAdicionales(
+        CTX,
+        { paso: 'adicionales' },
+        { tipo: 'texto', texto: 'Queso' },
+      ),
+    ).resolves.toBe('esperando');
+
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('no lo tenemos como adicional'),
+    );
+    expect(envios.lista).toHaveBeenCalled();
+    expect(envios.guardarCarrito).not.toHaveBeenCalled();
+  });
+
+  it('"Si ya" en el paso sigue con el pedido (3 dic 2026)', async () => {
+    const { servicio, envios } = crear([HAWAIANA]);
+
+    await expect(
+      servicio.responderAdicionales(
+        CTX,
+        { paso: 'adicionales' },
+        { tipo: 'texto', texto: 'Si Ya' },
+      ),
+    ).resolves.toBe('listo');
+    expect(envios.lista).not.toHaveBeenCalled();
+  });
+
   it('un adicional escrito ("con piña") se agrega en cualquier paso', async () => {
     const { servicio, envios } = crear([HAWAIANA]);
     const checkout: CheckoutWhatsapp = { paso: 'pago' };

@@ -12,7 +12,7 @@ import { DerivacionBotService } from './derivacion-bot.service';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import { elegirMasPedidas } from './mas-pedidas';
 import {
-  DIRECCION,
+  DIRECCION_CON_ZONA,
   ESTADO_ATENCION_TEXTO,
   HERRAMIENTAS,
   HORARIO,
@@ -102,7 +102,7 @@ export class HerramientasBotService {
       `Horario del local: ${HORARIO}`,
       ...(canal === 'whatsapp' ? [HORARIO_PEDIDOS_BOT] : []),
       `Ahora mismo: ${ESTADO_ATENCION_TEXTO[estadoAtencion(new Date())]}`,
-      `Dirección: ${DIRECCION}`,
+      `Dirección: ${DIRECCION_CON_ZONA}`,
       `Costo de domicilio: $${COSTO_DOMICILIO_DEFAULT.toLocaleString('es-CO')} (el Combo Personal ya lo trae incluido: ese pedido no paga domicilio)`,
       `Cobertura del domicilio: ${COBERTURA_DOMICILIO}`,
     ].join('\n');
