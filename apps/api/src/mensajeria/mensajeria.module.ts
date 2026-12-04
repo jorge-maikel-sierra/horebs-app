@@ -56,6 +56,7 @@ import { MasPedidasService } from './mas-pedidas.service';
 import { VitrinaSocialService } from './vitrina-social.service';
 import { InteresProductoService } from './interes-producto.service';
 import { ReavisoDerivacionService } from './reaviso-derivacion.service';
+import { AvisoMedioPedidoService } from './aviso-medio-pedido.service';
 import { RetornoAlBotService } from './retorno-al-bot.service';
 import { ToqueInteresService } from './toque-interes.service';
 import { PlantillasWhatsappService } from './plantillas-whatsapp.service';
@@ -113,6 +114,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     InteresProductoService,
     ToqueInteresService,
     ReavisoDerivacionService,
+    AvisoMedioPedidoService,
     RetornoAlBotService,
     PagoBoldService,
     ConfirmacionPedidoService,

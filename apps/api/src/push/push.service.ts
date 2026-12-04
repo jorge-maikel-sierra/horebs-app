@@ -66,6 +66,13 @@ export class PushService {
     );
   }
 
+  /** Aviso armado por quien llama (ej. un pedido a medias); fire-and-forget. */
+  avisar(aviso: AvisoPush): void {
+    this.enviarATodos(aviso).catch((err: Error) =>
+      this.logger.error(`No se pudo enviar el aviso push: ${err.message}`),
+    );
+  }
+
   private async enviarATodos(aviso: AvisoPush): Promise<void> {
     const { data, error } = await this.supabase
       .getClient()
