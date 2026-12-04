@@ -1,6 +1,7 @@
 import {
   origenDeProcedencia,
   payloadOrigenPedido,
+  payloadOrigenVentaCaja,
   payloadPrimerOrigen,
   payloadUltimoOrigen,
   type FilaOrigenConversacion,
@@ -153,6 +154,67 @@ describe('payloads de origen', () => {
 
   it('sin conversación no hay nada que copiar', () => {
     expect(payloadOrigenPedido(null)).toBeNull();
+  });
+});
+
+describe('payloadOrigenVentaCaja', () => {
+  const conAnuncio = {
+    ...FILA_VACIA,
+    origen_fuente: 'ad',
+    origen_anuncio_id: 'ad-1',
+    origen_capturado_en: '2026-12-01T15:00:00.000Z',
+    ultimo_origen_fuente: 'ad',
+    ultimo_anuncio_id: 'ad-2',
+    ultimo_origen_en: '2026-12-02T15:00:00.000Z',
+  };
+
+  it('copia el último anuncio a una venta de caja dentro de los 7 días', () => {
+    expect(
+      payloadOrigenVentaCaja(conAnuncio, new Date('2026-12-02T23:00:00Z')),
+    ).toEqual({
+      origen_fuente: 'ad',
+      origen_anuncio_id: 'ad-2',
+      origen_ref: null,
+    });
+  });
+
+  it('no liga la conversación: el bot no toma la venta como suya', () => {
+    expect(
+      payloadOrigenVentaCaja(conAnuncio, new Date('2026-12-02T23:00:00Z')),
+    ).not.toHaveProperty('conversacion_id');
+  });
+
+  it('pasados 7 días del último toque ya no se atribuye', () => {
+    expect(
+      payloadOrigenVentaCaja(conAnuncio, new Date('2026-12-09T15:00:01Z')),
+    ).toBeNull();
+  });
+
+  it('una venta anterior al anuncio no se atribuye', () => {
+    expect(
+      payloadOrigenVentaCaja(
+        { ...conAnuncio, ultimo_origen_fuente: null },
+        new Date('2026-12-01T14:00:00Z'),
+      ),
+    ).toBeNull();
+  });
+
+  it('sin anuncio ni ref no hay nada que copiar', () => {
+    expect(
+      payloadOrigenVentaCaja(
+        {
+          ...FILA_VACIA,
+          origen_fuente: 'ad',
+          origen_capturado_en: '2026-12-01T15:00:00.000Z',
+          ultimo_origen_en: null,
+        },
+        new Date('2026-12-01T16:00:00Z'),
+      ),
+    ).toBeNull();
+  });
+
+  it('sin conversación no hay nada que copiar', () => {
+    expect(payloadOrigenVentaCaja(null, new Date())).toBeNull();
   });
 });
 
