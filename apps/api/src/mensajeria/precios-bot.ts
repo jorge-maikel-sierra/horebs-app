@@ -20,7 +20,7 @@ const MAX_BOTONES = 3;
 const RELLENO =
   /\b(q|que|cual|cuales|por|cuanto|sale|salen|vale|valen|cuesta|cuestan|precio|precios|valor|el|la|las|los|de|tiene|tienen|me|regala|regalas|favor|porfa|es|y|a|como|son)\b|[?.!]/g;
 
-function precioDe(v: ProductoDto['variantes'][number]): number {
+export function precioDe(v: ProductoDto['variantes'][number]): number {
   return v.precio_oferta ?? v.precio;
 }
 
@@ -106,24 +106,41 @@ function textoPorMonto(monto: number, productos: ProductoDto[]): string | null {
   ].join('\n');
 }
 
+/** Qué contestar a una pregunta de precio y de qué se trata. */
+export type RespuestaPrecio =
+  | { tipo: 'producto'; producto: ProductoDto; texto: string }
+  | { tipo: 'monto' | 'general'; texto: string };
+
 /**
- * La respuesta a una pregunta de precio: la del producto nombrado, o la tabla
- * general si pregunta por pizzas sin decir cuál. null → no se entendió.
+ * La respuesta a una pregunta de precio: la del producto nombrado, la de un
+ * monto ("las de 30 mil"), o la tabla general si pregunta por pizzas sin
+ * decir cuál. null → no se entendió.
  */
+export function respuestaPrecio(
+  consulta: string,
+  productos: ProductoDto[],
+): RespuestaPrecio | null {
+  const t = normalizarConsulta(consulta);
+  const monto = montoDe(t);
+  const porMonto = monto === null ? null : textoPorMonto(monto, productos);
+  if (porMonto) return { tipo: 'monto', texto: porMonto };
+  const { encontrado } = buscarProductoUnico(t, productos);
+  if (encontrado) {
+    const texto = textoPreciosProducto(encontrado, t);
+    return { tipo: 'producto', producto: encontrado, texto };
+  }
+  const generica =
+    /\b(pizzas?|pieza|personal|mediana|grande|porcion\w*|familiar)\b/.test(t) ||
+    t.replace(RELLENO, '').trim() === '';
+  const texto = generica ? textoPreciosGenerales(productos, t) : null;
+  return texto ? { tipo: 'general', texto } : null;
+}
+
 export function textoPrecio(
   consulta: string,
   productos: ProductoDto[],
 ): string | null {
-  const t = normalizarConsulta(consulta);
-  const monto = montoDe(t);
-  const porMonto = monto === null ? null : textoPorMonto(monto, productos);
-  if (porMonto) return porMonto;
-  const { encontrado } = buscarProductoUnico(t, productos);
-  if (encontrado) return textoPreciosProducto(encontrado, t);
-  const generica =
-    /\b(pizzas?|pieza|personal|mediana|grande|porcion\w*|familiar)\b/.test(t) ||
-    t.replace(RELLENO, '').trim() === '';
-  return generica ? textoPreciosGenerales(productos, t) : null;
+  return respuestaPrecio(consulta, productos)?.texto ?? null;
 }
 
 /** El combo tal como está en el catálogo; null si hoy no se vende. */

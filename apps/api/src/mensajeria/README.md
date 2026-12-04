@@ -49,6 +49,12 @@ sin salir del chat:
 1. **Consulta / Carrito**: Gemini cotiza productos y adicionales desde
    Supabase con precios reales (`calcular_pedido`, `adicionales`,
    `cotizar_pizza_mitad_y_mitad`).
+   En WhatsApp, quien solo pregunta "¿cuánto vale la hawaiana?" recibe la
+   foto, el precio y un botón por tamaño (`ck:pedir:<variante>`) que arma
+   el carrito de un toque (`oferta-pedir.ts`). Una pregunta general de
+   precios o de horario (con el local abierto o en reservas) va seguida de
+   la Pizza Horebs Especial lista para pedir. La foto solo se manda si
+   WhatsApp la acepta (JPEG/PNG ≤ 5 MB, `imagen-whatsapp.ts`).
 2. **Paso a paso interactivo**:
    - **Modalidad**: Domicilio, Retiro en tienda o En el local.
    - **Dirección** (domicilio): escrita con calle/carrera, barrio y
