@@ -86,6 +86,15 @@ export const ESQUEMA_CONFIGURACION_CORREOS: Esquema = {
   correo_avisos_bot: opcional(texto({ max: 254 })),
 };
 
+export const ESQUEMA_CORREO_DOMICILIARIO: Esquema = {
+  correo: texto({ max: 254 }),
+  nombre: opcional(texto({ max: 80 })),
+};
+
+export const ESQUEMA_ACTIVO_CORREO_DOMICILIARIO: Esquema = {
+  activo: booleano(),
+};
+
 export const ESQUEMA_SEGUIMIENTO_CONFIG: Esquema = {
   recordatorio_minutos: numero({ min: 1, entero: true }),
   oferta_minutos: numero({ min: 1, entero: true }),

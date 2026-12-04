@@ -1,6 +1,8 @@
 import { validarObjeto } from '../common/validacion';
 import {
+  ESQUEMA_ACTIVO_CORREO_DOMICILIARIO,
   ESQUEMA_CONFIGURACION_CORREOS,
+  ESQUEMA_CORREO_DOMICILIARIO,
   ESQUEMA_COSTO,
   ESQUEMA_PERFIL_MENSAJERIA,
   ESQUEMA_VENTA,
@@ -34,6 +36,47 @@ describe('ESQUEMA_CONFIGURACION_CORREOS', () => {
     expect(campos({ correo_cliente: 'x@correo.co' })).toEqual([
       'correo_cliente',
     ]);
+  });
+});
+
+describe('ESQUEMA_CORREO_DOMICILIARIO', () => {
+  const campos = (cuerpo: object) =>
+    validarObjeto(ESQUEMA_CORREO_DOMICILIARIO, cuerpo).map((e) => e.campo);
+
+  it('acepta el correo con o sin nombre', () => {
+    expect(campos({ correo: 'moto@correo.co' })).toEqual([]);
+    expect(campos({ correo: 'moto@correo.co', nombre: 'Luis' })).toEqual([]);
+  });
+
+  it('sin correo o con un nombre larguísimo es error', () => {
+    expect(campos({})).toEqual(['correo']);
+    expect(campos({ correo: 'm@c.co', nombre: 'a'.repeat(81) })).toEqual([
+      'nombre',
+    ]);
+  });
+
+  it('un campo desconocido es error', () => {
+    expect(campos({ correo: 'm@c.co', activo: true })).toEqual(['activo']);
+  });
+});
+
+describe('ESQUEMA_ACTIVO_CORREO_DOMICILIARIO', () => {
+  const campos = (cuerpo: object) =>
+    validarObjeto(ESQUEMA_ACTIVO_CORREO_DOMICILIARIO, cuerpo).map(
+      (e) => e.campo,
+    );
+
+  it('acepta encendido o apagado', () => {
+    expect(campos({ activo: true })).toEqual([]);
+    expect(campos({ activo: false })).toEqual([]);
+  });
+
+  it('un valor que no es booleano es error', () => {
+    expect(campos({ activo: 'si' })).toEqual(['activo']);
+  });
+
+  it('un campo desconocido es error', () => {
+    expect(campos({ activo: true, correo: 'm@c.co' })).toEqual(['correo']);
   });
 });
 

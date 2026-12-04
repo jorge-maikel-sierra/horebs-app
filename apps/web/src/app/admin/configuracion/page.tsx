@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import AvisoFlotante from '@/components/AvisoFlotante';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import RequireRol from '@/components/RequireRol';
+import SeccionCorreosDomiciliarios from '@/components/configuracion/SeccionCorreosDomiciliarios';
 import SeccionModulos from '@/components/configuracion/SeccionModulos';
 import Campo from '@/components/formulario/Campo';
 import { TARJETA, claseCampo } from '@/components/formulario/estilos';
@@ -11,7 +12,7 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { useAviso } from '@/lib/use-aviso';
 import { leerErrorApi } from '@/lib/error-api';
 
-type ClaveCorreo = 'correo_domiciliario' | 'correo_avisos_bot';
+type ClaveCorreo = 'correo_avisos_bot';
 type Correos = Record<ClaveCorreo, string>;
 
 /** Una tarjeta por correo: cada una guarda solo su propia clave. */
@@ -110,10 +111,7 @@ function ConfiguracionInterna() {
       .then(async (res) => {
         if (!res.ok) throw new Error('No se pudo cargar la configuración.');
         const data = await res.json();
-        setCorreos({
-          correo_domiciliario: data.correo_domiciliario ?? '',
-          correo_avisos_bot: data.correo_avisos_bot ?? '',
-        });
+        setCorreos({ correo_avisos_bot: data.correo_avisos_bot ?? '' });
       })
       .catch((err) =>
         setError(err instanceof Error ? err.message : 'Error desconocido.'),
@@ -140,17 +138,8 @@ function ConfiguracionInterna() {
         <SeccionModulos onAviso={mostrar} />
 
         <div className="grid gap-6">
+          <SeccionCorreosDomiciliarios onAviso={mostrar} />
           {/* key: el valor inicial llega después de la carga */}
-          <TarjetaCorreo
-            key={`domiciliario-${cargando}`}
-            clave="correo_domiciliario"
-            titulo="Avisos de domicilio"
-            descripcion="Cada vez que se cree un pedido con envío a domicilio (web o punto de venta), se le avisa por correo a esta dirección."
-            etiqueta="Correo del domiciliario"
-            valorInicial={correos?.correo_domiciliario ?? ''}
-            cargando={cargando}
-            onGuardado={() => mostrar('Configuración guardada')}
-          />
           <TarjetaCorreo
             key={`avisos-bot-${cargando}`}
             clave="correo_avisos_bot"

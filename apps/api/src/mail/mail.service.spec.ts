@@ -61,3 +61,58 @@ describe('MailService.enviarPorResend', () => {
     await expect(envio).rejects.toThrow(/403.*dominio no verificado/);
   });
 });
+
+describe('MailService: avisos de domicilio a los correos activos', () => {
+  const fetchOriginal = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = fetchOriginal;
+  });
+
+  function servicioConCorreos(correos: string[]) {
+    const eq = jest.fn().mockReturnValue({
+      returns: () =>
+        Promise.resolve({
+          data: correos.map((correo) => ({ correo })),
+          error: null,
+        }),
+    });
+    const from = jest.fn().mockReturnValue({ select: () => ({ eq }) });
+    const svc = Object.create(MailService.prototype) as MailService;
+    Object.assign(svc, {
+      apiKey: 're_clave',
+      remitente: 'Horebs <a@b.co>',
+      logger: { warn: jest.fn(), error: jest.fn() },
+      supabase: { getClient: () => ({ from }) },
+    });
+    const fetchMock = jest
+      .fn<Promise<Response>, [string, RequestInit]>()
+      .mockResolvedValue(new Response('{}', { status: 200 }));
+    globalThis.fetch = fetchMock;
+    return { svc, from, eq, fetchMock };
+  }
+
+  const alerta = { pedidoId: 'p-1', motivoError: 'sin stock' };
+  const esperarEnvio = () => new Promise((r) => setImmediate(r));
+
+  it('le escribe solo a los domiciliarios con el interruptor encendido', async () => {
+    const { svc, from, eq, fetchMock } = servicioConCorreos([
+      'uno@c.co',
+      'dos@c.co',
+    ]);
+    svc.enviarAlertaStockPendiente(alerta);
+    await esperarEnvio();
+    expect(from).toHaveBeenCalledWith('correos_domiciliarios');
+    expect(eq).toHaveBeenCalledWith('activo', true);
+    const cuerpo = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      to: string[];
+    };
+    expect(cuerpo.to).toEqual(['uno@c.co', 'dos@c.co']);
+  });
+
+  it('si todos están pausados no manda nada', async () => {
+    const { svc, fetchMock } = servicioConCorreos([]);
+    svc.enviarAlertaStockPendiente(alerta);
+    await esperarEnvio();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

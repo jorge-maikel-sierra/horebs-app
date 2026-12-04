@@ -58,10 +58,9 @@ export class MailService {
 
   /**
    * Fire-and-forget, igual que la notificación de domicilio — un pedido
-   * ya se creó, esto solo avisa que hace falta revisarlo a mano. Usa el
-   * mismo correo de `correo_domiciliario` porque hoy es el único destino
-   * de alertas configurado en el sistema; si se quiere un correo de
-   * operaciones separado, hay que agregar esa clave a `configuracion`.
+   * ya se creó, esto solo avisa que hace falta revisarlo a mano. Va a los
+   * mismos correos activos de `correos_domiciliarios` porque hoy son el
+   * único destino de alertas configurado en el sistema.
    */
   enviarAlertaStockPendiente(datos: {
     pedidoId: string;
@@ -151,8 +150,24 @@ export class MailService {
     });
   }
 
-  private async obtenerCorreoAlertas(): Promise<string | null> {
-    return this.obtenerCorreo('correo_domiciliario');
+  /**
+   * Los correos de domiciliarios con el interruptor encendido en
+   * /admin/configuracion; los pausados no reciben nada.
+   */
+  private async obtenerCorreosAlertas(): Promise<string[]> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('correos_domiciliarios')
+      .select('correo')
+      .eq('activo', true)
+      .returns<{ correo: string }[]>();
+    if (error) {
+      this.logger.error(
+        `No se pudieron leer los correos de domiciliarios: ${error.message}`,
+      );
+      return [];
+    }
+    return (data ?? []).map((f) => f.correo);
   }
 
   private async obtenerCorreo(clave: string): Promise<string | null> {
@@ -166,13 +181,16 @@ export class MailService {
   }
 
   /**
-   * Correo que recibe las alertas, o null si no hay clave de Resend o no hay
-   * correo configurado (en ese caso deja `omitido` en el log).
+   * Correos que reciben las alertas, o null si no hay clave de Resend o no
+   * hay ningún correo activo (en ese caso deja `omitido` en el log).
    */
-  private async destinoDeAlertas(omitido: string): Promise<string | null> {
+  private async destinoDeAlertas(omitido: string): Promise<string[] | null> {
     if (!this.apiKey) return null;
-    const destino = await this.obtenerCorreoAlertas();
-    if (!destino) this.logger.warn(omitido);
+    const destino = await this.obtenerCorreosAlertas();
+    if (destino.length === 0) {
+      this.logger.warn(omitido);
+      return null;
+    }
     return destino;
   }
 
@@ -191,7 +209,7 @@ export class MailService {
 
   /** Un solo envío a Resend; lanza ServiceUnavailable si responde con error. */
   private async enviarPorResend(correo: {
-    to: string;
+    to: string | string[];
     subject: string;
     text: string;
     html?: string;
@@ -224,7 +242,7 @@ export class MailService {
     if (insumos.length === 0) return;
 
     const destino = await this.destinoDeAlertas(
-      'No hay correo configurado para alertas — se omite el aviso de stock bajo.',
+      'No hay correo activo para alertas — se omite el aviso de stock bajo.',
     );
     if (!destino) return;
 
@@ -254,7 +272,7 @@ export class MailService {
     motivoError: string;
   }): Promise<void> {
     const destino = await this.destinoDeAlertas(
-      `No hay correo configurado para alertas — se omite el aviso de stock pendiente del pedido ${datos.pedidoId}.`,
+      `No hay correo activo para alertas — se omite el aviso de stock pendiente del pedido ${datos.pedidoId}.`,
     );
     if (!destino) return;
 
@@ -276,7 +294,7 @@ export class MailService {
     motivoError: string;
   }): Promise<void> {
     const destino = await this.destinoDeAlertas(
-      `No hay correo configurado para alertas — se omite el aviso de puntos pendientes del pedido ${datos.pedidoId}.`,
+      `No hay correo activo para alertas — se omite el aviso de puntos pendientes del pedido ${datos.pedidoId}.`,
     );
     if (!destino) return;
 
@@ -295,7 +313,7 @@ export class MailService {
 
   private async enviar(datos: NotificacionDomicilio): Promise<void> {
     const destino = await this.destinoDeAlertas(
-      'No hay correo de domiciliario configurado — se omite el envío ' +
+      'No hay correo de domiciliario activo — se omite el envío ' +
         `para el pedido ${datos.pedidoId}.`,
     );
     if (!destino) return;
