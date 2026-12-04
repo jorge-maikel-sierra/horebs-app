@@ -184,7 +184,15 @@ export class CheckoutEnviosService {
       ctx.identificadorExterno,
       items,
     );
-    if (items && items.length > 0) this.avisarMeta(ctx, 'AddToCart');
+    if (!items?.length) return;
+    this.avisarMeta(ctx, 'AddToCart');
+    this.interes
+      .marcarCarrito(ctx.conversacionId)
+      .catch((err: unknown) =>
+        this.logger.warn(
+          `No se pudo marcar el carrito: ${err instanceof Error ? err.message : String(err)}`,
+        ),
+      );
   }
 
   /** Paso del embudo para la API de conversiones (WhatsApp solo si llegó por un anuncio). */

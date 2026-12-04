@@ -15,6 +15,7 @@ GET /
 GET /admin/anuncios
 GET /admin/anuncios/campanas-recientes
 GET /admin/anuncios/cohortes
+GET /admin/anuncios/semanas
 GET /admin/audiencias
 GET /admin/blog
 GET /admin/campanas-mensajeria

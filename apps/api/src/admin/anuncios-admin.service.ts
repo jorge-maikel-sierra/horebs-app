@@ -23,6 +23,15 @@ import {
   type FilaPedidoOrigen,
   type RendimientoOrigenDto,
 } from './anuncios-reglas';
+import {
+  SEMANAS_TABLERO,
+  inicioTablero,
+  tableroSemanal,
+  type FilaChatAnuncio,
+  type FilaGastoSemana,
+  type FilaPedidoAnuncio,
+  type SemanaDto,
+} from './anuncios-semanas';
 
 export interface TableroAnunciosDto {
   desde: string;
@@ -40,6 +49,15 @@ const COLUMNAS_GASTO =
   'fecha, anuncio_id, campana_id, campana_nombre, gasto, impresiones, alcance, clics, frecuencia, conversaciones, clics_enlace';
 const COLUMNAS_CREATIVO =
   'anuncio_id, nombre, estado, miniatura_url, titulo, texto';
+
+export interface TableroSemanalDto {
+  semanas: SemanaDto[];
+}
+
+const COLUMNAS_CHAT_ANUNCIO =
+  'id, canal, identificador_externo, origen_anuncio_id, origen_titulo, origen_capturado_en, carrito_en';
+const COLUMNAS_PEDIDO_ANUNCIO =
+  'id, conversacion_id, origen_anuncio_id, estado, total, created_at, clientes(telefono)';
 
 type FilaPedidoCompleta = FilaPedidoOrigen & FilaPedidoTablero;
 
@@ -113,6 +131,47 @@ export class AnunciosAdminService {
       gasto: gasto.data ?? [],
       nuevos: new Set((nuevos.data ?? []).map((c) => c.id)),
       creativos: creativos.data ?? [],
+    };
+  }
+
+  /** Chats de anuncio → carrito → pedido → entregado, por semana, canal y anuncio. */
+  async semanas(): Promise<TableroSemanalDto> {
+    const inicio = inicioTablero();
+    const desde = inicioDiaBogota(inicio);
+    const client = this.supabase.getClient();
+    const [chats, pedidos, gasto, creativos] = await Promise.all([
+      client
+        .from('conversaciones_bot')
+        .select(COLUMNAS_CHAT_ANUNCIO)
+        .not('origen_anuncio_id', 'is', null)
+        .gte('origen_capturado_en', desde)
+        .returns<FilaChatAnuncio[]>(),
+      client
+        .from('pedidos')
+        .select(COLUMNAS_PEDIDO_ANUNCIO)
+        .not('origen_anuncio_id', 'is', null)
+        .gte('created_at', desde)
+        .returns<FilaPedidoAnuncio[]>(),
+      client
+        .from('anuncios_meta_diario')
+        .select('fecha, anuncio_id, gasto')
+        .gte('fecha', inicio)
+        .returns<FilaGastoSemana[]>(),
+      client
+        .from('anuncios_meta_creativos')
+        .select(COLUMNAS_CREATIVO)
+        .returns<FilaCreativo[]>(),
+    ]);
+    for (const r of [chats, pedidos, gasto, creativos]) {
+      if (r.error) throw errorDeBase(r.error);
+    }
+    return {
+      semanas: tableroSemanal(inicio, SEMANAS_TABLERO, {
+        chats: chats.data ?? [],
+        pedidos: pedidos.data ?? [],
+        gasto: gasto.data ?? [],
+        creativos: creativos.data ?? [],
+      }),
     };
   }
 
