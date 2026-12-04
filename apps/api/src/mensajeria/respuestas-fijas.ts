@@ -263,7 +263,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'horario',
     dice(
-      /\b(horario|a que hora (abren|cierran|atienden|abre|cierra)|hasta (que|q) horas?|laboran|abren|cierran|atienden)\b/,
+      /\b(horario|a que hora (abren|cierran|atienden|abre|cierra)|hasta (que|q) horas?|laboran|abren|cierran|atienden|(hay|tienen|tiene) servicio|estan (abiertos|atendiendo|trabajando)|ya abrieron)\b/,
     ),
   ],
   [

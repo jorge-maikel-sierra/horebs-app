@@ -1,5 +1,5 @@
 import type { ProductoDto } from '../catalog/catalog.service';
-import { textoPrecio } from './precios-bot';
+import { respuestaPrecio, textoPrecio } from './precios-bot';
 
 const pizza = {
   id: 'p-1',
@@ -25,5 +25,14 @@ describe('textoPrecio: solo el tamaño preguntado', () => {
     expect(textoPrecio('precio de la pizza', [pizza])).toMatch(
       /Personal[\s\S]*Mediana[\s\S]*Grande/,
     );
+  });
+});
+
+describe('respuestaPrecio: preguntas generales del 3 dic 2026', () => {
+  it.each([
+    'Buenas Noches Q Costo Tiene La Piza',
+    '¿Rango de precios del restaurante?',
+  ])('"%s" recibe la tabla de precios', (consulta) => {
+    expect(respuestaPrecio(consulta, [pizza])?.tipo).toBe('general');
   });
 });

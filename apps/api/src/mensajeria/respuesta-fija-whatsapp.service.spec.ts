@@ -56,6 +56,11 @@ describe('fijasWhatsappDe', () => {
     ['indicaciones', 'ubicacion'],
     ['Cuantas porciones trae la de 20 personal?', 'tamanos'],
     ['50 mil pesos  un pizza  o no', 'precios'],
+    // Conversaciones del 3 dic 2026 que se fueron al modelo.
+    ['Buenas Noches Q Costo Tiene La Piza', 'precios'],
+    ['¿Rango de precios del restaurante?', 'precios'],
+    ['Hay servicio', 'horario'],
+    ['Hola quiero información', 'saludo'],
   ])('"%s" → %s', (texto, esperada) => {
     expect(fijasWhatsappDe(texto)).toContain(esperada);
   });
