@@ -216,9 +216,25 @@ describe('GeminiService.responder', () => {
     expect(derivaciones).toHaveLength(0);
   });
 
-  it('un precio del prompt (adicional de mediana) sí pasa', async () => {
+  it('un precio que solo escribió una persona del equipo no cuenta: sale de la base o no sale', async () => {
     const { servicio, derivaciones } = crearServicio({
-      respuestas: [texto('r-1', 'El adicional para mediana vale $9.000.')],
+      respuestas: [texto('r-1', 'El maíz te sale en $5.000.')],
+      mensajes: [
+        { direccion: 'saliente_humano', texto: 'el maíz te lo cobro a 5 mil' },
+      ],
+    });
+
+    await servicio.responder(CTX, 'y el maíz?');
+    expect(derivaciones).toHaveLength(1);
+  });
+
+  it('un precio que devolvió una herramienta en este turno sí pasa', async () => {
+    const { servicio, derivaciones } = crearServicio({
+      respuestas: [
+        conHerramienta('r-1', 'consultar_adicionales'),
+        texto('r-2', 'El adicional para mediana vale $9.000.'),
+      ],
+      resultado: 'Adicionales: Personal $5.000, Mediana $9.000',
     });
 
     await servicio.responder(CTX, 'cuánto el adicional');

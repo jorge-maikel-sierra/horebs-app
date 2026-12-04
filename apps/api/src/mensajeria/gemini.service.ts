@@ -273,15 +273,17 @@ export class GeminiService {
       return 'número no verificado';
     }
     if (precioNoVerificado(texto, resultadosHerramientas) === null) return null;
-    // Antes de bloquear: el precio pudo salir del prompt o de un mensaje
-    // anterior del bot o del equipo en esta misma conversación.
+    // Antes de bloquear: el precio pudo salir de la base en un mensaje
+    // anterior del bot (ya verificado). Ni el prompt ni lo que escribió una
+    // persona cuentan: todo precio sale de Supabase (Jorge, 3 dic 2026).
     const mensajes = await this.conversaciones.listarMensajes(
       ctx.conversacionId,
     );
     const fuentes = [
       ...resultadosHerramientas,
-      armarSystemInstruction(ctx.canal, false),
-      ...mensajes.filter((m) => m.direccion !== 'entrante').map((m) => m.texto),
+      ...mensajes
+        .filter((m) => m.direccion === 'saliente_bot')
+        .map((m) => m.texto),
     ];
     const precio = precioNoVerificado(texto, fuentes);
     return precio === null ? null : `precio no verificado ($${precio})`;
