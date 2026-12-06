@@ -352,10 +352,10 @@ export class CheckoutWhatsappService {
   }): Promise<string> {
     const ctx = contextoSinMensaje(datos);
     await this.envios.guardarCarrito(ctx, datos.items);
-    // En Messenger e Instagram el número no viene con la cuenta: se pide
+    // En Messenger, Instagram y WhatsApp con usuario el número no viene: se pide
     // antes de la hora y el pago, y el checkout sigue solo cuando lo escribe.
     if (
-      faltaTelefono(datos.checkout, datos.canal, datos.telefono) &&
+      faltaTelefono(datos.checkout, telefonoDelContexto(ctx)) &&
       !(await this.preguntas.pedirTelefono(ctx, datos.checkout))
     ) {
       return 'Se le pidió al cliente su número de teléfono; el resumen y los botones de pago le llegan cuando lo escriba.';
@@ -411,7 +411,7 @@ export class CheckoutWhatsappService {
     checkout: CheckoutWhatsapp,
   ): Promise<void> {
     await this.completarConClienteConocido(ctx, checkout);
-    checkout.paso = siguientePaso(checkout, ctx.canal, ctx.telefono);
+    checkout.paso = siguientePaso(checkout, telefonoDelContexto(ctx));
     switch (checkout.paso) {
       case 'modalidad':
         await this.envios.guardar(ctx, checkout);
@@ -446,7 +446,7 @@ export class CheckoutWhatsappService {
   ): Promise<void> {
     // Última barrera: el 27 nov 2026 un pedido salió a cocina con nombre y
     // dirección "No especificado". Si falta un dato real, se pregunta.
-    if (siguientePaso(checkout, ctx.canal, ctx.telefono) !== 'pago') {
+    if (siguientePaso(checkout, telefonoDelContexto(ctx)) !== 'pago') {
       await this.avanzar(ctx, checkout);
       return;
     }

@@ -31,6 +31,7 @@ import {
 } from './mensajes-meta-social';
 import { descargarMediaUrlDirecta, descargarMediaWhatsapp } from './meta-media';
 import { ErrorGraphPermanente, errorDeGraph } from './graph-errores';
+import { destinatarioWhatsapp } from './id-whatsapp';
 import { enviarPerfilMeta } from './perfil-meta';
 
 const REINTENTOS = 2;
@@ -111,7 +112,7 @@ export class MetaGraphService {
     cuerpo: Record<string, unknown>,
   ): Promise<void> {
     await this.conReintentos(() =>
-      this.postWhatsapp({ to: destinatarioId, ...cuerpo }),
+      this.postWhatsapp({ ...destinatarioWhatsapp(destinatarioId), ...cuerpo }),
     );
   }
 
@@ -192,7 +193,7 @@ export class MetaGraphService {
       const textoNormalizado = normalizarNegritaWhatsapp(texto);
       await this.conReintentos(() =>
         this.postWhatsapp({
-          to: destinatarioId,
+          ...destinatarioWhatsapp(destinatarioId),
           type: 'text',
           text: cuerpoTextoWhatsapp(textoNormalizado),
         }),
@@ -321,7 +322,7 @@ export class MetaGraphService {
   ): Promise<void> {
     return this.conReintentos(() =>
       this.postWhatsapp({
-        to: destinatarioId,
+        ...destinatarioWhatsapp(destinatarioId),
         type: 'interactive',
         interactive,
       }),
