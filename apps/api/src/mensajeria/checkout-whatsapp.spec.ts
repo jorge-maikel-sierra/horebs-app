@@ -10,10 +10,13 @@ import {
   modalidadDe,
   separarNombre,
   siguientePaso,
+  telefonoDelContexto,
   validarTelefonoCO,
 } from './checkout-whatsapp';
 
 const texto = (t: string) => ({ tipo: 'texto' as const, texto: t });
+const pasoConTelefono = (checkout: Parameters<typeof siguientePaso>[0]) =>
+  siguientePaso(checkout, '573157861208');
 
 describe('modalidadDe', () => {
   it('toma el botón', () => {
@@ -98,15 +101,15 @@ describe('esNombrePlausible', () => {
 
 describe('siguientePaso', () => {
   it('pide en orden lo que falta', () => {
-    expect(siguientePaso({ paso: 'modalidad' })).toBe('modalidad');
-    expect(siguientePaso({ paso: 'modalidad', modalidad: 'domicilio' })).toBe(
+    expect(pasoConTelefono({ paso: 'modalidad' })).toBe('modalidad');
+    expect(pasoConTelefono({ paso: 'modalidad', modalidad: 'domicilio' })).toBe(
       'direccion',
     );
-    expect(siguientePaso({ paso: 'modalidad', modalidad: 'retiro' })).toBe(
+    expect(pasoConTelefono({ paso: 'modalidad', modalidad: 'retiro' })).toBe(
       'nombre',
     );
     expect(
-      siguientePaso({
+      pasoConTelefono({
         paso: 'nombre',
         modalidad: 'domicilio',
         direccion: 'Calle 1',
@@ -115,7 +118,7 @@ describe('siguientePaso', () => {
       }),
     ).toBe('hora');
     expect(
-      siguientePaso({
+      pasoConTelefono({
         paso: 'hora',
         modalidad: 'retiro',
         nombre: 'Jorge',
@@ -134,12 +137,12 @@ describe('siguientePaso', () => {
       apellido: 'Andrade',
       entrega: 'ya',
     };
-    expect(siguientePaso(completo)).toBe('pago');
-    expect(siguientePaso({ ...completo, direccion: 'No especificado' })).toBe(
+    expect(pasoConTelefono(completo)).toBe('pago');
+    expect(pasoConTelefono({ ...completo, direccion: 'No especificado' })).toBe(
       'direccion',
     );
     expect(
-      siguientePaso({
+      pasoConTelefono({
         ...completo,
         nombre: 'No especificado',
         apellido: 'No especificado',
@@ -237,8 +240,8 @@ describe('cancelar y saludo', () => {
     });
   });
 
-  describe('siguientePaso en canales sociales', () => {
-    it('pide teléfono en Messenger o Instagram si no se conoce de antes', () => {
+  describe('siguientePaso sin el número del cliente', () => {
+    it('pide teléfono si no se conoce de antes (Messenger, Instagram o WhatsApp con usuario)', () => {
       const checkout = {
         paso: 'nombre' as const,
         modalidad: 'domicilio' as const,
@@ -246,9 +249,8 @@ describe('cancelar y saludo', () => {
         nombre: 'Carlos',
         apellido: 'Gómez',
       };
-      expect(siguientePaso(checkout, 'messenger')).toBe('telefono');
-      expect(siguientePaso(checkout, 'instagram')).toBe('telefono');
-      expect(siguientePaso(checkout, 'whatsapp')).toBe('hora');
+      expect(siguientePaso(checkout)).toBe('telefono');
+      expect(siguientePaso(checkout, null)).toBe('telefono');
     });
 
     it('omite teléfono si ya está en el contexto o en el checkout', () => {
@@ -259,10 +261,36 @@ describe('cancelar y saludo', () => {
         nombre: 'Carlos',
         apellido: 'Gómez',
       };
-      expect(siguientePaso(checkout, 'messenger', '3157861208')).toBe('hora');
-      expect(
-        siguientePaso({ ...checkout, telefono: '3157861208' }, 'messenger'),
-      ).toBe('hora');
+      expect(siguientePaso(checkout, '3157861208')).toBe('hora');
+      expect(siguientePaso({ ...checkout, telefono: '3157861208' })).toBe(
+        'hora',
+      );
     });
+  });
+});
+
+describe('telefonoDelContexto', () => {
+  const base = { conversacionId: 'cv', mensajeId: null };
+
+  it('en WhatsApp el id es el teléfono', () => {
+    expect(
+      telefonoDelContexto({
+        ...base,
+        canal: 'whatsapp',
+        identificadorExterno: '573157861208',
+      }),
+    ).toBe('573157861208');
+  });
+
+  it('con un BSUID de WhatsApp no hay teléfono hasta que el cliente lo da', () => {
+    const ctx = {
+      ...base,
+      canal: 'whatsapp' as const,
+      identificadorExterno: 'CO.13491208655302741918',
+    };
+    expect(telefonoDelContexto(ctx)).toBeUndefined();
+    expect(telefonoDelContexto({ ...ctx, telefono: '3157861208' })).toBe(
+      '3157861208',
+    );
   });
 });

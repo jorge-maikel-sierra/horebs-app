@@ -116,7 +116,10 @@ export interface MetaReferral {
 
 export interface WhatsappMensaje {
   type: string;
-  from: string;
+  /** Falta cuando el cliente usa nombre de usuario y no comparte el número. */
+  from?: string;
+  /** BSUID: siempre viene (ver id-whatsapp.ts). */
+  from_user_id?: string;
   id?: string;
   text?: { body?: string };
   referral?: MetaReferral;
@@ -314,11 +317,12 @@ function contenidoWhatsapp(mensaje: WhatsappMensaje): {
 
 function eventoWhatsapp(mensaje: WhatsappMensaje): EventoEntrante | null {
   const { carrito, checkout, media, texto } = contenidoWhatsapp(mensaje);
-  if (texto === null) return null;
+  const identificador = mensaje.from ?? mensaje.from_user_id;
+  if (texto === null || !identificador) return null;
   return {
     canal: 'whatsapp',
-    identificadorExterno: mensaje.from,
-    telefono: mensaje.from,
+    identificadorExterno: identificador,
+    telefono: mensaje.from ?? null,
     texto,
     procedenciaAnuncio: procedenciaWhatsapp(mensaje),
     mensajeId: mensaje.id ?? null,

@@ -12,6 +12,7 @@ import { intencionWhatsapp } from './intenciones-whatsapp';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
+import { esTelefonoWhatsapp } from './id-whatsapp';
 
 // Horario del bot: 11:00 a.m. a 11:00 p.m. (ver common/horario.ts).
 export const MENSAJE_CERRADO =
@@ -296,12 +297,14 @@ export function validarTelefonoCO(texto: string): string | null {
   return digitos.length === LARGO_TELEFONO_CO ? digitos : null;
 }
 
+/**
+ * `telefonoContexto` es el de `telefonoDelContexto`: en WhatsApp solo falta
+ * cuando el cliente escribe con nombre de usuario y Meta no manda su número.
+ */
 export function faltaTelefono(
   checkout: CheckoutWhatsapp,
-  canal?: CanalMensajeria,
   telefonoContexto?: string | null,
 ): boolean {
-  if (canal !== 'messenger' && canal !== 'instagram') return false;
   return !telefonoContexto && !checkout.telefono;
 }
 
@@ -313,10 +316,14 @@ export function tieneNombreReal(datos: {
   return esNombreReal(datos.nombre ?? '') && esNombreReal(datos.apellido ?? '');
 }
 
-/** El teléfono del cliente: en WhatsApp es su id; en Messenger e Instagram, el que dio. */
+/**
+ * El teléfono del cliente: en WhatsApp casi siempre es su id; con nombre de
+ * usuario el id es un BSUID y vale el que dio, igual que en Messenger.
+ */
 export function telefonoDelContexto(ctx: ContextoCheckout): string | undefined {
   if (ctx.telefono) return ctx.telefono;
-  return !ctx.canal || ctx.canal === 'whatsapp'
+  return (!ctx.canal || ctx.canal === 'whatsapp') &&
+    esTelefonoWhatsapp(ctx.identificadorExterno)
     ? ctx.identificadorExterno
     : undefined;
 }
@@ -324,7 +331,6 @@ export function telefonoDelContexto(ctx: ContextoCheckout): string | undefined {
 /** Qué falta para poder cobrar, en orden. */
 export function siguientePaso(
   checkout: CheckoutWhatsapp,
-  canal?: CanalMensajeria,
   telefonoContexto?: string | null,
 ): PasoCheckout {
   if (!checkout.modalidad) return 'modalidad';
@@ -334,7 +340,7 @@ export function siguientePaso(
   )
     return 'direccion';
   if (!tieneNombreReal(checkout)) return 'nombre';
-  if (faltaTelefono(checkout, canal, telefonoContexto)) return 'telefono';
+  if (faltaTelefono(checkout, telefonoContexto)) return 'telefono';
   if (!checkout.entrega) return 'hora';
   return 'pago';
 }

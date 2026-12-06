@@ -107,6 +107,10 @@ describe('detectarIntencion con mensajes reales de clientes', () => {
     ['En que parte de Riohacha están ubicados', 'ubicacion'],
     ['Y el envío sale por cuanto', 'domicilio'],
     ['¿Llegan a domicilio a mi barrio?', 'domicilio'],
+    // 4 y 5 dic 2026 (Messenger: la contestaba el modelo, sin zonas lejanas).
+    ['¿Cuál es el área de entrega habitual?', 'domicilio'],
+    ['Hola ,buenas .\nMe regala más información por favor', 'saludo'],
+    ['Que es lo que ofrece', 'menu'],
     ['Que precio tiene las pizzas', 'precios'],
     ['Cuanto cuesta la pizza', 'precios'],
     ['Precio de la hawaiana porción personal', 'precios'],

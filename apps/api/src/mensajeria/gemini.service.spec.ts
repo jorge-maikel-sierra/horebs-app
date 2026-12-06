@@ -145,6 +145,27 @@ describe('GeminiService.responder', () => {
     expect(guardadas).toEqual(['r-2']);
   });
 
+  // La Interactions API solo hereda el historial con previous_interaction_id:
+  // sin repetir instrucciones y herramientas, tras una herramienta el modelo
+  // respondía como un asistente genérico (4 dic 2026: pidió marca y modelo
+  // del vehículo a quien preguntó por "las piezas").
+  it('repite instrucciones y herramientas al devolverle el resultado al modelo', async () => {
+    const { servicio, llamadas } = crearServicio({
+      respuestas: [
+        conHerramienta('r-1', 'obtener_cliente_registrado'),
+        texto('r-2', 'Hola'),
+      ],
+    });
+
+    await servicio.responder(CTX, 'precios de las piezas');
+
+    expect(llamadas).toHaveLength(2);
+    const [inicial, seguimiento] = llamadas as Array<Record<string, unknown>>;
+    expect(seguimiento.system_instruction).toBe(inicial.system_instruction);
+    expect(seguimiento.tools).toBe(inicial.tools);
+    expect(seguimiento.system_instruction).toContain('Pizzería Horebs');
+  });
+
   it('si la herramienta ya mandó el mensaje, no hay respuesta que enviar', async () => {
     const { servicio } = crearServicio({
       respuestas: [conHerramienta('r-1', 'enviar_catalogo')],

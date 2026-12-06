@@ -23,6 +23,15 @@ const LIMITE_MENSAJES_MAX = 40;
 const MAX_LARGO_MENSAJE_WHATSAPP = 4096;
 const MAX_LOG_RESULTADO = 160;
 
+interface SesionModelo {
+  interaccionPrevia: string | null;
+  cuerpoModelo: {
+    model: string;
+    system_instruction: string;
+    tools: typeof HERRAMIENTAS;
+  };
+}
+
 /**
  * El modelo tiene la instrucción de usar un solo asterisco (el formato real
  * de WhatsApp), pero en la práctica sigue devolviendo negrita estilo
@@ -121,7 +130,8 @@ export class GeminiService {
     textoEntrante: string,
   ): Promise<string | null> {
     const { canal, identificadorExterno } = ctx;
-    let respuesta = await this.llamadaInicial(ctx, textoEntrante);
+    const sesion = await this.sesionModelo(ctx);
+    let respuesta = await this.llamadaInicial(ctx, textoEntrante, sesion);
 
     let derivadoEnEsteTurno = false;
     // Fuentes válidas para un número largo en la respuesta: lo que devolvió
@@ -158,8 +168,10 @@ export class GeminiService {
         `id=${identificadorExterno} herramienta=${llamada.name} → ${resultado.split('\n')[0].slice(0, MAX_LOG_RESULTADO)}`,
       );
 
+      // previous_interaction_id solo trae el historial: instrucciones y
+      // herramientas se repiten en cada llamada o el modelo las pierde.
       respuesta = await this.cliente.llamar({
-        model: this.cliente.modelo,
+        ...sesion.cuerpoModelo,
         previous_interaction_id: respuesta.id,
         input: {
           type: 'function_result',
@@ -184,10 +196,8 @@ export class GeminiService {
     return this.textoFinal(respuesta, resultadosHerramientas, ctx);
   }
 
-  private async llamadaInicial(
-    ctx: ContextoHerramienta,
-    textoEntrante: string,
-  ): Promise<RespuestaInteraction> {
+  /** Modelo, instrucciones y herramientas: van en TODAS las llamadas del turno. */
+  private async sesionModelo(ctx: ContextoHerramienta): Promise<SesionModelo> {
     const interaccionPrevia =
       await this.conversaciones.obtenerUltimaInteraccionGemini(
         ctx.canal,
@@ -198,10 +208,24 @@ export class GeminiService {
     const esInicio =
       !interaccionPrevia &&
       !(await this.conversaciones.botYaRespondio(ctx.conversacionId));
+    return {
+      interaccionPrevia,
+      cuerpoModelo: {
+        model: this.cliente.modelo,
+        system_instruction: armarSystemInstruction(ctx.canal, esInicio),
+        tools: HERRAMIENTAS,
+      },
+    };
+  }
+
+  private async llamadaInicial(
+    ctx: ContextoHerramienta,
+    textoEntrante: string,
+    sesion: SesionModelo,
+  ): Promise<RespuestaInteraction> {
+    const { cuerpoModelo, interaccionPrevia } = sesion;
     return this.cliente.llamar({
-      model: this.cliente.modelo,
-      system_instruction: armarSystemInstruction(ctx.canal, esInicio),
-      tools: HERRAMIENTAS,
+      ...cuerpoModelo,
       ...(interaccionPrevia
         ? { previous_interaction_id: interaccionPrevia, input: textoEntrante }
         : { input: await this.conHistorial(ctx, textoEntrante) }),

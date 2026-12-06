@@ -243,7 +243,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   [
     'menu',
     dice(
-      /\b(menu|carta|catalogo|que (venden|tienen|manejan|hay para)|que pizzas (tienen|hay))\b/,
+      /\b(menu|carta|catalogo|que (venden|tienen|manejan|hay para|ofrece|ofrecen)|que pizzas (tienen|hay))\b/,
     ),
   ],
   [
@@ -257,7 +257,9 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
       (/\b(cuanto|costo|valor)\b/.test(t) && /\b(domicilio|envio)\b/.test(t)) ||
       /\b(que|cuales) (zonas|barrios|sectores) (cubren|llegan|reparten)\b/.test(
         t,
-      ),
+      ) ||
+      // La pregunta sugerida de Meta; en Messenger la contestaba el modelo.
+      /\b(area|zona) de (entrega|cobertura|domicilios?)\b/.test(t),
   ],
   ['precios', dice(/\b(precio|precios|cuanto (cuesta|vale|valen|sale|es))\b/)],
   [
@@ -348,7 +350,7 @@ const GRACIAS =
 // El mensaje precargado de los anuncios. El 3 dic 2026 el modelo lo contestó
 // ofreciendo "créditos, ahorros y tarjetas".
 const PALABRAS_PIDE_INFORMACION = new Set(
-  'hola buenas buenos buen dia dias tardes noches me quiero quisiera necesito deseo gustaria das dan regalas recibir saber mas por favor porfa porfavor informacion info'.split(
+  'hola buenas buenos buen dia dias tardes noches me quiero quisiera necesito deseo gustaria das dan da regala regalas regalan recibir saber mas por favor porfa porfavor informacion info'.split(
     ' ',
   ),
 );
