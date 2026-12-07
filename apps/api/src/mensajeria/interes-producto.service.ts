@@ -26,6 +26,17 @@ export class InteresProductoService {
     if (error) throw errorDeBase(error);
   }
 
+  /** Solo el primer carrito: es el paso "carrito" del tablero semanal por anuncio. */
+  async marcarCarrito(conversacionId: string): Promise<void> {
+    const { error } = await this.supabase
+      .getClient()
+      .from('conversaciones_bot')
+      .update({ carrito_en: new Date().toISOString() })
+      .eq('id', conversacionId)
+      .is('carrito_en', null);
+    if (error) throw errorDeBase(error);
+  }
+
   /** Los últimos textos que mandó el bot, del más reciente al más viejo. */
   async ultimosMensajesBot(conversacionId: string): Promise<string[]> {
     const { data, error } = await this.supabase

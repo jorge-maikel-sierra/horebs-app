@@ -47,6 +47,7 @@ function crearServicio() {
   const conversiones = { avisarConversacion: jest.fn() };
   const interes = {
     marcar: jest.fn().mockResolvedValue(undefined),
+    marcarCarrito: jest.fn().mockResolvedValue(undefined),
     ultimosMensajesBot: jest.fn().mockResolvedValue(['hola']),
   };
   const servicio = new CheckoutEnviosService(
@@ -325,6 +326,18 @@ describe('CheckoutEnviosService', () => {
       'psid-888',
       '3157861208',
     );
+  });
+
+  it('guardarCarrito con productos marca el carrito del chat; vacío no', async () => {
+    const { servicio, interes, conversiones } = crearServicio();
+    interes.marcarCarrito.mockRejectedValueOnce(new Error('caída'));
+
+    await servicio.guardarCarrito(CTX, [{ varianteId: 'v1', cantidad: 1 }]);
+    await servicio.guardarCarrito(CTX, null);
+
+    expect(interes.marcarCarrito).toHaveBeenCalledTimes(1);
+    expect(interes.marcarCarrito).toHaveBeenCalledWith('conv-1');
+    expect(conversiones.avisarConversacion).toHaveBeenCalledTimes(1);
   });
 
   it('marcarInteres guarda el producto visto y no rompe si falla', async () => {

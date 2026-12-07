@@ -13,6 +13,7 @@ import { FechaPipe } from '../common/pipes/fecha.pipe';
 import {
   AnunciosAdminService,
   type TableroAnunciosDto,
+  type TableroSemanalDto,
 } from './anuncios-admin.service';
 import type { CampanaReciente } from './anuncios-gasto';
 import {
@@ -49,6 +50,13 @@ export class AnunciosAdminController {
     @Query('desde', new FechaPipe('desde')) desde?: string,
   ): Promise<CohortesDto> {
     return this.cohortes.consultar(desde);
+  }
+
+  /** Embudo de los chats que llegaron por anuncio, de las últimas 8 semanas. */
+  @Get('semanas')
+  @Roles('admin')
+  semanas(): Promise<TableroSemanalDto> {
+    return this.anuncios.semanas();
   }
 
   /** Alimenta el selector de campaña de la caja. */
