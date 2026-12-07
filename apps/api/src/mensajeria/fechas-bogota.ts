@@ -29,3 +29,10 @@ export function diasEntre(desde: string, hasta: string): number {
     Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`);
   return Math.round(ms / MS_DIA);
 }
+
+const VIERNES = 5;
+
+/** `dia` en formato YYYY-MM-DD (día local de Bogotá). */
+export function esViernes(dia: string): boolean {
+  return new Date(`${dia}T12:00:00Z`).getUTCDay() === VIERNES;
+}
