@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { BotonRespuesta } from './mensajes-interactivos';
 import { CatalogService, type ProductoDto } from '../catalog/catalog.service';
 import { buscarProductoUnico } from './busqueda-productos';
 import { productoEnContexto } from './texto-producto';
@@ -14,10 +15,12 @@ import {
   intencionWhatsapp,
   type IntencionWhatsapp,
 } from './intenciones-whatsapp';
-import { PasoAEquipoService } from './paso-a-equipo.service';
+import { PedidoAbiertoService } from './pedido-abierto.service';
+import { esPreguntaPorElPedido } from './estado-pedido-cliente';
 import { leerPedidoCorto, resolverPedidoCorto } from './pedido-corto';
 import {
   TEXTO_RESERVA,
+  textoNegocio,
   preguntaDeAnuncio,
   textoPersonalizar,
 } from './preguntas-anuncio';
@@ -42,11 +45,16 @@ import {
   type IntencionFija,
 } from './respuestas-fijas';
 import {
+  BOTON_VER_COMBO,
   BOTONES_SALUDO,
+  TEXTO_COMBO_PAUSADO,
+  TEXTO_SALUDO_CORTO,
   TEXTO_COMBO_SIN_CAMBIOS,
   TEXTO_SIN_DESCUENTO_VOLUMEN,
   textoTiempoEntrega,
 } from './textos-whatsapp';
+
+const LARGO_INICIO_SALUDO = 20;
 
 export type FijaWhatsapp = IntencionWhatsapp | IntencionFija;
 
@@ -102,7 +110,7 @@ export class RespuestaFijaWhatsappService {
   constructor(
     private readonly envios: CheckoutEnviosService,
     private readonly catalog: CatalogService,
-    private readonly equipo: PasoAEquipoService,
+    private readonly abierto: PedidoAbiertoService,
     private readonly checkout: CheckoutWhatsappService,
   ) {}
 
@@ -137,7 +145,10 @@ export class RespuestaFijaWhatsappService {
     texto: string,
   ): Promise<boolean> {
     return (
-      (await this.preguntaDeAnuncio(ctx, texto)) || this.pedidoCorto(ctx, texto)
+      (await this.preguntaDeAnuncio(ctx, texto)) ||
+      (esPreguntaPorElPedido(texto) &&
+        (await this.abierto.contarEstado(ctx))) ||
+      this.pedidoCorto(ctx, texto)
     );
   }
 
@@ -173,10 +184,13 @@ export class RespuestaFijaWhatsappService {
   ): Promise<boolean> {
     const pregunta = preguntaDeAnuncio(texto);
     if (!pregunta) return false;
+    const productos = await this.catalog.getProductos();
     const respuesta =
       pregunta === 'reserva'
         ? TEXTO_RESERVA
-        : textoPersonalizar(await this.catalog.getProductos());
+        : pregunta === 'negocio'
+          ? textoNegocio(textoCombo(productos))
+          : textoPersonalizar(productos);
     if (!respuesta) return false;
     await this.envios.texto(ctx, respuesta);
     await this.ofrecerAncla(ctx, '');
@@ -190,7 +204,7 @@ export class RespuestaFijaWhatsappService {
     seguimiento: Seguimiento,
   ): Promise<boolean> {
     if (pasaAlEquipo(fija)) {
-      await this.equipo.derivar(ctx);
+      await this.abierto.derivar(ctx);
       return true;
     }
     switch (fija) {
@@ -206,8 +220,7 @@ export class RespuestaFijaWhatsappService {
       case 'cobertura':
         return this.cobertura(ctx);
       case 'saludo':
-        await this.envios.botones(ctx, textoSaludo(), BOTONES_SALUDO);
-        return true;
+        return this.saludar(ctx);
       case 'gracias':
         return this.agradecer(ctx);
       default:
@@ -238,8 +251,13 @@ export class RespuestaFijaWhatsappService {
   private async combo(ctx: ContextoCheckout): Promise<boolean> {
     const productos = await this.catalog.getProductos();
     const texto = textoCombo(productos);
-    // Sin combo en el catálogo, una promoción la contesta el modelo.
-    if (!texto) return false;
+    // Combo pausado o fuera del catálogo: no se ofrece (6 dic 2026 el equipo
+    // tuvo que decir "ya el combo no está disponible" a quien lo tenía armado).
+    if (!texto) {
+      await this.envios.texto(ctx, TEXTO_COMBO_PAUSADO);
+      await this.ofrecerAncla(ctx, '');
+      return true;
+    }
     await this.envios.textoConOpciones(ctx, texto, botonesCombo(productos));
     return true;
   }
@@ -364,6 +382,31 @@ export class RespuestaFijaWhatsappService {
       tipo: 'boton',
       id: `${PREFIJO_COMBO}${respuesta.varianteId}`,
     });
+  }
+
+  /**
+   * Con un pedido en curso, su estado; si la bienvenida acaba de salir
+   * ("Hola" y "Buenas tarde" seguidos, 6 dic 2026), una versión corta.
+   */
+  private async saludar(ctx: ContextoCheckout): Promise<boolean> {
+    if (await this.abierto.saludarConPedidoEnCurso(ctx)) return true;
+    const [ultimo] = await this.envios.ultimosMensajesBot(ctx);
+    const yaSaludo = ultimo?.startsWith(
+      textoSaludo().slice(0, LARGO_INICIO_SALUDO),
+    );
+    await this.envios.botones(
+      ctx,
+      yaSaludo ? TEXTO_SALUDO_CORTO : textoSaludo(),
+      await this.botonesSaludo(),
+    );
+    return true;
+  }
+
+  private async botonesSaludo(): Promise<BotonRespuesta[]> {
+    const hayCombo = textoCombo(await this.catalog.getProductos()) !== null;
+    return hayCombo
+      ? BOTONES_SALUDO
+      : BOTONES_SALUDO.filter((b) => b.id !== BOTON_VER_COMBO);
   }
 
   /** Un "ok" a una pregunta del bot es un sí: eso lo entiende el modelo, no este texto. */

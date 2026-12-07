@@ -2,7 +2,7 @@ import type { CatalogService } from '../catalog/catalog.service';
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
-import type { PasoAEquipoService } from './paso-a-equipo.service';
+import type { PedidoAbiertoService } from './pedido-abierto.service';
 import {
   fijasWhatsappDe,
   RespuestaFijaWhatsappService,
@@ -128,7 +128,11 @@ function crearServicio(ultimosBot: string[]) {
       noDisponibles: 0,
     }),
   };
-  const equipo = { derivar: jest.fn().mockResolvedValue(undefined) };
+  const equipo = {
+    derivar: jest.fn().mockResolvedValue(undefined),
+    contarEstado: jest.fn().mockResolvedValue(true),
+    saludarConPedidoEnCurso: jest.fn().mockResolvedValue(false),
+  };
   const checkout = {
     manejar: jest.fn().mockResolvedValue(true),
     iniciar: jest.fn().mockResolvedValue(undefined),
@@ -136,7 +140,7 @@ function crearServicio(ultimosBot: string[]) {
   const servicio = new RespuestaFijaWhatsappService(
     envios as unknown as CheckoutEnviosService,
     catalog as unknown as CatalogService,
-    equipo as unknown as PasoAEquipoService,
+    equipo as unknown as PedidoAbiertoService,
     checkout as unknown as CheckoutWhatsappService,
   );
   return { servicio, envios, equipo, checkout, catalog };
@@ -280,6 +284,55 @@ describe('RespuestaFijaWhatsappService', () => {
       expect.stringContaining('+57 315 786 1208'),
     );
     expect(equipo.derivar).not.toHaveBeenCalled();
+  });
+
+  describe('saludo y estado del pedido (6 dic 2026)', () => {
+    it('un segundo saludo seguido recibe la versión corta', async () => {
+      const { servicio, envios } = crearServicio([
+        '¡Hola! 👋 Soy el asistente virtual de Pizzería Horebs 🍕',
+      ]);
+      await servicio.atender(CTX, 'Buenas tarde');
+      expect(envios.botones).toHaveBeenCalledWith(
+        CTX,
+        '¡Aquí estoy! 🍕 ¿Qué se te antoja hoy?',
+        expect.any(Array),
+      );
+    });
+
+    it('con un pedido en curso el saludo da su estado', async () => {
+      const { servicio, envios, equipo } = crearServicio([]);
+      equipo.saludarConPedidoEnCurso.mockResolvedValue(true);
+      await servicio.atender(CTX, 'hola');
+      expect(envios.botones).not.toHaveBeenCalled();
+    });
+
+    it('"amigo la pizza si va a venir" contesta con el estado real', async () => {
+      const { servicio, equipo } = crearServicio([]);
+      await expect(
+        servicio.atender(CTX, 'amigo la pizza si va a venir'),
+      ).resolves.toBe(true);
+      expect(equipo.contarEstado).toHaveBeenCalledWith(CTX);
+    });
+
+    it('sin combo en el catálogo el saludo no ofrece "Ver el combo"', async () => {
+      const { servicio, envios, catalog } = crearServicio([]);
+      catalog.getProductos.mockResolvedValue(PRODUCTOS.slice(1));
+      await servicio.atender(CTX, 'hola');
+      const botones = (envios.botones.mock.calls[0] as unknown[])[2];
+      expect(botones).toEqual([
+        { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
+      ]);
+    });
+
+    it('con el combo pausado lo dice y ofrece la pizza de la casa', async () => {
+      const { servicio, envios, catalog } = crearServicio([]);
+      catalog.getProductos.mockResolvedValue(PRODUCTOS.slice(1));
+      await servicio.verCombo(CTX);
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('no está disponible'),
+      );
+    });
   });
 
   it('con el tamaño nombrado el botón es "Pedir ahora"', async () => {
