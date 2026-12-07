@@ -37,6 +37,19 @@ describe('tocaHabitualMessenger', () => {
     ).toBe(false);
   });
 
+  it('con la ventana cerrada pero suscrito a los mensajes de marketing: sí', () => {
+    expect(
+      tocaHabitualMessenger(
+        {
+          pedidos: VIERNES,
+          ultimaInteraccion: new Date(viernes630.getTime() - 25 * HORA),
+          suscrito: true,
+        },
+        viernes630,
+      ),
+    ).toBe(true);
+  });
+
   it('antes de la hora de la oferta todavía no', () => {
     const viernes5 = new Date('2026-12-04T17:00:00-05:00');
     expect(

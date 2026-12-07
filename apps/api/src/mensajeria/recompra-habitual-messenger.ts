@@ -12,8 +12,9 @@ import { pesos } from './resumen-pedido';
 /**
  * La recompra por costumbre llevada a Messenger: la misma regla que en
  * WhatsApp (su día, una hora antes de su hora), pero sin plantillas. Meta
- * solo deja escribirle a quien escribió en las últimas 24 h, así que solo
- * sale si la ventana sigue abierta a esa hora.
+ * solo deja escribirle a quien escribió en las últimas 24 h, así que sale si
+ * la ventana sigue abierta a esa hora o si el cliente aceptó los mensajes de
+ * marketing (marketing-messenger.ts).
  */
 
 export interface CandidatoHabitualMessenger {
@@ -21,6 +22,8 @@ export interface CandidatoHabitualMessenger {
   pedidos: Date[];
   /** Último mensaje del cliente en el chat de Messenger. */
   ultimaInteraccion: Date;
+  /** Aceptó los mensajes de marketing: se le escribe aunque la ventana esté cerrada. */
+  suscrito?: boolean;
 }
 
 /** ¿Le toca ahora "¿lo mismo de siempre?" por Messenger? */
@@ -28,7 +31,9 @@ export function tocaHabitualMessenger(
   candidato: CandidatoHabitualMessenger,
   ahora: Date,
 ): boolean {
-  if (!dentroDeLaVentana(candidato.ultimaInteraccion, ahora)) return false;
+  const alcanzable =
+    candidato.suscrito || dentroDeLaVentana(candidato.ultimaInteraccion, ahora);
+  if (!alcanzable) return false;
   if (candidato.pedidos.length === 0) return false;
   const habito = habitoDe(
     candidato.pedidos.map((f) => ({ dia: diaLocal(f), hora: horaLocal(f) })),
