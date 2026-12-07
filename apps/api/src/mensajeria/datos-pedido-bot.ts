@@ -42,7 +42,9 @@ export function cantidadDe(item: Record<string, unknown>): number {
 // dirección: el pedido salió a cocina sin dirección.
 const RELLENO_COMUN =
   /\b(no (proporcionad|dio|dado|indic|sabe|tiene|especific|registr|aplica)|sin especificar|especificad|pendiente|desconocid|por (confirmar|definir)|ningun[oa]?|n\/a|null|undefined)/i;
-const RELLENO_NOMBRE = /[[\]{}<>()]|\b(sin (nombre|apellido)|cliente)/i;
+// El 6 dic 2026 un pedido quedó a nombre de "el nombre el apellido": el
+// modelo llenó la herramienta con la etiqueta en vez del dato.
+const RELLENO_NOMBRE = /[[\]{}<>()]|\b(nombres?|apellidos?|cliente)\b/i;
 // Una dirección real puede traer paréntesis ("(frente a la tienda)"): solo
 // cuenta como relleno si toda ella va entre corchetes.
 const RELLENO_DIRECCION = /^\s*[[{<].*[\]}>]\s*$|\bsin direcci/i;

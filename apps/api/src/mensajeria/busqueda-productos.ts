@@ -33,8 +33,51 @@ function normalizar(texto: string): string[] {
     .filter((w) => w.length > 1);
 }
 
+// "pizza 3 carne" tiene que encontrar la "Pizza Tres Carnes" (6 dic 2026,
+// el bot le dijo a un cliente que no la teníamos): los números chicos pasan
+// a palabra y el plural se compara como singular.
+const NUMEROS_EN_PALABRA = new Map([
+  ['2', 'dos'],
+  ['3', 'tres'],
+  ['4', 'cuatro'],
+  ['5', 'cinco'],
+]);
+const LARGO_MINIMO_PLURAL = 4;
+
+function raiz(palabra: string): string {
+  const enPalabra = NUMEROS_EN_PALABRA.get(palabra) ?? palabra;
+  return enPalabra.length >= LARGO_MINIMO_PLURAL && enPalabra.endsWith('s')
+    ? enPalabra.slice(0, -1)
+    : enPalabra;
+}
+
 export function palabrasSignificativas(texto: string): string[] {
-  return normalizar(texto).filter((w) => !PALABRAS_IGNORADAS.has(w));
+  return normalizar(texto)
+    .filter((w) => !PALABRAS_IGNORADAS.has(w))
+    .map(raiz);
+}
+
+const PRECIO_ESCRITO = /\b(\d{1,3})[.,]?(\d{3})\b/g;
+
+/**
+ * "la persona de 21900" (6 dic 2026): el cliente nombra el combo por su
+ * precio. Si un único producto tiene una variante con ese precio, es ese.
+ */
+function buscarPorPrecio(
+  texto: string,
+  productos: ProductoDto[],
+): ProductoDto | undefined {
+  const precios = [...texto.matchAll(PRECIO_ESCRITO)].map((m) =>
+    Number(`${m[1]}${m[2]}`),
+  );
+  if (precios.length === 0) return undefined;
+  const conPrecio = productos.filter((p) =>
+    p.variantes.some(
+      (v) =>
+        precios.includes(v.precio) || precios.includes(v.precio_oferta ?? -1),
+    ),
+  );
+  return conPrecio.length === 1 ? conPrecio[0] : undefined;
 }
 
 export interface BusquedaProducto {
@@ -59,6 +102,43 @@ function mejorUnico<T>(candidatos: { item: T; puntaje: number }[]): {
     unico: empatados.length === 1 ? empatados[0] : undefined,
     empatados,
   };
+}
+
+function ambiguo(buscado: string, nombres: string[]): BusquedaProducto {
+  return {
+    error: `"${buscado}" es ambiguo — podría ser: ${nombres.join(', ')}. Hay que preguntarle al cliente cuál de esos quiere.`,
+  };
+}
+
+/** Bebidas y otros productos que solo se nombran por su variante. null si ninguna coincide. */
+function buscarPorVariante(
+  nombreBuscado: string,
+  candidatos: ProductoDto[],
+  coincidencias: (texto: string) => number,
+): BusquedaProducto | null {
+  const porVariante = mejorUnico(
+    candidatos.flatMap((p) =>
+      p.variantes.map((v) => ({
+        item: { producto: p, variante: v },
+        puntaje: coincidencias(v.nombre),
+      })),
+    ),
+  );
+  if (porVariante.unico) {
+    return {
+      encontrado: porVariante.unico.producto,
+      variante: porVariante.unico.variante,
+    };
+  }
+  if (porVariante.empatados.length > 1) {
+    return ambiguo(
+      nombreBuscado,
+      porVariante.empatados.map(
+        (c) => `${c.producto.nombre} (${c.variante.nombre})`,
+      ),
+    );
+  }
+  return null;
 }
 
 /**
@@ -87,37 +167,24 @@ export function buscarProductoUnico(
   );
   if (porProducto.unico) return { encontrado: porProducto.unico };
   if (porProducto.empatados.length > 1) {
-    const nombres = porProducto.empatados.map((p) => p.nombre).join(', ');
-    return {
-      error: `"${nombreBuscado}" es ambiguo — podría ser: ${nombres}. Hay que preguntarle al cliente cuál de esos quiere.`,
-    };
+    return ambiguo(
+      nombreBuscado,
+      porProducto.empatados.map((p) => p.nombre),
+    );
   }
 
-  const porVariante = mejorUnico(
-    candidatos.flatMap((p) =>
-      p.variantes.map((v) => ({
-        item: { producto: p, variante: v },
-        puntaje: coincidencias(v.nombre),
-      })),
-    ),
+  const porVariante = buscarPorVariante(
+    nombreBuscado,
+    candidatos,
+    coincidencias,
   );
-  if (porVariante.unico) {
-    return {
-      encontrado: porVariante.unico.producto,
-      variante: porVariante.unico.variante,
-    };
-  }
-  if (porVariante.empatados.length > 1) {
-    const nombres = porVariante.empatados
-      .map((c) => `${c.producto.nombre} (${c.variante.nombre})`)
-      .join(', ');
-    return {
-      error: `"${nombreBuscado}" es ambiguo — podría ser: ${nombres}. Hay que preguntarle al cliente cuál de esos quiere.`,
-    };
-  }
-  return {
-    error: `No se encontró ningún producto que coincida con "${nombreBuscado}" en el catálogo.`,
-  };
+  if (porVariante) return porVariante;
+  const porPrecio = buscarPorPrecio(nombreBuscado, candidatos);
+  return porPrecio
+    ? { encontrado: porPrecio }
+    : {
+        error: `No se encontró ningún producto que coincida con "${nombreBuscado}" en el catálogo.`,
+      };
 }
 
 /**

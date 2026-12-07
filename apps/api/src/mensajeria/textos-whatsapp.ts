@@ -31,3 +31,11 @@ export const BOTONES_SALUDO: BotonRespuesta[] = [
 export function textoTiempoEntrega(): string {
   return `El tiempo aproximado de entrega es de ${TIEMPO_ENTREGA_APROX} 🛵`;
 }
+
+export const BOTONES_ADICIONALES: BotonRespuesta[] = [
+  { id: BOTON.adicionalesSi, titulo: 'Sí, agregar' },
+  { id: BOTON.adicionalesNo, titulo: 'No, seguir' },
+];
+
+export const TEXTO_RETOMA_ADICIONALES =
+  'Seguimos con tu pedido 🍕 ¿Le agregamos algún adicional (borde de queso, jamón, pepperoni…) o seguimos?';
