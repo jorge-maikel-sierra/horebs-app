@@ -53,6 +53,17 @@ describe('respuestaEstadoPedido', () => {
     ).toContain('en camino');
   });
 
+  it('un pedido de caja nace entregado: no dice el estado, pasa al equipo', () => {
+    const r = respuestaEstadoPedido({
+      ...PEDIDO,
+      estado: 'entregado',
+      canal: 'pos',
+    });
+    expect(r.derivar).toBe(true);
+    expect(r.texto).toContain('lo tiene el equipo');
+    expect(r.texto).not.toContain('entregado');
+  });
+
   it('entregado o cancelado no calza con "¿ya salió?": pasa a una persona', () => {
     expect(respuestaEstadoPedido({ ...PEDIDO, estado: 'entregado' })).toEqual(
       expect.objectContaining({ derivar: true }),

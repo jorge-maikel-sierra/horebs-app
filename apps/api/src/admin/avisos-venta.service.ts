@@ -3,6 +3,7 @@ import { MailService } from '../mail/mail.service';
 import { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
 import { waIdColombia } from '../mensajeria/conversiones-meta.service';
 import { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
+import { AvisoVentaCajaService } from '../mensajeria/aviso-venta-caja.service';
 import type {
   FilaClienteVenta,
   FilaPedidoVenta,
@@ -21,7 +22,8 @@ const ORIGENES_DE_WHATSAPP: (OrigenVenta | null)[] = [
  * Lo que sale hacia afuera cuando el POS registra una venta. Ninguno espera ni
  * puede tumbar la venta: el Purchase a Meta (por el anuncio Click-to-WhatsApp
  * si el cliente llegó así, y si no con sus datos cifrados), el anuncio del
- * que vino el cliente para el panel y el correo al domiciliario.
+ * que vino el cliente para el panel, la confirmación por el chat del bot si
+ * el pedido se cerró ahí y el correo al domiciliario.
  */
 @Injectable()
 export class AvisosVentaService {
@@ -31,6 +33,7 @@ export class AvisosVentaService {
     private readonly mail: MailService,
     private readonly conversionesCaja: ConversionesCajaService,
     private readonly origenes: OrigenConversacionService,
+    private readonly avisoChat: AvisoVentaCajaService,
   ) {}
 
   avisar(venta: {
@@ -53,6 +56,7 @@ export class AvisosVentaService {
       })),
     });
     this.ligarAnuncio(pedido, cliente);
+    this.avisoChat.avisar(pedido, cliente.telefono);
 
     if (pedido.modalidad !== 'domicilio' || !pedido.direccion_entrega) return;
     this.mail.enviarNotificacionDomicilio({

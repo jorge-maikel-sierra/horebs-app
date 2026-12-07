@@ -3,7 +3,10 @@ import {
   CatalogService,
   type ItemCarritoResuelto,
 } from '../catalog/catalog.service';
-import type { ClienteBotDto } from '../pedidos/pedidos.tipos';
+import type {
+  ClienteBotDto,
+  PedidoDeConversacion,
+} from '../pedidos/pedidos.tipos';
 import { MS_POR_HORA } from '../common/tiempo';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { ConversacionesService } from './conversaciones.service';
@@ -72,9 +75,7 @@ export class CheckoutHistorialService {
   }
 
   /** El último pedido de esta conversación (cualquier estado) de la misma noche. */
-  ultimoPedido(
-    conversacionId: string,
-  ): Promise<{ id: string; estado: string; modalidad: string } | null> {
+  ultimoPedido(conversacionId: string): Promise<PedidoDeConversacion | null> {
     return this.consultas.ultimoPedidoDeConversacion(
       conversacionId,
       HORAS_PEDIDO_EN_CURSO,

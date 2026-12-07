@@ -39,6 +39,7 @@ import { CheckoutHistorialService } from './checkout-historial.service';
 import { CheckoutPedidoService } from './checkout-pedido.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import { AvisosPedidoService } from './avisos-pedido.service';
+import { AvisoVentaCajaService } from './aviso-venta-caja.service';
 import { RecomprasService } from './recompras.service';
 import { RecompraHabitualMessengerService } from './recompra-habitual-messenger.service';
 import { SuscripcionesMessengerService } from './suscripciones-messenger.service';
@@ -96,6 +97,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     CheckoutPedidoService,
     CheckoutPreguntasService,
     AvisosPedidoService,
+    AvisoVentaCajaService,
     RecomprasService,
     RecompraHabitualMessengerService,
     SuscripcionesMessengerService,
@@ -133,6 +135,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     ComentariosInstagramService,
     AvisoEquipoService,
     AvisosPedidoService,
+    AvisoVentaCajaService,
     ConversacionesService,
     ConversionesCajaService,
     ConversionesMetaService,
