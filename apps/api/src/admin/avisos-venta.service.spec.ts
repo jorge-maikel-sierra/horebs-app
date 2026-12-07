@@ -1,6 +1,7 @@
 import type { MailService } from '../mail/mail.service';
 import type { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
 import type { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
+import type { AvisoVentaCajaService } from '../mensajeria/aviso-venta-caja.service';
 import { AvisosVentaService } from './avisos-venta.service';
 import type {
   FilaClienteVenta,
@@ -57,12 +58,14 @@ function crearServicio() {
   const mail = { enviarNotificacionDomicilio: jest.fn() };
   const conversionesCaja = { avisarVenta: jest.fn() };
   const origenes = { vincularVentaCaja: jest.fn().mockResolvedValue(true) };
+  const avisoChat = { avisar: jest.fn() };
   const servicio = new AvisosVentaService(
     mail as unknown as MailService,
     conversionesCaja as unknown as ConversionesCajaService,
     origenes as unknown as OrigenConversacionService,
+    avisoChat as unknown as AvisoVentaCajaService,
   );
-  return { servicio, mail, conversionesCaja, origenes };
+  return { servicio, mail, conversionesCaja, origenes, avisoChat };
 }
 
 describe('AvisosVentaService.avisar', () => {
@@ -122,6 +125,20 @@ describe('AvisosVentaService.avisar', () => {
         ],
       }),
     );
+  });
+
+  it('toda venta pasa al aviso por el chat del bot con el teléfono del cliente', () => {
+    const { servicio, avisoChat } = crearServicio();
+    const venta = pedido({ origen_venta: 'whatsapp' });
+
+    servicio.avisar({
+      pedido: venta,
+      cliente: CLIENTE,
+      items: ITEMS,
+      notas: null,
+    });
+
+    expect(avisoChat.avisar).toHaveBeenCalledWith(venta, CLIENTE.telefono);
   });
 
   it('un domicilio sin dirección guardada no manda correo', () => {

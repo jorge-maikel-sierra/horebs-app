@@ -191,3 +191,11 @@ export const PEDIDO_CREADO_SELECT =
 
 export const PEDIDO_COMPLETO_SELECT =
   'id, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, total, notas, created_at, puntos_canjeados, descuento_puntos, puntos_ganados, clientes(nombre, apellido, telefono, correo, direccion), items_pedido(variante_id, cantidad, precio_unitario, subtotal, variantes_producto(nombre, productos(nombre)))';
+
+/** Último pedido ligado a un chat; `canal` 'pos' si lo registró la caja. */
+export interface PedidoDeConversacion {
+  id: string;
+  estado: string;
+  modalidad: string;
+  canal: string;
+}

@@ -5,6 +5,7 @@ import { haceHoras } from '../common/horario';
 import { normalizarTelefonoCO } from './normalizar-telefono';
 import type {
   ClienteBotDto,
+  PedidoDeConversacion,
   PedidoParaAvisoDto,
   PedidoResumenDto,
   UltimoPedidoDto,
@@ -309,16 +310,16 @@ export class PedidosConsultasService {
   async ultimoPedidoDeConversacion(
     conversacionId: string,
     horas: number,
-  ): Promise<{ id: string; estado: string; modalidad: string } | null> {
+  ): Promise<PedidoDeConversacion | null> {
     const { data, error } = await this.supabase
       .getClient()
       .from('pedidos')
-      .select('id, estado, modalidad')
+      .select('id, estado, modalidad, canal')
       .eq('conversacion_id', conversacionId)
       .gte('created_at', haceHoras(horas))
       .order('created_at', { ascending: false })
       .limit(1)
-      .maybeSingle<{ id: string; estado: string; modalidad: string }>();
+      .maybeSingle<PedidoDeConversacion>();
     if (error) throw errorDeBase(error);
     return data;
   }

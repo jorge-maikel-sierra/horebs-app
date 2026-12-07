@@ -21,6 +21,8 @@ export interface PedidoDelCliente {
   id: string;
   estado: string;
   modalidad: string;
+  /** 'pos' si lo registró la caja: nace entregado y no tiene más estados. */
+  canal?: string;
 }
 
 /**
@@ -33,6 +35,12 @@ export function respuestaEstadoPedido(p: PedidoDelCliente): {
   derivar: boolean;
 } {
   const numero = `#${idCortoPedido(p.id)}`;
+  if (p.canal === 'pos') {
+    return {
+      texto: `Tu pedido ${numero} lo tiene el equipo 🔥 Ya les aviso que preguntas por él para que te digan cómo va.`,
+      derivar: true,
+    };
+  }
   switch (p.estado) {
     case 'pendiente':
       return {
