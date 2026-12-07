@@ -61,6 +61,10 @@ describe('fijasWhatsappDe', () => {
     ['¿Rango de precios del restaurante?', 'precios'],
     ['Hay servicio', 'horario'],
     ['Hola quiero información', 'saludo'],
+    // Conversaciones del 6 dic 2026.
+    ['regálame un tel para llamar', 'telefono'],
+    ['vi una publicación de envío gratis', 'envioGratis'],
+    ['Reciben pago por nequi', 'pagos'],
   ])('"%s" → %s', (texto, esperada) => {
     expect(fijasWhatsappDe(texto)).toContain(esperada);
   });
@@ -221,6 +225,61 @@ describe('RespuestaFijaWhatsappService', () => {
       }),
     );
     expect(envios.textoConOpciones).not.toHaveBeenCalled();
+  });
+
+  it('"La horebs especial mediana con domicilio?" da el total con el domicilio (6 dic 2026)', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'La horebs especial mediana con domicilio?');
+    expect(envios.tarjeta).toHaveBeenCalledWith(
+      CTX,
+      expect.objectContaining({
+        cuerpo: expect.stringContaining(
+          'Mediana: $42.000 + domicilio $5.000 = *$47.000*',
+        ) as string,
+      }),
+    );
+  });
+
+  it('"Con domicilio?" usa la pizza de la que se viene hablando', async () => {
+    const { servicio, envios } = crearServicio([
+      '*Pizza Hawaiana* 🍕\n• Mediana: $35.000',
+    ]);
+
+    await servicio.atender(CTX, 'Con domicilio?');
+    expect(envios.tarjeta).toHaveBeenCalledWith(
+      CTX,
+      expect.objectContaining({
+        cuerpo: expect.stringContaining('= *$40.000*') as string,
+      }),
+    );
+  });
+
+  it('"valor" tras hablar de la hawaiana da el de la hawaiana, no la tabla (6 dic 2026)', async () => {
+    const { servicio, envios } = crearServicio([
+      'La *Pizza Hawaiana* la tenemos en tres tamaños',
+    ]);
+
+    await servicio.atender(CTX, 'valor');
+    expect(envios.tarjeta).toHaveBeenCalledTimes(1);
+    expect(envios.tarjeta).toHaveBeenCalledWith(
+      CTX,
+      expect.objectContaining({
+        cuerpo: expect.stringContaining('Pizza Hawaiana') as string,
+      }),
+    );
+    expect(envios.textoConOpciones).not.toHaveBeenCalled();
+  });
+
+  it('"regálame un tel para llamar" da el teléfono del negocio', async () => {
+    const { servicio, envios, equipo } = crearServicio([]);
+
+    await servicio.atender(CTX, 'regálame un tel para llamar');
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('+57 315 786 1208'),
+    );
+    expect(equipo.derivar).not.toHaveBeenCalled();
   });
 
   it('con el tamaño nombrado el botón es "Pedir ahora"', async () => {

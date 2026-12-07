@@ -7,6 +7,9 @@ import {
   textoWhatsapp,
   textoDescuento,
   textoDomicilio,
+  textoEnvioGratis,
+  textoPagos,
+  textoTelefono,
   textoHorarioFijo,
   textoMitadYMitad,
   textoTamanos,
@@ -256,5 +259,27 @@ describe('textoTamanos: solo el tamaño preguntado', () => {
     expect(textoTamanos('cuántas porciones traen')).toMatch(
       /Personal[\s\S]*Mediana[\s\S]*Grande/,
     );
+  });
+});
+
+describe('textos fijos del 6 dic 2026', () => {
+  it('envío gratis: no hay, cuesta $5.000 y solo el combo lo incluye', () => {
+    expect(textoEnvioGratis()).toContain('No tenemos envío gratis');
+    expect(textoEnvioGratis()).toContain('$5.000');
+    expect(textoEnvioGratis()).toContain('Combo Personal');
+  });
+
+  it('pagos: la llave Bre-B sirve desde Nequi', () => {
+    expect(textoPagos()).toContain('Nequi');
+    expect(textoPagos()).toContain('1118843420');
+    expect(textoPagos()).toContain('Pizzería Horebs');
+  });
+
+  it('teléfono: el del negocio', () => {
+    expect(textoTelefono()).toContain('+57 315 786 1208');
+  });
+
+  it('"domi gratis" contesta solo lo del envío gratis', () => {
+    expect(detectarIntenciones('el domi gratis?')).toEqual(['envioGratis']);
   });
 });

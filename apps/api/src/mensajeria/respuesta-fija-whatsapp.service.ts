@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { CatalogService } from '../catalog/catalog.service';
+import { CatalogService, type ProductoDto } from '../catalog/catalog.service';
+import { buscarProductoUnico } from './busqueda-productos';
+import { productoEnContexto } from './texto-producto';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import {
   BOTON,
@@ -25,7 +27,12 @@ import {
   productoAncla,
   type OfertaPedir,
 } from './oferta-pedir';
-import { botonesCombo, respuestaPrecio, textoCombo } from './precios-bot';
+import {
+  botonesCombo,
+  esPreguntaSuelta,
+  respuestaPrecio,
+  textoCombo,
+} from './precios-bot';
 import {
   detectarIntenciones,
   textoDeIntencion,
@@ -47,8 +54,13 @@ function pasaAlEquipo(f: FijaWhatsapp): f is 'urgencia' | 'humano' {
   return f === 'urgencia' || f === 'humano';
 }
 
-// El cliente ya está en WhatsApp: pedir "el número de WhatsApp" es otra cosa.
-const SIN_RESPUESTA_FIJA: IntencionFija[] = ['whatsapp'];
+// El cliente ya está en WhatsApp: "regálame un tel" es para llamar (6 dic
+// 2026 se pasó a una persona solo para dar el número).
+// Y la promo de WhatsApp es el combo.
+const EN_WHATSAPP = new Map<IntencionFija, FijaWhatsapp>([
+  ['whatsapp', 'telefono'],
+  ['descuento', 'combo'],
+]);
 
 // Tras contestar el horario se ofrece la pizza de la casa para pedirla ya.
 const OFRECEN_ANCLA: FijaWhatsapp[] = [
@@ -76,9 +88,9 @@ export function fijasWhatsappDe(texto: string): FijaWhatsapp[] {
   if (pideMenu && (!propia || propia === 'precios')) return ['menu'];
   if (propia) return [propia];
   // El costo del domicilio va con el combo, que ya lo incluye.
-  return comunes
-    .filter((i) => !SIN_RESPUESTA_FIJA.includes(i))
-    .map((i) => (i === 'domicilio' ? 'cobertura' : i));
+  return comunes.map((i) =>
+    i === 'domicilio' ? 'cobertura' : (EN_WHATSAPP.get(i) ?? i),
+  );
 }
 
 /**
@@ -187,10 +199,10 @@ export class RespuestaFijaWhatsappService {
         return true;
       case 'combo':
       case 'comboCambios':
-      case 'descuento':
         return this.combo(ctx);
       case 'precios':
-        return this.precio(ctx, texto, seguimiento);
+      case 'precioConDomicilio':
+        return this.precio(ctx, texto, seguimiento, fija);
       case 'cobertura':
         return this.cobertura(ctx);
       case 'saludo':
@@ -240,7 +252,11 @@ export class RespuestaFijaWhatsappService {
     ctx: ContextoCheckout,
     consulta: string,
     seguimiento: Seguimiento,
+    fija: 'precios' | 'precioConDomicilio',
   ): Promise<boolean> {
+    if (fija === 'precioConDomicilio') {
+      return this.precioConDomicilio(ctx, consulta);
+    }
     const respuesta = respuestaPrecio(
       consulta,
       await this.catalog.getProductos(),
@@ -250,11 +266,46 @@ export class RespuestaFijaWhatsappService {
       await this.ofrecer(ctx, ofertaProducto(respuesta.producto, consulta));
       return true;
     }
+    // "valor" justo después de hablar de la hawaiana es el de la hawaiana
+    // (6 dic 2026 recibió la tabla y la Horebs Especial).
+    const enContexto = esPreguntaSuelta(consulta)
+      ? await this.productoEnLaCharla(ctx)
+      : null;
+    if (enContexto) {
+      await this.ofrecer(ctx, ofertaProducto(enContexto, consulta));
+      return true;
+    }
     await this.envios.textoConOpciones(ctx, respuesta.texto, [
       { id: BOTON.verMenu, titulo: 'Ver el menú' },
     ]);
     if (respuesta.tipo === 'general') seguimiento.ancla = consulta;
     return true;
+  }
+
+  /** El precio del producto nombrado (o del que se viene hablando) más el domicilio. */
+  private async precioConDomicilio(
+    ctx: ContextoCheckout,
+    consulta: string,
+  ): Promise<boolean> {
+    const productos = await this.catalog.getProductos();
+    const producto =
+      buscarProductoUnico(consulta, productos).encontrado ??
+      (await this.productoEnLaCharla(ctx));
+    if (!producto) return this.cobertura(ctx);
+    await this.ofrecer(
+      ctx,
+      ofertaProducto(producto, consulta, undefined, true),
+    );
+    return true;
+  }
+
+  private async productoEnLaCharla(
+    ctx: ContextoCheckout,
+  ): Promise<ProductoDto | null> {
+    return productoEnContexto(
+      await this.envios.ultimosMensajesBot(ctx),
+      await this.catalog.getProductos(),
+    );
   }
 
   /** La pizza de la casa con sus botones; nada si está cerrado o no está en el catálogo. */

@@ -24,3 +24,6 @@ export const ENLACE_RESENA_GOOGLE =
 
 /** El mismo WhatsApp del negocio, escrito para leerlo (respuestas públicas en Google). */
 export const TELEFONO_NEGOCIO = '+57 315 786 1208';
+
+/** Llave de Banco Nu (CLAUDE.md); es Bre-B, así que sirve desde Nequi o cualquier banco (dueño, 7 dic 2026). */
+export const LLAVE_TRANSFERENCIA = '1118843420';
