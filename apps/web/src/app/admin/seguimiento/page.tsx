@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Bricolage_Grotesque } from 'next/font/google';
 import { useRol } from '@/lib/use-rol';
 import DialogoTiempos from './DialogoTiempos';
+import DivisorLista, { useAnchoLista } from './DivisorLista';
 import HiloConversacion from './HiloConversacion';
 import { useAhora, useConversaciones } from './hooks';
 import { usePantallaFija } from './use-pantalla-fija';
@@ -60,6 +61,7 @@ export default function SeguimientoPage() {
     useConversaciones();
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const [tiemposAbiertos, setTiemposAbiertos] = useState(false);
+  const [anchoLista, setAnchoLista] = useAnchoLista();
   const { ref: refPantalla, alto: altoPantalla } =
     usePantallaFija<HTMLDivElement>();
 
@@ -76,7 +78,7 @@ export default function SeguimientoPage() {
     >
       <header
         className={`items-center gap-x-4 gap-y-1 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 ${
-          hayHiloAbierto ? 'hidden lg:flex' : 'flex'
+          hayHiloAbierto ? 'hidden md:flex' : 'flex'
         }`}
       >
         {/* En celular la barra del panel ya muestra el título. */}
@@ -136,10 +138,11 @@ export default function SeguimientoPage() {
 
       <section
         aria-label="Conversaciones"
+        style={{ '--ancho-lista': `${anchoLista}px` } as CSSProperties}
         className="flex min-h-0 flex-1 overflow-hidden border-t border-zinc-200 bg-white lg:rounded-2xl lg:border lg:shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
       >
         <div
-          className={`min-h-0 w-full flex-col border-zinc-200 lg:flex lg:w-[24rem] lg:shrink-0 lg:border-r dark:border-zinc-800 ${
+          className={`min-h-0 w-full flex-col border-zinc-200 md:flex md:w-[min(var(--ancho-lista),calc(100%-22.5rem))] md:shrink-0 dark:border-zinc-800 ${
             hayHiloAbierto ? 'hidden' : 'flex'
           }`}
         >
@@ -167,8 +170,10 @@ export default function SeguimientoPage() {
           )}
         </div>
 
+        <DivisorLista ancho={anchoLista} onCambiar={setAnchoLista} />
+
         <div
-          className={`min-w-0 flex-1 flex-col lg:flex ${
+          className={`min-w-0 flex-1 flex-col md:flex ${
             hayHiloAbierto ? 'flex' : 'hidden'
           }`}
         >
