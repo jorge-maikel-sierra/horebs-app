@@ -152,3 +152,22 @@ describe('PedidoAbiertoService: corregir, estado y pedido abierto', () => {
     await expect(servicio.hayPedidoAbiertoOReciente(CTX)).resolves.toBe(true);
   });
 });
+
+describe('PedidoAbiertoService.saludarConPedidoEnCurso (6 dic 2026)', () => {
+  it('con un pedido sin entregar saluda con su estado', async () => {
+    const { servicio, envios } = crear(null, {
+      ultimo: { estado: 'pendiente' },
+    });
+    await expect(servicio.saludarConPedidoEnCurso(CTX)).resolves.toBe(true);
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('¡Hola de nuevo!'),
+    );
+  });
+
+  it.each(['entregado', 'cancelado'])('con el pedido %s no', async (estado) => {
+    const { servicio, envios } = crear(null, { ultimo: { estado } });
+    await expect(servicio.saludarConPedidoEnCurso(CTX)).resolves.toBe(false);
+    expect(envios.texto).not.toHaveBeenCalled();
+  });
+});

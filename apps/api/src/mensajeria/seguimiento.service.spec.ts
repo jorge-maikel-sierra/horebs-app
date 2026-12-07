@@ -25,6 +25,7 @@ function armar(opciones: {
   vencidas?: ConversacionParaSeguimiento[];
   yaComproPorId?: string[];
   fallaEnvioPara?: string;
+  mensajes?: { direccion: string; texto: string }[];
 }) {
   const conversaciones = {
     obtenerConfiguracionSeguimiento: jest
@@ -37,6 +38,7 @@ function armar(opciones: {
       .fn()
       .mockResolvedValue(opciones.vencidas ?? []),
     registrarMensaje: jest.fn().mockResolvedValue(undefined),
+    listarMensajes: jest.fn().mockResolvedValue(opciones.mensajes ?? []),
     marcarSeguimientoEnviado: jest.fn().mockResolvedValue(undefined),
   };
   const metaGraph = {
@@ -89,6 +91,43 @@ describe('SeguimientoService.ejecutar', () => {
       c.identificador_externo,
       'recordatorio_enviado',
       false,
+    );
+  });
+
+  it('si una persona del equipo escribió, no manda nada y cierra el seguimiento', async () => {
+    const c = conversacion('3');
+    const { servicio, metaGraph, conversaciones } = armar({
+      inactivas: [c],
+      mensajes: [
+        { direccion: 'saliente_humano', texto: 'Ya el combo no está' },
+      ],
+    });
+    await servicio.ejecutar();
+    expect(metaGraph.enviarMensajeSesion).not.toHaveBeenCalled();
+    expect(conversaciones.marcarSeguimientoEnviado).toHaveBeenCalledWith(
+      'whatsapp',
+      c.identificador_externo,
+      'oferta_enviada',
+    );
+  });
+
+  it('el recordatorio nombra lo que quedó anotado', async () => {
+    const c = conversacion('4');
+    const { servicio, metaGraph } = armar({
+      inactivas: [c],
+      mensajes: [
+        {
+          direccion: 'saliente_bot',
+          texto:
+            '¡Anotado! 🍕\n• 1x Pizza Horebs Especial (Personal)\n\n¿Quieres agregar adicionales?',
+        },
+      ],
+    });
+    await servicio.ejecutar();
+    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalledWith(
+      'whatsapp',
+      c.identificador_externo,
+      expect.stringContaining('1x Pizza Horebs Especial (Personal)'),
     );
   });
 

@@ -9,6 +9,7 @@ import { CheckoutEnviosService } from './checkout-envios.service';
 import {
   adicionalesDeCatalogo,
   adicionalesElegidos,
+  esRetomaDelPaso,
   nombreCortoAdicional,
   pareceEleccion,
   pizzasDelCarrito,
@@ -33,12 +34,7 @@ import {
   ConversacionesService,
   type CheckoutWhatsapp,
 } from './conversaciones.service';
-import {
-  elegirPromocion,
-  ofertaSeguimientoVigente,
-  promocionActiva,
-  type TipoPromocion,
-} from '../common/promocion';
+import { promocionDelCanal, type TipoPromocion } from '../common/promocion';
 import { pesos } from './resumen-pedido';
 import { textoResumen } from './resumen-checkout';
 import {
@@ -48,7 +44,9 @@ import {
 } from './telefono-escrito';
 import {
   AVISO_COMBO_SIN_ADICIONALES,
+  BOTONES_ADICIONALES,
   TEXTO_COMBO_SIN_CAMBIOS,
+  TEXTO_RETOMA_ADICIONALES,
 } from './textos-whatsapp';
 
 export const TEXTO_PEDIR_DIRECCION =
@@ -233,10 +231,7 @@ export class CheckoutPreguntasService {
     await this.envios.botones(
       ctx,
       `${cuerpo}\n\n¿Quieres agregar adicionales (borde de queso, jamón, pepperoni…)? Se cobran según el tamaño de la pizza.`,
-      [
-        { id: BOTON.adicionalesSi, titulo: 'Sí, agregar' },
-        { id: BOTON.adicionalesNo, titulo: 'No, seguir' },
-      ],
+      BOTONES_ADICIONALES,
     );
     return true;
   }
@@ -277,6 +272,14 @@ export class CheckoutPreguntasService {
     texto: string,
   ): Promise<'esperando' | 'ignorar'> {
     if (!pareceEleccion(texto)) return 'ignorar';
+    if (esRetomaDelPaso(texto)) {
+      await this.envios.botones(
+        ctx,
+        TEXTO_RETOMA_ADICIONALES,
+        BOTONES_ADICIONALES,
+      );
+      return 'esperando';
+    }
     await this.envios.texto(ctx, TEXTO_ADICIONAL_NO_RECONOCIDO);
     return this.mostrarAdicionales(ctx);
   }
@@ -463,17 +466,8 @@ export class CheckoutPreguntasService {
   private async promocionDelResumen(
     ctx: ContextoCheckout,
   ): Promise<TipoPromocion | undefined> {
-    const conPromocion =
-      ctx.canal !== undefined &&
-      ctx.canal !== 'whatsapp' &&
-      promocionActiva(new Date());
-    return elegirPromocion(
-      conPromocion,
-      ofertaSeguimientoVigente(
-        await this.envios.ofertaEnviadaEn(ctx),
-        new Date(),
-      ),
-    );
+    const enviada = await this.envios.ofertaEnviadaEn(ctx);
+    return promocionDelCanal(ctx.canal, enviada, new Date());
   }
 }
 

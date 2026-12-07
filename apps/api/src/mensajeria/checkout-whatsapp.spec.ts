@@ -1,5 +1,6 @@
 import {
   BOTON,
+  completarDireccion,
   direccionDeUbicacion,
   direccionEscritaValida,
   esCancelar,
@@ -11,6 +12,7 @@ import {
   separarNombre,
   siguientePaso,
   telefonoDelContexto,
+  tieneNombreReal,
   validarTelefonoCO,
 } from './checkout-whatsapp';
 
@@ -164,6 +166,8 @@ describe('horaDe', () => {
   it.each([
     'Ya',
     'Para ya',
+    'Pa Ya',
+    'pal ya',
     'ya!',
     'Ahora mismo',
     'Para ya por favor',
@@ -292,5 +296,55 @@ describe('telefonoDelContexto', () => {
     expect(telefonoDelContexto({ ...ctx, telefono: '3157861208' })).toBe(
       '3157861208',
     );
+  });
+});
+
+describe('tieneNombreReal', () => {
+  it('un cliente con nombre y apellido normales sí', () => {
+    expect(tieneNombreReal({ nombre: 'Miguel', apellido: 'Fontalvo' })).toBe(
+      true,
+    );
+  });
+
+  it('un cliente guardado con una frase como apellido no (6 dic 2026)', () => {
+    expect(
+      tieneNombreReal({
+        nombre: 'Nairobis',
+        apellido:
+          'Este Es El Número Para Que Me Llame El Domicilio Nairobis Zarraga',
+      }),
+    ).toBe(false);
+  });
+
+  it('la etiqueta en vez del dato no', () => {
+    expect(
+      tieneNombreReal({ nombre: 'el nombre', apellido: 'el apellido' }),
+    ).toBe(false);
+  });
+});
+
+describe('completarDireccion', () => {
+  it.each(['Si', 'sí, ahí', 'Esa'])(
+    '"%s" escrito acepta la dirección ofrecida (6 dic 2026)',
+    (escrito) => {
+      const checkout = {
+        paso: 'direccion' as const,
+        direccionSugerida: 'Carrera 24 calle 14i/05',
+      };
+      expect(
+        completarDireccion(checkout, { tipo: 'texto', texto: escrito }),
+      ).toBe(true);
+      expect(checkout).toMatchObject({ direccion: 'Carrera 24 calle 14i/05' });
+    },
+  );
+
+  it('"Si" sin dirección ofrecida no inventa una', () => {
+    const checkout: { paso: 'direccion'; direccion?: string } = {
+      paso: 'direccion',
+    };
+    expect(completarDireccion(checkout, { tipo: 'texto', texto: 'Si' })).toBe(
+      false,
+    );
+    expect(checkout.direccion).toBeUndefined();
   });
 });

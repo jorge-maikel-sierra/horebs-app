@@ -1,12 +1,21 @@
 import { BOTON } from './checkout-whatsapp';
-import { diaLocal, diasEntre, horaLocal, MS_DIA } from './fechas-bogota';
+import {
+  diaLocal,
+  diasEntre,
+  esViernes,
+  horaLocal,
+  MS_DIA,
+} from './fechas-bogota';
 import {
   habitoDeCliente,
   productoPrincipal,
   recompraHabitualDeHoy,
 } from './recompra-habitual';
 
+import { motivoPorDefecto, primerNombre } from './plantillas-textos';
+
 export { diaLocal, diasEntre, horaLocal, MS_DIA, productoPrincipal };
+export { motivoPorDefecto, primerNombre };
 
 /**
  * Plantillas de WhatsApp aprobadas por Meta (28 nov 2026) y las reglas de
@@ -123,15 +132,15 @@ const DIA_RECOMPRA = 10;
 const DIA_DORMIDO = 30;
 const DIA_ULTIMO = 60;
 const DIAS_SEMANA = 7;
-const VIERNES = 5;
 /** 'YYYY-MM-DD' → mes; diciembre. */
-const PATRON_DICIEMBRE = /^\d{4}-12-/;
 
 export interface PedidoHistorial {
   id: string;
   fecha: Date;
   /** Producto principal del pedido ("pizza hawaiana personal"), si se conoce. */
   producto?: string | null;
+  /** Ya le llegó "¿Qué tal estuvo tu pedido?" por la ventana de 24 h. */
+  recompraEnviada?: boolean;
 }
 
 export interface ClienteHistorial {
@@ -179,23 +188,6 @@ const ESTADO_VACIO: EstadoContacto = {
   ultimaInteraccion: null,
   envios: [],
 };
-
-function esViernes(dia: string): boolean {
-  return new Date(`${dia}T12:00:00Z`).getUTCDay() === VIERNES;
-}
-
-export function primerNombre(nombre: string | null): string {
-  const primero = (nombre ?? '').trim().split(/\s+/)[0] ?? '';
-  if (!primero || /\d/.test(primero)) return 'amigo';
-  return primero.charAt(0).toUpperCase() + primero.slice(1).toLowerCase();
-}
-
-/** Frase del mes por defecto: en diciembre, el Combo Personal. */
-export function motivoPorDefecto(ahora: Date): string {
-  return PATRON_DICIEMBRE.test(diaLocal(ahora))
-    ? 'En diciembre tenemos el Combo Personal: pizza personal de jamón y queso, bebida y domicilio por $21.900.'
-    : 'Tu pizza favorita sale del horno en minutos.';
-}
 
 function parametrosDe(
   tipo: TipoPlantilla,
@@ -261,7 +253,13 @@ function secuenciaDePedido(
   conHabito: boolean,
 ): Eleccion {
   const ultimo = cliente.pedidos[cliente.pedidos.length - 1];
-  if (cliente.pedidos.length === 1 && dias >= 1 && dias <= MARGEN_DIAS) {
+  // Sin reseña si ya le llegó "¿Qué tal estuvo tu pedido?" (6 dic 2026).
+  if (
+    cliente.pedidos.length === 1 &&
+    dias >= 1 &&
+    dias <= MARGEN_DIAS &&
+    !ultimo.recompraEnviada
+  ) {
     return { tipo: 'resena_dia1', clave: `resena:${cliente.clienteId}` };
   }
   const pasos: [number, TipoPlantilla, string][] = [

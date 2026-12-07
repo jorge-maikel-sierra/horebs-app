@@ -168,7 +168,7 @@ const FRASE_LO_ANTES_POSIBLE =
 // "Ya" y "Para ya" a secas cayeron al modelo, que pasó el pedido a una
 // persona en vez de seguir al pago (21 nov 2026, dos pedidos).
 const RESPUESTA_CORTA_YA =
-  /^(para )?(ya|ahora|ahora mismo|inmediato|inmediatamente|rapido|pronto)( (por favor|porfa|gracias))?[\s.!]*$/;
+  /^(para |pa |pal )?(ya|ahora|ahora mismo|inmediato|inmediatamente|rapido|pronto)( (por favor|porfa|gracias))?[\s.!]*$/;
 
 /** Franja elegida en la lista ('ya' o 'HH:MM'), o "lo antes posible" escrito. */
 export function horaDe(entrada: EntradaCheckout): string | null {
@@ -271,15 +271,20 @@ export function aplicarNombreYApellido(
   return true;
 }
 
+const ACEPTA_DIRECCION =
+  /^(si|sii|sip|ok|dale|claro|correcto|esa|ahi|alli|la misma|si ahi|si señor|si senor)[\s.!,]*(ahi|alli|esa|por favor|porfa|gracias)?[\s.!]*$/;
+
 export function completarDireccion(
   checkout: CheckoutWhatsapp,
   entrada: EntradaCheckout,
 ): boolean {
-  if (
-    entrada.tipo === 'boton' &&
-    entrada.id === BOTON.direccionAnterior &&
-    checkout.direccionSugerida
-  ) {
+  // "Si" escrito en vez de tocar "Sí, ahí" (6 dic 2026) recibía "Necesito
+  // la dirección completa" sobre la misma dirección que el bot ofreció.
+  const aceptaSugerida =
+    (entrada.tipo === 'boton' && entrada.id === BOTON.direccionAnterior) ||
+    (entrada.tipo === 'texto' &&
+      ACEPTA_DIRECCION.test(normalizar(entrada.texto)));
+  if (aceptaSugerida && checkout.direccionSugerida) {
     checkout.direccion = checkout.direccionSugerida;
     return true;
   }
@@ -313,7 +318,13 @@ export function tieneNombreReal(datos: {
   nombre?: string | null;
   apellido?: string | null;
 }): boolean {
-  return esNombreReal(datos.nombre ?? '') && esNombreReal(datos.apellido ?? '');
+  // Un cliente guardado antes del filtro de frases ("Este Es El Número Para
+  // Que Me Llame…", 1 dic 2026) se vuelve a preguntar, no se reutiliza.
+  return (
+    esNombreReal(datos.nombre ?? '') &&
+    esNombreReal(datos.apellido ?? '') &&
+    esNombrePlausible(`${datos.nombre} ${datos.apellido}`)
+  );
 }
 
 /**

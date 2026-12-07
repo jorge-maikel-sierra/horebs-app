@@ -15,6 +15,7 @@ import BuscadorPedidos from '@/components/pedidos/BuscadorPedidos';
 import ModalEditarCliente from '@/components/pedidos/ModalEditarCliente';
 import MenuPedido from '@/components/pedidos/MenuPedido';
 import ModalEditarPedido from '@/components/pedidos/ModalEditarPedido';
+import PausaCombo from '@/components/pedidos/PausaCombo';
 import Resaltado from '@/components/pedidos/Resaltado';
 import {
   etiquetaItem,
@@ -381,12 +382,15 @@ function PedidosInterno() {
         <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
           Pedidos
         </h1>
-        <Link
-          href="/admin/pos"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-accent-ink dark:border-zinc-700 dark:text-zinc-300"
-        >
-          Volver al POS
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <PausaCombo />
+          <Link
+            href="/admin/pos"
+            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-accent-ink dark:border-zinc-700 dark:text-zinc-300"
+          >
+            Volver al POS
+          </Link>
+        </div>
       </div>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
         Últimos {pedidos.length} pedidos, web y del local.

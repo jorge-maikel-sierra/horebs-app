@@ -3,6 +3,8 @@ import {
   AVISO_ZONA_LEJANA,
   COBERTURA_DOMICILIO,
   ENLACE_WHATSAPP_NEGOCIO,
+  LLAVE_TRANSFERENCIA,
+  TELEFONO_NEGOCIO,
 } from '../common/contacto';
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import { estadoAtencion } from '../common/horario';
@@ -40,7 +42,9 @@ export type IntencionFija =
   | 'pagos'
   | 'mitad'
   | 'gracias'
-  | 'linkPago';
+  | 'linkPago'
+  | 'envioGratis'
+  | 'telefono';
 
 const LUNES = 1;
 const MARTES = 2;
@@ -141,7 +145,17 @@ export function textoTamanos(consulta = ''): string {
 }
 
 export function textoPagos(): string {
-  return 'Recibimos efectivo, transferencia bancaria y tarjeta 💳\nAl terminar tu pedido eliges cómo pagar y ahí mismo te damos los datos.';
+  return `Recibimos efectivo, transferencia y tarjeta 💳\nLa transferencia la puedes hacer desde Nequi, Daviplata o cualquier banco a nuestra llave Bre-B ${LLAVE_TRANSFERENCIA} (Pizzería Horebs).\nAl terminar tu pedido eliges cómo pagar.`;
+}
+
+// El 6 dic 2026 el modelo dijo que el envío gratis "aplica bajo ciertas
+// condiciones". No hay envío gratis: solo el combo trae el domicilio.
+export function textoEnvioGratis(): string {
+  return `No tenemos envío gratis 🛵 El domicilio cuesta ${pesos(COSTO_DOMICILIO_DEFAULT)} en ${COBERTURA_DOMICILIO}; el único que lo trae incluido es el Combo Personal.`;
+}
+
+export function textoTelefono(): string {
+  return `Claro 📞 Puedes llamarnos al ${TELEFONO_NEGOCIO}. Y si prefieres, aquí mismo te tomo el pedido 🍕`;
 }
 
 export function textoMitadYMitad(): string {
@@ -170,6 +184,8 @@ const TEXTOS = new Map<IntencionFija, TextoFijo>([
   ['mitad', textoMitadYMitad],
   ['gracias', textoGracias],
   ['linkPago', textoLinkPago],
+  ['envioGratis', textoEnvioGratis],
+  ['telefono', textoTelefono],
 ]);
 
 /** El texto fijo de una intención; null en las que no son un texto (menú, pedir, precios, humano). */
@@ -190,7 +206,7 @@ const PALABRA_WHATSAPP = /\b(whatsapp|whatsap|wasap|wsp|wpp|wp|watsap|whats)\b/;
 // "Teléfono", "el número?", "número de domicilio": piden el contacto aunque no digan "dame".
 const SOLO_CONTACTO =
   /^(el |su |un )?(numero|telefono|celular|contacto)( de (contacto|domicilio|domicilios|whatsapp|pedidos))?\??$|\bnumero (de|para) (domicilio|domicilios|pedidos|pedir)\b/;
-const PALABRA_NUMERO = /\b(numero|telefono|celular|contacto)\b/;
+const PALABRA_NUMERO = /\b(numero|telefono|tel|celular|contacto)\b/;
 const PIDE_EL_DATO =
   /\b(su|sus|tu|el|cual|cuales|tienen|dame|deme|regalame|regala|pasame|pasa|deseo|quiero|necesito|da|das|envia|enviame|manda|mandame)\b/;
 // "mi número es…", "300 839 2278" o "el número de mi pedido": no piden el contacto del negocio.
@@ -219,7 +235,7 @@ export function tieneFormaDeDireccion(t: string): boolean {
 
 // "Acomo el domicilio", "esa no es domicilio", "con el domi incluido cierto".
 const DOMICILIO_SUELTO =
-  /\b(a ?como|no es) (es )?(el )?domi(cilio)?\b|\bdomi(cilio)? (incluid\w*|gratis)\b/;
+  /\b(a ?como|no es) (es )?(el )?domi(cilio)?\b|\bdomi(cilio)? incluid\w*\b/;
 
 const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ['linkPago', (t) => /checkout\.bold\.co/.test(t)],
@@ -230,6 +246,11 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
     ),
   ],
   ['whatsapp', pideWhatsapp],
+  [
+    'envioGratis',
+    (t) =>
+      /\bgratis\b/.test(t) && /\b(envio\w*|domi(cilio)?s?|delivery)\b/.test(t),
+  ],
   [
     'descuento',
     dice(

@@ -138,6 +138,9 @@ describe('esNombreReal', () => {
     'No especificado',
     'Sin especificar',
     'Ninguno',
+    'el nombre',
+    'el apellido',
+    'Nombres',
   ])('"%s" no es un nombre', (texto) =>
     expect(esNombreReal(texto)).toBe(false),
   );
