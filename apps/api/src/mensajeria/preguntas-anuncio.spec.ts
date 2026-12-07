@@ -3,6 +3,7 @@ import {
   preguntaDeAnuncio,
   textoPersonalizar,
   TEXTO_RESERVA,
+  textoNegocio,
 } from './preguntas-anuncio';
 
 describe('preguntaDeAnuncio', () => {
@@ -54,5 +55,23 @@ describe('TEXTO_RESERVA', () => {
     expect(TEXTO_RESERVA).toContain('11:00 a. m.');
     expect(TEXTO_RESERVA).toContain('4:00 p. m.');
     expect(TEXTO_RESERVA).toContain('30 minutos');
+  });
+});
+
+describe('preguntas del anuncio sobre el negocio (6 dic 2026)', () => {
+  it.each([
+    '¿Pueden contarme algo más sobre el anuncio?',
+    '¿Podrían darme más información del negocio?',
+  ])('"%s" es la presentación del negocio', (texto) => {
+    expect(preguntaDeAnuncio(texto)).toBe('negocio');
+  });
+
+  it('la presentación trae dirección, horario, domicilio y el combo si hay', () => {
+    const texto = textoNegocio('🔥 *Combo Personal*: $21.900');
+    expect(texto).toContain('Carrera 7 # 17B - 66');
+    expect(texto).toContain('4:00pm');
+    expect(texto).toContain('$5.000');
+    expect(texto).toContain('Combo Personal');
+    expect(textoNegocio(null)).not.toContain('Combo');
   });
 });

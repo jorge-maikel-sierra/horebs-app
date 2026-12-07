@@ -27,6 +27,7 @@ GET /admin/clientes/:id/movimientos-puntos
 GET /admin/clientes/:id/pedidos
 GET /admin/clientes/directorio
 GET /admin/cocina/pedidos
+GET /admin/combo
 GET /admin/comentarios
 GET /admin/configuracion
 GET /admin/correos-domiciliarios
@@ -82,6 +83,7 @@ GET /webhooks/whatsapp
 PATCH /admin/blog/:id
 PATCH /admin/campanas-mensajeria/:id
 PATCH /admin/clientes/:id
+PATCH /admin/combo
 PATCH /admin/comentarios/:id
 PATCH /admin/configuracion
 PATCH /admin/correos-domiciliarios/:id

@@ -405,6 +405,28 @@ describe('CheckoutPreguntasService · adicionales', () => {
     expect(envios.guardarCarrito).not.toHaveBeenCalled();
   });
 
+  it.each(['bnas noches', 'grande'])(
+    'en el paso, "%s" vuelve a hacer la pregunta sin decir que no lo tenemos (6 dic 2026)',
+    async (texto) => {
+      const { servicio, envios } = crear([HAWAIANA]);
+
+      await expect(
+        servicio.responderAdicionales(
+          CTX,
+          { paso: 'adicionales' },
+          { tipo: 'texto', texto },
+        ),
+      ).resolves.toBe('esperando');
+
+      expect(envios.texto).not.toHaveBeenCalled();
+      expect(envios.botones).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('Seguimos con tu pedido'),
+        expect.any(Array),
+      );
+    },
+  );
+
   it('"Si ya" en el paso sigue con el pedido (3 dic 2026)', async () => {
     const { servicio, envios } = crear([HAWAIANA]);
 

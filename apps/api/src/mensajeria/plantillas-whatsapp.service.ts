@@ -49,6 +49,7 @@ interface FilaPedido {
   id: string;
   created_at: string;
   cliente_id: string | null;
+  recompra_enviada_en: string | null;
   clientes: { nombre: string | null; telefono: string | null } | null;
 }
 
@@ -103,7 +104,11 @@ function agruparPorCliente(pedidos: FilaPedido[]): ClienteHistorial[] {
       telefono,
       pedidos: [],
     };
-    cliente.pedidos.push({ id: p.id, fecha: new Date(p.created_at) });
+    cliente.pedidos.push({
+      id: p.id,
+      fecha: new Date(p.created_at),
+      recompraEnviada: p.recompra_enviada_en !== null,
+    });
     porCliente.set(p.cliente_id, cliente);
   }
   return [...porCliente.values()];
@@ -255,7 +260,9 @@ export class PlantillasWhatsappService {
     const pedidos = await todas<FilaPedido>((desde, hasta) =>
       db
         .from('pedidos')
-        .select('id, created_at, cliente_id, clientes(nombre, telefono)')
+        .select(
+          'id, created_at, cliente_id, recompra_enviada_en, clientes(nombre, telefono)',
+        )
         .neq('estado', 'cancelado')
         .not('cliente_id', 'is', null)
         .order('created_at', { ascending: true })

@@ -77,7 +77,11 @@ function crearSupabase(e: Escenario) {
   };
 }
 
-function crearServicio(e: Escenario = {}, disponibles = 1) {
+function crearServicio(
+  e: Escenario = {},
+  disponibles = 1,
+  suscritos = new Map<string, string>(),
+) {
   const { supabase, inserciones, actualizaciones } = crearSupabase(e);
   const catalog = {
     resolverCarrito: () =>
@@ -94,21 +98,30 @@ function crearServicio(e: Escenario = {}, disponibles = 1) {
       }),
   };
   const conversaciones = { registrarMensaje: jest.fn() };
-  const metaGraph = { enviarBotones: jest.fn() };
+  const suscripciones = {
+    suscritosParaEnviar: jest.fn().mockResolvedValue(suscritos),
+    enviarLoMismo: jest.fn(),
+  };
   const servicio = new RecompraHabitualMessengerService(
     supabase as never,
     catalog as never,
     conversaciones as never,
-    metaGraph as never,
+    suscripciones as never,
   );
-  return { servicio, metaGraph, conversaciones, inserciones, actualizaciones };
+  return {
+    servicio,
+    suscripciones,
+    conversaciones,
+    inserciones,
+    actualizaciones,
+  };
 }
 
 describe('RecompraHabitualMessengerService', () => {
   it('su día y con la ventana abierta: "¿lo mismo de siempre?" al PSID con el botón de repetir', async () => {
     const {
       servicio,
-      metaGraph,
+      suscripciones,
       conversaciones,
       inserciones,
       actualizaciones,
@@ -123,11 +136,10 @@ describe('RecompraHabitualMessengerService', () => {
         cliente_id: 'cli-1',
       }),
     ]);
-    expect(metaGraph.enviarBotones).toHaveBeenCalledWith(
-      'messenger',
-      'psid-1',
+    expect(suscripciones.enviarLoMismo).toHaveBeenCalledWith(
+      { psid: 'psid-1', token: null },
       expect.stringContaining('lo mismo de siempre'),
-      expect.arrayContaining([expect.objectContaining({ id: 'ped:repetir' })]),
+      [expect.objectContaining({ varianteId: 'v-1' })],
     );
     expect(actualizaciones).toEqual([{ estado: 'enviado', error: null }]);
     expect(conversaciones.registrarMensaje).toHaveBeenCalledWith(
@@ -138,39 +150,85 @@ describe('RecompraHabitualMessengerService', () => {
   });
 
   it('si ese día ya le salió la plantilla de WhatsApp, no se repite por Messenger', async () => {
-    const { servicio, metaGraph } = crearServicio({ enviadoPorWhatsapp: 1 });
+    const { servicio, suscripciones } = crearServicio({
+      enviadoPorWhatsapp: 1,
+    });
     await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(0);
-    expect(metaGraph.enviarBotones).not.toHaveBeenCalled();
+    expect(suscripciones.enviarLoMismo).not.toHaveBeenCalled();
   });
 
   it('otra corrida que ya reservó la clave gana: no se duplica', async () => {
-    const { servicio, metaGraph } = crearServicio({
+    const { servicio, suscripciones } = crearServicio({
       insercion: { data: null, error: { code: '23505', message: 'dup' } },
     });
     await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(0);
-    expect(metaGraph.enviarBotones).not.toHaveBeenCalled();
+    expect(suscripciones.enviarLoMismo).not.toHaveBeenCalled();
   });
 
   it('un chat sin pedidos ligados a un cliente no recibe nada', async () => {
-    const { servicio, metaGraph } = crearServicio({
+    const { servicio, suscripciones } = crearServicio({
       ultimo: { cliente_id: null, items_pedido: [] },
     });
     await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(0);
-    expect(metaGraph.enviarBotones).not.toHaveBeenCalled();
+    expect(suscripciones.enviarLoMismo).not.toHaveBeenCalled();
   });
 
   it('si nada de su último pedido sigue en el menú, no se ofrece', async () => {
-    const { servicio, metaGraph } = crearServicio({}, 0);
+    const { servicio, suscripciones } = crearServicio({}, 0);
     await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(0);
-    expect(metaGraph.enviarBotones).not.toHaveBeenCalled();
+    expect(suscripciones.enviarLoMismo).not.toHaveBeenCalled();
   });
 
   it('si Meta rechaza el envío, la reserva queda en error', async () => {
-    const { servicio, metaGraph, actualizaciones } = crearServicio();
-    metaGraph.enviarBotones.mockRejectedValue(new Error('fuera de ventana'));
+    const { servicio, suscripciones, actualizaciones } = crearServicio();
+    suscripciones.enviarLoMismo.mockRejectedValue(
+      new Error('fuera de ventana'),
+    );
     await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(0);
     expect(actualizaciones).toEqual([
       { estado: 'error', error: 'fuera de ventana' },
     ]);
+  });
+
+  describe('con mensajes de marketing', () => {
+    const CERRADO = {
+      ...CHAT,
+      ultima_interaccion: new Date('2026-11-27T19:00:00-05:00').toISOString(),
+    };
+
+    it('ventana cerrada pero suscrito: sale como mensaje de marketing con su token', async () => {
+      const { servicio, suscripciones } = crearServicio(
+        { chats: [CERRADO] },
+        1,
+        new Map([['psid-1', 'tok-1']]),
+      );
+      await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(1);
+      expect(suscripciones.enviarLoMismo).toHaveBeenCalledWith(
+        { psid: 'psid-1', token: 'tok-1' },
+        expect.any(String),
+        expect.any(Array),
+      );
+    });
+
+    it('ventana abierta y suscrito: va por la ventana, que no se cobra', async () => {
+      const { servicio, suscripciones } = crearServicio(
+        {},
+        1,
+        new Map([['psid-1', 'tok-1']]),
+      );
+      await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(1);
+      expect(suscripciones.enviarLoMismo).toHaveBeenCalledTimes(1);
+      expect(suscripciones.enviarLoMismo).toHaveBeenCalledWith(
+        { psid: 'psid-1', token: null },
+        expect.any(String),
+        expect.any(Array),
+      );
+    });
+
+    it('ventana cerrada y sin suscripción: no se le escribe', async () => {
+      const { servicio, suscripciones } = crearServicio({ chats: [CERRADO] });
+      await expect(servicio.enviarPendientes(AHORA)).resolves.toBe(0);
+      expect(suscripciones.enviarLoMismo).not.toHaveBeenCalled();
+    });
   });
 });

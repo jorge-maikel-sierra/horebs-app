@@ -16,16 +16,21 @@ describe('esPreguntaPorElPedido', () => {
     'cómo va mi pedido',
     'mi pedido?',
     'ya casi llega?',
+    'amigo la pizza si va a venir',
+    'si viene',
+    'en cuanto llega ?',
   ])('"%s" pregunta por el pedido', (texto) => {
     expect(esPreguntaPorElPedido(texto)).toBe(true);
   });
 
-  it.each(['¿Cuánto cuesta la grande?', 'quiero hacer un pedido', 'hola'])(
-    '"%s" no',
-    (texto) => {
-      expect(esPreguntaPorElPedido(texto)).toBe(false);
-    },
-  );
+  it.each([
+    '¿Cuánto cuesta la grande?',
+    'quiero hacer un pedido',
+    'hola',
+    'si llegan al barrio el progreso?',
+  ])('"%s" no', (texto) => {
+    expect(esPreguntaPorElPedido(texto)).toBe(false);
+  });
 });
 
 describe('respuestaEstadoPedido', () => {

@@ -115,6 +115,23 @@ pasaron de 6 a 45 días desde el último pedido; quien tiene costumbre ya no
 recibe la recompra del día 10. Respeta los mismos topes y el mismo interruptor
 (`plantillas_whatsapp_activas`, apagado) que el resto de plantillas.
 
+**Mensajes de marketing de Messenger** (`marketing-messenger.ts`,
+`suscripciones-messenger.service.ts`, tabla `suscripciones_messenger`): tras
+confirmar un pedido por Messenger el bot manda la tarjeta de suscripción de
+Meta ("Promos y novedades de Pizzería Horebs"), como mucho una vez por semana
+y nunca a quien ya aceptó o se dio de baja. El webhook `messaging_optins`
+guarda el token o la baja, y un cron diario trae los tokens de la página
+(quien llega de un anuncio de clic a Messenger queda suscrito sin tocar
+nada). Con el token, la recompra por costumbre de Messenger
+(`recompra-habitual-messenger.service.ts`) le escribe aunque la ventana de
+24 h esté cerrada, por la Marketing Messages API (`act_<cuenta>/messages`).
+Si la ventana está abierta va por ella, que no se cobra. Meta cobra cada
+mensaje de marketing entregado y exige la revisión de la app para
+`paid_marketing_messages`. Todo arranca apagado: el interruptor es
+`configuracion.messenger_marketing_activo`, y el envío además necesita
+`META_MARKETING_CUENTA_PUBLICITARIA`, `META_MARKETING_CAMPANA_ID` y
+`META_MARKETING_TOKEN`.
+
 ---
 
 ## 5. Variables de entorno (Railway → Service → Variables)
@@ -138,6 +155,9 @@ recibe la recompra del día 10. Respeta los mismos topes y el mismo interruptor
 | `META_CAPI_ACCESS_TOKEN` | Token para Meta Conversions API (Click-to-WhatsApp) | Opcional |
 | `META_DATASET_ID` | ID del Dataset de Meta Conversions API | Opcional |
 | `WHATSAPP_BUSINESS_ACCOUNT_ID` | ID de cuenta de WhatsApp Business (WABA) | Opcional |
+| `META_MARKETING_CUENTA_PUBLICITARIA` | Cuenta publicitaria que paga los mensajes de marketing de Messenger (`act_...`) | Opcional |
+| `META_MARKETING_CAMPANA_ID` | Campaña de mensajes (`act_.../message_campaign`) a la que se cargan | Opcional |
+| `META_MARKETING_TOKEN` | Token de usuario del sistema con `paid_marketing_messages`, `pages_messaging` y `ads_management` | Opcional |
 
 ---
 

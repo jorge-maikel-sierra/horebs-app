@@ -159,6 +159,16 @@ export function pareceEleccion(texto: string): boolean {
   );
 }
 
+// "bnas noches" o "grande" en el paso de adicionales no son un adicional: el
+// 6 dic 2026 una clienta volvió 2 horas después y recibió dos veces "Ese no
+// lo tenemos como adicional". Se le vuelve a hacer la pregunta del paso.
+const RETOMA_DEL_PASO =
+  /^(hola|ola|buenas|bnas|bns|buenos|buen dia|buenas noches|buenas tardes|hey|personal|mediana|grande)\b/;
+
+export function esRetomaDelPaso(texto: string): boolean {
+  return RETOMA_DEL_PASO.test(normalizar(texto));
+}
+
 export function respuestaEsSi(texto: string): boolean {
   return /^(si|sii|claro|dale|ok|quiero|agregar)\b/.test(normalizar(texto));
 }

@@ -4,7 +4,11 @@ import { cotizacionVigente } from '../common/promocion';
 import { PedidosService } from '../pedidos/pedidos.service';
 import { AvisoEquipoService } from './aviso-equipo.service';
 import { ConfirmacionPedidoService } from './confirmacion-pedido.service';
-import type { ContextoCheckout, MetodoPagoBot } from './checkout-whatsapp';
+import {
+  telefonoDelContexto,
+  type ContextoCheckout,
+  type MetodoPagoBot,
+} from './checkout-whatsapp';
 import type { CanalMensajeria } from './conversaciones.tipos';
 import {
   ConversacionesService,
@@ -19,8 +23,9 @@ function resolverTelefonoCliente(
   ctx: ContextoCheckout,
   checkout: CheckoutWhatsapp,
 ): string {
-  if (ctx.canal === 'whatsapp' || !ctx.canal) return ctx.identificadorExterno;
-  return ctx.telefono ?? checkout.telefono ?? ctx.identificadorExterno;
+  return (
+    telefonoDelContexto(ctx) ?? checkout.telefono ?? ctx.identificadorExterno
+  );
 }
 
 function resolverPrefijoIdempotencia(canal?: CanalMensajeria): string {
@@ -149,9 +154,7 @@ export class CheckoutPedidoService {
     this.avisoEquipo.notificar({
       canal,
       identificadorExterno: ctx.identificadorExterno,
-      telefono:
-        ctx.telefono ??
-        (canal === 'whatsapp' ? ctx.identificadorExterno : null),
+      telefono: telefonoDelContexto(ctx) ?? null,
       conversacionId: ctx.conversacionId,
       ...(pedido ? { pedido } : {}),
     });

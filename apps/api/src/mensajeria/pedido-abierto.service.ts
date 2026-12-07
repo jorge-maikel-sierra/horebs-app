@@ -81,6 +81,20 @@ export class PedidoAbiertoService {
     return true;
   }
 
+  /**
+   * "Hola" con un pedido de esta noche todavía sin entregar: el estado del
+   * pedido, no la bienvenida de cliente nuevo (6 dic 2026). false si no hay.
+   */
+  async saludarConPedidoEnCurso(ctx: ContextoCheckout): Promise<boolean> {
+    const pedido = await this.historial.ultimoPedido(ctx.conversacionId);
+    if (!pedido || ['entregado', 'cancelado'].includes(pedido.estado)) {
+      return false;
+    }
+    const { texto } = respuestaEstadoPedido(pedido);
+    await this.envios.texto(ctx, `¡Hola de nuevo! 👋 ${texto}`);
+    return true;
+  }
+
   derivar(ctx: ContextoCheckout, mensaje?: string): Promise<void> {
     return this.equipo.derivar(ctx, mensaje);
   }

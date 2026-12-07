@@ -120,6 +120,23 @@ export function elegirPromocion(
   return ofertaVigente ? 'seguimiento' : undefined;
 }
 
+/**
+ * Promoción del resumen del bot: el 20% solo en Messenger e Instagram (no en
+ * WhatsApp) y la oferta del seguimiento si sigue vigente.
+ */
+export function promocionDelCanal(
+  canal: string | undefined,
+  ofertaEnviadaEn: string | null | undefined,
+  ahora: Date,
+): TipoPromocion | undefined {
+  const delDia =
+    canal !== undefined && canal !== 'whatsapp' && promocionActiva(ahora);
+  return elegirPromocion(
+    delDia,
+    ofertaSeguimientoVigente(ofertaEnviadaEn, ahora),
+  );
+}
+
 /** ¿La promoción que se le mostró al cliente (ISO) sigue valiendo? */
 export function cotizacionVigente(
   cotizadaEn: string | undefined,

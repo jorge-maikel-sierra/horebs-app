@@ -31,3 +31,18 @@ export const BOTONES_SALUDO: BotonRespuesta[] = [
 export function textoTiempoEntrega(): string {
   return `El tiempo aproximado de entrega es de ${TIEMPO_ENTREGA_APROX} 🛵`;
 }
+
+export const BOTONES_ADICIONALES: BotonRespuesta[] = [
+  { id: BOTON.adicionalesSi, titulo: 'Sí, agregar' },
+  { id: BOTON.adicionalesNo, titulo: 'No, seguir' },
+];
+
+export const TEXTO_RETOMA_ADICIONALES =
+  'Seguimos con tu pedido 🍕 ¿Le agregamos algún adicional (borde de queso, jamón, pepperoni…) o seguimos?';
+
+// Segundo saludo seguido: no se repite la bienvenida entera (6 dic 2026).
+export const TEXTO_SALUDO_CORTO = '¡Aquí estoy! 🍕 ¿Qué se te antoja hoy?';
+
+// El combo pausado desde el panel cuando la cocina no da abasto.
+export const TEXTO_COMBO_PAUSADO =
+  'Hoy el Combo Personal no está disponible 😕 Te dejo la pizza de la casa para que pidas de una 👇';

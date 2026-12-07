@@ -75,6 +75,12 @@ describe('planificarEnvios', () => {
     ).toEqual([]);
   });
 
+  it('no manda la reseña si ya le preguntaron qué tal estuvo el pedido', () => {
+    const c = cliente(['2026-12-08']);
+    c.pedidos[0].recompraEnviada = true;
+    expect(planificarEnvios([c], estado(), AHORA, OPCIONES)).toEqual([]);
+  });
+
   it('recompra a los 10 días con el producto del último pedido', () => {
     const c = cliente(['2026-11-01', '2026-11-29']);
     c.pedidos[1].producto = 'pizza hawaiana personal';

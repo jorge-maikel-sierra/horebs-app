@@ -163,3 +163,38 @@ describe('contieneNumeroNoVerificado', () => {
     ).toBe(false);
   });
 });
+
+describe('buscarProductoUnico con números, plurales y precios (6 dic 2026)', () => {
+  const TRES_CARNES = producto('tc', 'Pizza Tres Carnes', TAMANOS);
+  const COMBO = producto('cb', 'Combo Personal', [
+    ['Con Coca-Cola 400 ml', 21900],
+  ]);
+  const catalogo = [JAMON_QUESO, HAWAIANA, TRES_CARNES, COMBO];
+
+  it('"pizza 3 carne mediana" encuentra la Pizza Tres Carnes', () => {
+    expect(
+      buscarProductoUnico('pizza 3 carne mediana', catalogo).encontrado,
+    ).toBe(TRES_CARNES);
+  });
+
+  it('encuentra el combo por su precio con o sin punto de miles', () => {
+    expect(
+      buscarProductoUnico('la persona de 21900', catalogo).encontrado,
+    ).toBe(COMBO);
+    expect(buscarProductoUnico('el de 21.900', catalogo).encontrado).toBe(
+      COMBO,
+    );
+  });
+
+  it('un precio que comparten varios productos no adivina', () => {
+    expect(
+      buscarProductoUnico('la de 30.000', catalogo).encontrado,
+    ).toBeUndefined();
+  });
+
+  it('el nombre gana sobre el precio', () => {
+    expect(buscarProductoUnico('hawaiana de 21900', catalogo).encontrado).toBe(
+      HAWAIANA,
+    );
+  });
+});

@@ -11,6 +11,11 @@ import {
 import { MetaGraphService } from './meta-graph.service';
 import { AvisoEquipoService } from './aviso-equipo.service';
 import { dentroDeLaVentana } from './avisos-pedido';
+import {
+  intervinoElEquipo,
+  TEXTO_RECORDATORIO_GENERICO,
+  textoRecordatorio,
+} from './recordatorio-seguimiento';
 
 // Los plazos (recordatorio / oferta) son editables desde /admin/seguimiento
 // — se leen de la tabla configuracion en cada corrida del cron, ver
@@ -22,9 +27,6 @@ import { dentroDeLaVentana } from './avisos-pedido';
 
 /** Quien compró en este plazo no abandonó nada. */
 const HORAS_YA_COMPRO = 24;
-
-const TEXTO_RECORDATORIO =
-  '¡Hola! 🍕 Vimos que estabas armando algo con nosotros y quedó ahí colgado. ¿Sigues interesado? Escríbenos y seguimos donde quedamos.';
 
 const TEXTO_OFERTA = `¡Todavía estás a tiempo! Si retomas tu pedido ahora te dejamos un ${OFERTA_SEGUIMIENTO_PORCENTAJE}% de descuento en cualquier pizza personal 🍕. Escríbenos y te ayudamos a cerrarlo.`;
 
@@ -84,7 +86,7 @@ export class SeguimientoService {
       );
     await this.enviarSeguimiento(candidatas, {
       nombre: 'Recordatorio',
-      texto: TEXTO_RECORDATORIO,
+      texto: TEXTO_RECORDATORIO_GENERICO,
       marca: 'recordatorio_enviado',
     });
   }
@@ -161,16 +163,14 @@ export class SeguimientoService {
       return;
     }
 
+    const texto = await this.textoPara(c, envio);
+    if (texto === null) return;
     await this.metaGraph.enviarMensajeSesion(
       c.canal,
       c.identificador_externo,
-      envio.texto,
+      texto,
     );
-    await this.conversaciones.registrarMensaje(
-      c.id,
-      'saliente_bot',
-      envio.texto,
-    );
+    await this.conversaciones.registrarMensaje(c.id, 'saliente_bot', texto);
     await this.conversaciones.marcarSeguimientoEnviado(
       c.canal,
       c.identificador_externo,
@@ -180,6 +180,28 @@ export class SeguimientoService {
     this.logger.log(
       `${envio.nombre} enviado — canal=${c.canal} id=${c.identificador_externo}`,
     );
+  }
+
+  /**
+   * El recordatorio nombra lo que dejó en el carrito. null (y se cierra el
+   * seguimiento) si una persona del equipo ya escribió en ese chat.
+   */
+  private async textoPara(
+    c: ConversacionParaSeguimiento,
+    envio: { texto: string; marca: EtapaSeguimiento },
+  ): Promise<string | null> {
+    const mensajes = await this.conversaciones.listarMensajes(c.id);
+    if (intervinoElEquipo(mensajes)) {
+      await this.conversaciones.marcarSeguimientoEnviado(
+        c.canal,
+        c.identificador_externo,
+        'oferta_enviada',
+      );
+      return null;
+    }
+    return envio.marca === 'recordatorio_enviado'
+      ? textoRecordatorio(mensajes)
+      : envio.texto;
   }
 
   private enVentanaSeguimiento(c: ConversacionParaSeguimiento): boolean {

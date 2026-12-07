@@ -12,6 +12,7 @@ import { intencionWhatsapp } from './intenciones-whatsapp';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
+import { esTelefonoWhatsapp } from './id-whatsapp';
 
 // Horario del bot: 11:00 a.m. a 11:00 p.m. (ver common/horario.ts).
 export const MENSAJE_CERRADO =
@@ -167,7 +168,7 @@ const FRASE_LO_ANTES_POSIBLE =
 // "Ya" y "Para ya" a secas cayeron al modelo, que pasó el pedido a una
 // persona en vez de seguir al pago (21 nov 2026, dos pedidos).
 const RESPUESTA_CORTA_YA =
-  /^(para )?(ya|ahora|ahora mismo|inmediato|inmediatamente|rapido|pronto)( (por favor|porfa|gracias))?[\s.!]*$/;
+  /^(para |pa |pal )?(ya|ahora|ahora mismo|inmediato|inmediatamente|rapido|pronto)( (por favor|porfa|gracias))?[\s.!]*$/;
 
 /** Franja elegida en la lista ('ya' o 'HH:MM'), o "lo antes posible" escrito. */
 export function horaDe(entrada: EntradaCheckout): string | null {
@@ -270,15 +271,20 @@ export function aplicarNombreYApellido(
   return true;
 }
 
+const ACEPTA_DIRECCION =
+  /^(si|sii|sip|ok|dale|claro|correcto|esa|ahi|alli|la misma|si ahi|si señor|si senor)[\s.!,]*(ahi|alli|esa|por favor|porfa|gracias)?[\s.!]*$/;
+
 export function completarDireccion(
   checkout: CheckoutWhatsapp,
   entrada: EntradaCheckout,
 ): boolean {
-  if (
-    entrada.tipo === 'boton' &&
-    entrada.id === BOTON.direccionAnterior &&
-    checkout.direccionSugerida
-  ) {
+  // "Si" escrito en vez de tocar "Sí, ahí" (6 dic 2026) recibía "Necesito
+  // la dirección completa" sobre la misma dirección que el bot ofreció.
+  const aceptaSugerida =
+    (entrada.tipo === 'boton' && entrada.id === BOTON.direccionAnterior) ||
+    (entrada.tipo === 'texto' &&
+      ACEPTA_DIRECCION.test(normalizar(entrada.texto)));
+  if (aceptaSugerida && checkout.direccionSugerida) {
     checkout.direccion = checkout.direccionSugerida;
     return true;
   }
@@ -296,12 +302,14 @@ export function validarTelefonoCO(texto: string): string | null {
   return digitos.length === LARGO_TELEFONO_CO ? digitos : null;
 }
 
+/**
+ * `telefonoContexto` es el de `telefonoDelContexto`: en WhatsApp solo falta
+ * cuando el cliente escribe con nombre de usuario y Meta no manda su número.
+ */
 export function faltaTelefono(
   checkout: CheckoutWhatsapp,
-  canal?: CanalMensajeria,
   telefonoContexto?: string | null,
 ): boolean {
-  if (canal !== 'messenger' && canal !== 'instagram') return false;
   return !telefonoContexto && !checkout.telefono;
 }
 
@@ -310,13 +318,23 @@ export function tieneNombreReal(datos: {
   nombre?: string | null;
   apellido?: string | null;
 }): boolean {
-  return esNombreReal(datos.nombre ?? '') && esNombreReal(datos.apellido ?? '');
+  // Un cliente guardado antes del filtro de frases ("Este Es El Número Para
+  // Que Me Llame…", 1 dic 2026) se vuelve a preguntar, no se reutiliza.
+  return (
+    esNombreReal(datos.nombre ?? '') &&
+    esNombreReal(datos.apellido ?? '') &&
+    esNombrePlausible(`${datos.nombre} ${datos.apellido}`)
+  );
 }
 
-/** El teléfono del cliente: en WhatsApp es su id; en Messenger e Instagram, el que dio. */
+/**
+ * El teléfono del cliente: en WhatsApp casi siempre es su id; con nombre de
+ * usuario el id es un BSUID y vale el que dio, igual que en Messenger.
+ */
 export function telefonoDelContexto(ctx: ContextoCheckout): string | undefined {
   if (ctx.telefono) return ctx.telefono;
-  return !ctx.canal || ctx.canal === 'whatsapp'
+  return (!ctx.canal || ctx.canal === 'whatsapp') &&
+    esTelefonoWhatsapp(ctx.identificadorExterno)
     ? ctx.identificadorExterno
     : undefined;
 }
@@ -324,7 +342,6 @@ export function telefonoDelContexto(ctx: ContextoCheckout): string | undefined {
 /** Qué falta para poder cobrar, en orden. */
 export function siguientePaso(
   checkout: CheckoutWhatsapp,
-  canal?: CanalMensajeria,
   telefonoContexto?: string | null,
 ): PasoCheckout {
   if (!checkout.modalidad) return 'modalidad';
@@ -334,7 +351,7 @@ export function siguientePaso(
   )
     return 'direccion';
   if (!tieneNombreReal(checkout)) return 'nombre';
-  if (faltaTelefono(checkout, canal, telefonoContexto)) return 'telefono';
+  if (faltaTelefono(checkout, telefonoContexto)) return 'telefono';
   if (!checkout.entrega) return 'hora';
   return 'pago';
 }

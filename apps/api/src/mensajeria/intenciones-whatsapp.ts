@@ -12,7 +12,8 @@ export type IntencionWhatsapp =
   | 'tiempo'
   | 'cobertura'
   | 'combo'
-  | 'precios';
+  | 'precios'
+  | 'precioConDomicilio';
 
 // Un mensaje más largo trae datos de un pedido, no una sola pregunta.
 const MAX_LARGO_CONSULTA = 140;
@@ -64,6 +65,13 @@ const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
   [
     'cobertura',
     (t) => /\b(area|zona) de (entrega|cobertura|domicilios?)\b/.test(t),
+  ],
+  [
+    // "¿La horebs especial mediana con domicilio?", "Que vale con domicilio".
+    'precioConDomicilio',
+    (t) =>
+      /\b(con|mas|y) (el )?domi(cilio)?\b/.test(t) &&
+      !/\b(incluid\w*|gratis|combo)\b/.test(t),
   ],
   ['combo', (t) => /\b(combos?|vombo|promo|promos|promocion\w*)\b/.test(t)],
   [

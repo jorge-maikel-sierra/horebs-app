@@ -20,6 +20,11 @@ const MAX_BOTONES = 3;
 const RELLENO =
   /\b(q|que|cual|cuales|por|cuanto|sale|salen|vale|valen|cuesta|cuestan|costo|costos|rango|precio|precios|valor|el|la|las|los|de|del|tiene|tienen|me|regala|regalas|favor|porfa|es|y|a|como|son|restaurante|negocio|buenas|noches|tardes|hola)\b|[?.!]/g;
 
+/** "Valor", "¿precio?": no nombra producto, tamaño ni monto. */
+export function esPreguntaSuelta(consulta: string): boolean {
+  return normalizarConsulta(consulta).replace(RELLENO, '').trim() === '';
+}
+
 export function precioDe(v: ProductoDto['variantes'][number]): number {
   return v.precio_oferta ?? v.precio;
 }

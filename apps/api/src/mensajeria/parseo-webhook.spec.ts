@@ -40,6 +40,31 @@ describe('parsearWhatsapp', () => {
     });
   });
 
+  // 4 y 5 dic 2026: sin `from` el mensaje se perdía con un error de base.
+  it('con nombre de usuario (sin número) usa el BSUID y deja el teléfono vacío', () => {
+    const [evento] = parsearWhatsapp(
+      conMensajes([
+        {
+          type: 'text',
+          from_user_id: 'CO.13491208655302741918',
+          id: 'wamid.2',
+          text: { body: 'Menú' },
+        },
+      ]),
+    );
+    expect(evento).toMatchObject({
+      identificadorExterno: 'CO.13491208655302741918',
+      telefono: null,
+      texto: 'Menú',
+    });
+  });
+
+  it('descarta un mensaje sin ningún identificador', () => {
+    expect(
+      parsearWhatsapp(conMensajes([{ type: 'text', text: { body: 'x' } }])),
+    ).toEqual([]);
+  });
+
   it('el botón "Agregar al pedido" se vuelve una frase natural', () => {
     const [evento] = parsearWhatsapp(
       conMensajes([

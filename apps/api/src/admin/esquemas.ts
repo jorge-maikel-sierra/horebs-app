@@ -130,3 +130,7 @@ export const ESQUEMA_RESPUESTA_RAPIDA: Esquema = {
   atajo: texto({ max: 31 }),
   texto: texto({ max: 4000 }),
 };
+
+export const ESQUEMA_ACTIVO_COMBO: Esquema = {
+  activo: booleano(),
+};

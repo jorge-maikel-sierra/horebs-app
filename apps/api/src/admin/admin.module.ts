@@ -15,6 +15,8 @@ import { Module } from '@nestjs/common';
 import { AvisosCambioPedidoService } from './avisos-cambio-pedido.service';
 import { EntregaWebService } from './entrega-web.service';
 import { AvisosVentaService } from './avisos-venta.service';
+import { ComboAdminController } from './combo-admin.controller';
+import { ComboAdminService } from './combo-admin.service';
 import { ConfiguracionAdminController } from './configuracion-admin.controller';
 import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { CorreosDomiciliariosController } from './correos-domiciliarios.controller';
@@ -56,6 +58,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     PedidosAdminController,
     CocinaAdminController,
     UsuariosAdminController,
+    ComboAdminController,
     ConfiguracionAdminController,
     CorreosDomiciliariosController,
     ModulosController,
@@ -76,6 +79,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
     EntregaWebService,
     AvisosVentaService,
     UsuariosAdminService,
+    ComboAdminService,
     ConfiguracionAdminService,
     CorreosDomiciliariosService,
     SeguimientoAdminService,

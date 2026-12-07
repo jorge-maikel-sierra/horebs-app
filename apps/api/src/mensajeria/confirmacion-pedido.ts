@@ -1,4 +1,4 @@
-import { AVISO_ZONA_LEJANA } from '../common/contacto';
+import { AVISO_ZONA_LEJANA, LLAVE_TRANSFERENCIA } from '../common/contacto';
 import { etiquetaHora } from '../common/horario';
 import { idCortoPedido } from '../common/pedido-numero';
 import { INICIO_CONFIRMACION_PEDIDO } from './aviso-equipo.service';
@@ -7,7 +7,7 @@ import { pesos } from './resumen-pedido';
 
 // Dato confirmado en CLAUDE.md — el mismo que muestra el sitio web en la
 // confirmación de un pedido con transferencia (apps/web/src/lib/negocio.ts).
-const TRANSFERENCIA = { banco: 'Nu', llave: '1118843420' };
+const TRANSFERENCIA = { banco: 'Nu', llave: LLAVE_TRANSFERENCIA };
 
 /** Qué le decimos del cobro según el método; con tarjeta, el enlace de Bold. */
 function lineasDeCobro(

@@ -214,9 +214,8 @@ describe('RespuestaSocialService: respuestas fijas', () => {
     expect(conOpciones[0].texto).toContain('4:00pm – 11:00pm');
     expect(conOpciones[1].texto).toContain('Carrera 7 # 17B - 66');
     expect(conOpciones[2].texto).toContain('$5.000');
-    expect(conOpciones[3].texto).toContain(
-      'efectivo, transferencia bancaria y tarjeta',
-    );
+    expect(conOpciones[3].texto).toContain('efectivo, transferencia y tarjeta');
+    expect(conOpciones[3].texto).toContain('Nequi');
   });
 
   it('el botón del menú de inicio responde igual que el texto', async () => {

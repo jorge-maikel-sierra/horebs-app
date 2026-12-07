@@ -1,4 +1,5 @@
 import type { ProductoDto } from '../catalog/catalog.service';
+import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import { BOTON, PREFIJO_PEDIR } from './checkout-whatsapp';
 import type { BotonRespuesta } from './mensajes-interactivos';
 import { precioDe } from './precios-bot';
@@ -76,9 +77,16 @@ export function ofertaProducto(
   producto: ProductoDto,
   consulta: string,
   encabezado?: string,
+  conDomicilio = false,
 ): OfertaPedir {
   const variantes = variantesPedidas(producto, consulta);
-  const precios = variantes.map((v) => `• ${v.nombre}: ${pesos(precioDe(v))}`);
+  // "¿La Horebs Especial mediana con domicilio?" (6 dic 2026): se da el total.
+  const sumaDomicilio = conDomicilio && !/^combo\b/i.test(producto.nombre);
+  const precios = variantes.map((v) =>
+    sumaDomicilio
+      ? `• ${v.nombre}: ${pesos(precioDe(v))} + domicilio ${pesos(COSTO_DOMICILIO_DEFAULT)} = *${pesos(precioDe(v) + COSTO_DOMICILIO_DEFAULT)}*`
+      : `• ${v.nombre}: ${pesos(precioDe(v))}`,
+  );
   const cuerpo = [
     encabezado,
     `*${producto.nombre}* 🍕`,

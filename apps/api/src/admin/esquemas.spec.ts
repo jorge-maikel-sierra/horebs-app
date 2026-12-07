@@ -1,5 +1,6 @@
 import { validarObjeto } from '../common/validacion';
 import {
+  ESQUEMA_ACTIVO_COMBO,
   ESQUEMA_ACTIVO_CORREO_DOMICILIARIO,
   ESQUEMA_CONFIGURACION_CORREOS,
   ESQUEMA_CORREO_DOMICILIARIO,
@@ -77,6 +78,24 @@ describe('ESQUEMA_ACTIVO_CORREO_DOMICILIARIO', () => {
 
   it('un campo desconocido es error', () => {
     expect(campos({ activo: true, correo: 'm@c.co' })).toEqual(['correo']);
+  });
+});
+
+describe('ESQUEMA_ACTIVO_COMBO', () => {
+  const campos = (cuerpo: object) =>
+    validarObjeto(ESQUEMA_ACTIVO_COMBO, cuerpo).map((e) => e.campo);
+
+  it('acepta pausar o reanudar', () => {
+    expect(campos({ activo: false })).toEqual([]);
+    expect(campos({ activo: true })).toEqual([]);
+  });
+
+  it('un valor que no es booleano es error', () => {
+    expect(campos({ activo: 'no' })).toEqual(['activo']);
+  });
+
+  it('un campo desconocido es error', () => {
+    expect(campos({ activo: true, precio: 1 })).toEqual(['precio']);
   });
 });
 
