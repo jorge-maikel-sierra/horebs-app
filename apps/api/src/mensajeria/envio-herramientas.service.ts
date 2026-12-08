@@ -22,7 +22,17 @@ import {
 } from './seleccion-productos';
 import { textoPreciosGenerales } from './precios-bot';
 
-const VITRINA = /^(Productos mostrados|Menú enviado)/;
+const VITRINA =
+  /^(Productos mostrados|Menú enviado|Precios de nuestras pizzas)/;
+// 7 dic 2026: con el menú ya en pantalla, "una hawayana personal y una
+// gaseosa" y "¿cuántas porciones trae la grande?" recibían los rangos de
+// precios y la pregunta o el pedido quedaban sin atender. La primera vez se le
+// devuelve esto al modelo para que conteste lo concreto.
+export const RESULTADO_VITRINA_REPETIDA =
+  'No se mandó nada: el cliente ya tiene el menú en pantalla con fotos y precios. No vuelvas a usar mostrar_productos ni enviar_catalogo en esta respuesta. Contestá lo concreto de su último mensaje: si pregunta porciones o tamaños usá obtener_tamanos_pizza; si nombra o pide un producto usá consultar_producto con ese producto y anotalo en el pedido; si no queda claro qué quiere, preguntale en una línea qué sabor y qué tamaño quiere.';
+
+/** true: la herramienta ya mandó el mensaje; texto: resultado para el modelo; false: no era de envío. */
+export type EnvioHerramienta = boolean | string;
 const TEXTO_TOCA_PRODUCTO =
   'Toca un producto para ver el detalle y agrégalo al carrito 🛒';
 
@@ -52,19 +62,24 @@ export class EnvioHerramientasService {
 
   /**
    * Registra lo enviado y guarda la interacción. Devuelve true si la
-   * llamada era una de esas dos herramientas (no queda nada por responder).
+   * llamada era una de esas dos herramientas (no queda nada por responder),
+   * o el resultado para el modelo si la lista ya estaba en pantalla y todavía
+   * no se le avisó en este turno (`yaAvisado`).
    */
   async mandoElMensaje(
     llamada: PasoFunctionCall,
     ctx: ContextoHerramienta,
     interaccionId: string,
-  ): Promise<boolean> {
+    yaAvisado = false,
+  ): Promise<EnvioHerramienta> {
     const { canal, identificadorExterno, conversacionId } = ctx;
     let registro: string | null;
     if (llamada.name === 'enviar_catalogo') {
       registro = await this.enviarMenu(canal, identificadorExterno);
     } else if (llamada.name === 'mostrar_productos') {
-      if (await this.repiteVitrina(ctx)) {
+      if (await this.vitrinaEnPantalla(ctx)) {
+        if (!yaAvisado) return RESULTADO_VITRINA_REPETIDA;
+        await this.preciosEnTexto(ctx);
         await this.guardarInteraccion(ctx, interaccionId);
         return true;
       }
@@ -102,11 +117,8 @@ export class EnvioHerramientasService {
     );
   }
 
-  /**
-   * WhatsApp: si lo último que mandó el bot fue el menú o la lista, no se
-   * repite; van los precios en texto. true si ya quedó contestado.
-   */
-  private async repiteVitrina(ctx: ContextoHerramienta): Promise<boolean> {
+  /** WhatsApp: lo último que mandó el bot fue el menú, la lista o los precios. */
+  private async vitrinaEnPantalla(ctx: ContextoHerramienta): Promise<boolean> {
     if (ctx.canal !== 'whatsapp') return false;
     const mensajes = await this.conversaciones.listarMensajes(
       ctx.conversacionId,
@@ -114,9 +126,13 @@ export class EnvioHerramientasService {
     const ultimo = mensajes
       .filter((m) => m.direccion === 'saliente_bot')
       .at(-1);
-    if (!ultimo || !VITRINA.test(ultimo.texto)) return false;
+    return ultimo !== undefined && VITRINA.test(ultimo.texto);
+  }
+
+  /** Si el modelo insiste con la lista, van los precios en texto en vez de repetirla. */
+  private async preciosEnTexto(ctx: ContextoHerramienta): Promise<void> {
     const precios = textoPreciosGenerales(await this.catalog.getProductos());
-    if (!precios) return false;
+    if (!precios) return;
     const texto = `${precios}\nToca un producto del menú de arriba o escríbeme el sabor y el tamaño 🍕`;
     await this.metaGraph.enviarMensajeSesion(
       ctx.canal,
@@ -128,7 +144,6 @@ export class EnvioHerramientasService {
       'saliente_bot',
       texto,
     );
-    return true;
   }
 
   /** El menú: catálogo nativo en WhatsApp; tarjetas dentro del chat en Messenger e Instagram. */
