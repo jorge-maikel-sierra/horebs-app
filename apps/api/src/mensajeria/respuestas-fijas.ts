@@ -302,9 +302,10 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
       ),
   ],
   [
+    // "Cuantas posiciones trae la grande" (7 dic 2026) es porciones mal escrito.
     'tamanos',
     dice(
-      /\b(porcion\w*|pedazos?|tajadas?|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/,
+      /\b(porcion\w*|posicion\w*|pedazos?|tajadas?|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/,
     ),
   ],
   [

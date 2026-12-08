@@ -13,7 +13,7 @@ const MIL = 1000;
 const MAX_LARGO = 90;
 // "¿Cuántas porciones trae la de 20 personal?" pregunta el tamaño, no el precio.
 const PREGUNTA_TAMANO =
-  /\b(porcion\w*|pedazos?|tajadas?|centimetros?|mide|alcanza)\b/;
+  /\b(porcion\w*|posicion\w*|pedazos?|tajadas?|centimetros?|mide|alcanza)\b/;
 const ES_DIRECCION = /\b(calle|cll|cl|carrera|cra|cr|barrio)\b/;
 
 function enPesos(numero: number, conMiles: boolean): number | null {

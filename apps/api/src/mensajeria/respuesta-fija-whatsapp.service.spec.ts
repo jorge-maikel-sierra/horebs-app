@@ -65,6 +65,8 @@ describe('fijasWhatsappDe', () => {
     ['regálame un tel para llamar', 'telefono'],
     ['vi una publicación de envío gratis', 'envioGratis'],
     ['Reciben pago por nequi', 'pagos'],
+    // Conversaciones del 7 dic 2026: recibía la lista de todas las pizzas.
+    ['Cuantas posiciones trae la grande de 40 mil', 'tamanos'],
   ])('"%s" → %s', (texto, esperada) => {
     expect(fijasWhatsappDe(texto)).toContain(esperada);
   });
