@@ -99,6 +99,20 @@ describe('CheckoutPreguntasService · dirección', () => {
     expect(checkout.direccionSugerida).toBe('Carrera 7 # 17B');
   });
 
+  it('una dirección guardada que el checkout no acepta no se ofrece: se pide escrita', async () => {
+    // 7 dic 2026: "No especificado" o similar volvía a salir tras cada "Sí, ahí".
+    const { servicio, envios } = crearServicio({
+      ultimaDireccion: 'No especificado',
+    });
+    const checkout: CheckoutWhatsapp = { paso: 'modalidad' };
+
+    await servicio.direccion(CTX, checkout);
+
+    expect(checkout.direccionSugerida).toBeUndefined();
+    expect(envios.botones).not.toHaveBeenCalled();
+    expect(envios.texto).toHaveBeenCalledWith(CTX, TEXTO_PEDIR_DIRECCION);
+  });
+
   it('pedirDireccion deja el paso en dirección y manda solo texto', async () => {
     const { servicio, envios } = crearServicio({});
     const checkout: CheckoutWhatsapp = { paso: 'pago' };

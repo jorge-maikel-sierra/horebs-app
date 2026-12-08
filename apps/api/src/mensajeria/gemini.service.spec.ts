@@ -35,7 +35,7 @@ interface Opciones {
   configurado?: boolean;
   dentroDelLimite?: boolean;
   respuestas?: (RespuestaInteraction | Error)[];
-  mandoElMensaje?: boolean;
+  mandoElMensaje?: boolean | string;
   resultado?: string | null;
   mensajes?: { direccion: string; texto: string }[];
 }
@@ -173,6 +173,24 @@ describe('GeminiService.responder', () => {
     });
 
     await expect(servicio.responder(CTX, 'menú')).resolves.toBeNull();
+  });
+
+  it('con la lista ya en pantalla, el modelo recibe el aviso y contesta con texto', async () => {
+    const { servicio, llamadas } = crearServicio({
+      respuestas: [
+        conHerramienta('r-1', 'mostrar_productos'),
+        texto('r-2', 'La grande trae 12 porciones 🍕'),
+      ],
+      mandoElMensaje: 'No se mandó nada: el cliente ya tiene el menú',
+    });
+
+    await expect(
+      servicio.responder(CTX, 'cuántas posiciones trae la grande'),
+    ).resolves.toBe('La grande trae 12 porciones 🍕');
+    const seguimiento = llamadas[1] as unknown as {
+      input: { result: { text: string }[] };
+    };
+    expect(seguimiento.input.result[0].text).toContain('ya tiene el menú');
   });
 
   it('si calcular_pedido ya mandó el resumen, tampoco hay nada que enviar', async () => {

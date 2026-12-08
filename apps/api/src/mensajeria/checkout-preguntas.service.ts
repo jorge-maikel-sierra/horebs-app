@@ -6,6 +6,7 @@ import {
 import { estadoAtencion, franjasEntrega } from '../common/horario';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { CheckoutEnviosService } from './checkout-envios.service';
+import { esDireccionReal } from './datos-pedido-bot';
 import {
   adicionalesDeCatalogo,
   adicionalesElegidos,
@@ -105,22 +106,7 @@ export class CheckoutPreguntasService {
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
   ): Promise<void> {
-    // En Messenger e Instagram el identificador es el PSID/IGSID, no un
-    // teléfono: se usa el que el cliente dio en un pedido anterior.
-    const telefono =
-      (ctx.canal ?? 'whatsapp') === 'whatsapp'
-        ? ctx.identificadorExterno
-        : ctx.telefono;
-    if (!telefono) {
-      await this.pedirDireccion(ctx, checkout);
-      return;
-    }
-    const [ultimo, cliente] = await Promise.all([
-      this.consultas.ultimoPedidoPorTelefono(telefono),
-      this.consultas.clientePorTelefono(telefono),
-    ]);
-    const sugerida =
-      (ultimo?.direccionEntrega ?? cliente?.direccion)?.trim() || null;
+    const sugerida = await this.direccionGuardada(ctx);
     if (!sugerida) {
       await this.pedirDireccion(ctx, checkout);
       return;
@@ -132,6 +118,28 @@ export class CheckoutPreguntasService {
       { id: BOTON.direccionAnterior, titulo: 'Sí, ahí' },
       { id: BOTON.otraDireccion, titulo: 'Otra dirección' },
     ]);
+  }
+
+  /**
+   * La del último pedido o la del cliente. Una que el checkout no acepta no
+   * cuenta: se volvía a ofrecer tras cada "Sí, ahí" (7 dic 2026).
+   */
+  private async direccionGuardada(
+    ctx: ContextoCheckout,
+  ): Promise<string | null> {
+    // En Messenger e Instagram el identificador es el PSID/IGSID, no un
+    // teléfono: se usa el que el cliente dio en un pedido anterior.
+    const telefono =
+      (ctx.canal ?? 'whatsapp') === 'whatsapp'
+        ? ctx.identificadorExterno
+        : ctx.telefono;
+    if (!telefono) return null;
+    const [ultimo, cliente] = await Promise.all([
+      this.consultas.ultimoPedidoPorTelefono(telefono),
+      this.consultas.clientePorTelefono(telefono),
+    ]);
+    const sugerida = (ultimo?.direccionEntrega ?? cliente?.direccion)?.trim();
+    return sugerida && esDireccionReal(sugerida) ? sugerida : null;
   }
 
   /**

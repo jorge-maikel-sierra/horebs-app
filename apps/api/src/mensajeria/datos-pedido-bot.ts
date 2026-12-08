@@ -50,6 +50,10 @@ const RELLENO_NOMBRE = /[[\]{}<>()]|\b(nombres?|apellidos?|cliente)\b/i;
 const RELLENO_DIRECCION = /^\s*[[{<].*[\]}>]\s*$|\bsin direcci/i;
 const MIN_LETRAS_NOMBRE = 2;
 const MIN_LETRAS_DIRECCION = 3;
+// "Cl 4 9 99" (7 dic 2026) solo trae dos letras, pero la abreviatura y los
+// números la hacen una dirección: se rechazaba y el bot ofrecía la misma en bucle.
+const ABREVIATURA_CON_NUMERO =
+  /^\s*(cl|cll|kr|kra|cr|cra|dg|tv|av|mz)\.?\s*\d/i;
 
 const letrasDe = (texto: string): number => texto.match(/\p{L}/gu)?.length ?? 0;
 
@@ -66,7 +70,7 @@ export function esNombreReal(texto: string): boolean {
 export function esDireccionReal(texto: string | undefined): boolean {
   const t = (texto ?? '').trim();
   return (
-    letrasDe(t) >= MIN_LETRAS_DIRECCION &&
+    (letrasDe(t) >= MIN_LETRAS_DIRECCION || ABREVIATURA_CON_NUMERO.test(t)) &&
     !RELLENO_COMUN.test(t) &&
     !RELLENO_DIRECCION.test(t)
   );

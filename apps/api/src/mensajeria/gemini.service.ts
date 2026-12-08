@@ -134,6 +134,7 @@ export class GeminiService {
     let respuesta = await this.llamadaInicial(ctx, textoEntrante, sesion);
 
     let derivadoEnEsteTurno = false;
+    const avisos = { vitrina: false };
     // Fuentes válidas para un número largo en la respuesta: lo que devolvió
     // una herramienta en este turno, o lo que acaba de escribir el cliente.
     const resultadosHerramientas: string[] = [textoEntrante];
@@ -149,18 +150,14 @@ export class GeminiService {
       );
       if (!llamada || respuesta.status !== 'requires_action') break;
 
-      // Estas dos mandan el mensaje ellas mismas: no queda nada por responder.
-      if (await this.envios.mandoElMensaje(llamada, ctx, respuesta.id)) {
-        return null;
-      }
-
-      if (llamada.name === 'derivar_a_humano') derivadoEnEsteTurno = true;
-      const resultado = await this.despacho.resultado(
+      const resultado = await this.resultadoDeLlamada(
         llamada,
         ctx,
         respuesta.id,
+        avisos,
       );
       if (resultado === null) return null;
+      if (llamada.name === 'derivar_a_humano') derivadoEnEsteTurno = true;
       resultadosHerramientas.push(resultado);
       // Solo la primera línea: el resumen de calcular_pedido trae nombre y
       // dirección del cliente en las siguientes.
@@ -194,6 +191,31 @@ export class GeminiService {
     }
     this.registrarUso(canal, identificadorExterno, respuesta);
     return this.textoFinal(respuesta, resultadosHerramientas, ctx);
+  }
+
+  /**
+   * Lo que se le devuelve al modelo; null si la herramienta ya le mandó el
+   * mensaje al cliente. `enviar_catalogo` y `mostrar_productos` mandan el suyo,
+   * salvo que la lista ya esté en pantalla: ahí se le avisa una vez al modelo.
+   */
+  private async resultadoDeLlamada(
+    llamada: PasoFunctionCall,
+    ctx: ContextoHerramienta,
+    interaccionId: string,
+    avisos: { vitrina: boolean },
+  ): Promise<string | null> {
+    const envio = await this.envios.mandoElMensaje(
+      llamada,
+      ctx,
+      interaccionId,
+      avisos.vitrina,
+    );
+    if (envio === true) return null;
+    if (typeof envio === 'string') {
+      avisos.vitrina = true;
+      return envio;
+    }
+    return this.despacho.resultado(llamada, ctx, interaccionId);
   }
 
   /** Modelo, instrucciones y herramientas: van en TODAS las llamadas del turno. */

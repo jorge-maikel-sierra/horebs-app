@@ -130,6 +130,23 @@ describe('siguientePaso', () => {
     ).toBe('pago');
   });
 
+  it('"Sí, ahí" sobre "Cl 4 9 99" avanza al paso siguiente (7 dic 2026)', () => {
+    const checkout = {
+      paso: 'direccion' as const,
+      modalidad: 'domicilio' as const,
+      direccionSugerida: 'Cl 4 9 99',
+      nombre: 'Alvaro',
+      apellido: 'Rodríguez',
+    };
+    expect(
+      completarDireccion(checkout, {
+        tipo: 'boton',
+        id: BOTON.direccionAnterior,
+      }),
+    ).toBe(true);
+    expect(pasoConTelefono(checkout)).toBe('hora');
+  });
+
   it('un nombre o una dirección de relleno cuentan como faltantes', () => {
     const completo = {
       paso: 'pago' as const,

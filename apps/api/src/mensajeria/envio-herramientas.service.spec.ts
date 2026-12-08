@@ -1,7 +1,10 @@
 import type { CatalogService, ProductoDto } from '../catalog/catalog.service';
 import type { ConversacionesService } from './conversaciones.service';
 import type { ConversionesMetaService } from './conversiones-meta.service';
-import { EnvioHerramientasService } from './envio-herramientas.service';
+import {
+  EnvioHerramientasService,
+  RESULTADO_VITRINA_REPETIDA,
+} from './envio-herramientas.service';
 import type { PasoFunctionCall } from './gemini-cliente.service';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import type { MetaGraphService } from './meta-graph.service';
@@ -284,12 +287,8 @@ describe('EnvioHerramientasService.mandoElMensaje', () => {
 describe('EnvioHerramientasService: vitrina repetida en WhatsApp', () => {
   afterEach(() => (ultimosMensajes = []));
 
-  it('si lo último fue la lista, no la repite: manda los precios en texto', async () => {
-    ultimosMensajes = [
-      { direccion: 'saliente_bot', texto: 'Productos mostrados: Pizza' },
-    ];
-    const enviados: string[] = [];
-    const servicio = new EnvioHerramientasService(
+  function servicioConLista(enviados: string[]): EnvioHerramientasService {
+    return new EnvioHerramientasService(
       {
         getProductos: () =>
           Promise.resolve([
@@ -312,10 +311,50 @@ describe('EnvioHerramientasService: vitrina repetida en WhatsApp', () => {
       } as unknown as ConversacionesService,
       {} as unknown as ConversionesMetaService,
     );
+  }
+
+  it('si lo último fue la lista, no la repite: le pide al modelo contestar lo concreto', async () => {
+    // 7 dic 2026: "una hawayana personal y una gaseosa" recibió los rangos.
+    ultimosMensajes = [
+      {
+        direccion: 'saliente_bot',
+        texto: 'Menú enviado como catálogo de WhatsApp.',
+      },
+    ];
+    const enviados: string[] = [];
+    const servicio = servicioConLista(enviados);
 
     await expect(
       servicio.mandoElMensaje(llamada('mostrar_productos'), CTX, 'int-1'),
+    ).resolves.toBe(RESULTADO_VITRINA_REPETIDA);
+    expect(enviados).toEqual([]);
+  });
+
+  it('si el modelo insiste en el mismo turno, manda los precios en texto', async () => {
+    ultimosMensajes = [
+      { direccion: 'saliente_bot', texto: 'Productos mostrados: Pizza' },
+    ];
+    const enviados: string[] = [];
+    const servicio = servicioConLista(enviados);
+
+    await expect(
+      servicio.mandoElMensaje(llamada('mostrar_productos'), CTX, 'int-1', true),
     ).resolves.toBe(true);
     expect(enviados[0]).toContain('Personal: $15.000');
+  });
+
+  it('tras los rangos de precios tampoco manda la lista de todas las pizzas', async () => {
+    // 7 dic 2026: "¿cuántas porciones trae la grande?" recibió la lista entera.
+    ultimosMensajes = [
+      {
+        direccion: 'saliente_bot',
+        texto: 'Precios de nuestras pizzas según el sabor 🍕',
+      },
+    ];
+    const servicio = servicioConLista([]);
+
+    await expect(
+      servicio.mandoElMensaje(llamada('mostrar_productos'), CTX, 'int-1'),
+    ).resolves.toBe(RESULTADO_VITRINA_REPETIDA);
   });
 });
