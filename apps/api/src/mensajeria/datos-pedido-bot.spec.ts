@@ -151,6 +151,8 @@ describe('esDireccionReal', () => {
     'Calle 44 bis 7-72 barrio la floresta por el letrero de RIOHACHA',
     'kra 6 Nro 26-34 casa 27 conjunto cerrado buenos aires',
     'Carrera 20 14D 18 (frente a la tienda) Coquivacoa',
+    'Cl 4 9 99',
+    'Kr 7 17 66',
   ])('"%s" es una dirección', (texto) =>
     expect(esDireccionReal(texto)).toBe(true),
   );
