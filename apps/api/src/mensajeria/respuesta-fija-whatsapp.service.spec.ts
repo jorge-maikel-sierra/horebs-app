@@ -133,6 +133,7 @@ function crearServicio(ultimosBot: string[]) {
   const equipo = {
     derivar: jest.fn().mockResolvedValue(undefined),
     contarEstado: jest.fn().mockResolvedValue(true),
+    contarTotal: jest.fn().mockResolvedValue(false),
     saludarConPedidoEnCurso: jest.fn().mockResolvedValue(false),
   };
   const checkout = {
@@ -211,8 +212,11 @@ describe('RespuestaFijaWhatsappService', () => {
     await servicio.atender(CTX, '¿Puedo personalizar mi pizza en el combo?');
     expect(envios.textoConOpciones).toHaveBeenCalledWith(
       CTX,
-      expect.stringContaining('no admite cambios'),
-      [{ id: 'ck:combo:v-coca', titulo: 'Con Coca-Cola 400 ml' }],
+      expect.stringMatching(/^No 🙏 El combo no admite cambios/),
+      [
+        { id: 'ck:combo:v-coca', titulo: 'Con Coca-Cola 400 ml' },
+        { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
+      ],
     );
   });
 

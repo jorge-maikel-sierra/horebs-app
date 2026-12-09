@@ -1,5 +1,5 @@
 import type { ProductoDto } from '../catalog/catalog.service';
-import { respuestaPrecio, textoPrecio } from './precios-bot';
+import { descripcionCorta, respuestaPrecio, textoPrecio } from './precios-bot';
 
 const pizza = {
   id: 'p-1',
@@ -34,5 +34,22 @@ describe('respuestaPrecio: preguntas generales del 3 dic 2026', () => {
     '¿Rango de precios del restaurante?',
   ])('"%s" recibe la tabla de precios', (consulta) => {
     expect(respuestaPrecio(consulta, [pizza])?.tipo).toBe('general');
+  });
+});
+
+describe('descripcionCorta del combo (8 dic 2026)', () => {
+  it('deja la primera frase, sin paréntesis ni vigencia', () => {
+    expect(
+      descripcionCorta(
+        'Pizza personal de jamón y queso + Coca-Cola 400 ml o Jugo Hit 400 ml + domicilio incluido en la zona de entrega habitual (zonas lejanas pagan la diferencia). Promoción de diciembre 2026, del 1 al 30 de diciembre.',
+      ),
+    ).toBe(
+      'Pizza personal de jamón y queso + Coca-Cola 400 ml o Jugo Hit 400 ml + domicilio incluido en la zona de entrega habitual.',
+    );
+  });
+
+  it('sin descripción no agrega nada', () => {
+    expect(descripcionCorta(null)).toBeNull();
+    expect(descripcionCorta('')).toBeNull();
   });
 });

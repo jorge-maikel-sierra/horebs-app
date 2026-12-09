@@ -149,18 +149,59 @@ export function textoPrecio(
   return respuestaPrecio(consulta, productos)?.texto ?? null;
 }
 
-/** El combo tal como está en el catálogo; null si hoy no se vende. */
+/**
+ * La primera frase de la descripción, sin paréntesis: la del catálogo trae la
+ * vigencia y la nota de zonas lejanas, y el 8 dic 2026 el combo salía en
+ * cinco renglones pegado a cada respuesta del domicilio.
+ */
+export function descripcionCorta(descripcion: string | null): string | null {
+  if (!descripcion) return null;
+  const [primera] = descripcion.split(/\.\s/);
+  const limpia = primera.replace(/\s*\([^)]*\)/g, '').replace(/\.$/, '');
+  return limpia.trim() ? `${limpia.trim()}.` : null;
+}
+
+function lineaPrecioCombo(combo: ProductoDto): string {
+  const precio = pesos(Math.min(...combo.variantes.map(precioDe)));
+  return `🔥 *${combo.nombre}*: ${precio}`;
+}
+
+/** El combo con lo que trae; null si hoy no se vende. */
 export function textoCombo(productos: ProductoDto[]): string | null {
   const combo = comboDe(productos);
   if (!combo) return null;
-  const precio = pesos(Math.min(...combo.variantes.map(precioDe)));
   return [
-    `🔥 *${combo.nombre}*: ${precio}`,
-    combo.descripcion,
+    lineaPrecioCombo(combo),
+    descripcionCorta(combo.descripcion),
     'El combo no admite cambios ni adicionales.',
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/**
+ * "¿Puedo personalizar mi pizza en el combo?" (pregunta del anuncio): primero
+ * la respuesta, después el combo. Antes recibía solo la tarjeta del combo.
+ */
+export function textoComboSinCambios(productos: ProductoDto[]): string | null {
+  const combo = comboDe(productos);
+  if (!combo) return null;
+  return [
+    'No 🙏 El combo no admite cambios ni adicionales, va tal cual:',
+    lineaPrecioCombo(combo),
+    descripcionCorta(combo.descripcion),
+    'Si quieres una pizza a tu gusto, toca *Ver el menú*.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Las bebidas del combo y, al final, un botón más (ej. "Ver el menú"). */
+export function botonesComboYMenu(
+  productos: ProductoDto[],
+  extra: BotonRespuesta,
+): BotonRespuesta[] {
+  return [...botonesCombo(productos).slice(0, MAX_BOTONES - 1), extra];
 }
 
 /** Un botón por bebida del combo: al tocarlo arranca el pedido. */

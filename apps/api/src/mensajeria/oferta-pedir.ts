@@ -66,7 +66,7 @@ function llamado(variantes: ProductoDto['variantes']): string {
   }
   return variantes.length === 1
     ? 'Toca *Pedir ahora* y te lo anoto 👇'
-    : 'Toca el tamaño que quieres y te lo anoto 👇';
+    : 'Toca el que quieres y te lo anoto 👇';
 }
 
 /**

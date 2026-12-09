@@ -17,7 +17,7 @@ const PIDE_CAMBIO =
 
 /** true si ese mensaje del bot fue el del combo. */
 export function mostroElCombo(ultimoBot: string | undefined): boolean {
-  return ultimoBot?.includes('El combo no admite cambios') ?? false;
+  return ultimoBot?.includes('combo no admite cambios') ?? false;
 }
 
 export function respuestaTrasElCombo(
