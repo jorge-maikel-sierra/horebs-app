@@ -44,6 +44,16 @@ function cuerpoTextoWhatsapp(body: string): Record<string, unknown> {
   return /https?:\/\//.test(body) ? { body, preview_url: true } : { body };
 }
 
+/** El wamid que devuelve Meta; null si la respuesta no lo trae. */
+async function idDeMensaje(res: Response): Promise<string | null> {
+  try {
+    const datos = (await res.json()) as { messages?: { id?: string }[] };
+    return datos?.messages?.[0]?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 @Injectable()
 export class MetaGraphService {
   private readonly logger = new Logger(MetaGraphService.name);
@@ -106,14 +116,22 @@ export class MetaGraphService {
     );
   }
 
-  /** Plantilla aprobada de WhatsApp (sirve fuera de la ventana de 24 h). */
+  /**
+   * Plantilla aprobada de WhatsApp (sirve fuera de la ventana de 24 h).
+   * Devuelve el id del mensaje (wamid): con él se leen los estados de entrega.
+   */
   async enviarPlantilla(
     destinatarioId: string,
     cuerpo: Record<string, unknown>,
-  ): Promise<void> {
-    await this.conReintentos(() =>
-      this.postWhatsapp({ ...destinatarioWhatsapp(destinatarioId), ...cuerpo }),
-    );
+  ): Promise<string | null> {
+    let mensajeId: string | null = null;
+    await this.conReintentos(async () => {
+      mensajeId = await this.postWhatsapp({
+        ...destinatarioWhatsapp(destinatarioId),
+        ...cuerpo,
+      });
+    });
+    return mensajeId;
   }
 
   async enviarBotones(
@@ -329,7 +347,10 @@ export class MetaGraphService {
     );
   }
 
-  private async postWhatsapp(cuerpo: Record<string, unknown>): Promise<void> {
+  /** Devuelve el wamid del mensaje enviado, si Meta lo manda. */
+  private async postWhatsapp(
+    cuerpo: Record<string, unknown>,
+  ): Promise<string | null> {
     if (!this.whatsappToken || !this.whatsappPhoneNumberId) {
       throw new ServiceUnavailableException('WhatsApp no está configurado.');
     }
@@ -351,6 +372,7 @@ export class MetaGraphService {
         `WhatsApp Graph API respondió ${res.status}: ${detalle}`,
       );
     }
+    return idDeMensaje(res);
   }
 
   private async postSocial(cuerpo: Record<string, unknown>): Promise<void> {
@@ -391,7 +413,7 @@ export class MetaGraphService {
     }
   }
 
-  private async conReintentos(accion: () => Promise<void>): Promise<void> {
+  private async conReintentos(accion: () => Promise<unknown>): Promise<void> {
     let ultimoError: unknown;
     for (let intento = 0; intento <= REINTENTOS; intento++) {
       try {

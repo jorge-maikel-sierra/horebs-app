@@ -43,6 +43,7 @@ import { FacturaModule } from '../facturas/factura.module';
 import { ClientesModule } from '../clientes/clientes.module';
 import { PedidosModule } from '../pedidos/pedidos.module';
 
+import { ReactivacionAdminController } from './reactivacion-admin.controller';
 @Module({
   imports: [
     AuthModule,
@@ -55,6 +56,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
   ],
   controllers: [
     VentasController,
+    ReactivacionAdminController,
     PedidosAdminController,
     CocinaAdminController,
     UsuariosAdminController,

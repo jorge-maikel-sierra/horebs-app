@@ -43,6 +43,7 @@ GET /admin/pedidos/:id/factura
 GET /admin/perfil
 GET /admin/puntos/configuracion
 GET /admin/push/clave
+GET /admin/reactivacion-historico
 GET /admin/resenas
 GET /admin/respuestas-rapidas
 GET /admin/seguimiento/configuracion

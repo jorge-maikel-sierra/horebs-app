@@ -5,6 +5,7 @@ import {
   type EntradaCheckout,
 } from './checkout-whatsapp';
 import type { CanalMensajeria } from './conversaciones.service';
+import type { EstadoWebhook } from './entregas-whatsapp';
 import {
   parsearEcosHumanos,
   parsearMessengerOInstagram,
@@ -256,6 +257,8 @@ export interface WhatsappWebhookPayload {
     changes?: {
       value?: {
         messages?: WhatsappMensaje[];
+        /** Entregas de lo que mandó el bot: ver entregas-whatsapp.ts. */
+        statuses?: EstadoWebhook[];
       };
     }[];
   }[];

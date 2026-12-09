@@ -171,6 +171,11 @@ export class PlantillasWhatsappService {
     return enviados;
   }
 
+  /** Para envíos que no salen del plan diario (la reactivación del histórico). */
+  enviarSuelto(envio: EnvioPlanificado): Promise<boolean> {
+    return this.enviar(envio);
+  }
+
   /** Reserva la clave (evita duplicados entre corridas) y manda. */
   private async enviar(envio: EnvioPlanificado): Promise<boolean> {
     const db = this.supabase.getClient();
@@ -191,13 +196,13 @@ export class PlantillasWhatsappService {
     }
     if (!reserva) return false;
     try {
-      await this.metaGraph.enviarPlantilla(
+      const mensajeId = await this.metaGraph.enviarPlantilla(
         envio.telefono,
         cuerpoPlantilla(envio.tipo, envio.parametros),
       );
       await db
         .from('envios_plantilla')
-        .update({ estado: 'enviado' })
+        .update({ estado: 'enviado', mensaje_id: mensajeId })
         .eq('id', reserva.id);
       await this.registrarEnConversacion(envio, nombre);
       return true;

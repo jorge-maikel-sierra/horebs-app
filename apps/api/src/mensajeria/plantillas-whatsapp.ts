@@ -177,7 +177,8 @@ export interface OpcionesPlan {
 export interface EnvioPlanificado {
   clave: string;
   tipo: TipoPlantilla;
-  clienteId: string;
+  /** null en la reactivación: el contacto viene del histórico. */
+  clienteId: string | null;
   telefono: string;
   parametros: string[];
 }

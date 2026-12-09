@@ -61,6 +61,8 @@ import { AvisoMedioPedidoService } from './aviso-medio-pedido.service';
 import { RetornoAlBotService } from './retorno-al-bot.service';
 import { ToqueInteresService } from './toque-interes.service';
 import { PlantillasWhatsappService } from './plantillas-whatsapp.service';
+import { ReactivacionDatosService } from './reactivacion-datos.service';
+import { ReactivacionService } from './reactivacion.service';
 import { PreferenciasContactoService } from './preferencias-contacto.service';
 
 @Module({
@@ -125,6 +127,8 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     LimpiezaMensajeriaService,
     ComentariosService,
     PlantillasWhatsappService,
+    ReactivacionService,
+    ReactivacionDatosService,
     PreferenciasContactoService,
     ComentariosInstagramService,
     ArchivosChatService,
@@ -144,6 +148,7 @@ import { PreferenciasContactoService } from './preferencias-contacto.service';
     EnvioHerramientasService,
     MetaGraphService,
     OrigenConversacionService,
+    ReactivacionService,
   ],
 })
 export class MensajeriaModule {}

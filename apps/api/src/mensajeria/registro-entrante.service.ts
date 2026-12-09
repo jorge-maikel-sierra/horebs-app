@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import { EfectosEntranteService } from './efectos-entrante.service';
+import type { EntregaWhatsapp } from './entregas-whatsapp';
 import { origenDeProcedencia } from './origen-conversacion';
 import { OrigenConversacionService } from './origen-conversacion.service';
 import { esRepeticion, type UltimoMensaje } from './repeticion';
@@ -36,6 +37,10 @@ export class RegistroEntranteService {
   private readonly ultimos = new Map<string, UltimoMensaje>();
 
   /** Mismo texto (o mismo botón) del mismo cliente hace menos de 10 s: no se vuelve a contestar. */
+  registrarEntregas(entregas: EntregaWhatsapp[]): void {
+    this.efectos.registrarEntregas(entregas);
+  }
+
   esRepeticion(evento: EventoEntrante): boolean {
     const contenido =
       evento.entrada?.tipo === 'boton' ? evento.entrada.id : evento.texto;
