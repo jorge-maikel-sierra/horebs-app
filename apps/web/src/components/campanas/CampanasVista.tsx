@@ -11,6 +11,7 @@ import { metricasPropias } from '@/lib/marketing-por-canal';
 import { EsqueletoTarjetas } from '@/components/marketing/Esqueletos';
 import FormularioCampana from './FormularioCampana';
 import TarjetaCampana from './TarjetaCampana';
+import TarjetaReactivacion from './TarjetaReactivacion';
 
 type Resultados = { desde: string; campanas: CampanaConResultado[] };
 
@@ -111,6 +112,7 @@ export default function CampanasVista() {
       {datos && (
         <>
           <Resumen campanas={datos.campanas} />
+          <TarjetaReactivacion />
           {datos.campanas.length > 0 && (
             <div className="mt-6">
               <TiraMetricas titulo="Rendimiento de las difusiones" metricas={metricasPropias(datos.campanas)} />
