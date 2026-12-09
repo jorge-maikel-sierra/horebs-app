@@ -8,7 +8,7 @@ import type {
 } from './conversaciones.tipos';
 import { pesos, type LineaPedido } from './resumen-pedido';
 import { esDireccionReal, esNombreReal } from './datos-pedido-bot';
-import { intencionWhatsapp } from './intenciones-whatsapp';
+import { intencionWhatsapp, normalizarConsulta } from './intenciones-whatsapp';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
@@ -416,10 +416,17 @@ export function textoLoMismo(
 export const TEXTO_DIRECCION_INCOMPLETA =
   'Necesito la dirección completa para el domiciliario 🛵 (calle o carrera, número y barrio). Si quieres cambiar el pedido, escribe "cancelar" y lo armamos de nuevo.';
 
+// "Puedes enviar foto", "Q trae la pizza ingredientes" (8 dic 2026): sin "?",
+// y el paso de la dirección le contestó tres veces "Necesito la dirección
+// completa" hasta que el cliente canceló.
+const INICIO_PREGUNTA =
+  /^(y )?(q|que|cual|cuales|cuanto|cuantos|cuantas|como|donde|cuando|puedes|puede|pueden|podrias|tienen|tiene|hay|me (envias|mandas|regalas|pasas))\b/;
+
 /** Una pregunta ("¿cuánto es el domicilio?") la contesta el resto del bot, no el paso en curso. */
 export function esPregunta(texto: string): boolean {
   return (
     texto.includes('?') ||
+    INICIO_PREGUNTA.test(normalizarConsulta(texto)) ||
     detectarIntencion(texto) !== null ||
     intencionWhatsapp(texto) !== null
   );

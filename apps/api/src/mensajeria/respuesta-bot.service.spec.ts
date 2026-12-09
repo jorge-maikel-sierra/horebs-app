@@ -29,6 +29,7 @@ interface Opciones {
   respuestaGemini?: string | null;
   carrito?: { varianteId: string; cantidad: number }[];
   checkout?: { paso: string } | null;
+  mensajes?: { direccion: string; texto: string }[];
 }
 
 function crearServicio(opciones: Opciones = {}) {
@@ -68,6 +69,7 @@ function crearServicio(opciones: Opciones = {}) {
       registrados.push(texto);
       return Promise.resolve();
     },
+    listarMensajes: () => Promise.resolve(opciones.mensajes ?? []),
     obtenerCarrito: () => Promise.resolve(opciones.carrito ?? []),
     obtenerCheckout: () => Promise.resolve(opciones.checkout ?? null),
   };
@@ -124,6 +126,23 @@ describe('RespuestaBotService.responder', () => {
       await servicio.responder(evento(), CONVERSACION, null);
 
       expect(enviados).toEqual([MENSAJE_DERIVACION]);
+    });
+
+    it('no repite "ya le avisé al equipo" si fue lo último que dijo (8 dic 2026)', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-04T00:21:00.000Z') });
+      const { servicio, enviados, registrados } = crearServicio({
+        respuestaGemini: MENSAJE_DERIVACION,
+        mensajes: [
+          { direccion: 'saliente_bot', texto: MENSAJE_DERIVACION },
+          { direccion: 'saliente_humano', texto: 'Ya salió' },
+          { direccion: 'entrante', texto: 'Okk' },
+        ],
+      });
+
+      await servicio.responder(evento(), CONVERSACION, null);
+
+      expect(enviados).toEqual([]);
+      expect(registrados).toEqual([]);
     });
   });
 

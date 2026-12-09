@@ -32,9 +32,11 @@ import {
 } from './oferta-pedir';
 import {
   botonesCombo,
+  botonesComboYMenu,
   esPreguntaSuelta,
   respuestaPrecio,
   textoCombo,
+  textoComboSinCambios,
 } from './precios-bot';
 import {
   detectarIntenciones,
@@ -212,8 +214,9 @@ export class RespuestaFijaWhatsappService {
         await this.envios.catalogo(ctx);
         return true;
       case 'combo':
-      case 'comboCambios':
         return this.combo(ctx);
+      case 'comboCambios':
+        return this.combo(ctx, true);
       case 'precios':
       case 'precioConDomicilio':
         return this.precio(ctx, texto, seguimiento, fija);
@@ -248,9 +251,14 @@ export class RespuestaFijaWhatsappService {
     return textoDeIntencion(fija, new Date(), consulta);
   }
 
-  private async combo(ctx: ContextoCheckout): Promise<boolean> {
+  private async combo(
+    ctx: ContextoCheckout,
+    preguntaCambios = false,
+  ): Promise<boolean> {
     const productos = await this.catalog.getProductos();
-    const texto = textoCombo(productos);
+    const texto = preguntaCambios
+      ? textoComboSinCambios(productos)
+      : textoCombo(productos);
     // Combo pausado o fuera del catálogo: no se ofrece (6 dic 2026 el equipo
     // tuvo que decir "ya el combo no está disponible" a quien lo tenía armado).
     if (!texto) {
@@ -258,7 +266,13 @@ export class RespuestaFijaWhatsappService {
       await this.ofrecerAncla(ctx, '');
       return true;
     }
-    await this.envios.textoConOpciones(ctx, texto, botonesCombo(productos));
+    const botones = preguntaCambios
+      ? botonesComboYMenu(productos, {
+          id: BOTON.verMenu,
+          titulo: 'Ver el menú',
+        })
+      : botonesCombo(productos);
+    await this.envios.textoConOpciones(ctx, texto, botones);
     return true;
   }
 
@@ -272,6 +286,7 @@ export class RespuestaFijaWhatsappService {
     seguimiento: Seguimiento,
     fija: 'precios' | 'precioConDomicilio',
   ): Promise<boolean> {
+    if (await this.totalDelPedido(ctx, consulta)) return true;
     if (fija === 'precioConDomicilio') {
       return this.precioConDomicilio(ctx, consulta);
     }
@@ -298,6 +313,16 @@ export class RespuestaFijaWhatsappService {
     ]);
     if (respuesta.tipo === 'general') seguimiento.ancla = consulta;
     return true;
+  }
+
+  /** Sin nombrar un producto y con un pedido recién hecho, el valor que pregunta es el de ese pedido. */
+  private async totalDelPedido(
+    ctx: ContextoCheckout,
+    consulta: string,
+  ): Promise<boolean> {
+    const productos = await this.catalog.getProductos();
+    if (buscarProductoUnico(consulta, productos).encontrado) return false;
+    return this.abierto.contarTotal(ctx);
   }
 
   /** El precio del producto nombrado (o del que se viene hablando) más el domicilio. */

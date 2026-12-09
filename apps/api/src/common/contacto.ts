@@ -13,7 +13,7 @@ export const COBERTURA_DOMICILIO = 'toda la zona urbana de Riohacha';
 
 /** Decisión del dueño, 3 dic 2026: la diferencia la cotiza una persona, nunca el bot. */
 export const AVISO_ZONA_LEJANA =
-  'Las zonas muy lejanas pagan una diferencia en el domicilio: te la confirma el equipo al completar tu pedido.';
+  'Si tu zona es muy lejana, el equipo te confirma la diferencia del domicilio.';
 
 /** Tiempo aproximado de entrega confirmado por el dueño (3 dic 2026). */
 export const TIEMPO_ENTREGA_APROX = 'unos 30 minutos';

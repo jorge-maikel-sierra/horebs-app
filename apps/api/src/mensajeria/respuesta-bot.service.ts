@@ -60,7 +60,10 @@ export class RespuestaBotService {
     );
     // null = la herramienta (ej. el botón de catálogo) ya mandó el mensaje
     // y ya lo dejó registrado ella misma (ver gemini.service.ts).
-    if (respuesta !== null) {
+    if (
+      respuesta !== null &&
+      !(await this.repiteDerivacion(conversacion.id, respuesta))
+    ) {
       await this.metaGraph.enviarMensajeSesion(
         evento.canal,
         evento.identificadorExterno,
@@ -76,6 +79,17 @@ export class RespuestaBotService {
       }
     }
     await this.retomarPedido(evento, conversacion);
+  }
+
+  /** "Ya le avisé al equipo" justo después del mismo aviso: no se repite (8 dic 2026). */
+  private async repiteDerivacion(
+    conversacionId: string,
+    respuesta: string,
+  ): Promise<boolean> {
+    if (respuesta !== MENSAJE_DERIVACION) return false;
+    const mensajes = await this.conversaciones.listarMensajes(conversacionId);
+    const ultimoBot = mensajes.filter((m) => m.direccion === 'saliente_bot');
+    return ultimoBot.at(-1)?.texto === MENSAJE_DERIVACION;
   }
 
   /** El modelo pasó el chat a una persona antes de abrir: desde qué hora le contestan. */

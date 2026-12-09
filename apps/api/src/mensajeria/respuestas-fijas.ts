@@ -116,7 +116,7 @@ export function textoUbicacion(): string {
 }
 
 export function textoDomicilio(): string {
-  return `Llegamos a ${COBERTURA_DOMICILIO} 🛵 El domicilio cuesta ${pesos(COSTO_DOMICILIO_DEFAULT)}.\n${AVISO_ZONA_LEJANA}\nAl armar tu pedido me escribes tu dirección (calle o carrera, barrio y una referencia).`;
+  return `Llegamos a ${COBERTURA_DOMICILIO} por ${pesos(COSTO_DOMICILIO_DEFAULT)} 🛵\n${AVISO_ZONA_LEJANA}`;
 }
 
 export function textoGracias(): string {
@@ -163,7 +163,7 @@ export function textoMitadYMitad(): string {
 }
 
 export function textoSaludo(): string {
-  return '¡Hola! 👋 Soy el asistente virtual de Pizzería Horebs 🍕\nEn cualquier momento puedes escribir "humano" para hablar con una persona del equipo.\n¿Qué quieres hacer?';
+  return '¡Hola! 👋 Soy el asistente virtual de Pizzería Horebs 🍕 ¿Qué se te antoja?\nSi prefieres una persona, escribe "humano".';
 }
 
 type TextoFijo = (ahora: Date, consulta: string) => string;

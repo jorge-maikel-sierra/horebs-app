@@ -2,6 +2,9 @@ import type { CheckoutWhatsapp } from './conversaciones.tipos';
 import type { BotonRespuesta } from './mensajes-interactivos';
 import { BOTON_SOCIAL } from './opciones-social';
 import { normalizarConsulta } from './intenciones-whatsapp';
+import { idCortoPedido } from '../common/pedido-numero';
+import { pesos } from './resumen-pedido';
+import type { PedidoDeConversacion } from '../pedidos/pedidos.tipos';
 
 /**
  * Cómo entender al cliente de Messenger e Instagram cuando ya tiene un pedido
@@ -61,4 +64,26 @@ export function respuestaCortaConPedido(texto: string): RespuestaCorta | null {
   const t = normalizarConsulta(texto);
   if (CIERRE.test(t)) return 'seguir';
   return AFIRMACION.test(t) ? 'agregar' : null;
+}
+
+/**
+ * El pedido de esta noche al que todavía se le puede preguntar el valor: no
+ * cancelado y sin entregar (la venta de caja nace entregada, así que cuenta).
+ */
+export function pedidoConValorVigente(
+  pedido: PedidoDeConversacion | null,
+): pedido is PedidoDeConversacion {
+  if (!pedido || pedido.estado === 'cancelado') return false;
+  return pedido.estado !== 'entregado' || pedido.canal === 'pos';
+}
+
+/**
+ * "Me están diciendo que te iba a pagar 30.000 con el domicilio" justo después
+ * de pedir (8 dic 2026): recibió la tarjeta de una Hawaiana mediana de $40.000.
+ * Se contesta con el total real del pedido.
+ */
+export function textoTotalPedido(pedido: PedidoDeConversacion): string {
+  const domicilio =
+    pedido.modalidad === 'domicilio' ? ', con el domicilio incluido' : '';
+  return `Tu pedido *#${idCortoPedido(pedido.id)}* es por *${pesos(Number(pedido.total))}*${domicilio} ✅`;
 }

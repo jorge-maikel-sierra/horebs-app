@@ -73,3 +73,14 @@ describe('respuestaEstadoPedido', () => {
     );
   });
 });
+
+describe('esPreguntaPorElPedido: la espera (8 dic 2026)', () => {
+  it.each(['Se demora ??', 'Se demora muchooooooo', 'Ya paso media hora'])(
+    '"%s" pregunta por el pedido',
+    (texto) => expect(esPreguntaPorElPedido(texto)).toBe(true),
+  );
+
+  it('"cuanto se demora" antes de pedir es la pregunta del tiempo de entrega', () => {
+    expect(esPreguntaPorElPedido('cuanto se demora')).toBe(false);
+  });
+});
