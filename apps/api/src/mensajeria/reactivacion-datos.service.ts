@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { errorDeBase } from '../common/error-de-base';
 import { SupabaseService } from '../supabase/supabase.service';
+import { ConfigService } from '@nestjs/config';
+import { consultarCalidadNumero, type CalidadNumero } from './calidad-numero';
 import { telefono10, type PedidoTelefono } from './reactivacion';
 
 const PAGINA = 1000;
@@ -48,10 +50,23 @@ export function claveEnvioReactivacion(telefono: string): string {
   return `reactivacion:${telefono}`;
 }
 
-/** Lo que la reactivación lee de otras tablas: pedidos, envíos, bajas y chats. */
+/** Lo que la reactivación lee de afuera: pedidos, envíos, bajas, chats y la calidad del número. */
 @Injectable()
 export class ReactivacionDatosService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly config: ConfigService,
+  ) {}
+
+  /** null si no se pudo leer (sin credenciales o Meta no respondió). */
+  calidadNumero(): Promise<CalidadNumero | null> {
+    const numeroId = this.config.get<string>('WHATSAPP_PHONE_NUMBER_ID');
+    const token = this.config.get<string>('WHATSAPP_ACCESS_TOKEN');
+    if (!numeroId || !token) return Promise.resolve(null);
+    const version =
+      this.config.get<string>('META_GRAPH_API_VERSION') ?? 'v21.0';
+    return consultarCalidadNumero(version, numeroId, token);
+  }
 
   /** Pedidos del sistema nuevo (sin cancelados) con el teléfono del cliente. */
   async pedidosConTelefono(): Promise<PedidoTelefono[]> {
