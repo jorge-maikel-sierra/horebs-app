@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { errorDeBase } from '../common/error-de-base';
 import { SupabaseService } from '../supabase/supabase.service';
+import { AvisoEquipoService } from './aviso-equipo.service';
+import { calidadPermiteEnviar, textoPausaCalidad } from './calidad-numero';
 import { diaLocal } from './fechas-bogota';
 import { motivoPorDefecto, primerNombre } from './plantillas-textos';
 import { PlantillasWhatsappService } from './plantillas-whatsapp.service';
@@ -62,6 +64,7 @@ export class ReactivacionService {
     private readonly supabase: SupabaseService,
     private readonly plantillas: PlantillasWhatsappService,
     private readonly datos: ReactivacionDatosService,
+    private readonly avisos: AvisoEquipoService,
   ) {}
 
   /** 5:30 p. m.: el local ya abrió y es hora de pensar en la cena. */
@@ -71,10 +74,39 @@ export class ReactivacionService {
       const ahora = new Date();
       const config = await this.configuracion();
       await this.clasificarEnviados(ahora, config.dias);
-      if (config.activa) await this.enviarTanda(ahora, config);
+      if (config.activa && (await this.numeroSano())) {
+        await this.enviarTanda(ahora, config);
+      }
     } catch (err) {
       this.logger.error(`Error en la reactivación: ${(err as Error).message}`);
     }
+  }
+
+  /**
+   * Antes de cada tanda: si la calidad del número bajó de verde, apaga la
+   * reactivación y avisa al equipo. Si no se pudo leer, solo salta la tanda.
+   */
+  async numeroSano(): Promise<boolean> {
+    const calidad = await this.datos.calidadNumero();
+    if (calidad === null) {
+      this.logger.warn('Reactivación: no se pudo leer la calidad del número.');
+      return false;
+    }
+    if (calidadPermiteEnviar(calidad)) return true;
+    const { error } = await this.supabase
+      .getClient()
+      .from('configuracion')
+      .update({ valor: 'false' })
+      .eq('clave', CLAVES.activa);
+    if (error) throw errorDeBase(error);
+    const texto = textoPausaCalidad(calidad);
+    this.logger.warn(texto);
+    this.avisos.notificarTexto({
+      asunto: 'Reactivación pausada por la calidad del número',
+      texto,
+      html: `<p>${texto}</p>`,
+    });
+    return false;
   }
 
   async resumen(): Promise<ResumenReactivacionDto> {
