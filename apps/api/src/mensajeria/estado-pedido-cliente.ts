@@ -10,8 +10,10 @@ import { normalizarConsulta } from './intenciones-whatsapp';
 
 // "Amigo la pizza si va a venir", "si viene", "en cuanto llega" (6 dic 2026):
 // el modelo contestó "ya va en camino" sin que hubiera salido.
+// "Se demora ??" (8 dic 2026): el modelo dijo "ya fue entregado" de una venta
+// de caja, que nace entregada aunque el domicilio no haya salido.
 const PREGUNTA_POR_EL_PEDIDO =
-  /\b(ya (salio|viene|va|vienen|despacharon|lo (enviaron|mandaron|despacharon))|cuanto (le )?falta|como va (mi|el) pedido|donde va (mi|el) pedido|estado de (mi|el) pedido|ya (casi )?llega|por donde va|ya esta (listo|en camino)|mi pedido\??$|(si|cuando) (va a )?(viene|venir|llega|llegar)[\s?]*$|en cuanto (llega|me llega)|(la pizza|el pedido|mi pizza) (si )?(viene|va a venir|va a llegar))/;
+  /^(ya )?se (demora|tarda)\w*[\s?]*$|\b(se )?(demora|tarda)\w* mucho\w*|\bya paso (media|una) hora|\b(ya (salio|viene|va|vienen|despacharon|lo (enviaron|mandaron|despacharon))|cuanto (le )?falta|como va (mi|el) pedido|donde va (mi|el) pedido|estado de (mi|el) pedido|ya (casi )?llega|por donde va|ya esta (listo|en camino)|mi pedido\??$|(si|cuando) (va a )?(viene|venir|llega|llegar)[\s?]*$|en cuanto (llega|me llega)|(la pizza|el pedido|mi pizza) (si )?(viene|va a venir|va a llegar))/;
 
 export function esPreguntaPorElPedido(texto: string): boolean {
   return PREGUNTA_POR_EL_PEDIDO.test(normalizarConsulta(texto));

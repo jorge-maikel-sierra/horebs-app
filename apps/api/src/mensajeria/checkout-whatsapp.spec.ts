@@ -5,6 +5,7 @@ import {
   direccionEscritaValida,
   esCancelar,
   esNombrePlausible,
+  esPregunta,
   esSaludoOIntencionDePedir,
   horaDe,
   metodoPagoDe,
@@ -364,4 +365,16 @@ describe('completarDireccion', () => {
     );
     expect(checkout.direccion).toBeUndefined();
   });
+});
+
+describe('esPregunta sin signo de pregunta (8 dic 2026)', () => {
+  it.each(['Puedes enviar foto', 'Q trae la pizza ingredientes', 'Y que trae'])(
+    '"%s" es una pregunta: no la contesta el paso de la dirección',
+    (texto) => expect(esPregunta(texto)).toBe(true),
+  );
+
+  it.each(['Calle 38#11A-31 barrio comunitario', 'Cr3 con 28a #47'])(
+    '"%s" no es una pregunta',
+    (texto) => expect(esPregunta(texto)).toBe(false),
+  );
 });

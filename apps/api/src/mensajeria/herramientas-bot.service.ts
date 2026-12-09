@@ -159,7 +159,13 @@ export class HerramientasBotService {
           `${i.cantidad}x ${i.producto_nombre}${i.variante_nombre ? ` (${i.variante_nombre})` : ''}`,
       )
       .join(', ');
-    return `Último pedido — estado: ${ultimo.estado}. Items: ${items}. Total: $${ultimo.total.toLocaleString('es-CO')}`;
+    // La caja guarda toda venta como entregada (PR #24): el 8 dic 2026 el
+    // modelo le dijo "ya fue entregado" a quien seguía esperando el domicilio.
+    const estado =
+      ultimo.canal === 'pos'
+        ? 'lo registró la caja y el sistema NO sabe si ya salió ni si se entregó. No le digas ningún estado: si pregunta cómo va, usá derivar_a_humano'
+        : ultimo.estado;
+    return `Último pedido — estado: ${estado}. Items: ${items}. Total: $${ultimo.total.toLocaleString('es-CO')}`;
   }
 
   private async textoClienteRegistrado(

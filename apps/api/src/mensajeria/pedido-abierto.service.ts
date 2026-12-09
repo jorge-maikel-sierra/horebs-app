@@ -8,8 +8,10 @@ import {
   BOTONES_DUDA,
   contarDuda,
   MAX_DUDAS_POR_PASO,
+  pedidoConValorVigente,
   TEXTO_PEDIDO_CORREGIDO,
   textoDuda,
+  textoTotalPedido,
 } from './pedido-abierto';
 import { PasoAEquipoService } from './paso-a-equipo.service';
 
@@ -78,6 +80,15 @@ export class PedidoAbiertoService {
     } else {
       await this.envios.texto(ctx, texto);
     }
+    return true;
+  }
+
+  /** "¿Cuánto es?" con el pedido ya hecho esta noche: su total real. false si no aplica. */
+  async contarTotal(ctx: ContextoCheckout): Promise<boolean> {
+    if (await this.hayPedidoAbierto(ctx)) return false;
+    const pedido = await this.historial.ultimoPedido(ctx.conversacionId);
+    if (!pedidoConValorVigente(pedido)) return false;
+    await this.envios.texto(ctx, textoTotalPedido(pedido));
     return true;
   }
 

@@ -16,7 +16,10 @@ const CTX: ContextoCheckout = {
 
 function crear(
   checkout: CheckoutWhatsapp | null,
-  opciones: { carrito?: number; ultimo?: { estado: string } | null } = {},
+  opciones: {
+    carrito?: number;
+    ultimo?: { estado: string; canal?: string; total?: number } | null;
+  } = {},
 ) {
   const envios = {
     obtener: jest.fn().mockResolvedValue(checkout),
@@ -169,5 +172,32 @@ describe('PedidoAbiertoService.saludarConPedidoEnCurso (6 dic 2026)', () => {
     const { servicio, envios } = crear(null, { ultimo: { estado } });
     await expect(servicio.saludarConPedidoEnCurso(CTX)).resolves.toBe(false);
     expect(envios.texto).not.toHaveBeenCalled();
+  });
+});
+
+describe('PedidoAbiertoService.contarTotal', () => {
+  it('con el pedido de esta noche en curso contesta su total', async () => {
+    const { servicio, envios } = crear(null, {
+      ultimo: { estado: 'confirmado', total: 30000 },
+    });
+    await expect(servicio.contarTotal(CTX)).resolves.toBe(true);
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('*$30.000*, con el domicilio incluido'),
+    );
+  });
+
+  it('con un pedido armándose no contesta: eso es del checkout', async () => {
+    const { servicio, envios } = crear(null, {
+      carrito: 1,
+      ultimo: { estado: 'confirmado', total: 30000 },
+    });
+    await expect(servicio.contarTotal(CTX)).resolves.toBe(false);
+    expect(envios.texto).not.toHaveBeenCalled();
+  });
+
+  it('sin pedido de esta noche devuelve false', async () => {
+    const { servicio } = crear(null);
+    await expect(servicio.contarTotal(CTX)).resolves.toBe(false);
   });
 });

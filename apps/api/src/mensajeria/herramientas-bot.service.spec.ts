@@ -164,6 +164,16 @@ describe('HerramientasBotService.ejecutar', () => {
     expect(texto).toContain('2x Pizza Hawaiana (Personal)');
   });
 
+  it('consultar_pedido de una venta de caja no dice "entregado" (8 dic 2026)', async () => {
+    const { servicio, pedidos } = crearServicio();
+    pedidos.buscarPorTelefono.mockResolvedValue([
+      { estado: 'entregado', canal: 'pos', total: 65000, items: [] },
+    ]);
+    const texto = await servicio.ejecutar('consultar_pedido', {}, CTX);
+    expect(texto).not.toContain('estado: entregado');
+    expect(texto).toContain('derivar_a_humano');
+  });
+
   it('derivar_a_humano delega en la derivación con el contexto de la conversación', async () => {
     const { servicio, derivacion } = crearServicio();
     await expect(servicio.ejecutar('derivar_a_humano', {}, CTX)).resolves.toBe(

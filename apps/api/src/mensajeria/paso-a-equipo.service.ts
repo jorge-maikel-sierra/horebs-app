@@ -28,6 +28,10 @@ export class PasoAEquipoService {
       telefono: ctx.telefono ?? null,
       conversacionId: ctx.conversacionId,
     });
+    // El 8 dic 2026 un cliente recibió "ya le avisé al equipo" tras cada
+    // "Ok" mientras una persona lo atendía: el chat sí se pasa, el texto no se repite.
+    const [ultimo] = await this.envios.ultimosMensajesBot(ctx);
+    if (ultimo === mensaje) return;
     await this.envios.texto(ctx, mensaje);
     const fueraDeHorario = textoEquipoFueraDeHorario(new Date());
     if (fueraDeHorario) await this.envios.texto(ctx, fueraDeHorario);

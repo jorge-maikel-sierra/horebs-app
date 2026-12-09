@@ -4,8 +4,10 @@ import {
   contarDuda,
   esDudaDelPedido,
   MAX_DUDAS_POR_PASO,
+  pedidoConValorVigente,
   respuestaCortaConPedido,
   textoDuda,
+  textoTotalPedido,
 } from './pedido-abierto';
 
 describe('esDudaDelPedido', () => {
@@ -73,4 +75,37 @@ describe('respuestaCortaConPedido', () => {
       expect(respuestaCortaConPedido(texto)).toBeNull();
     },
   );
+});
+
+describe('total del pedido recién hecho (8 dic 2026)', () => {
+  const PEDIDO = {
+    id: '31277c8d-0000-0000-0000-000000000000',
+    estado: 'confirmado',
+    modalidad: 'domicilio',
+    canal: 'whatsapp_bot',
+    total: 30000,
+  };
+
+  it('dice el total con el domicilio incluido', () => {
+    expect(textoTotalPedido(PEDIDO)).toBe(
+      'Tu pedido *#31277c8d* es por *$30.000*, con el domicilio incluido ✅',
+    );
+  });
+
+  it('para retirar no nombra el domicilio', () => {
+    expect(textoTotalPedido({ ...PEDIDO, modalidad: 'retiro' })).not.toContain(
+      'domicilio',
+    );
+  });
+
+  it.each([
+    [null, false],
+    [{ estado: 'cancelado' }, false],
+    [{ estado: 'entregado' }, false],
+    [{ estado: 'entregado', canal: 'pos' }, true],
+    [{ estado: 'en_camino' }, true],
+  ])('vigente(%j) = %s', (cambio, esperado) => {
+    const pedido = cambio === null ? null : { ...PEDIDO, ...cambio };
+    expect(pedidoConValorVigente(pedido)).toBe(esperado);
+  });
 });

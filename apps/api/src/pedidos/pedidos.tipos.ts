@@ -131,6 +131,8 @@ export interface PedidoDto {
 export interface PedidoResumenDto {
   id: string;
   estado: string;
+  /** 'pos' si lo registró la caja: nace entregado aunque no haya salido. */
+  canal: string;
   total: number;
   created_at: string;
   items: {
@@ -198,4 +200,5 @@ export interface PedidoDeConversacion {
   estado: string;
   modalidad: string;
   canal: string;
+  total: number;
 }

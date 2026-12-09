@@ -21,6 +21,7 @@ const CANALES_RECOMPRA = ['whatsapp', 'messenger'];
 interface FilaPedidoBot {
   id: string;
   estado: string;
+  canal: string;
   total: number;
   created_at: string;
   items_pedido: {
@@ -62,7 +63,7 @@ export class PedidosConsultasService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'id, estado, total, created_at, items_pedido(cantidad, variantes_producto(nombre, productos(nombre)))',
+        'id, estado, canal, total, created_at, items_pedido(cantidad, variantes_producto(nombre, productos(nombre)))',
       )
       .eq('cliente_id', cliente.id)
       .order('created_at', { ascending: false })
@@ -75,6 +76,7 @@ export class PedidosConsultasService {
     return (data ?? []).map((p) => ({
       id: p.id,
       estado: p.estado,
+      canal: p.canal,
       total: p.total,
       created_at: p.created_at,
       items: (p.items_pedido ?? []).map((i) => ({
@@ -314,7 +316,7 @@ export class PedidosConsultasService {
     const { data, error } = await this.supabase
       .getClient()
       .from('pedidos')
-      .select('id, estado, modalidad, canal')
+      .select('id, estado, modalidad, canal, total')
       .eq('conversacion_id', conversacionId)
       .gte('created_at', haceHoras(horas))
       .order('created_at', { ascending: false })
