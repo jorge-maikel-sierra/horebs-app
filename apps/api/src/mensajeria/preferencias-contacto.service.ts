@@ -4,6 +4,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { BOTON } from './checkout-whatsapp';
 import { ConversacionesService } from './conversaciones.service';
 import { MetaGraphService } from './meta-graph.service';
+import { columnasDeEntrega, type EntregaWhatsapp } from './entregas-whatsapp';
 import type { EventoEntrante } from './parseo-webhook';
 
 export const TEXTO_BAJA_PROMOCIONES =
@@ -56,5 +57,22 @@ export class PreferenciasContactoService {
     this.logger.log(
       `Contacto dado de baja de las plantillas: …${telefono.slice(-DIGITOS_VISIBLES)}`,
     );
+  }
+
+  /**
+   * Entregado, leído o fallido de las plantillas enviadas. Los mensajes que
+   * no son plantillas no tienen fila: el update no toca nada.
+   */
+  async registrarEntregas(entregas: EntregaWhatsapp[]): Promise<void> {
+    const db = this.supabase.getClient();
+    for (const entrega of entregas) {
+      const { columna, valores } = columnasDeEntrega(entrega);
+      const { error } = await db
+        .from('envios_plantilla')
+        .update(valores)
+        .eq('mensaje_id', entrega.mensajeId)
+        .is(columna, null);
+      if (error) throw errorDeBase(error);
+    }
   }
 }

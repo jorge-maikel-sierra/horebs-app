@@ -211,3 +211,24 @@ describe('MetaGraphService — catálogo nativo', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('MetaGraphService — plantillas', () => {
+  it('devuelve el wamid de la plantilla enviada para seguir su entrega', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ messages: [{ id: 'wamid.ABC' }] }),
+    })) as never;
+    const id = await crearServicio().enviarPlantilla('573001112233', {
+      type: 'template',
+    });
+    expect(id).toBe('wamid.ABC');
+  });
+
+  it('sin cuerpo legible devuelve null en vez de fallar', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true })) as never;
+    const id = await crearServicio().enviarPlantilla('573001112233', {
+      type: 'template',
+    });
+    expect(id).toBeNull();
+  });
+});

@@ -5,6 +5,7 @@ import type {
   ConversacionCompleta,
   MensajeConversacion,
 } from './conversaciones.tipos';
+import type { EntregaWhatsapp } from './entregas-whatsapp';
 import type { EventoEntrante } from './parseo-webhook';
 import {
   esBajaDePlantillas,
@@ -33,6 +34,18 @@ export class EfectosEntranteService {
       this.archivos.guardarEnSegundoPlano(mensaje, evento.media);
     // La baja vale aunque una persona esté atendiendo la conversación.
     if (esBajaDePlantillas(evento)) this.darDeBaja(evento, conversacion);
+  }
+
+  /** Estados de entrega de las plantillas (webhook `statuses`). */
+  registrarEntregas(entregas: EntregaWhatsapp[]): void {
+    if (entregas.length === 0) return;
+    this.preferencias
+      .registrarEntregas(entregas)
+      .catch((err: Error) =>
+        this.logger.error(
+          `No se pudieron guardar las entregas de plantillas: ${err.message}`,
+        ),
+      );
   }
 
   private darDeBaja(
