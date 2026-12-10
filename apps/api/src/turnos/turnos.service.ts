@@ -8,6 +8,15 @@ import { SupabaseService } from '../supabase/supabase.service';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { errorDeBase } from '../common/error-de-base';
 import { estadoVencimiento, type EstadoVencimiento } from './turno-reglas';
+import {
+  ESTADOS_FUERA_DEL_TURNO,
+  filtroRangoTurno,
+  sumarVentas,
+  type PedidoDelTurno,
+  type ResumenVentasDto,
+} from './resumen-ventas';
+
+export type { ResumenVentasDto } from './resumen-ventas';
 
 export interface TurnoDto {
   id: string;
@@ -19,14 +28,6 @@ export interface TurnoDto {
   monto_final_contado: number | null;
   notas_cierre: string | null;
   estado: 'abierto' | 'cerrado';
-}
-
-export interface ResumenVentasDto {
-  total_efectivo: number;
-  total_transferencia: number;
-  total_tarjeta: number;
-  total_ventas: number;
-  cantidad_ventas: number;
 }
 
 export interface TurnoActualDto extends EstadoVencimiento {
@@ -53,8 +54,10 @@ const TURNO_SELECT =
  * El turno delimita un rango de tiempo sobre un único mostrador físico
  * (nunca hay dos turnos "abierto" a la vez, ver índice único en la
  * migración). Por eso el resumen de ventas se calcula por rango de
- * fecha sobre pedidos con canal='pos', sin necesidad de enlazar cada
- * pedido a su turno.
+ * fecha, sin enlazar cada pedido a su turno. Entran todos los canales, no
+ * solo la caja: la plata de los pedidos del bot y la web (efectivo del
+ * domiciliario, transferencias a la misma cuenta) también se cuadra en el
+ * cierre (el 9 dic 2026 quedaron por fuera $55.000).
  */
 function esMontoValido(monto: unknown): monto is number {
   return typeof monto === 'number' && Number.isFinite(monto) && monto >= 0;
@@ -170,32 +173,13 @@ export class TurnosService {
     desde: string,
     hasta: string | null,
   ): Promise<ResumenVentasDto> {
-    let query = client
+    const { data, error } = await client
       .from('pedidos')
-      .select('metodo_pago, total')
-      .eq('canal', 'pos')
-      .gte('created_at', desde);
-    if (hasta) query = query.lte('created_at', hasta);
-
-    const { data, error } = await query;
+      .select('canal, metodo_pago, total')
+      .not('estado', 'in', `(${ESTADOS_FUERA_DEL_TURNO.join(',')})`)
+      .or(filtroRangoTurno(desde, hasta))
+      .returns<PedidoDelTurno[]>();
     if (error) throw errorDeBase(error);
-
-    const resumen: ResumenVentasDto = {
-      total_efectivo: 0,
-      total_transferencia: 0,
-      total_tarjeta: 0,
-      total_ventas: 0,
-      cantidad_ventas: data?.length ?? 0,
-    };
-    for (const pedido of data ?? []) {
-      resumen.total_ventas += pedido.total;
-      if (pedido.metodo_pago === 'efectivo')
-        resumen.total_efectivo += pedido.total;
-      else if (pedido.metodo_pago === 'transferencia')
-        resumen.total_transferencia += pedido.total;
-      else if (pedido.metodo_pago === 'tarjeta')
-        resumen.total_tarjeta += pedido.total;
-    }
-    return resumen;
+    return sumarVentas(data ?? []);
   }
 }
