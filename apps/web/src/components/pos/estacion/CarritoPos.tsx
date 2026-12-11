@@ -36,19 +36,19 @@ const ORIGENES = [
 type ClienteBusqueda = { id: string; nombre: string; apellido: string | null; telefono: string | null; direccion: string | null };
 export type SaldoPuntos = { puntos: number; valorPuntoPesos: number; puntosMinimoCanje: number };
 
-function CampoCliente({ datos, onCambio, onSaldo }: { datos: DatosServicio; onCambio: (c: Partial<DatosServicio>) => void; onSaldo: (s: SaldoPuntos | null) => void }) {
+function CampoCliente({ datos, onCambio, onSaldo, demo }: { datos: DatosServicio; onCambio: (c: Partial<DatosServicio>) => void; onSaldo: (s: SaldoPuntos | null) => void; demo: boolean }) {
   const [resultados, setResultados] = useState<ClienteBusqueda[]>([]);
 
   // Clientes frecuentes: se busca por teléfono o nombre en la misma base de Clientes.
   useEffect(() => {
     const q = datos.telefono.trim();
-    if (q.length < 4) return;
+    if (q.length < 4 || demo) return;
     const t = setTimeout(async () => {
       const res = await adminFetch(`/admin/clientes?q=${encodeURIComponent(q)}`);
       if (res.ok) setResultados(((await res.json()) as ClienteBusqueda[]).slice(0, 4));
     }, 300);
     return () => clearTimeout(t);
-  }, [datos.telefono]);
+  }, [datos.telefono, demo]);
 
   const visibles = datos.telefono.trim().length < 4 ? [] : resultados;
 
@@ -59,7 +59,7 @@ function CampoCliente({ datos, onCambio, onSaldo }: { datos: DatosServicio; onCa
       direccion: datos.servicio === 'domicilio' && !datos.direccion ? (c.direccion ?? '') : datos.direccion,
     });
     setResultados([]);
-    if (c.telefono) {
+    if (c.telefono && !demo) {
       const res = await adminFetch(`/puntos/saldo?telefono=${encodeURIComponent(c.telefono)}`);
       onSaldo(res.ok ? ((await res.json()) as SaldoPuntos | null) : null);
     }
@@ -155,6 +155,7 @@ export default function CarritoPos({
   onEditar,
   onCobrar,
   onVaciar,
+  demo = false,
 }: {
   lineas: Linea[];
   catalogo: Producto[];
@@ -175,6 +176,7 @@ export default function CarritoPos({
   onEditar: (id: string) => void;
   onCobrar: () => void;
   onVaciar: () => void;
+  demo?: boolean;
 }) {
   const puedeCanjear = Boolean(saldo && saldo.puntos >= saldo.puntosMinimoCanje && datos.telefono.trim());
   const falta =
@@ -217,7 +219,7 @@ export default function CarritoPos({
         {datos.servicio === 'recoger' && (
           <input aria-label="Hora estimada" className={campo} placeholder="Hora estimada (ej. 7:30 p. m.)" value={datos.horaEstimada} onChange={(e) => onCambioDatos({ horaEstimada: e.target.value })} maxLength={20} />
         )}
-        <CampoCliente datos={datos} onCambio={onCambioDatos} onSaldo={onSaldo} />
+        <CampoCliente datos={datos} onCambio={onCambioDatos} onSaldo={onSaldo} demo={demo} />
         {datos.servicio === 'domicilio' && (
           <div className="space-y-2">
             <input aria-label="Dirección de entrega" className={campo} placeholder="Dirección *" value={datos.direccion} onChange={(e) => onCambioDatos({ direccion: e.target.value })} maxLength={200} />
@@ -237,7 +239,7 @@ export default function CarritoPos({
             <select aria-label="Origen de la venta" className={campo} value={datos.origen} onChange={(e) => onCambioDatos({ origen: e.target.value, campanaId: null })}>
               {ORIGENES.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
             </select>
-            <SelectorCampana valor={datos.campanaId} origen={datos.origen as never} onCambio={(c) => onCambioDatos({ campanaId: c })} />
+            {!demo && <SelectorCampana valor={datos.campanaId} origen={datos.origen as never} onCambio={(c) => onCambioDatos({ campanaId: c })} />}
           </div>
         </details>
       </div>

@@ -68,7 +68,7 @@ function Tarjeta({
       </div>
       <div className="flex items-end justify-between gap-2 p-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold">{esAdicional(p) ? nombreAdicional(p) : nombreCorto(p)}</p>
+          <p className="line-clamp-2 text-sm font-bold">{esAdicional(p) ? nombreAdicional(p) : nombreCorto(p)}</p>
           <p className="text-sm text-[color:var(--pos-secundario)]">
             {precio === null ? 'Sin precio' : `${desde ? 'Desde ' : ''}${formatPrecio(precio)}`}
           </p>
@@ -167,7 +167,7 @@ export default function CatalogoPos({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 pt-2 md:pb-4">
         {error ? (
           <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-4 text-sm text-[color:var(--pos-error)]">{error}</p>
         ) : cargando ? (
