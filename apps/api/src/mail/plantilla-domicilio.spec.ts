@@ -1,5 +1,6 @@
 import {
   construirHtmlDomicilio,
+  construirTextoDomicilio,
   type NotificacionDomicilio,
 } from './plantilla-domicilio';
 
@@ -59,5 +60,27 @@ describe('construirHtmlDomicilio', () => {
     expect(html).not.toContain('<img');
     expect(html).not.toContain('"onmouseover="x');
     expect(normalizar(html)).toMatchSnapshot();
+  });
+
+  it('muestra cada pizza con primer y segundo sabor, adicionales, quitar, cocción y observaciones', () => {
+    const notas =
+      '1× ½ Hawaiana / ½ Pepperoni Grande · + Borde de queso (toda la pizza) · Quitar/cambiar: sin cebolla · Cocción: bien cocida · Obs.: cortar en 8\nDescuento: $5.000';
+    const html = construirHtmlDomicilio({ ...base, notas });
+    for (const texto of [
+      'Primer sabor',
+      'Segundo sabor',
+      'Adicional',
+      'Quitar / sustituir',
+      'Cocción',
+      'Observaciones',
+      'cortar en 8',
+      'Descuento: $5.000',
+    ]) {
+      expect(html).toContain(texto);
+    }
+    const texto = construirTextoDomicilio({ ...base, notas });
+    expect(texto).toContain('Segundo sabor: Pepperoni');
+    expect(texto).toContain('Cocción: bien cocida');
+    expect(texto).toContain('Notas: Descuento: $5.000');
   });
 });
