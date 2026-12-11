@@ -28,15 +28,15 @@ function Pizza({ item }: { item: ItemCocina }) {
     <li className="flex gap-3">
       <span
         aria-label={`${item.cantidad} unidades`}
-        className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-brand-navy px-2 text-2xl font-extrabold text-white"
+        className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-[color:var(--pos-lateral)] px-2 text-2xl font-extrabold text-white"
       >
         {item.cantidad}×
       </span>
       <div className="min-w-0">
-        <p className="text-xl font-bold leading-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
+        <p className="text-xl font-bold leading-tight text-[color:var(--pos-texto)] sm:text-2xl">
           {item.producto}
           {item.variante && (
-            <span className="ml-2 inline-block rounded-lg bg-zinc-200 px-2 py-0.5 align-middle text-base font-bold text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100">
+            <span className="ml-2 inline-block rounded-lg bg-[color:var(--pos-suave)] px-2 py-0.5 align-middle text-base font-bold text-[color:var(--pos-primario)]">
               {item.variante}
             </span>
           )}
@@ -46,7 +46,7 @@ function Pizza({ item }: { item: ItemCocina }) {
             {item.ingredientes.map((ing) => (
               <li
                 key={ing}
-                className="rounded-full border border-zinc-300 bg-white px-3 py-1 text-base font-medium capitalize text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+                className="rounded-full border border-[color:var(--pos-borde)] bg-[color:var(--pos-fondo)] px-3 py-1 text-base font-medium capitalize text-[color:var(--pos-texto)]"
               >
                 {ing}
               </li>
@@ -60,20 +60,20 @@ function Pizza({ item }: { item: ItemCocina }) {
 
 function Extras({ extras }: { extras: ItemCocina[] }) {
   return (
-    <div className="rounded-xl border-2 border-dashed border-brand-orange p-3">
-      <p className="text-sm font-bold uppercase tracking-wide text-zinc-600 dark:text-zinc-300">
+    <div className="rounded-xl border-2 border-dashed border-[color:var(--pos-primario)] p-3">
+      <p className="text-sm font-bold uppercase tracking-wide text-[color:var(--pos-secundario)]">
         Extras
       </p>
       <ul className="mt-1.5 space-y-1">
         {extras.map((e, i) => (
           <li
             key={`${e.producto}-${e.variante}-${i}`}
-            className="text-xl font-bold text-zinc-900 dark:text-zinc-50"
+            className="text-xl font-bold text-[color:var(--pos-texto)]"
           >
             + {e.cantidad > 1 && `${e.cantidad}× `}
             {e.producto}
             {e.variante && (
-              <span className="ml-1.5 text-base font-semibold text-zinc-600 dark:text-zinc-300">
+              <span className="ml-1.5 text-base font-semibold text-[color:var(--pos-secundario)]">
                 ({e.variante})
               </span>
             )}
@@ -97,9 +97,9 @@ function Boton({
 }) {
   const nuevo = esNuevo(pedido);
   const color = nuevo
-    ? 'bg-brand-navy text-white'
+    ? 'bg-[color:var(--pos-primario)] text-white hover:bg-[color:var(--pos-primario-hover)]'
     : confirmando
-      ? 'bg-amber-400 text-zinc-900'
+      ? 'bg-[color:var(--pos-acento)] text-[color:var(--pos-lateral)]'
       : 'bg-green-700 text-white';
   const texto = nuevo
     ? 'Empezar a preparar'
@@ -137,17 +137,17 @@ export default function TarjetaCocina({
   const espera = textoEspera(minutosDesde(pedido.created_at, ahora));
 
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-4 pl-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <article className="relative overflow-hidden rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4 pl-6 text-[color:var(--pos-texto)] shadow-sm">
       <span
         aria-hidden="true"
         className={`absolute inset-y-0 left-0 w-2.5 ${FRANJA[urgencia]}`}
       />
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-50">
+          <p className="text-2xl font-extrabold">
             #{pedido.numero}
           </p>
-          <p className="truncate text-base font-semibold text-zinc-600 dark:text-zinc-300">
+          <p className="truncate text-base font-semibold text-[color:var(--pos-secundario)]">
             {pedido.cliente || 'Sin nombre'}
           </p>
         </div>
@@ -158,14 +158,14 @@ export default function TarjetaCocina({
           >
             {espera}
           </p>
-          <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm font-semibold text-[color:var(--pos-secundario)]">
             esperando
           </p>
         </div>
       </header>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <span className="rounded-full bg-zinc-900 px-3 py-1 text-base font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <span className="rounded-full bg-[color:var(--pos-lateral)] px-3 py-1 text-base font-bold text-white">
           {MODALIDAD_COCINA[pedido.modalidad] ?? pedido.modalidad}
         </span>
         {pedido.programado_para && (
@@ -174,7 +174,7 @@ export default function TarjetaCocina({
           </span>
         )}
         {pedido.estado === 'pendiente' && (
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-base font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <span className="rounded-full bg-[color:var(--pos-aviso-suave)] px-3 py-1 text-base font-bold text-[color:var(--pos-aviso)]">
             Sin confirmar
           </span>
         )}
@@ -193,7 +193,7 @@ export default function TarjetaCocina({
       )}
 
       {pedido.notas && (
-        <p className="mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-lg font-semibold text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+        <p className="mt-4 rounded-xl whitespace-pre-line border-2 border-[color:var(--pos-acento)] bg-[color:var(--pos-aviso-suave)] p-3 text-lg font-semibold text-[color:var(--pos-aviso)]">
           <span className="mr-1.5" aria-hidden="true">
             ⚠
           </span>
