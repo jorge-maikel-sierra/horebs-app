@@ -28,7 +28,7 @@ const TIPO_LABEL: Record<string, string> = {
 
 const TIPO_COLOR: Record<string, string> = {
   compra: 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-400',
-  venta: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+  venta: 'bg-[color:var(--pos-fondo)] text-[color:var(--pos-secundario)]',
   ajuste: 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-400',
   reversion: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400',
   merma: 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-400',
@@ -61,19 +61,19 @@ export default function InventarioMovimientosPage() {
   }, [filtroTipo]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Inventario</h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Historial de entradas y salidas de stock.
       </p>
       <InventarioTabs />
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <label className="text-sm text-zinc-600 dark:text-zinc-400">Tipo:</label>
+        <label className="text-sm text-[color:var(--pos-secundario)]">Tipo:</label>
         <select
           value={filtroTipo}
           onChange={(e) => setFiltroTipo(e.target.value)}
-          className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+          className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
         >
           <option value="">Todos</option>
           {Object.entries(TIPO_LABEL).map(([valor, label]) => (
@@ -87,7 +87,7 @@ export default function InventarioMovimientosPage() {
       {cargando && <CargandoSkeleton />}
       {error && <p className="mt-6 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!cargando && !error && movimientos.length === 0 && (
-        <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-6 text-sm text-[color:var(--pos-secundario)]">
           No hay movimientos registrados todavía.
         </p>
       )}
@@ -95,7 +95,7 @@ export default function InventarioMovimientosPage() {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 uppercase dark:border-zinc-800 dark:text-zinc-400">
+            <tr className="border-b border-[color:var(--pos-borde)] text-left text-xs text-[color:var(--pos-secundario)] uppercase">
               <th className="py-2 pr-2">Fecha</th>
               <th className="py-2 pr-2">Insumo</th>
               <th className="py-2 pr-2">Tipo</th>
@@ -105,11 +105,11 @@ export default function InventarioMovimientosPage() {
           </thead>
           <tbody>
             {movimientos.map((m) => (
-              <tr key={m.id} className="border-b border-zinc-100 dark:border-zinc-900">
-                <td className="py-2 pr-2 text-zinc-500 dark:text-zinc-400">
+              <tr key={m.id} className="border-b border-[color:var(--pos-borde)]">
+                <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
                   {formatFechaHora(m.created_at)}
                 </td>
-                <td className="py-2 pr-2 font-medium text-zinc-900 dark:text-zinc-50">
+                <td className="py-2 pr-2 font-medium text-[color:var(--pos-texto)]">
                   {m.insumo_nombre}
                 </td>
                 <td className="py-2 pr-2">
@@ -129,7 +129,7 @@ export default function InventarioMovimientosPage() {
                   {m.cantidad_g >= 0 ? '+' : ''}
                   {formatCantidad(m.cantidad_g, m.unidad_medida)}
                 </td>
-                <td className="py-2 pr-2 text-zinc-600 dark:text-zinc-400">
+                <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
                   {m.motivo ?? (m.referencia_tipo === 'pedido' ? 'Pedido' : '—')}
                 </td>
               </tr>

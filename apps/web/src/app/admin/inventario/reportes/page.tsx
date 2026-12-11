@@ -26,10 +26,10 @@ type Reporte = {
 
 function Tarjeta({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
-    <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <p className="text-xs font-medium text-zinc-500 uppercase dark:text-zinc-400">{titulo}</p>
-      <p className="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-50">{valor}</p>
-      {nota && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{nota}</p>}
+    <div className="rounded-lg border border-[color:var(--pos-borde)] p-4">
+      <p className="text-xs font-medium text-[color:var(--pos-secundario)] uppercase">{titulo}</p>
+      <p className="mt-1 text-2xl font-bold text-[color:var(--pos-texto)]">{valor}</p>
+      {nota && <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">{nota}</p>}
     </div>
   );
 }
@@ -57,9 +57,9 @@ export default function InventarioReportesPage() {
       : null;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Inventario</h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Costo, valorización y alertas del inventario.
       </p>
       <InventarioTabs />
@@ -103,8 +103,8 @@ export default function InventarioReportesPage() {
               </h2>
               <ul className="mt-2 space-y-1 text-sm">
                 {reporte.insumosStockNegativo.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-3 border-b border-zinc-100 py-1 dark:border-zinc-900">
-                    <span className="text-zinc-900 dark:text-zinc-50">{i.nombre}</span>
+                  <li key={i.id} className="flex justify-between gap-3 border-b border-[color:var(--pos-borde)] py-1">
+                    <span className="text-[color:var(--pos-texto)]">{i.nombre}</span>
                     <span className="font-semibold text-red-600 dark:text-red-400">
                       {formatCantidad(i.stock_actual_g, i.unidad_medida)}
                     </span>
@@ -124,9 +124,9 @@ export default function InventarioReportesPage() {
               </h2>
               <ul className="mt-2 space-y-1 text-sm">
                 {reporte.insumosStockBajo.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-3 border-b border-zinc-100 py-1 dark:border-zinc-900">
-                    <span className="text-zinc-900 dark:text-zinc-50">{i.nombre}</span>
-                    <span className="text-zinc-500 dark:text-zinc-400">
+                  <li key={i.id} className="flex justify-between gap-3 border-b border-[color:var(--pos-borde)] py-1">
+                    <span className="text-[color:var(--pos-texto)]">{i.nombre}</span>
+                    <span className="text-[color:var(--pos-secundario)]">
                       {formatCantidad(i.stock_actual_g, i.unidad_medida)} / mínimo{' '}
                       {formatCantidad(i.stock_minimo_g, i.unidad_medida)}
                     </span>
