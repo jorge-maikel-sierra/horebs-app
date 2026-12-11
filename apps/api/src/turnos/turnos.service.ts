@@ -7,10 +7,12 @@ import {
 import { SupabaseService } from '../supabase/supabase.service';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { errorDeBase } from '../common/error-de-base';
+import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import { estadoVencimiento, type EstadoVencimiento } from './turno-reglas';
 import {
   ESTADOS_FUERA_DEL_TURNO,
   filtroRangoTurno,
+  cajaEsperada,
   sumarVentas,
   type PedidoDelTurno,
   type ResumenVentasDto,
@@ -33,6 +35,7 @@ export interface TurnoDto {
 export interface TurnoActualDto extends EstadoVencimiento {
   turno: TurnoDto | null;
   resumen: ResumenVentasDto | null;
+  monto_esperado_efectivo: number | null;
 }
 
 /** Body de `PATCH /turnos/actual` al cerrar: ambos campos son opcionales. */
@@ -46,6 +49,8 @@ export interface TurnoCerradoDto extends TurnoDto {
   monto_esperado_efectivo: number;
   diferencia_caja: number | null;
 }
+
+const CLAVE_PAGO_DOMICILIARIO = 'pago_domiciliario';
 
 const TURNO_SELECT =
   'id, abierto_por, monto_inicial, abierto_en, cerrado_por, cerrado_en, monto_final_contado, notas_cierre, estado';
@@ -71,13 +76,20 @@ export class TurnosService {
     const client = this.supabase.getClient();
     const turno = await this.buscarTurnoAbierto(client);
     if (!turno) {
-      return { turno: null, resumen: null, vencido: false, dias_abierto: 0 };
+      return {
+        turno: null,
+        resumen: null,
+        monto_esperado_efectivo: null,
+        vencido: false,
+        dias_abierto: 0,
+      };
     }
 
     const resumen = await this.calcularResumen(client, turno.abierto_en, null);
     return {
       turno,
       resumen,
+      monto_esperado_efectivo: cajaEsperada(turno.monto_inicial, resumen),
       ...estadoVencimiento(turno.abierto_en, new Date()),
     };
   }
@@ -144,7 +156,7 @@ export class TurnosService {
       .single();
     if (error) throw errorDeBase(error);
 
-    const montoEsperadoEfectivo = turno.monto_inicial + resumen.total_efectivo;
+    const montoEsperadoEfectivo = cajaEsperada(turno.monto_inicial, resumen);
     return {
       ...actualizado,
       resumen,
@@ -175,11 +187,29 @@ export class TurnosService {
   ): Promise<ResumenVentasDto> {
     const { data, error } = await client
       .from('pedidos')
-      .select('canal, metodo_pago, total')
+      .select('canal, modalidad, metodo_pago, total')
       .not('estado', 'in', `(${ESTADOS_FUERA_DEL_TURNO.join(',')})`)
       .or(filtroRangoTurno(desde, hasta))
       .returns<PedidoDelTurno[]>();
     if (error) throw errorDeBase(error);
-    return sumarVentas(data ?? []);
+    return sumarVentas(data ?? [], await this.pagoPorDomicilio(client));
+  }
+
+  /**
+   * Lo que se lleva el domiciliario por cada domicilio cobrado en efectivo.
+   * Editable en `configuracion.pago_domiciliario` (0 lo apaga); sin fila vale
+   * el costo del domicilio.
+   */
+  private async pagoPorDomicilio(client: SupabaseClient): Promise<number> {
+    const { data, error } = await client
+      .from('configuracion')
+      .select('valor')
+      .eq('clave', CLAVE_PAGO_DOMICILIARIO)
+      .maybeSingle<{ valor: string | null }>();
+    if (error) throw errorDeBase(error);
+    const valor = Number(data?.valor);
+    return data?.valor && Number.isFinite(valor) && valor >= 0
+      ? valor
+      : COSTO_DOMICILIO_DEFAULT;
   }
 }
