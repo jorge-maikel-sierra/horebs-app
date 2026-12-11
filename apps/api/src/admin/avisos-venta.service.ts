@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MailService } from '../mail/mail.service';
 import { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
 import { waIdColombia } from '../mensajeria/conversiones-meta.service';
 import { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
@@ -23,14 +22,14 @@ const ORIGENES_DE_WHATSAPP: (OrigenVenta | null)[] = [
  * puede tumbar la venta: el Purchase a Meta (por el anuncio Click-to-WhatsApp
  * si el cliente llegó así, y si no con sus datos cifrados), el anuncio del
  * que vino el cliente para el panel, la confirmación por el chat del bot si
- * el pedido se cerró ahí y el correo al domiciliario.
+ * el pedido se cerró ahí. El correo al domiciliario ya no sale aquí: sale al
+ * asignarlo en Domicilios.
  */
 @Injectable()
 export class AvisosVentaService {
   private readonly logger = new Logger(AvisosVentaService.name);
 
   constructor(
-    private readonly mail: MailService,
     private readonly conversionesCaja: ConversionesCajaService,
     private readonly origenes: OrigenConversacionService,
     private readonly avisoChat: AvisoVentaCajaService,
@@ -42,7 +41,7 @@ export class AvisosVentaService {
     items: ItemVentaCalculado[];
     notas: string | null;
   }): void {
-    const { pedido, cliente, items, notas } = venta;
+    const { pedido, cliente, items } = venta;
     this.conversionesCaja.avisarVenta({
       pedidoId: pedido.id,
       total: Number(pedido.total),
@@ -57,25 +56,6 @@ export class AvisosVentaService {
     });
     this.ligarAnuncio(pedido, cliente);
     this.avisoChat.avisar(pedido, cliente.telefono);
-
-    if (pedido.modalidad !== 'domicilio' || !pedido.direccion_entrega) return;
-    this.mail.enviarNotificacionDomicilio({
-      pedidoId: pedido.id,
-      clienteNombre: cliente.nombre,
-      clienteTelefono: cliente.telefono,
-      direccionEntrega: pedido.direccion_entrega,
-      items: items.map((i) => ({
-        cantidad: i.cantidad,
-        nombre: i.variante_nombre
-          ? `${i.producto_nombre} (${i.variante_nombre})`
-          : i.producto_nombre,
-        precioUnitario: i.precio_unitario,
-      })),
-      costoDomicilio: pedido.costo_domicilio,
-      metodoPago: pedido.metodo_pago,
-      total: pedido.total,
-      notas,
-    });
   }
 
   /**

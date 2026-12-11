@@ -206,8 +206,6 @@ export interface EditarPedidoInput {
   estado?: string;
   /** `true` marca como pagado un pedido que salió a cocina sin cobrar. */
   cobrado?: boolean;
-  /** Texto vacío quita al domiciliario asignado. */
-  domiciliario?: string;
   items?: ItemVentaInput[];
 }
 

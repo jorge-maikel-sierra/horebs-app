@@ -312,11 +312,13 @@ export class MailService {
   }
 
   private async enviar(datos: NotificacionDomicilio): Promise<void> {
-    const destino = await this.destinoDeAlertas(
-      'No hay correo de domiciliario activo — se omite el envío ' +
-        `para el pedido ${datos.pedidoId}.`,
-    );
-    if (!destino) return;
+    const destino = datos.destinatario
+      ? [datos.destinatario]
+      : await this.destinoDeAlertas(
+          'No hay correo de domiciliario activo — se omite el envío ' +
+            `para el pedido ${datos.pedidoId}.`,
+        );
+    if (!destino || !this.apiKey) return;
 
     const itemsTexto = datos.items
       .map(

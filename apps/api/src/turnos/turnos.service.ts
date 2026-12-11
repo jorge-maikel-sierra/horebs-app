@@ -50,6 +50,19 @@ export interface TurnoCerradoDto extends TurnoDto {
   diferencia_caja: number | null;
 }
 
+/** Una fila del historial de cierres de caja. */
+export interface CierreHistorialDto {
+  id: string;
+  abierto_en: string;
+  cerrado_en: string;
+  monto_inicial: number;
+  monto_final_contado: number | null;
+  monto_esperado_efectivo: number;
+  diferencia_caja: number | null;
+}
+
+const CIERRES_POR_DEFECTO = 10;
+
 const CLAVE_PAGO_DOMICILIARIO = 'pago_domiciliario';
 
 const TURNO_SELECT =
@@ -92,6 +105,43 @@ export class TurnosService {
       monto_esperado_efectivo: cajaEsperada(turno.monto_inicial, resumen),
       ...estadoVencimiento(turno.abierto_en, new Date()),
     };
+  }
+
+  /** Últimos cierres, el más reciente primero; el esperado se recalcula con el rango de cada turno. */
+  async listarCierres(
+    limite = CIERRES_POR_DEFECTO,
+  ): Promise<CierreHistorialDto[]> {
+    const client = this.supabase.getClient();
+    const { data, error } = await client
+      .from('turnos')
+      .select(TURNO_SELECT)
+      .eq('estado', 'cerrado')
+      .order('cerrado_en', { ascending: false })
+      .limit(limite)
+      .returns<TurnoDto[]>();
+    if (error) throw errorDeBase(error);
+    return Promise.all(
+      (data ?? []).map(async (t) => {
+        const resumen = await this.calcularResumen(
+          client,
+          t.abierto_en,
+          t.cerrado_en,
+        );
+        const esperado = cajaEsperada(t.monto_inicial, resumen);
+        return {
+          id: t.id,
+          abierto_en: t.abierto_en,
+          cerrado_en: t.cerrado_en ?? t.abierto_en,
+          monto_inicial: t.monto_inicial,
+          monto_final_contado: t.monto_final_contado,
+          monto_esperado_efectivo: esperado,
+          diferencia_caja:
+            t.monto_final_contado === null
+              ? null
+              : t.monto_final_contado - esperado,
+        };
+      }),
+    );
   }
 
   async abrir(montoInicial: number, usuarioId: string): Promise<TurnoDto> {

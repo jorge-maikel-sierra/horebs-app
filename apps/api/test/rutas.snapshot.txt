@@ -81,6 +81,7 @@ GET /nomina/yo/semana-actual
 GET /pedidos/:id
 GET /puntos/saldo
 GET /turnos/actual
+GET /turnos/cierres
 GET /webhooks/instagram
 GET /webhooks/messenger
 GET /webhooks/whatsapp
@@ -139,6 +140,7 @@ POST /webhooks/instagram
 POST /webhooks/messenger
 POST /webhooks/whatsapp
 PUT /admin/mensajeria/perfil/:canal
+PUT /admin/pedidos/:id/domiciliario
 PUT /admin/push/suscripciones
 PUT /blog/posts/:slug/likes/yo
 PUT /nomina/semanas/:id/asistencia/:fecha

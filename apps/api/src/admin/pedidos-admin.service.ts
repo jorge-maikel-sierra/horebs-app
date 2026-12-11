@@ -50,14 +50,12 @@ function validarCambios(cambios: EditarPedidoInput): void {
 
 function payloadDeCambios(
   cambios: EditarPedidoInput,
-): Record<string, string | number | null> {
-  const payload: Record<string, string | number | null> = {};
+): Record<string, string | number> {
+  const payload: Record<string, string | number> = {};
   if (cambios.metodo_pago !== undefined)
     payload.metodo_pago = cambios.metodo_pago;
   if (cambios.estado !== undefined) payload.estado = cambios.estado;
   if (cambios.cobrado) payload.pago_estado = 'pagado';
-  if (cambios.domiciliario !== undefined)
-    payload.domiciliario = cambios.domiciliario.trim() || null;
   return payload;
 }
 
@@ -184,7 +182,7 @@ export class PedidosAdminService {
   private async actualizarPedido(
     client: SupabaseClient,
     id: string,
-    payload: Record<string, string | number | null>,
+    payload: Record<string, string | number>,
   ): Promise<void> {
     if (Object.keys(payload).length === 0) return;
     const { error } = await client.from('pedidos').update(payload).eq('id', id);

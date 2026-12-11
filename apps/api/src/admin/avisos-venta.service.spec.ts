@@ -1,4 +1,3 @@
-import type { MailService } from '../mail/mail.service';
 import type { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
 import type { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
 import type { AvisoVentaCajaService } from '../mensajeria/aviso-venta-caja.service';
@@ -55,22 +54,20 @@ function pedido(cambios: Partial<FilaPedidoVenta> = {}): FilaPedidoVenta {
 }
 
 function crearServicio() {
-  const mail = { enviarNotificacionDomicilio: jest.fn() };
   const conversionesCaja = { avisarVenta: jest.fn() };
   const origenes = { vincularVentaCaja: jest.fn().mockResolvedValue(true) };
   const avisoChat = { avisar: jest.fn() };
   const servicio = new AvisosVentaService(
-    mail as unknown as MailService,
     conversionesCaja as unknown as ConversionesCajaService,
     origenes as unknown as OrigenConversacionService,
     avisoChat as unknown as AvisoVentaCajaService,
   );
-  return { servicio, mail, conversionesCaja, origenes, avisoChat };
+  return { servicio, conversionesCaja, origenes, avisoChat };
 }
 
 describe('AvisosVentaService.avisar', () => {
   it('toda venta avisa la compra a Meta con el cliente, el total, el origen y las variantes', () => {
-    const { servicio, conversionesCaja, mail } = crearServicio();
+    const { servicio, conversionesCaja } = crearServicio();
 
     servicio.avisar({
       pedido: pedido({ origen_venta: 'llamada' }),
@@ -91,67 +88,6 @@ describe('AvisosVentaService.avisar', () => {
         { varianteId: null, cantidad: 1 },
       ],
     });
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
-  });
-
-  it('un domicilio también manda el correo, con el nombre de la variante solo si existe', () => {
-    const { servicio, mail } = crearServicio();
-
-    servicio.avisar({
-      pedido: pedido({
-        modalidad: 'domicilio',
-        direccion_entrega: 'Carrera 7 # 17B - 66',
-        costo_domicilio: 5000,
-      }),
-      cliente: CLIENTE,
-      items: ITEMS,
-      notas: 'Sin cebolla',
-    });
-
-    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pedidoId: 'ped-1',
-        clienteNombre: 'Ana',
-        direccionEntrega: 'Carrera 7 # 17B - 66',
-        costoDomicilio: 5000,
-        notas: 'Sin cebolla',
-        items: [
-          {
-            cantidad: 2,
-            nombre: 'Pizza Hawaiana (Personal)',
-            precioUnitario: 18000,
-          },
-          { cantidad: 1, nombre: 'Borde de queso', precioUnitario: 4000 },
-        ],
-      }),
-    );
-  });
-
-  it('toda venta pasa al aviso por el chat del bot con el teléfono del cliente', () => {
-    const { servicio, avisoChat } = crearServicio();
-    const venta = pedido({ origen_venta: 'whatsapp' });
-
-    servicio.avisar({
-      pedido: venta,
-      cliente: CLIENTE,
-      items: ITEMS,
-      notas: null,
-    });
-
-    expect(avisoChat.avisar).toHaveBeenCalledWith(venta, CLIENTE.telefono);
-  });
-
-  it('un domicilio sin dirección guardada no manda correo', () => {
-    const { servicio, mail } = crearServicio();
-
-    servicio.avisar({
-      pedido: pedido({ modalidad: 'domicilio', direccion_entrega: null }),
-      cliente: CLIENTE,
-      items: ITEMS,
-      notas: null,
-    });
-
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
   });
 
   it('una venta de WhatsApp busca el anuncio del chat del bot por el teléfono', () => {

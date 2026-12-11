@@ -13,6 +13,8 @@ export interface NotificacionDomicilio {
   metodoPago: string;
   total: number;
   notas: string | null;
+  /** Correo del domiciliario asignado; sin él va a todos los activos. */
+  destinatario?: string;
 }
 
 export const METODO_PAGO_LABEL: Record<string, string> = {

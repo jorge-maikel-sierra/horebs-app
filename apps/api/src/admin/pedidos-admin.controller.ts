@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Param,
   Patch,
+  Put,
   Res,
   StreamableFile,
   UseGuards,
@@ -20,9 +21,13 @@ import { UsuarioActual } from '../auth/usuario.decorator';
 import { UuidPipe } from '../common/pipes/uuid.pipe';
 import { PedidosComprobantesService } from '../pedidos/pedidos-comprobantes.service';
 import { PedidosAdminService } from './pedidos-admin.service';
+import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
 import { SEGUNDOS_POR_MINUTO } from '../common/tiempo';
 import { ValidarBodyPipe } from '../common/pipes/validar-body.pipe';
-import { ESQUEMA_EDITAR_PEDIDO } from './esquemas';
+import {
+  ESQUEMA_ASIGNAR_DOMICILIARIO,
+  ESQUEMA_EDITAR_PEDIDO,
+} from './esquemas';
 import type { EditarPedidoInput, PedidoAdminDto } from './pedidos-admin.tipos';
 
 /** Vigencia del link firmado al comprobante, en segundos (10 min). */
@@ -36,6 +41,7 @@ export class PedidosAdminController {
   constructor(
     private readonly pedidosAdmin: PedidosAdminService,
     private readonly comprobantes: PedidosComprobantesService,
+    private readonly asignacion: AsignacionDomiciliarioService,
   ) {}
 
   @Get()
@@ -53,6 +59,18 @@ export class PedidosAdminController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<PedidoAdminDto> {
     return this.pedidosAdmin.editarPedido(id, body, usuario.id);
+  }
+
+  // Idempotente: asignar al mismo domiciliario otra vez no repite el correo.
+  @Put(':id/domiciliario')
+  @HttpCode(HttpStatus.OK)
+  @Roles('admin', 'empleado')
+  asignarDomiciliario(
+    @Param('id', UuidPipe) id: string,
+    @Body(new ValidarBodyPipe(ESQUEMA_ASIGNAR_DOMICILIARIO))
+    body: { domiciliario_id: string | null },
+  ): Promise<PedidoAdminDto> {
+    return this.asignacion.asignar(id, body.domiciliario_id);
   }
 
   @Delete(':id')
