@@ -436,7 +436,7 @@ function SidebarContenido({
     <div className="flex h-full flex-col">
       <div
         className={`flex items-center gap-2 px-2 ${
-          colapsado ? 'flex-col justify-center gap-3 px-0' : 'justify-between'
+          colapsado ? 'flex-col justify-center gap-4 px-0 pt-2' : 'justify-between'
         }`}
       >
         <Link
@@ -449,7 +449,7 @@ function SidebarContenido({
             alt="Pizzería Horebs"
             width={40}
             height={40}
-            className="h-9 w-9"
+            className={`object-contain ${colapsado ? 'h-10 w-10' : 'h-9 w-9'}`}
             priority
           />
         </Link>
@@ -642,7 +642,7 @@ export default function AdminSidebar() {
           onClick={alternarColapsado}
           aria-label={colapsado ? 'Expandir panel' : 'Colapsar panel'}
           title={colapsado ? 'Expandir panel' : 'Colapsar panel'}
-          className={`btn-press absolute -right-3 z-10 ${colapsado ? 'top-[4.5rem]' : 'top-6'} flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400`}
+          className={`btn-press absolute -right-3 z-10 ${colapsado ? 'top-1/2 -translate-y-1/2' : 'top-6'} flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400`}
         >
           <span
             className={`transition-transform duration-200 ${colapsado ? '' : 'rotate-180'}`}
