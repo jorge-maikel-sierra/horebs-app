@@ -26,6 +26,8 @@ export type PedidoAdmin = {
   costo_domicilio: number;
   metodo_pago: string;
   estado: string;
+  /** `pendiente` = salió a cocina desde el POS sin cobrar. */
+  pago_estado?: string;
   stock_status: string;
   /** Reserva del bot: hora de entrega (ISO). null = lo antes posible. */
   programado_para?: string | null;

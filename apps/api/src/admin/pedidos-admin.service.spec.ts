@@ -152,6 +152,16 @@ describe('PedidosAdminService.editarPedido', () => {
     );
   });
 
+  it('cobrar un pedido que salió a cocina sin pagar lo marca como pagado', async () => {
+    const { servicio, operaciones } = crearServicio();
+
+    await servicio.editarPedido('ped-1', { cobrado: true }, 'u-1');
+
+    expect(operaciones).toEqual([
+      { tabla: 'pedidos', op: 'update', datos: { pago_estado: 'pagado' } },
+    ]);
+  });
+
   it('cancelar un pedido devuelve el stock de lo que tenía', async () => {
     const { servicio, inventario } = crearServicio();
 

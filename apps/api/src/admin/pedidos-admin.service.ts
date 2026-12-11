@@ -55,6 +55,7 @@ function payloadDeCambios(
   if (cambios.metodo_pago !== undefined)
     payload.metodo_pago = cambios.metodo_pago;
   if (cambios.estado !== undefined) payload.estado = cambios.estado;
+  if (cambios.cobrado) payload.pago_estado = 'pagado';
   return payload;
 }
 

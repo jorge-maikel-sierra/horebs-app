@@ -135,6 +135,41 @@ function Linea_({
   );
 }
 
+function FilaDescuento({ descuento, ajustando, monto, maximo, onAbrir, onMonto, onAplicar, onCancelar, onQuitar }: {
+  descuento: number;
+  ajustando: boolean;
+  monto: string;
+  maximo: number;
+  onAbrir: () => void;
+  onMonto: (v: string) => void;
+  onAplicar: () => void;
+  onCancelar: () => void;
+  onQuitar: () => void;
+}) {
+  if (ajustando) {
+    return (
+      <div className="flex items-center gap-2">
+        <input aria-label="Descuento en pesos" inputMode="numeric" autoFocus value={monto} onChange={(e) => onMonto(e.target.value.replace(/\D/g, ''))}
+          onKeyDown={(e) => { if (e.key === 'Enter') onAplicar(); if (e.key === 'Escape') onCancelar(); }}
+          placeholder={`Descuento (máx. ${formatPrecio(maximo)})`}
+          className="h-10 min-w-0 flex-1 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm outline-none focus:border-[color:var(--pos-primario)]" />
+        <button type="button" onClick={onAplicar} className="min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-3 text-sm font-semibold text-white">Aplicar</button>
+        <button type="button" onClick={onCancelar} className="min-h-10 rounded-lg px-2 text-sm font-semibold text-[color:var(--pos-secundario)]">Cancelar</button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between">
+      <dt className="text-[color:var(--pos-secundario)]">Descuento</dt>
+      <dd className="flex items-center gap-2 tabular-nums">
+        {descuento > 0 && <span className="text-[color:var(--pos-primario)]">− {formatPrecio(descuento)}</span>}
+        <button type="button" onClick={onAbrir} className="min-h-8 rounded-md px-2 text-xs font-semibold text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-fondo)]">{descuento > 0 ? 'Cambiar' : 'Ajustar'}</button>
+        {descuento > 0 && <button type="button" onClick={onQuitar} className="min-h-8 rounded-md px-2 text-xs font-semibold text-[color:var(--pos-error)] hover:bg-[color:var(--pos-error-suave)]">Quitar</button>}
+      </dd>
+    </div>
+  );
+}
+
 export default function CarritoPos({
   lineas,
   catalogo,
@@ -155,6 +190,8 @@ export default function CarritoPos({
   onEditar,
   onCobrar,
   onEnviarCocina,
+  descuento,
+  onDescuento,
   onVaciar,
   demo = false,
 }: {
@@ -177,10 +214,14 @@ export default function CarritoPos({
   onEditar: (id: string) => void;
   onCobrar: () => void;
   onEnviarCocina: () => void;
+  descuento: number;
+  onDescuento: (n: number) => void;
   onVaciar: () => void;
   demo?: boolean;
 }) {
   const [guardado, setGuardado] = useState(false);
+  const [ajustando, setAjustando] = useState(false);
+  const [montoAjuste, setMontoAjuste] = useState('');
   const guardar = (): void => {
     // El borrador ya se guarda solo en este equipo; el botón lo confirma.
     setGuardado(true);
@@ -284,6 +325,12 @@ export default function CarritoPos({
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Subtotal</dt><dd className="tabular-nums">{formatPrecio(subtotal)}</dd></div>
           {datos.servicio === 'domicilio' && <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Domicilio</dt><dd className="tabular-nums">{formatPrecio(domicilio)}</dd></div>}
+          <FilaDescuento descuento={descuento} ajustando={ajustando} monto={montoAjuste} maximo={subtotal + domicilio}
+            onAbrir={() => { setMontoAjuste(descuento > 0 ? String(descuento) : ''); setAjustando(true); }}
+            onMonto={setMontoAjuste}
+            onAplicar={() => { onDescuento(Math.min(Number(montoAjuste) || 0, subtotal + domicilio)); setAjustando(false); }}
+            onCancelar={() => setAjustando(false)}
+            onQuitar={() => { onDescuento(0); setAjustando(false); }} />
           {descuentoPuntos > 0 && <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Puntos canjeados</dt><dd className="tabular-nums text-[color:var(--pos-primario)]">− {formatPrecio(descuentoPuntos)}</dd></div>}
           <div className="flex items-end justify-between pt-1"><dt className="font-bold">Total</dt><dd className="text-3xl font-bold tabular-nums">{formatPrecio(total)}</dd></div>
         </dl>

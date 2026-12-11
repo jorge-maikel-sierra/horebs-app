@@ -19,6 +19,8 @@ export type DatosServicio = {
   origen: string;
   campanaId: string | null;
   usarPuntos: boolean;
+  /** Descuento manual en pesos (el cajero lo ajusta en el pie del pedido). */
+  descuento: number;
 };
 
 export const DATOS_VACIOS: DatosServicio = {
@@ -34,6 +36,7 @@ export const DATOS_VACIOS: DatosServicio = {
   origen: 'mostrador',
   campanaId: null,
   usarPuntos: false,
+  descuento: 0,
 };
 
 type Borrador = { lineas: Linea[]; datos: DatosServicio; guardadoEn: number };

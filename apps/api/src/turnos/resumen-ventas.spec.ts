@@ -87,3 +87,38 @@ describe('filtroRangoTurno', () => {
     );
   });
 });
+
+describe('ventas del POS por cobrar', () => {
+  it('no entran a la caja hasta que se cobran, pero otros canales con pago pendiente sí', () => {
+    const resumen = sumarVentas([
+      {
+        canal: 'pos',
+        metodo_pago: 'efectivo',
+        total: 20000,
+        pago_estado: 'pendiente',
+      },
+      {
+        canal: 'pos',
+        metodo_pago: 'efectivo',
+        total: 10000,
+        pago_estado: 'pagado',
+      },
+      {
+        canal: 'pos',
+        metodo_pago: 'efectivo',
+        total: 5000,
+        pago_estado: 'no_aplica',
+      },
+      {
+        canal: 'whatsapp',
+        metodo_pago: 'tarjeta',
+        total: 30000,
+        pago_estado: 'pendiente',
+      },
+    ]);
+
+    expect(resumen.total_efectivo).toBe(15000);
+    expect(resumen.total_tarjeta).toBe(30000);
+    expect(resumen.cantidad_ventas).toBe(3);
+  });
+});

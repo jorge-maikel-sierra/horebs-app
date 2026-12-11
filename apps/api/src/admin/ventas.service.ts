@@ -18,6 +18,8 @@ import {
   armarVentaDto,
   costoDomicilioDeVenta,
   datosClienteDeVenta,
+  descuentoManualDeVenta,
+  notasConDescuento,
   validarVenta,
   type CanjeDeVenta,
   type DatosClienteVenta,
@@ -36,6 +38,7 @@ interface PedidoPorRegistrar {
   costoDomicilio: number;
   total: number;
   canje: CanjeDeVenta;
+  descuentoManual: number;
   registradoPor: string;
 }
 
@@ -57,18 +60,16 @@ export class VentasService {
     const costoDomicilio = costoDomicilioDeVenta(input);
 
     const client = this.supabase.getClient();
-    const { itemsCalculados, total: totalItems } = await calcularItemsVenta(
-      client,
-      input.items,
-    );
-    const subtotal = totalItems + costoDomicilio;
+    const { itemsCalculados, descuentoManual, subtotal } =
+      await this.calcularSubtotal(client, input, costoDomicilio);
 
     const datosCliente = datosClienteDeVenta(input.cliente);
     const cliente = await this.guardarCliente(client, datosCliente);
 
     // Sin teléfono no hay forma de reconocer al mismo cliente en la próxima
     // visita: esa venta no puede acumular ni canjear puntos.
-    const reconocible = Boolean(datosCliente.telefono);
+    // Una venta por cobrar tampoco: los puntos se mueven cuando entra la plata.
+    const reconocible = Boolean(datosCliente.telefono) && !input.por_cobrar;
     const canje = await this.calcularCanje(cliente.id, subtotal, {
       quiereUsar: reconocible && Boolean(input.usar_puntos),
     });
@@ -80,6 +81,7 @@ export class VentasService {
       costoDomicilio,
       total,
       canje,
+      descuentoManual,
       registradoPor,
     });
     await this.registrarItems(client, pedido.id, itemsCalculados);
@@ -96,7 +98,7 @@ export class VentasService {
       pedido,
       cliente,
       items: itemsCalculados,
-      notas: input.notas ?? null,
+      notas: notasConDescuento(input.notas, descuentoManual),
     });
 
     return armarVentaDto({
@@ -106,6 +108,29 @@ export class VentasService {
       canje,
       puntosGanados,
     });
+  }
+
+  /** Ítems con su precio de Supabase, el descuento manual y lo que queda por cobrar. */
+  private async calcularSubtotal(
+    client: SupabaseClient,
+    input: CrearVentaInput,
+    costoDomicilio: number,
+  ): Promise<{
+    itemsCalculados: ItemVentaCalculado[];
+    descuentoManual: number;
+    subtotal: number;
+  }> {
+    const { itemsCalculados, total } = await calcularItemsVenta(
+      client,
+      input.items,
+    );
+    const bruto = total + costoDomicilio;
+    const descuentoManual = descuentoManualDeVenta(input, bruto);
+    return {
+      itemsCalculados,
+      descuentoManual,
+      subtotal: bruto - descuentoManual,
+    };
   }
 
   /**
@@ -152,11 +177,12 @@ export class VentasService {
           input.modalidad === 'domicilio' ? input.direccion_entrega : null,
         costo_domicilio: venta.costoDomicilio,
         metodo_pago: input.metodo_pago,
-        estado: input.estado ?? 'entregado',
+        estado: input.por_cobrar ? 'confirmado' : (input.estado ?? 'entregado'),
+        pago_estado: input.por_cobrar ? 'pendiente' : 'no_aplica',
         canal: 'pos',
         registrado_por: venta.registradoPor,
         total: venta.total,
-        notas: input.notas ?? null,
+        notas: notasConDescuento(input.notas, venta.descuentoManual),
         origen_venta: input.origen ?? null,
         origen_campana_id: input.origen_campana_id ?? null,
         campana_mensajeria_id: input.campana_mensajeria_id ?? null,

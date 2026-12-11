@@ -18,6 +18,8 @@ export interface PedidoDelTurno {
   modalidad?: string | null;
   metodo_pago: string | null;
   total: number | string;
+  /** `pendiente` en el POS = salió a cocina sin cobrar. */
+  pago_estado?: string | null;
 }
 
 /**
@@ -41,23 +43,29 @@ export function filtroRangoTurno(desde: string, hasta: string | null): string {
   ].join(',');
 }
 
+/** Una venta del POS enviada a cocina sin cobrar: la plata todavía no entró. */
+function esPorCobrarDelPos(pedido: PedidoDelTurno): boolean {
+  return pedido.canal === 'pos' && pedido.pago_estado === 'pendiente';
+}
+
 /** Suma los pedidos del turno por método de pago. */
 export function sumarVentas(
   pedidos: PedidoDelTurno[],
   pagoPorDomicilio = 0,
 ): ResumenVentasDto {
+  const cobrados = pedidos.filter((p) => !esPorCobrarDelPos(p));
   const resumen: ResumenVentasDto = {
     total_efectivo: 0,
     total_transferencia: 0,
     total_tarjeta: 0,
     total_ventas: 0,
-    cantidad_ventas: pedidos.length,
+    cantidad_ventas: cobrados.length,
     total_otros_canales: 0,
     cantidad_otros_canales: 0,
     domicilios_efectivo: 0,
     pago_domiciliarios: 0,
   };
-  for (const pedido of pedidos) {
+  for (const pedido of cobrados) {
     // Supabase devuelve `numeric` como texto.
     const total = Number(pedido.total);
     resumen.total_ventas += total;

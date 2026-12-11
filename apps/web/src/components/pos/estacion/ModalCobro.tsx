@@ -20,6 +20,8 @@ export type PagoConfirmado = {
   recibido: number;
   referencia: string;
   aCocina: boolean;
+  /** Sale a cocina sin cobrar: la caja la cuenta cuando se cobre. */
+  porCobrar?: boolean;
 };
 
 export default function ModalCobro({
@@ -135,7 +137,6 @@ export default function ModalCobro({
           <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={aCocina || aCocinaForzada} disabled={aCocinaForzada} onChange={(e) => setACocina(e.target.checked)} />
           Enviar a cocina al registrar el pago
         </label>
-        {aCocinaForzada && <p className="text-xs text-[color:var(--pos-secundario)]">Por ahora la comanda sale al registrar el pago: la caja cuenta la venta al enviarla.</p>}
 
         {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
       </div>

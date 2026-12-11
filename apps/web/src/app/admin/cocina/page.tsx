@@ -34,16 +34,16 @@ function Pestanas({
 }) {
   const base =
     'flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl text-lg font-extrabold transition-colors';
-  const activo = 'bg-brand-navy text-white';
+  const activo = 'bg-[color:var(--pos-lateral)] text-white';
   const inactivo =
-    'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
+    'bg-[color:var(--pos-superficie)] text-[color:var(--pos-texto)] border border-[color:var(--pos-borde)]';
   const cuenta = (n: number) => (
     <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-base tabular-nums">
       {n}
     </span>
   );
   return (
-    <div className="sticky top-0 z-10 -mx-4 mb-4 flex gap-2 bg-white/95 px-4 py-2 backdrop-blur md:hidden dark:bg-zinc-950/95">
+    <div className="sticky top-0 z-10 -mx-4 mb-4 flex gap-2 bg-[color:var(--pos-fondo)]/95 px-4 py-2 backdrop-blur md:hidden">
       <button
         type="button"
         aria-pressed={actual === 'nuevos'}
@@ -79,9 +79,9 @@ function Columna({
 }) {
   return (
     <section className={`${visible ? 'block' : 'hidden'} min-w-0 md:block`}>
-      <h2 className="mb-3 hidden items-center gap-2 text-xl font-extrabold text-zinc-900 md:flex dark:text-zinc-50">
+      <h2 className="mb-3 hidden items-center gap-2 text-xl font-extrabold md:flex">
         {titulo}
-        <span className="rounded-full bg-brand-navy px-3 py-0.5 text-base text-white tabular-nums">
+        <span className="rounded-full bg-[color:var(--pos-lateral)] px-3 py-0.5 text-base text-white tabular-nums">
           {cantidad}
         </span>
       </h2>
@@ -197,20 +197,20 @@ export default function CocinaPage() {
   );
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
+    <main className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-zinc-50">
+          <h1 className="text-3xl font-extrabold">
             Cocina
           </h1>
-          <p className="text-base text-zinc-600 dark:text-zinc-400">
+          <p className="text-base text-[color:var(--pos-secundario)]">
             Se actualiza sola cada pocos segundos.
           </p>
         </div>
         <button
           type="button"
           onClick={cargar}
-          className="min-h-12 rounded-xl border border-zinc-300 px-4 text-base font-bold text-zinc-800 active:scale-95 dark:border-zinc-600 dark:text-zinc-100"
+          className="min-h-12 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base font-bold active:scale-95"
         >
           Actualizar
         </button>
@@ -219,7 +219,7 @@ export default function CocinaPage() {
       {sinConexion && (
         <p
           role="alert"
-          className="mb-4 rounded-xl border-2 border-red-500 bg-red-50 p-3 text-lg font-bold text-red-900 dark:bg-red-950/40 dark:text-red-100"
+          className="mb-4 rounded-xl border-2 border-[color:var(--pos-error)] bg-[color:var(--pos-error-suave)] p-3 text-lg font-bold text-[color:var(--pos-error)]"
         >
           Sin conexión. Los pedidos que ves pueden estar desactualizados;
           seguimos intentando.
