@@ -23,12 +23,14 @@ export type PagoConfirmado = {
 };
 
 export default function ModalCobro({
+  aCocinaForzada = false,
   total,
   enviando,
   error,
   onConfirmar,
   onCerrar,
 }: {
+  aCocinaForzada?: boolean;
   total: number;
   enviando: boolean;
   error: string | null;
@@ -61,7 +63,7 @@ export default function ModalCobro({
         <button
           type="button"
           disabled={bloqueado}
-          onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina })}
+          onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina: aCocina || aCocinaForzada })}
           className="min-h-14 w-full rounded-xl bg-[color:var(--pos-primario)] text-base font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:bg-[color:var(--pos-desactivado)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)]"
         >
           {enviando ? 'Registrando…' : `Confirmar pago de ${formatPrecio(total)}`}
@@ -130,9 +132,10 @@ export default function ModalCobro({
         )}
 
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={aCocina} onChange={(e) => setACocina(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={aCocina || aCocinaForzada} disabled={aCocinaForzada} onChange={(e) => setACocina(e.target.checked)} />
           Enviar a cocina al registrar el pago
         </label>
+        {aCocinaForzada && <p className="text-xs text-[color:var(--pos-secundario)]">Por ahora la comanda sale al registrar el pago: la caja cuenta la venta al enviarla.</p>}
 
         {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
       </div>

@@ -36,6 +36,7 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
   const [configurando, setConfigurando] = useState<{ producto: Producto; editar?: LineaPizza } | null>(null);
   const [eligiendo, setEligiendo] = useState<Producto | null>(null);
   const [cobrando, setCobrando] = useState(false);
+  const [soloCocina, setSoloCocina] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorCobro, setErrorCobro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -182,7 +183,8 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
             onCambioDatos={pedido.editarDatos} onSaldo={setSaldo} demo={demo}
             onMas={(id) => pedido.cambiarCantidad(id, 1)} onMenos={(id) => pedido.cambiarCantidad(id, -1)}
             onDuplicar={pedido.duplicar} onEliminar={pedido.eliminar} onEditar={editarLinea}
-            onCobrar={() => { setErrorCobro(null); setCobrando(true); }}
+            onCobrar={() => { setErrorCobro(null); setSoloCocina(false); setCobrando(true); }}
+            onEnviarCocina={() => { setErrorCobro(null); setSoloCocina(true); setCobrando(true); }}
             onVaciar={() => setConfirmarVaciar(true)}
           />
         </div>
@@ -197,7 +199,8 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
           onCambioDatos={pedido.editarDatos} onSaldo={setSaldo} demo={demo}
           onMas={(id) => pedido.cambiarCantidad(id, 1)} onMenos={(id) => pedido.cambiarCantidad(id, -1)}
           onDuplicar={pedido.duplicar} onEliminar={pedido.eliminar} onEditar={editarLinea}
-          onCobrar={() => { setErrorCobro(null); setCobrando(true); }}
+          onCobrar={() => { setErrorCobro(null); setSoloCocina(false); setCobrando(true); }}
+            onEnviarCocina={() => { setErrorCobro(null); setSoloCocina(true); setCobrando(true); }}
           onVaciar={() => setConfirmarVaciar(true)}
         />
       </MovilCarrito>
@@ -222,7 +225,7 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
           }}
         />
       )}
-      {cobrando && <ModalCobro total={total} enviando={enviando} error={errorCobro} onConfirmar={confirmarCobro} onCerrar={() => setCobrando(false)} />}
+      {cobrando && <ModalCobro aCocinaForzada={soloCocina} total={total} enviando={enviando} error={errorCobro} onConfirmar={confirmarCobro} onCerrar={() => setCobrando(false)} />}
 
       {confirmarVaciar && (
         <ModalBase titulo="¿Descartar el pedido?" ancho="sm" onCerrar={() => setConfirmarVaciar(false)}
