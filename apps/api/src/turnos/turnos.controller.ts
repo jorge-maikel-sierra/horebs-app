@@ -4,6 +4,7 @@ import { Roles } from '../auth/roles.decorator';
 import { UsuarioActual } from '../auth/usuario.decorator';
 import { TurnosService } from './turnos.service';
 import type {
+  CierreHistorialDto,
   CierreTurnoInput,
   TurnoActualDto,
   TurnoCerradoDto,
@@ -18,6 +19,12 @@ import { Ubicacion } from '../common/ubicacion.interceptor';
 @UseGuards(RolesGuard)
 export class TurnosController {
   constructor(private readonly turnos: TurnosService) {}
+
+  @Get('cierres')
+  @Roles('admin', 'empleado')
+  listarCierres(): Promise<CierreHistorialDto[]> {
+    return this.turnos.listarCierres();
+  }
 
   @Get('actual')
   @Roles('admin', 'empleado')

@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import type { PuntosService } from '../clientes/puntos.service';
 import type { InventarioService } from '../inventario/inventario.service';
-import type { MailService } from '../mail/mail.service';
 import type { SupabaseService } from '../supabase/supabase.service';
 import type { ItemCalculado } from './calcular-items';
 import { PedidosService } from './pedidos.service';
@@ -117,7 +116,6 @@ function crearServicio(respuestas: Respuestas = {}) {
     return b;
   };
 
-  const mail = { enviarNotificacionDomicilio: jest.fn() };
   const inventario = {
     descontarPorVentaSeguro: jest.fn().mockResolvedValue(undefined),
   };
@@ -131,11 +129,10 @@ function crearServicio(respuestas: Respuestas = {}) {
   };
   const servicio = new PedidosService(
     { getClient: () => ({ from }) } as unknown as SupabaseService,
-    mail as unknown as MailService,
     inventario as unknown as InventarioService,
     puntos as unknown as PuntosService,
   );
-  return { servicio, escrituras, mail, inventario, puntos };
+  return { servicio, escrituras, inventario, puntos };
 }
 
 const OK_CLIENTE: Resultado = { data: CLIENTE, error: null };
@@ -160,8 +157,8 @@ describe('PedidosService.crear', () => {
     expect(mockCalcularItems).not.toHaveBeenCalled();
   });
 
-  it('crea cliente, pedido e ítems, descuenta stock y avisa del domicilio', async () => {
-    const { servicio, escrituras, mail, inventario, puntos } = crearServicio({
+  it('crea cliente, pedido e ítems, descuenta stock y no avisa al domiciliario', async () => {
+    const { servicio, escrituras, inventario, puntos } = crearServicio({
       single: { clientes: OK_CLIENTE, pedidos: OK_PEDIDO },
     });
 
@@ -188,12 +185,11 @@ describe('PedidosService.crear', () => {
       65000,
       'p-1',
     );
-    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledTimes(1);
     expect(dto).toMatchObject({ id: 'p-1', puntos_ganados: 6, total: 65000 });
   });
 
-  it('un retiro no cobra domicilio ni avisa al domiciliario', async () => {
-    const { servicio, escrituras, mail } = crearServicio({
+  it('un retiro no cobra domicilio', async () => {
+    const { servicio, escrituras } = crearServicio({
       single: {
         clientes: OK_CLIENTE,
         pedidos: {
@@ -209,7 +205,6 @@ describe('PedidosService.crear', () => {
       costo_domicilio: 0,
       total: 60000,
     });
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
   });
 });
 

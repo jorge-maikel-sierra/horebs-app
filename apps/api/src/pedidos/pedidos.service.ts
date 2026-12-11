@@ -3,7 +3,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseService } from '../supabase/supabase.service';
 import { errorDeBase } from '../common/error-de-base';
-import { MailService } from '../mail/mail.service';
 import { InventarioService } from '../inventario/inventario.service';
 import { PuntosService, type CanjeCalculado } from '../clientes/puntos.service';
 import { elegirPromocion, promocionDePedido } from '../common/promocion';
@@ -11,7 +10,6 @@ import { calcularItems, type ItemCalculado } from './calcular-items';
 import { normalizarTelefonoCO } from './normalizar-telefono';
 import {
   armarPedidoDto,
-  avisoDomicilio,
   costoDomicilioDeCheckout,
   datosClienteUpsert,
   filasItemsPedido,
@@ -43,7 +41,6 @@ const SIN_CANJE: CanjeCalculado = { puntos: 0, descuento: 0 };
 export class PedidosService {
   constructor(
     private readonly supabase: SupabaseService,
-    private readonly mail: MailService,
     private readonly inventario: InventarioService,
     private readonly puntos: PuntosService,
   ) {}
@@ -136,9 +133,6 @@ export class PedidosService {
       canje,
       total,
     );
-
-    const aviso = avisoDomicilio(pedido, cliente, itemsCalculados);
-    if (aviso) this.mail.enviarNotificacionDomicilio(aviso);
 
     return armarPedidoDto({
       pedido,

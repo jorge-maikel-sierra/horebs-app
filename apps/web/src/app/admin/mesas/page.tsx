@@ -22,39 +22,57 @@ function minutos(iso: string): number {
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / MIN_MS));
 }
 
+function Sillas() {
+  return <span aria-hidden="true" className="mx-auto block h-1.5 w-1/3 rounded-full bg-zinc-300 dark:bg-zinc-600" />;
+}
+
 function BotonMesa({ m, esAdmin, onQuitar }: { m: Mesa; esAdmin: boolean; onQuitar: () => void }) {
   const ocupada = m.ocupacion !== null;
   return (
-    <div
-      className={`min-w-0 rounded-2xl border p-4 ${
-        ocupada
-          ? 'border-[color:var(--pos-aviso)] bg-[color:var(--pos-aviso-suave)]'
-          : 'border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]'
-      }`}
-    >
-      <strong className="block truncate">{m.nombre}</strong>
-      {m.ocupacion ? (
-        <>
-          <span className="block text-sm font-bold tabular-nums">{formatPrecio(m.ocupacion.total)}</span>
-          <span className="text-xs text-[color:var(--pos-secundario)]">
-            {minutos(m.ocupacion.created_at)} min · #{m.ocupacion.pedido_id.slice(0, 8)}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="block text-sm text-emerald-700 dark:text-emerald-400">Disponible</span>
-          <span className="text-xs text-[color:var(--pos-secundario)]">{m.capacidad} personas</span>
-        </>
-      )}
-      {esAdmin && !ocupada && (
-        <button
-          type="button"
-          onClick={onQuitar}
-          className="mt-2 block text-xs font-semibold text-[color:var(--pos-error)] underline"
-        >
-          Quitar mesa
-        </button>
-      )}
+    <div className="min-w-0 space-y-1.5">
+      <Sillas />
+      <div
+        className={`flex min-h-32 flex-col items-center justify-center rounded-2xl border-2 px-2 py-4 text-center ${
+          ocupada
+            ? 'border-amber-400 bg-amber-50 text-amber-950 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-100'
+            : 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100'
+        }`}
+      >
+        <strong className="block max-w-full truncate text-xl">{m.nombre}</strong>
+        {m.ocupacion ? (
+          <>
+            <span className="mt-1 text-base font-bold tabular-nums">{formatPrecio(m.ocupacion.total)}</span>
+            <span className="text-xs opacity-80">
+              {minutos(m.ocupacion.created_at)} min · #{m.ocupacion.pedido_id.slice(0, 8)}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="mt-1 text-base font-semibold">Disponible</span>
+            <span className="text-xs opacity-80">{m.capacidad} personas</span>
+            {esAdmin && (
+              <button type="button" onClick={onQuitar} className="mt-1 text-[11px] font-semibold underline opacity-70 hover:opacity-100">
+                Quitar mesa
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      <Sillas />
+    </div>
+  );
+}
+
+function Leyenda() {
+  const pill = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold';
+  return (
+    <div className="flex gap-2">
+      <span className={`${pill} bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300`}>
+        <span className="h-2 w-2 rounded-full bg-emerald-600" />Libre
+      </span>
+      <span className={`${pill} bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300`}>
+        <span className="h-2 w-2 rounded-full bg-amber-600" />Ocupada
+      </span>
     </div>
   );
 }
@@ -118,7 +136,7 @@ export default function MesasPage() {
     <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <h1 className="text-2xl font-bold">Mesas</h1>
       <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Plano del salón · {ocupadas} ocupadas de {mesas?.length ?? 0}. En el punto de venta, elige
+        Salón principal · {mesas?.length ?? 0} mesas, {ocupadas} ocupadas. En el punto de venta elige
         “Mesa” y escribe el número para ocuparla.
       </p>
       {error && (
@@ -130,11 +148,17 @@ export default function MesasPage() {
       {mesas?.length === 0 && (
         <p className="mt-6 text-sm text-[color:var(--pos-secundario)]">Todavía no hay mesas. Agrega la primera abajo.</p>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-        {mesas?.map((m) => (
-          <BotonMesa key={m.id} m={m} esAdmin={rol === 'admin'} onQuitar={() => quitar(m)} />
-        ))}
-      </div>
+      <section className="mt-4 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Plano del salón</h2>
+          <Leyenda />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          {mesas?.map((m) => (
+            <BotonMesa key={m.id} m={m} esAdmin={rol === 'admin'} onQuitar={() => quitar(m)} />
+          ))}
+        </div>
+      </section>
       {rol === 'admin' && (
         <form onSubmit={agregar} className="mt-6 flex flex-wrap items-end gap-3">
           <label className="text-xs font-semibold text-[color:var(--pos-secundario)]">

@@ -118,7 +118,6 @@ export const ESQUEMA_EDITAR_PEDIDO: Esquema = {
   metodo_pago: opcional(enumerado(METODOS_PAGO)),
   estado: opcional(enumerado(ESTADOS_PEDIDO)),
   cobrado: opcional(booleano()),
-  domiciliario: opcional(texto({ min: 0, max: 80 })),
   items: opcional(lista()),
 };
 
@@ -150,4 +149,9 @@ export const ESQUEMA_EDITAR_VARIANTE: Esquema = {
 export const ESQUEMA_MESA: Esquema = {
   nombre: texto({ max: 40 }),
   capacidad: opcional(numero({ min: 1, max: 50, entero: true })),
+};
+
+/** `domiciliario_id` null quita al domiciliario asignado. */
+export const ESQUEMA_ASIGNAR_DOMICILIARIO: Esquema = {
+  domiciliario_id: (v) => (v === null ? null : uuid()(v)),
 };

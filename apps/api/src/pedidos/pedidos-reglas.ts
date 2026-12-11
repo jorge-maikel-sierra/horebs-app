@@ -1,5 +1,4 @@
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
-import type { NotificacionDomicilio } from '../mail/plantilla-domicilio';
 import type { CanjeCalculado } from '../clientes/puntos.service';
 import type { ItemCalculado } from './calcular-items';
 import type {
@@ -98,32 +97,6 @@ export function itemsParaDescuento(
     variante_id: i.variante_id,
     cantidad: i.cantidad,
   }));
-}
-
-/** Solo un pedido a domicilio con dirección avisa al domiciliario. */
-export function avisoDomicilio(
-  pedido: FilaPedidoCreado,
-  cliente: FilaClientePedido,
-  items: ItemCalculado[],
-): NotificacionDomicilio | null {
-  if (pedido.modalidad !== 'domicilio' || !pedido.direccion_entrega) {
-    return null;
-  }
-  return {
-    pedidoId: pedido.id,
-    clienteNombre: cliente.nombre,
-    clienteTelefono: cliente.telefono,
-    direccionEntrega: pedido.direccion_entrega,
-    items: items.map((i) => ({
-      cantidad: i.cantidad,
-      nombre: `${i.producto_nombre} (${i.variante_nombre})`,
-      precioUnitario: i.precio_unitario,
-    })),
-    costoDomicilio: pedido.costo_domicilio || null,
-    metodoPago: pedido.metodo_pago,
-    total: pedido.total,
-    notas: pedido.notas,
-  };
 }
 
 function itemDtoDeCalculado(i: ItemCalculado): PedidoItemDto {

@@ -2,7 +2,6 @@ import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import type { ItemCalculado } from './calcular-items';
 import {
   armarPedidoDto,
-  avisoDomicilio,
   costoDomicilioDeCheckout,
   datosClienteUpsert,
   filasItemsPedido,
@@ -149,42 +148,6 @@ describe('items del pedido', () => {
     expect(itemsParaDescuento([ITEM])).toEqual([
       { variante_id: 'v-1', cantidad: 2 },
     ]);
-  });
-});
-
-describe('avisoDomicilio', () => {
-  it('un domicilio con dirección arma el aviso con nombre y variante', () => {
-    const aviso = avisoDomicilio(PEDIDO, CLIENTE, [ITEM]);
-
-    expect(aviso).toMatchObject({
-      pedidoId: 'p-1',
-      clienteNombre: 'Ana',
-      direccionEntrega: 'Calle 1',
-      costoDomicilio: COSTO_DOMICILIO_DEFAULT,
-      items: [
-        {
-          cantidad: 2,
-          nombre: 'Pizza Hawaiana (Mediana)',
-          precioUnitario: 30000,
-        },
-      ],
-    });
-  });
-
-  it('un domicilio gratis manda costoDomicilio null', () => {
-    const aviso = avisoDomicilio({ ...PEDIDO, costo_domicilio: 0 }, CLIENTE, [
-      ITEM,
-    ]);
-    expect(aviso?.costoDomicilio).toBeNull();
-  });
-
-  it.each([
-    ['un retiro', { modalidad: 'retiro' }],
-    ['un domicilio sin dirección', { direccion_entrega: null }],
-  ])('%s no avisa', (_caso, cambios) => {
-    expect(
-      avisoDomicilio({ ...PEDIDO, ...cambios }, CLIENTE, [ITEM]),
-    ).toBeNull();
   });
 });
 

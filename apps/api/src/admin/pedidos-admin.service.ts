@@ -50,14 +50,12 @@ function validarCambios(cambios: EditarPedidoInput): void {
 
 function payloadDeCambios(
   cambios: EditarPedidoInput,
-): Record<string, string | number | null> {
-  const payload: Record<string, string | number | null> = {};
+): Record<string, string | number> {
+  const payload: Record<string, string | number> = {};
   if (cambios.metodo_pago !== undefined)
     payload.metodo_pago = cambios.metodo_pago;
   if (cambios.estado !== undefined) payload.estado = cambios.estado;
   if (cambios.cobrado) payload.pago_estado = 'pagado';
-  if (cambios.domiciliario !== undefined)
-    payload.domiciliario = cambios.domiciliario.trim() || null;
   return payload;
 }
 

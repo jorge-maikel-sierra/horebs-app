@@ -642,7 +642,7 @@ export default function AdminSidebar() {
           onClick={alternarColapsado}
           aria-label={colapsado ? 'Expandir panel' : 'Colapsar panel'}
           title={colapsado ? 'Expandir panel' : 'Colapsar panel'}
-          className="btn-press absolute top-6 -right-3 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+          className={`btn-press absolute -right-3 z-10 ${colapsado ? 'top-[4.5rem]' : 'top-6'} flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400`}
         >
           <span
             className={`transition-transform duration-200 ${colapsado ? '' : 'rotate-180'}`}

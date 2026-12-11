@@ -60,7 +60,7 @@ function Tarjeta({
           <span className="absolute inset-0 grid place-items-center text-3xl" aria-hidden="true">🍕</span>
         )}
         {p.destacado && (
-          <span className="absolute left-2 top-2 rounded-full bg-[color:var(--pos-acento)] px-2 py-0.5 text-[11px] font-bold text-[color:var(--pos-marca)]">★ Favorita</span>
+          <span className="absolute left-2 top-2 rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-zinc-900 shadow-sm">★ Favorita</span>
         )}
         {agotado && (
           <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-bold text-[color:var(--pos-error)]">No disponible</span>

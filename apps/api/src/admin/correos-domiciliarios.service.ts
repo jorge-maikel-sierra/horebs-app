@@ -50,6 +50,16 @@ export class CorreosDomiciliariosService {
     return data ?? [];
   }
 
+  async obtener(id: string): Promise<CorreoDomiciliarioDto> {
+    const { data, error } = await this.tabla()
+      .select(COLUMNAS)
+      .eq('id', id)
+      .maybeSingle<CorreoDomiciliarioDto>();
+    if (error) throw errorDeBase(error);
+    if (!data) throw new NotFoundException('Domiciliario no encontrado.');
+    return data;
+  }
+
   async crear(
     datos: CrearCorreoDomiciliarioInput,
   ): Promise<CorreoDomiciliarioDto> {

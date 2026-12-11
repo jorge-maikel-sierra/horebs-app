@@ -24,6 +24,7 @@ import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 import { ModulosController } from './modulos.controller';
 import { MesasAdminController } from './mesas-admin.controller';
 import { MesasAdminService } from './mesas-admin.service';
+import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
 import { ProductosAdminController } from './productos-admin.controller';
 import { ProductosAdminService } from './productos-admin.service';
 import { ModulosService } from './modulos.service';
@@ -94,6 +95,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     MensajesRecientesService,
     ModulosService,
     ProductosAdminService,
+    AsignacionDomiciliarioService,
     MesasAdminService,
     AnunciosAdminService,
     AnunciosMetaService,

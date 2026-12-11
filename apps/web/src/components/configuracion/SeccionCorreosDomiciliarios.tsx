@@ -8,7 +8,7 @@ import { FOCO, TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 
-interface CorreoDomiciliario {
+export interface CorreoDomiciliario {
   id: string;
   correo: string;
   nombre: string | null;
@@ -23,8 +23,11 @@ const RUTA = '/admin/correos-domiciliarios';
  */
 export default function SeccionCorreosDomiciliarios({
   onAviso,
+  onCambio,
 }: {
   onAviso: (texto: string, error?: boolean) => void;
+  /** Se llama con la lista cada vez que cambia (la pantalla la usa para asignar). */
+  onCambio?: (lista: CorreoDomiciliario[]) => void;
 }) {
   const uid = useId();
   const [correos, setCorreos] = useState<CorreoDomiciliario[] | null>(null);
@@ -49,6 +52,10 @@ export default function SeccionCorreosDomiciliarios({
         ),
       );
   }, []);
+
+  useEffect(() => {
+    if (correos) onCambio?.(correos);
+  }, [correos, onCambio]);
 
   async function alternar(c: CorreoDomiciliario) {
     if (pendiente) return;
@@ -99,7 +106,7 @@ export default function SeccionCorreosDomiciliarios({
           id={`${uid}-titulo`}
           className="text-lg font-semibold text-[color:var(--pos-texto)]"
         >
-          Avisos de domicilio
+          Domiciliarios
         </h2>
         {correos && (
           <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
@@ -108,9 +115,9 @@ export default function SeccionCorreosDomiciliarios({
         )}
       </div>
       <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Cada pedido con envío a domicilio (web o punto de venta) llega por correo
-        a los domiciliarios encendidos. Apaga a quien no trabaja hoy: no se borra
-        y lo vuelves a encender cuando quieras.
+        El correo con el pedido le llega solo al domiciliario que asignas a cada
+        domicilio. Apaga a quien no trabaja hoy: no se borra, no aparece para
+        asignar y lo vuelves a encender cuando quieras.
       </p>
 
       {errorCarga && (
@@ -125,8 +132,7 @@ export default function SeccionCorreosDomiciliarios({
         <>
           {correos && correos.length > 0 && activos === 0 && (
             <p className="mt-3 rounded-lg bg-[color:var(--pos-suave)] px-3 py-2 text-xs text-[color:var(--pos-texto)]">
-              Todos están apagados: ahora no le llega el correo de domicilios a
-              nadie.
+              Todos están apagados: no hay a quién asignarle domicilios.
             </p>
           )}
           <ul className="mt-3 divide-y divide-[color:var(--pos-borde)]">
