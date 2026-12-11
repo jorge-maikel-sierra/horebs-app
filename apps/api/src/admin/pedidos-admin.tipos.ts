@@ -42,6 +42,8 @@ export interface CrearVentaInput {
   };
   modalidad: 'local' | 'retiro' | 'domicilio';
   direccion_entrega?: string;
+  /** Mesa de una venta en el local (nombre de `mesas`). */
+  mesa?: string;
   costo_domicilio?: number;
   metodo_pago: 'efectivo' | 'transferencia' | 'tarjeta';
   notas?: string;
@@ -129,6 +131,9 @@ export interface PedidoAdminDto {
   estado: string;
   /** `pendiente` = enviada a cocina sin cobrar (POS). */
   pago_estado: string;
+  /** Quién lleva el domicilio (texto libre) y la mesa de una venta en el local. */
+  domiciliario: string | null;
+  mesa: string | null;
   stock_status: string;
   total: number;
   created_at: string;
@@ -157,6 +162,8 @@ export interface FilaPedidoAdmin {
   metodo_pago: string;
   estado: string;
   pago_estado?: string;
+  domiciliario?: string | null;
+  mesa?: string | null;
   stock_status: string;
   total: number;
   notas?: string | null;
@@ -199,6 +206,8 @@ export interface EditarPedidoInput {
   estado?: string;
   /** `true` marca como pagado un pedido que salió a cocina sin cobrar. */
   cobrado?: boolean;
+  /** Texto vacío quita al domiciliario asignado. */
+  domiciliario?: string;
   items?: ItemVentaInput[];
 }
 
@@ -217,4 +226,4 @@ export const MODALIDADES_VENTA = ['local', 'retiro', 'domicilio'];
 export const ESTADOS_INICIALES_VENTA = ['entregado', 'confirmado'];
 
 export const PEDIDO_ADMIN_SELECT =
-  'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, pago_estado, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';
+  'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, pago_estado, domiciliario, mesa, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';

@@ -27,6 +27,7 @@ export const ESQUEMA_VENTA: Esquema = {
   cliente: objeto(),
   modalidad: enumerado(MODALIDADES_VENTA),
   direccion_entrega: opcional(texto({ max: 300 })),
+  mesa: opcional(texto({ max: 40 })),
   costo_domicilio: opcional(numero({ min: 0 })),
   metodo_pago: enumerado(METODOS_PAGO),
   notas: opcional(texto({ max: 1000 })),
@@ -117,6 +118,7 @@ export const ESQUEMA_EDITAR_PEDIDO: Esquema = {
   metodo_pago: opcional(enumerado(METODOS_PAGO)),
   estado: opcional(enumerado(ESTADOS_PEDIDO)),
   cobrado: opcional(booleano()),
+  domiciliario: opcional(texto({ min: 0, max: 80 })),
   items: opcional(lista()),
 };
 
@@ -138,4 +140,14 @@ export const ESQUEMA_RESPUESTA_RAPIDA: Esquema = {
 
 export const ESQUEMA_ACTIVO_COMBO: Esquema = {
   activo: booleano(),
+};
+
+export const ESQUEMA_EDITAR_VARIANTE: Esquema = {
+  precio: opcional(numero({ min: 0, entero: true })),
+  activo: opcional(booleano()),
+};
+
+export const ESQUEMA_MESA: Esquema = {
+  nombre: texto({ max: 40 }),
+  capacidad: opcional(numero({ min: 1, max: 50, entero: true })),
 };

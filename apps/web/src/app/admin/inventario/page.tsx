@@ -160,7 +160,7 @@ export default function InventarioInsumosPage() {
   const stockNegativoCount = insumos.filter((i) => i.stock_actual_g < 0).length;
 
   return (
-    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
       <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Materia prima, compras y recetas.

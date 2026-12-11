@@ -4,6 +4,7 @@ DELETE /admin/clientes/:id
 DELETE /admin/comentarios/:id
 DELETE /admin/correos-domiciliarios/:id
 DELETE /admin/costos/variantes/:id
+DELETE /admin/mesas/:id
 DELETE /admin/pedidos/:id
 DELETE /admin/push/suscripciones
 DELETE /admin/respuestas-rapidas/:id
@@ -36,11 +37,13 @@ GET /admin/costos/rentabilidad
 GET /admin/google-ads
 GET /admin/google-ads/campanas
 GET /admin/marketing/metricas
+GET /admin/mesas
 GET /admin/modulos
 GET /admin/pedidos
 GET /admin/pedidos/:id/comprobante
 GET /admin/pedidos/:id/factura
 GET /admin/perfil
+GET /admin/productos
 GET /admin/puntos/configuracion
 GET /admin/push/clave
 GET /admin/reactivacion-historico
@@ -91,6 +94,8 @@ PATCH /admin/correos-domiciliarios/:id
 PATCH /admin/costos/variantes/:id
 PATCH /admin/modulos/:id
 PATCH /admin/pedidos/:id
+PATCH /admin/productos/:id
+PATCH /admin/productos/:id/variantes/:varianteId
 PATCH /admin/puntos/configuracion
 PATCH /admin/resenas/:id
 PATCH /admin/respuestas-rapidas/:id
@@ -111,6 +116,7 @@ POST /admin/clientes/:id/movimientos-puntos
 POST /admin/comentarios/:id/respuestas
 POST /admin/comentarios/publicaciones/:id/comentarios
 POST /admin/correos-domiciliarios
+POST /admin/mesas
 POST /admin/respuestas-rapidas
 POST /admin/seguimiento/conversaciones/:id/catalogo
 POST /admin/seguimiento/conversaciones/:id/mensajes

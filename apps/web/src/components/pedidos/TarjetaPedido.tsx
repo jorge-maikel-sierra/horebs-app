@@ -216,7 +216,7 @@ export default function TarjetaPedido({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-2">
+      <div className="mt-3 grid grid-cols-1 gap-2">
         {porCobrar && (
           <button type="button" onClick={acciones.onCobrar} className="btn-press min-h-11 w-full rounded-lg bg-[color:var(--pos-acento)] text-sm font-bold text-[color:var(--pos-lateral)] outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[color:var(--pos-primario)]">
             Cobrar {formatPrecio(p.total)}<span className="sr-only"> pedido #{corto}</span>

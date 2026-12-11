@@ -23,11 +23,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               className={
                 pantallaCompleta
                   ? 'flex h-[calc(100dvh-3.5rem)] min-w-0 flex-1 flex-col overflow-hidden lg:h-dvh'
-                  : 'min-w-0 flex-1 pb-12'
+                  : 'flex min-w-0 flex-1 flex-col'
               }
             >
               <AvisosChat />
-              <div className={pantallaCompleta ? 'min-h-0 flex-1' : undefined}>
+              <div
+                className={
+                  pantallaCompleta ? 'min-h-0 flex-1' : 'flex flex-1 flex-col'
+                }
+              >
                 <GuardModulo>{children}</GuardModulo>
               </div>
             </div>

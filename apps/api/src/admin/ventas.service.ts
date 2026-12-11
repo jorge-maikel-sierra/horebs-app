@@ -43,6 +43,20 @@ interface PedidoPorRegistrar {
 }
 
 /** Venta de mostrador (POS): cliente, pedido, ítems, stock, puntos y avisos. */
+/** A dónde va la venta: dirección si es domicilio, mesa si se come en el local. */
+function destinoDeVenta(input: CrearVentaInput): {
+  direccion_entrega: string | null;
+  mesa: string | null;
+} {
+  return {
+    direccion_entrega:
+      input.modalidad === 'domicilio'
+        ? (input.direccion_entrega ?? null)
+        : null,
+    mesa: input.modalidad === 'local' ? (input.mesa ?? null) : null,
+  };
+}
+
 @Injectable()
 export class VentasService {
   constructor(
@@ -173,8 +187,7 @@ export class VentasService {
       .insert({
         cliente_id: venta.clienteId,
         modalidad: input.modalidad,
-        direccion_entrega:
-          input.modalidad === 'domicilio' ? input.direccion_entrega : null,
+        ...destinoDeVenta(input),
         costo_domicilio: venta.costoDomicilio,
         metodo_pago: input.metodo_pago,
         estado: input.por_cobrar ? 'confirmado' : (input.estado ?? 'entregado'),

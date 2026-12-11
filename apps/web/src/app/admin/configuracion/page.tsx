@@ -121,7 +121,7 @@ function ConfiguracionInterna() {
   const cargando = correos === null && !error;
 
   return (
-    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">
         Configuración
       </h1>
@@ -134,10 +134,10 @@ function ConfiguracionInterna() {
         </p>
       )}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <SeccionModulos onAviso={mostrar} />
 
-        <div className="grid gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <SeccionCorreosDomiciliarios onAviso={mostrar} />
           {/* key: el valor inicial llega después de la carga */}
           <TarjetaCorreo

@@ -292,7 +292,15 @@ const NAV_GENERAL: NavItem[] = [
     badgeKey: 'pedidosActivos',
     modulo: 'pedidos',
   },
+  { href: '/admin/mesas', label: 'Mesas', icon: IconPos, modulo: 'pos' },
+  {
+    href: '/admin/domicilios',
+    label: 'Domicilios',
+    icon: IconPedidos,
+    modulo: 'pedidos',
+  },
   { href: '/admin/cocina', label: 'Cocina', icon: IconCocina },
+  { href: '/admin/catalogo', label: 'Catálogo', icon: IconInventario },
   {
     href: '/admin/clientes',
     label: 'Clientes',

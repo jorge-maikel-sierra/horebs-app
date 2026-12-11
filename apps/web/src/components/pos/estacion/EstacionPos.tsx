@@ -6,7 +6,7 @@ import { leerErrorApi } from '@/lib/error-api';
 import { formatPrecio } from '@/lib/formato';
 import { esPizza, type Categoria, type Producto } from '@/lib/pos/catalogo';
 import { DEMO_CATEGORIAS, DEMO_PRODUCTOS, DEMO_TURNO } from '@/lib/pos/demo-datos';
-import { armarItemsVenta, subtotal as sumarSubtotal, type LineaPizza } from '@/lib/pos/pedido';
+import { armarItemsVenta, nombreDeMesa, subtotal as sumarSubtotal, type LineaPizza } from '@/lib/pos/pedido';
 import { usePedidoPos } from '@/lib/pos/use-pedido';
 import { camposCampana } from '@/components/pos/SelectorCampana';
 import type { TurnoDto } from '@/lib/pos/turno';
@@ -127,11 +127,12 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
         pedido.vaciar();
         return;
       }
-      const cuerpo = (conEstado: boolean) =>
+      const cuerpo = (conEstado: boolean, conMesa = true) =>
         JSON.stringify({
           cliente: { nombre: datos.nombre.trim() || 'Cliente ocasional', telefono: datos.telefono.trim() || undefined },
           modalidad: datos.servicio === 'mesa' ? 'local' : datos.servicio === 'recoger' ? 'retiro' : 'domicilio',
           direccion_entrega: datos.servicio === 'domicilio' ? domicilioDireccion : undefined,
+          mesa: conMesa && datos.servicio === 'mesa' && datos.mesa.trim() ? nombreDeMesa(datos.mesa) : undefined,
           costo_domicilio: datos.servicio === 'domicilio' ? datos.costoDomicilio : undefined,
           // El API solo conoce efectivo/transferencia/tarjeta: Nequi y Daviplata son transferencias.
           metodo_pago: pago.medio === 'nequi' || pago.medio === 'daviplata' ? 'transferencia' : pago.medio,
@@ -144,14 +145,16 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           descuento: descuento > 0 ? descuento : undefined,
           por_cobrar: pago.porCobrar ? true : undefined,
         });
-      const enviar = (conEstado: boolean) => adminFetch('/admin/ventas', { method: 'POST', body: cuerpo(conEstado) });
+      const enviar = (conEstado: boolean, conMesa = true) => adminFetch('/admin/ventas', { method: 'POST', body: cuerpo(conEstado, conMesa) });
       let res = await enviar(pago.aCocina);
+      // API sin el campo `mesa` todavía: se reintenta sin él (la mesa queda en las notas).
+      if (res.status === 400 && (await res.clone().text()).includes('mesa')) res = await enviar(pago.aCocina, false);
       let aCocina = pago.aCocina;
       // API todavía sin el campo `estado` (deploy pendiente): la validación lo
       // rechaza antes de escribir nada, así que es seguro reintentar sin él y avisar.
       if (aCocina && !pago.porCobrar && res.status === 400 && (await res.clone().text()).includes('estado')) {
         aCocina = false;
-        res = await enviar(false);
+        res = await enviar(false, false);
       }
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo registrar la venta.'));
       const venta = (await res.json()) as { total: number; puntos_ganados?: number };
