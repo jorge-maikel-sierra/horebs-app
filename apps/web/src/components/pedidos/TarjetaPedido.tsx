@@ -192,7 +192,7 @@ export default function TarjetaPedido({
         </div>
         <div className="min-w-0 space-y-1">
           <p className={ETIQUETA}>Pago</p>
-          <span className={`${CHIP} capitalize`}>{porCobrar ? 'Sin cobrar' : p.metodo_pago}</span>
+          <span className={`${CHIP} ${porCobrar ? '' : 'capitalize'}`}>{porCobrar ? 'Sin cobrar' : p.metodo_pago}</span>
           {p.tiene_comprobante && (
             <button type="button" onClick={acciones.onComprobante} disabled={abriendoComprobante} className="btn-press ml-1 inline-block rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-700 outline-none hover:bg-emerald-500/20 focus-visible:ring-2 focus-visible:ring-emerald-600/60 disabled:opacity-60 dark:text-emerald-300">
               💸 Comprobante<span className="sr-only"> del pedido #{corto}</span>

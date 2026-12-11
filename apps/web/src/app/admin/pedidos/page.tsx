@@ -272,7 +272,7 @@ function PedidosInterno() {
   const firmaBusqueda = JSON.stringify(aplicados);
 
   return (
-    <div className="min-h-full bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">
           Pedidos
