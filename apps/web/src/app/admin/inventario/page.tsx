@@ -255,18 +255,18 @@ export default function InventarioInsumosPage() {
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
+        <table className="w-full min-w-[860px] text-sm">
           <thead>
-            <tr className="border-b border-[color:var(--pos-borde)] text-left text-xs text-[color:var(--pos-secundario)] uppercase">
-              <th className="py-2 pr-2">Insumo</th>
-              <th className="py-2 pr-2">Categoría</th>
-              <th className="py-2 pr-2">Stock</th>
-              <th className="py-2 pr-2">Mínimo</th>
-              <th className="py-2 pr-2">Costo</th>
-              <th className="py-2 pr-2">Proveedor</th>
-              <th className="py-2 pr-2">Última compra</th>
-              <th className="py-2 pr-2"></th>
+            <tr className="border-b border-[color:var(--pos-borde)] text-left text-sm text-[color:var(--pos-secundario)]">
+              <th className="px-4 py-3 font-bold">Insumo</th>
+              <th className="px-4 py-3 font-bold">Categoría</th>
+              <th className="px-4 py-3 font-bold">Stock</th>
+              <th className="px-4 py-3 font-bold">Mínimo</th>
+              <th className="px-4 py-3 font-bold">Costo</th>
+              <th className="px-4 py-3 font-bold">Proveedor</th>
+              <th className="px-4 py-3 font-bold">Última compra</th>
+              <th className="px-4 py-3 font-bold"></th>
             </tr>
           </thead>
           <tbody>
@@ -275,13 +275,13 @@ export default function InventarioInsumosPage() {
               const stockBajo = i.stock_actual_g <= i.stock_minimo_g;
               return (
                 <Fragment key={i.id}>
-                  <tr className="border-b border-[color:var(--pos-borde)]">
-                    <td className="py-2 pr-2 font-medium text-[color:var(--pos-texto)]">
+                  <tr className="border-t border-[color:var(--pos-borde)] first:border-t-0">
+                    <td className="px-4 py-3.5 font-bold text-[color:var(--pos-texto)]">
                       {i.nombre}
                     </td>
-                    <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">{i.categoria}</td>
+                    <td className="px-4 py-3.5 text-[color:var(--pos-secundario)]">{i.categoria}</td>
                     <td
-                      className={`py-2 pr-2 font-semibold tabular-nums ${
+                      className={`px-4 py-3.5 font-semibold tabular-nums ${
                         negativo
                           ? 'text-red-600 dark:text-red-400'
                           : stockBajo
@@ -292,7 +292,7 @@ export default function InventarioInsumosPage() {
                       {formatCantidad(i.stock_actual_g, i.unidad_medida)}
                       {negativo ? ' ⚠️' : stockBajo ? ' ⚠︎' : ''}
                     </td>
-                    <td className="py-2 pr-2 tabular-nums text-[color:var(--pos-secundario)]">
+                    <td className="px-4 py-3.5 tabular-nums text-[color:var(--pos-secundario)]">
                       {editandoId === i.id ? (
                         <input
                           type="number"
@@ -319,28 +319,28 @@ export default function InventarioInsumosPage() {
                         </button>
                       )}
                     </td>
-                    <td className="py-2 pr-2 tabular-nums text-[color:var(--pos-secundario)]">
+                    <td className="px-4 py-3.5 tabular-nums text-[color:var(--pos-secundario)]">
                       ${i.costo_unitario_g.toLocaleString('es-CO', { maximumFractionDigits: 2 })}/
                       {i.unidad_medida === 'unidad' ? 'u' : i.unidad_medida}
                     </td>
-                    <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
+                    <td className="px-4 py-3.5 text-[color:var(--pos-secundario)]">
                       {i.proveedor_principal ?? '—'}
                     </td>
-                    <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
+                    <td className="px-4 py-3.5 text-[color:var(--pos-secundario)]">
                       {i.fecha_ultima_compra ? formatFecha(i.fecha_ultima_compra) : '—'}
                     </td>
-                    <td className="py-2 pr-2">
+                    <td className="px-4 py-3.5">
                       <button
                         type="button"
                         onClick={() => empezarAjuste(i.id)}
-                        className="text-xs text-accent-ink underline"
+                        className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-suave)]"
                       >
                         Ajustar
                       </button>
                     </td>
                   </tr>
                   {ajustandoId === i.id && (
-                    <tr className="border-b border-[color:var(--pos-borde)]">
+                    <tr className="border-t border-[color:var(--pos-borde)]">
                       <td colSpan={8} className="bg-[color:var(--pos-fondo)] px-2 py-3">
                         <div className="flex flex-wrap items-end gap-2">
                           <div>
