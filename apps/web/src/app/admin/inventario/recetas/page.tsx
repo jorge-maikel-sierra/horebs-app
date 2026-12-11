@@ -224,9 +224,9 @@ export default function InventarioRecetasPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Inventario</h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Materia prima, compras y recetas.
       </p>
       <InventarioTabs />
@@ -238,27 +238,27 @@ export default function InventarioRecetasPage() {
           {/* Subrecetas */}
           <section className="mt-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Subrecetas</h2>
+              <h2 className="text-lg font-semibold text-[color:var(--pos-texto)]">Subrecetas</h2>
               <button
                 type="button"
                 onClick={() => (mostrarFormSub ? cancelarFormSub() : setMostrarFormSub(true))}
-                className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-semibold dark:border-zinc-700"
+                className="rounded-md border px-3 py-1.5 text-xs font-semibold border-[color:var(--pos-borde)]"
               >
                 {mostrarFormSub ? 'Cancelar' : '+ Nueva subreceta'}
               </button>
             </div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">
               Preparaciones intermedias (masa, salsa) que se reutilizan en varias recetas.
             </p>
 
             {mostrarFormSub && (
-              <div className="mt-3 space-y-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+              <div className="mt-3 space-y-2 rounded-lg border border-[color:var(--pos-borde)] p-4">
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     value={nombreSub}
                     onChange={(e) => setNombreSub(e.target.value)}
                     placeholder="Nombre (ej: Masa de Pizza Mediana)"
-                    className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                   <input
                     type="number"
@@ -266,7 +266,7 @@ export default function InventarioRecetasPage() {
                     value={rendimientoSub}
                     onChange={(e) => setRendimientoSub(e.target.value)}
                     placeholder="Rendimiento del lote (g)"
-                    className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                 </div>
                 <div className="space-y-2">
@@ -279,7 +279,7 @@ export default function InventarioRecetasPage() {
                             prev.map((x, i) => (i === idx ? { ...x, insumo_id: e.target.value } : x)),
                           )
                         }
-                        className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                        className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                       >
                         <option value="">Insumo…</option>
                         {insumos.map((i) => (
@@ -300,12 +300,12 @@ export default function InventarioRecetasPage() {
                           )
                         }
                         placeholder="Gramos"
-                        className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                        className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                       />
                       <button
                         type="button"
                         onClick={() => setCompSub((prev) => prev.filter((_, i) => i !== idx))}
-                        className="rounded-md border border-zinc-300 px-2 text-xs text-red-600 dark:border-zinc-700 dark:text-red-400"
+                        className="rounded-md border px-2 text-xs text-red-600 border-[color:var(--pos-borde)] dark:text-red-400"
                       >
                         Quitar
                       </button>
@@ -324,7 +324,7 @@ export default function InventarioRecetasPage() {
                   type="button"
                   disabled={guardandoSub}
                   onClick={guardarSubreceta}
-                  className="rounded-md bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   {guardandoSub ? 'Guardando…' : editandoSubId ? 'Guardar cambios' : 'Crear subreceta'}
                 </button>
@@ -333,11 +333,11 @@ export default function InventarioRecetasPage() {
 
             <ul className="mt-4 space-y-2">
               {subrecetas.map((s) => (
-                <li key={s.id} className="rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+                <li key={s.id} className="rounded-lg border border-[color:var(--pos-borde)] p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-50">{s.nombre}</span>
+                    <span className="font-semibold text-[color:var(--pos-texto)]">{s.nombre}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-zinc-500 dark:text-zinc-400">
+                      <span className="text-[color:var(--pos-secundario)]">
                         Rinde {s.rendimiento_g}g · costo {costo(s.costo_calculado)}/lote
                       </span>
                       <button
@@ -349,13 +349,13 @@ export default function InventarioRecetasPage() {
                       </button>
                     </div>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">
                     {s.componentes.map((c) => `${c.cantidad_necesaria_g}g ${c.insumo_nombre}`).join(' · ')}
                   </p>
                 </li>
               ))}
               {subrecetas.length === 0 && (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin subrecetas todavía.</p>
+                <p className="text-sm text-[color:var(--pos-secundario)]">Sin subrecetas todavía.</p>
               )}
             </ul>
           </section>
@@ -363,32 +363,32 @@ export default function InventarioRecetasPage() {
           {/* Recetas */}
           <section className="mt-10">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Recetas</h2>
+              <h2 className="text-lg font-semibold text-[color:var(--pos-texto)]">Recetas</h2>
               <button
                 type="button"
                 onClick={() => (mostrarFormReceta ? cancelarFormReceta() : setMostrarFormReceta(true))}
-                className="rounded-md bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
               >
                 {mostrarFormReceta ? 'Cancelar' : '+ Nueva receta'}
               </button>
             </div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">
               Ligadas a un producto del catálogo — al venderse, se descuenta el stock automáticamente.
             </p>
 
             {mostrarFormReceta && (
-              <div className="mt-3 space-y-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+              <div className="mt-3 space-y-2 rounded-lg border border-[color:var(--pos-borde)] p-4">
                 <div className="grid gap-2 sm:grid-cols-3">
                   <input
                     value={nombreReceta}
                     onChange={(e) => setNombreReceta(e.target.value)}
                     placeholder="Nombre de la receta"
-                    className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                   <select
                     value={varianteId}
                     onChange={(e) => setVarianteId(e.target.value)}
-                    className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   >
                     <option value="">Sin ligar a producto todavía</option>
                     {productos.map((p) => (
@@ -407,7 +407,7 @@ export default function InventarioRecetasPage() {
                     value={rendimientoReceta}
                     onChange={(e) => setRendimientoReceta(e.target.value)}
                     placeholder="Peso total (g, opcional)"
-                    className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                 </div>
 
@@ -430,7 +430,7 @@ export default function InventarioRecetasPage() {
                             ),
                           )
                         }
-                        className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                        className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                       >
                         <option value="insumo">Insumo</option>
                         <option value="subreceta">Subreceta</option>
@@ -443,7 +443,7 @@ export default function InventarioRecetasPage() {
                               prev.map((x, i) => (i === idx ? { ...x, insumo_id: e.target.value } : x)),
                             )
                           }
-                          className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                          className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                         >
                           <option value="">Insumo…</option>
                           {insumos.map((i) => (
@@ -460,7 +460,7 @@ export default function InventarioRecetasPage() {
                               prev.map((x, i) => (i === idx ? { ...x, subreceta_id: e.target.value } : x)),
                             )
                           }
-                          className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                          className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                         >
                           <option value="">Subreceta…</option>
                           {subrecetas.map((s) => (
@@ -482,12 +482,12 @@ export default function InventarioRecetasPage() {
                           )
                         }
                         placeholder="Gramos"
-                        className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                        className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                       />
                       <button
                         type="button"
                         onClick={() => setCompReceta((prev) => prev.filter((_, i) => i !== idx))}
-                        className="rounded-md border border-zinc-300 px-2 text-xs text-red-600 dark:border-zinc-700 dark:text-red-400"
+                        className="rounded-md border px-2 text-xs text-red-600 border-[color:var(--pos-borde)] dark:text-red-400"
                       >
                         Quitar
                       </button>
@@ -512,7 +512,7 @@ export default function InventarioRecetasPage() {
                   type="button"
                   disabled={guardandoReceta}
                   onClick={guardarReceta}
-                  className="rounded-md bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   {guardandoReceta ? 'Guardando…' : editandoRecetaId ? 'Guardar cambios' : 'Crear receta'}
                 </button>
@@ -521,12 +521,12 @@ export default function InventarioRecetasPage() {
 
             <ul className="mt-4 space-y-2">
               {recetas.map((r) => (
-                <li key={r.id} className="rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+                <li key={r.id} className="rounded-lg border border-[color:var(--pos-borde)] p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-semibold text-zinc-900 dark:text-zinc-50">{r.nombre}</span>
+                      <span className="font-semibold text-[color:var(--pos-texto)]">{r.nombre}</span>
                       {r.producto_nombre && (
-                        <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="ml-2 text-xs text-[color:var(--pos-secundario)]">
                           → {r.producto_nombre} ({r.variante_nombre})
                         </span>
                       )}
@@ -537,7 +537,7 @@ export default function InventarioRecetasPage() {
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-zinc-500 dark:text-zinc-400">
+                      <span className="text-[color:var(--pos-secundario)]">
                         Costo {costo(r.costo_calculado)}
                       </span>
                       <button
@@ -549,7 +549,7 @@ export default function InventarioRecetasPage() {
                       </button>
                     </div>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">
                     {r.componentes
                       .map(
                         (c) =>
@@ -560,7 +560,7 @@ export default function InventarioRecetasPage() {
                 </li>
               ))}
               {recetas.length === 0 && (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin recetas todavía.</p>
+                <p className="text-sm text-[color:var(--pos-secundario)]">Sin recetas todavía.</p>
               )}
             </ul>
           </section>

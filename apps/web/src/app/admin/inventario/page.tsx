@@ -160,9 +160,9 @@ export default function InventarioInsumosPage() {
   const stockNegativoCount = insumos.filter((i) => i.stock_actual_g < 0).length;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Inventario</h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Materia prima, compras y recetas.
       </p>
       <InventarioTabs />
@@ -175,7 +175,7 @@ export default function InventarioInsumosPage() {
       )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <label className="flex items-center gap-2 text-sm text-[color:var(--pos-secundario)]">
           <input
             type="checkbox"
             checked={soloStockBajo}
@@ -186,33 +186,33 @@ export default function InventarioInsumosPage() {
         <button
           type="button"
           onClick={() => setMostrarForm((v) => !v)}
-          className="rounded-md bg-brand-orange px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90"
+          className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90"
         >
           {mostrarForm ? 'Cancelar' : '+ Nuevo insumo'}
         </button>
       </div>
 
       {mostrarForm && (
-        <div className="mt-3 space-y-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="mt-3 space-y-2 rounded-lg border border-[color:var(--pos-borde)] p-4">
           <div className="grid gap-2 sm:grid-cols-5">
             <input
               value={form.nombre}
               onChange={(e) => setForm((f) => ({ ...f, nombre: e.target.value }))}
               placeholder="Nombre"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <input
               value={form.categoria}
               onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value }))}
               placeholder="Categoría"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <select
               value={form.unidad_medida}
               onChange={(e) =>
                 setForm((f) => ({ ...f, unidad_medida: e.target.value as UnidadMedida }))
               }
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             >
               {UNIDADES.map((u) => (
                 <option key={u.valor} value={u.valor}>
@@ -226,13 +226,13 @@ export default function InventarioInsumosPage() {
               value={form.stock_minimo_g}
               onChange={(e) => setForm((f) => ({ ...f, stock_minimo_g: e.target.value }))}
               placeholder="Stock mínimo"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <input
               value={form.proveedor_principal}
               onChange={(e) => setForm((f) => ({ ...f, proveedor_principal: e.target.value }))}
               placeholder="Proveedor (opcional)"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
           </div>
           {errorForm && <p className="text-xs text-red-600 dark:text-red-400">{errorForm}</p>}
@@ -240,7 +240,7 @@ export default function InventarioInsumosPage() {
             type="button"
             disabled={guardando}
             onClick={crearInsumo}
-            className="rounded-md bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             {guardando ? 'Guardando…' : 'Crear insumo'}
           </button>
@@ -250,7 +250,7 @@ export default function InventarioInsumosPage() {
       {cargando && <CargandoSkeleton />}
       {error && <p className="mt-6 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!cargando && !error && insumos.length === 0 && (
-        <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-6 text-sm text-[color:var(--pos-secundario)]">
           No hay insumos {soloStockBajo ? 'con stock bajo' : 'cargados todavía'}.
         </p>
       )}
@@ -258,7 +258,7 @@ export default function InventarioInsumosPage() {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 uppercase dark:border-zinc-800 dark:text-zinc-400">
+            <tr className="border-b border-[color:var(--pos-borde)] text-left text-xs text-[color:var(--pos-secundario)] uppercase">
               <th className="py-2 pr-2">Insumo</th>
               <th className="py-2 pr-2">Categoría</th>
               <th className="py-2 pr-2">Stock</th>
@@ -275,24 +275,24 @@ export default function InventarioInsumosPage() {
               const stockBajo = i.stock_actual_g <= i.stock_minimo_g;
               return (
                 <Fragment key={i.id}>
-                  <tr className="border-b border-zinc-100 dark:border-zinc-900">
-                    <td className="py-2 pr-2 font-medium text-zinc-900 dark:text-zinc-50">
+                  <tr className="border-b border-[color:var(--pos-borde)]">
+                    <td className="py-2 pr-2 font-medium text-[color:var(--pos-texto)]">
                       {i.nombre}
                     </td>
-                    <td className="py-2 pr-2 text-zinc-600 dark:text-zinc-400">{i.categoria}</td>
+                    <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">{i.categoria}</td>
                     <td
                       className={`py-2 pr-2 font-semibold tabular-nums ${
                         negativo
                           ? 'text-red-600 dark:text-red-400'
                           : stockBajo
                             ? 'text-amber-600 dark:text-amber-500'
-                            : 'text-zinc-900 dark:text-zinc-50'
+                            : 'text-[color:var(--pos-texto)]'
                       }`}
                     >
                       {formatCantidad(i.stock_actual_g, i.unidad_medida)}
                       {negativo ? ' ⚠️' : stockBajo ? ' ⚠︎' : ''}
                     </td>
-                    <td className="py-2 pr-2 tabular-nums text-zinc-600 dark:text-zinc-400">
+                    <td className="py-2 pr-2 tabular-nums text-[color:var(--pos-secundario)]">
                       {editandoId === i.id ? (
                         <input
                           type="number"
@@ -304,7 +304,7 @@ export default function InventarioInsumosPage() {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') e.currentTarget.blur();
                           }}
-                          className="w-20 rounded-md border border-zinc-300 px-1.5 py-0.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                          className="w-20 rounded-md border px-1.5 py-0.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                         />
                       ) : (
                         <button
@@ -319,14 +319,14 @@ export default function InventarioInsumosPage() {
                         </button>
                       )}
                     </td>
-                    <td className="py-2 pr-2 tabular-nums text-zinc-600 dark:text-zinc-400">
+                    <td className="py-2 pr-2 tabular-nums text-[color:var(--pos-secundario)]">
                       ${i.costo_unitario_g.toLocaleString('es-CO', { maximumFractionDigits: 2 })}/
                       {i.unidad_medida === 'unidad' ? 'u' : i.unidad_medida}
                     </td>
-                    <td className="py-2 pr-2 text-zinc-600 dark:text-zinc-400">
+                    <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
                       {i.proveedor_principal ?? '—'}
                     </td>
-                    <td className="py-2 pr-2 text-zinc-500 dark:text-zinc-400">
+                    <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
                       {i.fecha_ultima_compra ? formatFecha(i.fecha_ultima_compra) : '—'}
                     </td>
                     <td className="py-2 pr-2">
@@ -340,24 +340,24 @@ export default function InventarioInsumosPage() {
                     </td>
                   </tr>
                   {ajustandoId === i.id && (
-                    <tr className="border-b border-zinc-100 dark:border-zinc-900">
-                      <td colSpan={8} className="bg-zinc-50 px-2 py-3 dark:bg-zinc-900/60">
+                    <tr className="border-b border-[color:var(--pos-borde)]">
+                      <td colSpan={8} className="bg-[color:var(--pos-fondo)] px-2 py-3">
                         <div className="flex flex-wrap items-end gap-2">
                           <div>
-                            <label className="block text-xs text-zinc-500 dark:text-zinc-400">Tipo</label>
+                            <label className="block text-xs text-[color:var(--pos-secundario)]">Tipo</label>
                             <select
                               value={ajuste.tipo}
                               onChange={(e) =>
                                 setAjuste((a) => ({ ...a, tipo: e.target.value as 'ajuste' | 'merma' }))
                               }
-                              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                             >
                               <option value="ajuste">Ajuste (conteo físico)</option>
                               <option value="merma">Merma (pérdida/daño)</option>
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs text-zinc-500 dark:text-zinc-400">
+                            <label className="block text-xs text-[color:var(--pos-secundario)]">
                               {ajuste.tipo === 'merma'
                                 ? `Cantidad perdida (${i.unidad_medida})`
                                 : `Cantidad (+/-, ${i.unidad_medida})`}
@@ -367,11 +367,11 @@ export default function InventarioInsumosPage() {
                               value={ajuste.cantidad}
                               onChange={(e) => setAjuste((a) => ({ ...a, cantidad: e.target.value }))}
                               placeholder={ajuste.tipo === 'merma' ? '50' : '-50 o 50'}
-                              className="w-32 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="w-32 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                             />
                           </div>
                           <div className="min-w-[220px] flex-1">
-                            <label className="block text-xs text-zinc-500 dark:text-zinc-400">Motivo</label>
+                            <label className="block text-xs text-[color:var(--pos-secundario)]">Motivo</label>
                             <input
                               value={ajuste.motivo}
                               onChange={(e) => setAjuste((a) => ({ ...a, motivo: e.target.value }))}
@@ -380,21 +380,21 @@ export default function InventarioInsumosPage() {
                                   ? 'Ej: se cayó una bolsa en la cocina'
                                   : 'Ej: conteo físico de fin de mes'
                               }
-                              className="w-full rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="w-full rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                             />
                           </div>
                           <button
                             type="button"
                             disabled={guardandoAjuste}
                             onClick={() => guardarAjuste(i.id)}
-                            className="rounded-md bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                            className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                           >
                             {guardandoAjuste ? 'Guardando…' : 'Registrar'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setAjustandoId(null)}
-                            className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-700"
+                            className="rounded-md border px-3 py-1.5 text-xs border-[color:var(--pos-borde)]"
                           >
                             Cancelar
                           </button>

@@ -67,7 +67,7 @@ const ESTADO_LABEL: Record<string, string> = {
 const ESTADO_COLOR: Record<string, string> = {
   pendiente: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400',
   procesado: 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-400',
-  excluido: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-500',
+  excluido: 'bg-[color:var(--pos-fondo)] text-[color:var(--pos-secundario)]',
 };
 
 export default function InventarioComprasPage() {
@@ -238,9 +238,9 @@ export default function InventarioComprasPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Inventario</h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Materia prima, compras y recetas.
       </p>
       <InventarioTabs />
@@ -249,26 +249,26 @@ export default function InventarioComprasPage() {
         <button
           type="button"
           onClick={() => setMostrarForm((v) => !v)}
-          className="rounded-md bg-brand-orange px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90"
+          className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90"
         >
           {mostrarForm ? 'Cancelar' : '+ Registrar factura'}
         </button>
       </div>
 
       {mostrarForm && (
-        <div className="mt-3 space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="mt-3 space-y-3 rounded-lg border border-[color:var(--pos-borde)] p-4">
           <div className="grid gap-2 sm:grid-cols-3">
             <input
               value={proveedor}
               onChange={(e) => setProveedor(e.target.value)}
               placeholder="Proveedor"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <input
               value={numeroFactura}
               onChange={(e) => setNumeroFactura(e.target.value)}
               placeholder="N° factura (opcional)"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <input
               type="date"
@@ -284,13 +284,13 @@ export default function InventarioComprasPage() {
                   // funciona a mano, solo no se abre el picker con un clic.
                 }
               }}
-              className="[color-scheme:light] dark:[color-scheme:dark] rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="[color-scheme:light] dark:[color-scheme:dark] rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <input
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
               placeholder="Categoría (ej: Harinas y Granos)"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <input
               type="number"
@@ -298,12 +298,12 @@ export default function InventarioComprasPage() {
               value={otrosCargos}
               onChange={(e) => setOtrosCargos(e.target.value)}
               placeholder="Otros cargos (IVA, flete)"
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             />
             <select
               value={metodoPago}
               onChange={(e) => setMetodoPago(e.target.value as (typeof METODOS_PAGO)[number])}
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm capitalize dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded-md border px-2 py-1.5 text-sm capitalize border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
             >
               {METODOS_PAGO.map((m) => (
                 <option key={m} value={m}>
@@ -314,7 +314,7 @@ export default function InventarioComprasPage() {
           </div>
 
           <div>
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Líneas</p>
+            <p className="text-xs font-medium text-[color:var(--pos-secundario)]">Líneas</p>
             <div className="mt-2 space-y-2">
               {lineas.map((l, idx) => (
                 <div
@@ -325,7 +325,7 @@ export default function InventarioComprasPage() {
                     value={l.producto_comprado}
                     onChange={(e) => actualizarLinea(idx, { producto_comprado: e.target.value })}
                     placeholder="Descripción (de la factura)"
-                    className="min-w-0 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="min-w-0 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                   <input
                     type="number"
@@ -334,7 +334,7 @@ export default function InventarioComprasPage() {
                     value={l.cantidad}
                     onChange={(e) => actualizarLinea(idx, { cantidad: e.target.value })}
                     placeholder="Cantidad"
-                    className="min-w-0 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="min-w-0 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                   <select
                     value={l.unidad_medida_compra}
@@ -343,7 +343,7 @@ export default function InventarioComprasPage() {
                         unidad_medida_compra: e.target.value as 'kg' | 'g' | 'unidad',
                       })
                     }
-                    className="min-w-0 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="min-w-0 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   >
                     <option value="kg">kg</option>
                     <option value="g">g</option>
@@ -356,12 +356,12 @@ export default function InventarioComprasPage() {
                     value={l.valor_unitario}
                     onChange={(e) => actualizarLinea(idx, { valor_unitario: e.target.value })}
                     placeholder="Valor unitario"
-                    className="min-w-0 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="min-w-0 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   />
                   <select
                     value={l.insumo_id}
                     onChange={(e) => actualizarLinea(idx, { insumo_id: e.target.value })}
-                    className="min-w-0 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                    className="min-w-0 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                   >
                     <option value="">Sin insumo (vincular después)</option>
                     {insumos.map((i) => (
@@ -373,7 +373,7 @@ export default function InventarioComprasPage() {
                   <button
                     type="button"
                     onClick={() => setLineas((prev) => prev.filter((_, i) => i !== idx))}
-                    className="rounded-md border border-zinc-300 px-2 py-1.5 text-xs text-red-600 dark:border-zinc-700 dark:text-red-400"
+                    className="rounded-md border px-2 py-1.5 text-xs text-red-600 border-[color:var(--pos-borde)] dark:text-red-400"
                   >
                     Quitar
                   </button>
@@ -389,7 +389,7 @@ export default function InventarioComprasPage() {
             </button>
           </div>
 
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-[color:var(--pos-secundario)]">
             Subtotal: <span className="font-semibold">{formatPrecio(subtotalCalculado)}</span>
           </p>
 
@@ -398,7 +398,7 @@ export default function InventarioComprasPage() {
             type="button"
             disabled={guardando}
             onClick={crearCompra}
-            className="rounded-md bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             {guardando ? 'Guardando…' : 'Registrar factura'}
           </button>
@@ -408,26 +408,26 @@ export default function InventarioComprasPage() {
       {cargando && <CargandoSkeleton />}
       {error && <p className="mt-6 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {!cargando && !error && compras.length === 0 && (
-        <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-6 text-sm text-[color:var(--pos-secundario)]">
           Todavía no hay compras registradas.
         </p>
       )}
 
       <ul className="mt-6 space-y-3">
         {compras.map((c) => (
-          <li key={c.id} className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+          <li key={c.id} className="rounded-lg border border-[color:var(--pos-borde)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="font-semibold text-zinc-900 dark:text-zinc-50">{c.proveedor}</span>
+                <span className="font-semibold text-[color:var(--pos-texto)]">{c.proveedor}</span>
                 {c.numero_factura && (
-                  <span className="ml-2 text-sm text-zinc-500 dark:text-zinc-400">
+                  <span className="ml-2 text-sm text-[color:var(--pos-secundario)]">
                     Fact. {c.numero_factura}
                   </span>
                 )}
               </div>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">{formatFecha(c.fecha)}</span>
+              <span className="text-sm text-[color:var(--pos-secundario)]">{formatFecha(c.fecha)}</span>
             </div>
-            <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-sm text-[color:var(--pos-secundario)]">
               {formatPrecio(c.subtotal)}
               {c.otros_cargos > 0 && ` + ${formatPrecio(c.otros_cargos)} otros cargos`} ·{' '}
               <span className="capitalize">{c.metodo_pago}</span>
@@ -438,11 +438,11 @@ export default function InventarioComprasPage() {
               {c.detalle.map((d) => (
                 <li
                   key={d.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-100 px-2 py-1.5 text-sm dark:border-zinc-900"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[color:var(--pos-borde)] px-2 py-1.5 text-sm"
                 >
                   <div className="min-w-0">
                     <span className="font-medium">{d.producto_comprado}</span>
-                    <span className="ml-2 text-zinc-500 dark:text-zinc-400">
+                    <span className="ml-2 text-[color:var(--pos-secundario)]">
                       {d.cantidad} {d.unidad_medida_compra} × {formatPrecio(d.valor_unitario)} ={' '}
                       {formatPrecio(d.total_linea)}
                     </span>
@@ -456,14 +456,14 @@ export default function InventarioComprasPage() {
                     {d.estado_procesado === 'pendiente' && (
                       <>
                         {d.insumo_id ? (
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                          <span className="text-xs text-[color:var(--pos-secundario)]">
                             {d.insumo_nombre}
                           </span>
                         ) : (
                           <select
                             defaultValue=""
                             onChange={(e) => vincularInsumo(c.id, d.id, e.target.value)}
-                            className="rounded-md border border-zinc-300 px-1.5 py-0.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                            className="rounded-md border px-1.5 py-0.5 text-xs border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
                           >
                             <option value="" disabled>
                               Vincular insumo…
@@ -479,14 +479,14 @@ export default function InventarioComprasPage() {
                           type="button"
                           disabled={!d.insumo_id || procesandoId === d.id}
                           onClick={() => procesarLinea(c.id, d.id)}
-                          className="rounded-md bg-brand-orange px-2 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
+                          className="rounded-md bg-[color:var(--pos-primario)] px-2 py-1 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
                         >
                           {procesandoId === d.id ? 'Procesando…' : 'Procesar'}
                         </button>
                         <button
                           type="button"
                           onClick={() => excluirLinea(c.id, d.id)}
-                          className="text-xs text-zinc-500 underline dark:text-zinc-400"
+                          className="text-xs text-[color:var(--pos-secundario)] underline"
                         >
                           Excluir
                         </button>
