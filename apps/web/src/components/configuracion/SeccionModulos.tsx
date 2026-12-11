@@ -38,27 +38,27 @@ export default function SeccionModulos({
         <div className="min-w-0">
           <h2
             id={`${uid}-titulo`}
-            className="text-lg font-semibold text-zinc-900 dark:text-zinc-50"
+            className="text-lg font-semibold text-[color:var(--pos-texto)]"
           >
             Módulos del panel
           </h2>
-          <p className="mt-1 max-w-xl text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 max-w-xl text-sm text-[color:var(--pos-secundario)]">
             Activa solo lo que usas. Un módulo desactivado se oculta del menú y
             del Panel para todo el personal; sus datos no se borran y puedes
             volver a activarlo cuando quieras.
           </p>
         </div>
-        <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+        <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
           {cargando ? '…' : `${activos} de ${MODULOS.length} activos`}
         </span>
       </div>
 
-      <p className="mt-3 rounded-xl bg-brand-orange/10 px-3 py-2 text-xs text-zinc-700 dark:text-zinc-300">
+      <p className="mt-3 rounded-lg bg-[color:var(--pos-suave)] px-3 py-2 text-xs text-[color:var(--pos-texto)]">
         Esta sección solo la ve el administrador. Afecta a lo que se muestra en
         este panel; no cambia la tienda web ni el bot de WhatsApp.
       </p>
 
-      <ul className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className="mt-4 divide-y divide-[color:var(--pos-borde)]">
         {MODULOS.map((m) => {
           const encendido = activo(m.id);
           const idBase = `${uid}-${m.id}`;
@@ -77,7 +77,7 @@ export default function SeccionModulos({
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span
                     id={`${idBase}-nombre`}
-                    className="font-semibold text-zinc-900 dark:text-zinc-50"
+                    className="font-semibold text-[color:var(--pos-texto)]"
                   >
                     {m.etiqueta}
                   </span>
@@ -101,7 +101,7 @@ export default function SeccionModulos({
                 </p>
                 <p
                   id={`${idBase}-desc`}
-                  className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400"
+                  className="mt-0.5 text-xs text-[color:var(--pos-secundario)]"
                 >
                   {m.descripcion}
                 </p>

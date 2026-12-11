@@ -62,10 +62,10 @@ function TarjetaCorreo({
 
   return (
     <section className={TARJETA}>
-      <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+      <h2 className="text-lg font-semibold text-[color:var(--pos-texto)]">
         {titulo}
       </h2>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         {descripcion}
       </p>
 
@@ -91,7 +91,7 @@ function TarjetaCorreo({
           <button
             type="submit"
             disabled={guardando}
-            className="btn-gradient btn-press h-11 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
+            className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
           >
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
@@ -121,11 +121,11 @@ function ConfiguracionInterna() {
   const cargando = correos === null && !error;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">
         Configuración
       </h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Ajustes generales del negocio y del panel.
       </p>
       {error && (

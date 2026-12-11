@@ -14,4 +14,4 @@ export const FOCO =
   'outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60';
 
 export const TARJETA =
-  'card-gradient rounded-2xl border border-zinc-200 p-4 sm:p-5 dark:border-zinc-800';
+  'rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4 sm:p-5';
