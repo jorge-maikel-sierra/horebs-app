@@ -184,7 +184,7 @@ export class PedidosAdminService {
   private async actualizarPedido(
     client: SupabaseClient,
     id: string,
-    payload: Record<string, string | number>,
+    payload: Record<string, string | number | null>,
   ): Promise<void> {
     if (Object.keys(payload).length === 0) return;
     const { error } = await client.from('pedidos').update(payload).eq('id', id);
