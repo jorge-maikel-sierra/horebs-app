@@ -12,15 +12,15 @@ type Enlace = { href: string; etiqueta: string; icono: string };
 // Solo módulos que existen hoy en la app: nada de botones decorativos.
 const OPERACION: Enlace[] = [
   { href: '/admin/pos/estacion', etiqueta: 'Punto de venta', icono: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' },
-  { href: '/admin/pedidos', etiqueta: 'Pedidos', icono: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4' },
-  { href: '/admin/cocina', etiqueta: 'Cocina', icono: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10' },
-  { href: '/admin/pos', etiqueta: 'Caja y cierre', icono: 'M3 6h18v12H3zM3 10h18M7 15h3' },
+  { href: '/admin/pos/estacion/pedidos', etiqueta: 'Pedidos', icono: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4' },
+  { href: '/admin/pos/estacion/cocina', etiqueta: 'Cocina', icono: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10' },
+  { href: '/admin/pos/estacion/caja', etiqueta: 'Caja y cierre', icono: 'M3 6h18v12H3zM3 10h18M7 15h3' },
 ];
 const GESTION: Enlace[] = [
-  { href: '/admin/inventario', etiqueta: 'Inventario', icono: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8' },
-  { href: '/admin/clientes', etiqueta: 'Clientes', icono: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
-  { href: '/admin', etiqueta: 'Panel e informes', icono: 'M5 21V10M12 21V4M19 21v-7' },
-  { href: '/admin/configuracion', etiqueta: 'Configuración', icono: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2' },
+  { href: '/admin/pos/estacion/inventario', etiqueta: 'Inventario', icono: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8' },
+  { href: '/admin/pos/estacion/clientes', etiqueta: 'Clientes', icono: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
+  { href: '/admin/pos/estacion/panel', etiqueta: 'Panel e informes', icono: 'M5 21V10M12 21V4M19 21v-7' },
+  { href: '/admin/pos/estacion/configuracion', etiqueta: 'Configuración', icono: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2' },
 ];
 
 function Icono({ d }: { d: string }) {
@@ -88,7 +88,7 @@ export default function EstacionShell({
   const { activo: moduloActivo } = useModulos();
   const enLinea = useConexion();
   const [colapsado, setColapsado] = useState(false);
-  const visibles = (l: Enlace[]) => l.filter((e) => e.href !== '/admin/inventario' || moduloActivo("inventario"));
+  const visibles = (l: Enlace[]) => l.filter((e) => e.href !== '/admin/pos/estacion/inventario' || moduloActivo("inventario"));
 
   const correo = session?.user.email ?? '';
   const inicial = (correo[0] ?? 'H').toUpperCase();
@@ -114,7 +114,7 @@ export default function EstacionShell({
             {!colapsado && <p className="mb-1 px-3 text-[11px] font-bold tracking-widest text-white/50">OPERACIÓN</p>}
             <ul className="space-y-1">
               {OPERACION.map((e) => (
-                <li key={e.href}><ItemNav e={e} colapsado={colapsado} activo={e.href === '/admin/pos/estacion' ? pathname.startsWith('/admin/pos/estacion') : pathname === e.href} /></li>
+                <li key={e.href}><ItemNav e={e} colapsado={colapsado} activo={e.href === '/admin/pos/estacion' ? pathname === e.href : pathname.startsWith(e.href)} /></li>
               ))}
             </ul>
           </div>
@@ -122,7 +122,7 @@ export default function EstacionShell({
             {!colapsado && <p className="mb-1 px-3 text-[11px] font-bold tracking-widest text-white/50">GESTIÓN</p>}
             <ul className="space-y-1">
               {visibles(GESTION).map((e) => (
-                <li key={e.href}><ItemNav e={e} colapsado={colapsado} activo={pathname === e.href} /></li>
+                <li key={e.href}><ItemNav e={e} colapsado={colapsado} activo={pathname.startsWith(e.href)} /></li>
               ))}
             </ul>
           </div>
