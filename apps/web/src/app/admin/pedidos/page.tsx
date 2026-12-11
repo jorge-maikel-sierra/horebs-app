@@ -13,7 +13,8 @@ import ModalConfirmar from '@/components/ModalConfirmar';
 import BuscadorPedidos from '@/components/pedidos/BuscadorPedidos';
 import ModalEditarCliente from '@/components/pedidos/ModalEditarCliente';
 import ModalCobrarPedido from '@/components/pedidos/ModalCobrarPedido';
-import TarjetaPedido, { esPorCobrar, formatFecha } from '@/components/pedidos/TarjetaPedido';
+import TarjetaPedido, { esPorCobrar, formatFecha, type AccionesTarjetaPedido } from '@/components/pedidos/TarjetaPedido';
+import TableroPedidos from '@/components/pedidos/TableroPedidos';
 import ModalEditarPedido from '@/components/pedidos/ModalEditarPedido';
 import PausaCombo from '@/components/pedidos/PausaCombo';
 import {
@@ -71,6 +72,7 @@ function PedidosInterno() {
   const [cobrando, setCobrando] = useState(false);
   const [errorCobro, setErrorCobro] = useState<string | null>(null);
   const [soloPorCobrar, setSoloPorCobrar] = useState(false);
+  const [vista, setVista] = useState<'tablero' | 'lista'>('tablero');
 
   useEffect(() => {
     adminFetch('/admin/pedidos')
@@ -271,6 +273,18 @@ function PedidosInterno() {
   const visibles = soloPorCobrar ? pedidosFiltrados.filter(esPorCobrar) : pedidosFiltrados;
   const firmaBusqueda = JSON.stringify(aplicados);
 
+  const accionesDe = (p: PedidoAdmin): AccionesTarjetaPedido => ({
+    onDetalle: () => setDetalleId(p.id),
+    onDescargar: () => descargarFactura(p),
+    onComprobante: () => verComprobante(p),
+    onSiguiente: (estado) => cambiarEstado(p, estado),
+    onEditar: () => setPedidoEnEdicion(p),
+    onEditarCliente: () => setClienteEnEdicion(p.cliente),
+    onCancelar: () => setPedidoACancelar(p),
+    onEliminar: () => setPedidoAEliminar(p),
+    onCobrar: () => { setErrorCobro(null); setPedidoACobrar(p); },
+  });
+
   return (
     <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -290,6 +304,19 @@ function PedidosInterno() {
       <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Últimos {pedidos.length} pedidos, web y del local.
       </p>
+      <div className="mt-3 inline-flex rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-1" role="group" aria-label="Vista de pedidos">
+        {(['tablero', 'lista'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={vista === v}
+            onClick={() => setVista(v)}
+            className={`min-h-9 rounded-md px-4 text-sm font-bold ${vista === v ? 'bg-[color:var(--pos-lateral)] text-white' : 'text-[color:var(--pos-secundario)]'}`}
+          >
+            {v === 'tablero' ? 'Tablero' : 'Lista'}
+          </button>
+        ))}
+      </div>
       {porCobrar.length > 0 && (
         <button
           type="button"
@@ -364,6 +391,18 @@ function PedidosInterno() {
           </div>
         )}
 
+      {!cargando && !error && pedidos.length > 0 && vista === 'tablero' && (
+        <TableroPedidos
+          pedidos={visibles}
+          esAdmin={rol === 'admin'}
+          cambiandoId={cambiandoEstadoId}
+          accionesDe={accionesDe}
+          onMover={cambiarEstado}
+          onAviso={(m) => mostrar(m, true)}
+        />
+      )}
+
+      {vista === 'lista' && (
       <div
         key={firmaBusqueda}
         className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
@@ -379,20 +418,11 @@ function PedidosInterno() {
             cambiandoEstado={cambiandoEstadoId === p.id}
             descargando={descargandoId === p.id}
             abriendoComprobante={abriendoComprobanteId === p.id}
-            acciones={{
-              onDetalle: () => setDetalleId(p.id),
-              onDescargar: () => descargarFactura(p),
-              onComprobante: () => verComprobante(p),
-              onSiguiente: (estado) => cambiarEstado(p, estado),
-              onEditar: () => setPedidoEnEdicion(p),
-              onEditarCliente: () => setClienteEnEdicion(p.cliente),
-              onCancelar: () => setPedidoACancelar(p),
-              onEliminar: () => setPedidoAEliminar(p),
-              onCobrar: () => { setErrorCobro(null); setPedidoACobrar(p); },
-            }}
+            acciones={accionesDe(p)}
           />
         ))}
       </div>
+      )}
 
       {pedidoDetalle && (
         <ModalBase
