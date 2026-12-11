@@ -4,7 +4,6 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import AvisoFlotante from '@/components/AvisoFlotante';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import RequireRol from '@/components/RequireRol';
-import SeccionCorreosDomiciliarios from '@/components/configuracion/SeccionCorreosDomiciliarios';
 import SeccionModulos from '@/components/configuracion/SeccionModulos';
 import Campo from '@/components/formulario/Campo';
 import { TARJETA, claseCampo } from '@/components/formulario/estilos';
@@ -138,7 +137,6 @@ function ConfiguracionInterna() {
         <SeccionModulos onAviso={mostrar} />
 
         <div className="grid min-w-0 grid-cols-1 gap-6">
-          <SeccionCorreosDomiciliarios onAviso={mostrar} />
           {/* key: el valor inicial llega después de la carga */}
           <TarjetaCorreo
             key={`avisos-bot-${cargando}`}

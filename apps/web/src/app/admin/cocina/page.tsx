@@ -7,6 +7,7 @@ import { useAviso } from '@/lib/use-aviso';
 import {
   estadoAlTerminar,
   esNuevo,
+  MODALIDAD_COCINA,
   ordenarParaCocina,
   type PedidoCocina,
 } from '@/lib/cocina';
@@ -19,86 +20,20 @@ const REFRESCO_MS = 15_000;
 const RELOJ_MS = 20_000;
 const CONFIRMAR_MS = 4_000;
 
-type Pestana = 'nuevos' | 'horno';
-
-function Pestanas({
-  actual,
-  nuevos,
-  horno,
-  onCambiar,
-}: {
-  actual: Pestana;
-  nuevos: number;
-  horno: number;
-  onCambiar: (p: Pestana) => void;
-}) {
-  const base =
-    'flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl text-lg font-extrabold transition-colors';
-  const activo = 'bg-[color:var(--pos-lateral)] text-white';
-  const inactivo =
-    'bg-[color:var(--pos-superficie)] text-[color:var(--pos-texto)] border border-[color:var(--pos-borde)]';
-  const cuenta = (n: number) => (
-    <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-base tabular-nums">
-      {n}
-    </span>
-  );
-  return (
-    <div className="sticky top-0 z-10 -mx-4 mb-4 flex gap-2 bg-[color:var(--pos-fondo)]/95 px-4 py-2 backdrop-blur md:hidden">
-      <button
-        type="button"
-        aria-pressed={actual === 'nuevos'}
-        onClick={() => onCambiar('nuevos')}
-        className={`${base} ${actual === 'nuevos' ? activo : inactivo}`}
-      >
-        Por empezar {cuenta(nuevos)}
-      </button>
-      <button
-        type="button"
-        aria-pressed={actual === 'horno'}
-        onClick={() => onCambiar('horno')}
-        className={`${base} ${actual === 'horno' ? activo : inactivo}`}
-      >
-        En el horno {cuenta(horno)}
-      </button>
-    </div>
-  );
+interface Listo {
+  id: string;
+  numero: string;
+  modalidad: string;
+  hora: number;
 }
 
-function Columna({
-  titulo,
-  visible,
-  vacio,
-  children,
-  cantidad,
-}: {
-  titulo: string;
-  visible: boolean;
-  vacio: string;
-  children: React.ReactNode;
-  cantidad: number;
-}) {
-  return (
-    <section className={`${visible ? 'block' : 'hidden'} min-w-0 md:block`}>
-      <h2 className="mb-3 hidden items-center gap-2 text-xl font-extrabold md:flex">
-        {titulo}
-        <span className="rounded-full bg-[color:var(--pos-lateral)] px-3 py-0.5 text-base text-white tabular-nums">
-          {cantidad}
-        </span>
-      </h2>
-      {cantidad === 0 ? (
-        <EstadoVacio>{vacio}</EstadoVacio>
-      ) : (
-        <div className="grid gap-4 2xl:grid-cols-2">{children}</div>
-      )}
-    </section>
-  );
-}
+const MAX_LISTOS = 8;
 
 export default function CocinaPage() {
   const [pedidos, setPedidos] = useState<PedidoCocina[] | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
   const [ahora, setAhora] = useState(() => Date.now());
-  const [pestana, setPestana] = useState<Pestana>('nuevos');
+  const [listos, setListos] = useState<Listo[]>([]);
   const [ocupadoId, setOcupadoId] = useState<string | null>(null);
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
   const { aviso, mostrar } = useAviso();
@@ -150,6 +85,14 @@ export default function CocinaPage() {
           await leerErrorApi(res, 'No se pudo cambiar el pedido.'),
         );
       }
+      if (estado !== 'en_preparacion') {
+        setListos((l) =>
+          [
+            { id: p.id, numero: p.numero, modalidad: p.modalidad, hora: Date.now() },
+            ...l,
+          ].slice(0, MAX_LISTOS),
+        );
+      }
       mostrar(
         estado === 'en_preparacion'
           ? `#${p.numero} está en el horno`
@@ -177,85 +120,102 @@ export default function CocinaPage() {
     }
   }
 
-  const { nuevos, horno } = useMemo(() => {
-    const ordenados = ordenarParaCocina(pedidos ?? []);
-    return {
-      nuevos: ordenados.filter(esNuevo),
-      horno: ordenados.filter((p) => !esNuevo(p)),
-    };
-  }, [pedidos]);
-
-  const tarjeta = (p: PedidoCocina) => (
-    <TarjetaCocina
-      key={p.id}
-      pedido={p}
-      ahora={ahora}
-      ocupado={ocupadoId === p.id}
-      confirmando={confirmandoId === p.id}
-      onAccion={() => alTocar(p)}
-    />
+  const activos = useMemo(
+    () => ordenarParaCocina(pedidos ?? []),
+    [pedidos],
   );
 
   return (
     <main className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold">
-            Cocina
-          </h1>
-          <p className="text-base text-[color:var(--pos-secundario)]">
-            Se actualiza sola cada pocos segundos.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={cargar}
-          className="min-h-12 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base font-bold active:scale-95"
-        >
-          Actualizar
-        </button>
-      </header>
-
-      {sinConexion && (
-        <p
-          role="alert"
-          className="mb-4 rounded-xl border-2 border-[color:var(--pos-error)] bg-[color:var(--pos-error-suave)] p-3 text-lg font-bold text-[color:var(--pos-error)]"
-        >
-          Sin conexión. Los pedidos que ves pueden estar desactualizados;
-          seguimos intentando.
-        </p>
-      )}
-
-      {pedidos === null ? (
-        <CargandoSkeleton filas={3} />
-      ) : (
-        <>
-          <Pestanas
-            actual={pestana}
-            nuevos={nuevos.length}
-            horno={horno.length}
-            onCambiar={setPestana}
-          />
-          <div className="grid gap-6 md:grid-cols-2">
-            <Columna
-              titulo="Por empezar"
-              visible={pestana === 'nuevos'}
-              cantidad={nuevos.length}
-              vacio="No hay pedidos nuevos. Todo al día."
-            >
-              {nuevos.map(tarjeta)}
-            </Columna>
-            <Columna
-              titulo="En el horno"
-              visible={pestana === 'horno'}
-              cantidad={horno.length}
-              vacio="No hay pizzas en el horno."
-            >
-              {horno.map(tarjeta)}
-            </Columna>
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-extrabold">Cocina KDS</h1>
+            <p className="text-base text-[color:var(--pos-secundario)]">
+              Comandas en tiempo real
+            </p>
           </div>
-        </>
-      )}
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-[color:var(--pos-suave)] px-3 py-1.5 text-sm font-bold text-[color:var(--pos-primario)]">
+              Pantalla activa
+            </span>
+            <button
+              type="button"
+              onClick={cargar}
+              className="min-h-11 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base font-bold active:scale-95"
+            >
+              Actualizar
+            </button>
+          </div>
+        </header>
+
+        {sinConexion && (
+          <p
+            role="alert"
+            className="rounded-xl border-2 border-[color:var(--pos-error)] bg-[color:var(--pos-error-suave)] p-3 text-lg font-bold text-[color:var(--pos-error)]"
+          >
+            Sin conexión. Los pedidos que ves pueden estar desactualizados;
+            seguimos intentando.
+          </p>
+        )}
+
+        {pedidos === null ? (
+          <CargandoSkeleton filas={3} />
+        ) : (
+          <section className="rounded-2xl bg-[color:var(--pos-lateral)] p-4 text-white sm:p-5">
+            <h2 className="mb-4 text-lg font-extrabold">
+              {activos.length}{' '}
+              {activos.length === 1 ? 'comanda activa' : 'comandas activas'}
+            </h2>
+            {activos.length === 0 ? (
+              <p className="rounded-xl border border-white/15 p-6 text-center text-base font-semibold text-white/70">
+                No hay comandas. Todo al día.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {activos.map((p) => (
+                  <TarjetaCocina
+                    key={p.id}
+                    pedido={p}
+                    ahora={ahora}
+                    ocupado={ocupadoId === p.id}
+                    confirmando={confirmandoId === p.id}
+                    onAccion={() => alTocar(p)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4 sm:p-5">
+          <h2 className="mb-3 text-lg font-extrabold">
+            Listos para servir o despachar
+          </h2>
+          {listos.length === 0 ? (
+            <EstadoVacio>Aquí aparecen las comandas que marques listas.</EstadoVacio>
+          ) : (
+            <ul className="space-y-2">
+              {listos.map((l) => (
+                <li
+                  key={l.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[color:var(--pos-borde)] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-extrabold">#{l.numero}</p>
+                    <p className="text-sm text-[color:var(--pos-secundario)]">
+                      {MODALIDAD_COCINA[l.modalidad] ?? l.modalidad}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                    Listo
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       <AvisoFlotante aviso={aviso} />
     </main>

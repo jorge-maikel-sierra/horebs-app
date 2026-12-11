@@ -10,6 +10,7 @@ import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
 import { nombreDelCliente, type PedidoAdmin } from '@/components/pedidos/tipos';
 import { formatFecha } from '@/components/pedidos/TarjetaPedido';
+import SeccionCorreosDomiciliarios, { type CorreoDomiciliario } from '@/components/configuracion/SeccionCorreosDomiciliarios';
 
 const REFRESCO_MS = 20_000;
 const COCINA: Record<string, string> = {
@@ -26,39 +27,52 @@ function cobroPendiente(p: PedidoAdmin): boolean {
 
 function AsignarDomiciliario({
   actual,
+  opciones,
   guardando,
   onAsignar,
 }: {
   actual: string | null | undefined;
+  opciones: CorreoDomiciliario[];
   guardando: boolean;
-  onAsignar: (nombre: string) => void;
+  onAsignar: (id: string | null) => void;
 }) {
-  const [nombre, setNombre] = useState(actual ?? '');
-  const cambio = nombre.trim() !== (actual ?? '');
+  const [elegido, setElegido] = useState('');
   return (
     <div className="mt-3">
-      <label className="text-xs font-semibold text-[color:var(--pos-secundario)]">
-        Domiciliario
-        <div className="mt-1 flex gap-2">
-          <input
-            value={nombre}
-            maxLength={80}
-            placeholder="Nombre del responsable"
-            onChange={(e) => setNombre(e.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
-          />
-          {cambio && (
-            <button
-              type="button"
-              disabled={guardando}
-              onClick={() => onAsignar(nombre)}
-              className="btn-press h-11 shrink-0 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-bold disabled:opacity-60"
-            >
-              {nombre.trim() ? 'Asignar' : 'Quitar'}
-            </button>
-          )}
-        </div>
-      </label>
+      <p className="text-xs font-semibold text-[color:var(--pos-secundario)]">
+        Domiciliario: <span className="text-[color:var(--pos-texto)]">{actual ?? 'Sin asignar'}</span>
+      </p>
+      <div className="mt-1 flex gap-2">
+        <select
+          aria-label="Elegir domiciliario"
+          value={elegido}
+          onChange={(e) => setElegido(e.target.value)}
+          className="h-11 min-w-0 flex-1 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm text-[color:var(--pos-texto)]"
+        >
+          <option value="">{opciones.length ? 'Elegir…' : 'No hay domiciliarios activos'}</option>
+          {opciones.map((o) => (
+            <option key={o.id} value={o.id}>{o.nombre ?? o.correo}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={guardando || !elegido}
+          onClick={() => { onAsignar(elegido); setElegido(''); }}
+          className="btn-press h-11 shrink-0 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-bold text-white disabled:opacity-50"
+        >
+          Asignar
+        </button>
+        {actual && (
+          <button
+            type="button"
+            disabled={guardando}
+            onClick={() => onAsignar(null)}
+            className="btn-press h-11 shrink-0 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-semibold disabled:opacity-50"
+          >
+            Quitar
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -66,13 +80,15 @@ function AsignarDomiciliario({
 function TarjetaDomicilio({
   p,
   guardando,
+  opciones,
   onEstado,
   onAsignar,
 }: {
   p: PedidoAdmin;
   guardando: boolean;
+  opciones: CorreoDomiciliario[];
   onEstado: (estado: string) => void;
-  onAsignar: (nombre: string) => void;
+  onAsignar: (id: string | null) => void;
 }) {
   const enCamino = p.estado === 'en_camino';
   const puedeSalir = p.estado === 'en_preparacion' || p.estado === 'confirmado';
@@ -96,7 +112,7 @@ function TarjetaDomicilio({
         <span>{cobroPendiente(p) ? 'Recaudo pendiente' : 'Pagado'}</span>
         <strong className="tabular-nums">{formatPrecio(p.total)}</strong>
       </div>
-      <AsignarDomiciliario actual={p.domiciliario} guardando={guardando} onAsignar={onAsignar} />
+      <AsignarDomiciliario actual={p.domiciliario} opciones={opciones} guardando={guardando} onAsignar={onAsignar} />
       {(puedeSalir || enCamino) && (
         <button
           type="button"
@@ -116,6 +132,7 @@ export default function DomiciliosPage() {
   const [pedidos, setPedidos] = useState<PedidoAdmin[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [domiciliarios, setDomiciliarios] = useState<CorreoDomiciliario[]>([]);
 
   const cargar = useCallback(async () => {
     try {
@@ -140,11 +157,11 @@ export default function DomiciliosPage() {
     return () => clearInterval(t);
   }, [cargar]);
 
-  async function cambiar(p: PedidoAdmin, cambios: object, ok: string) {
+  async function cambiar(p: PedidoAdmin, cambios: object, ok: string, ruta = '', metodo = 'PATCH') {
     setGuardando(true);
     try {
-      const res = await adminFetch(`/admin/pedidos/${p.id}`, {
-        method: 'PATCH',
+      const res = await adminFetch(`/admin/pedidos/${p.id}${ruta}`, {
+        method: metodo,
         body: JSON.stringify(cambios),
       });
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo actualizar el domicilio.'));
@@ -177,9 +194,13 @@ export default function DomiciliosPage() {
             p={p}
             guardando={guardando}
             onEstado={(estado) => cambiar(p, { estado }, estado === 'entregado' ? 'Domicilio entregado' : 'Domicilio en camino')}
-            onAsignar={(nombre) => cambiar(p, { domiciliario: nombre }, nombre.trim() ? 'Domiciliario asignado' : 'Domiciliario quitado')}
+            opciones={domiciliarios.filter((d) => d.activo)}
+            onAsignar={(id) => cambiar(p, { domiciliario_id: id }, id ? 'Domiciliario asignado: le llegó el correo' : 'Domiciliario quitado', '/domiciliario', 'PUT')}
           />
         ))}
+      </div>
+      <div className="mt-6 max-w-2xl">
+        <SeccionCorreosDomiciliarios onAviso={mostrar} onCambio={setDomiciliarios} />
       </div>
       <AvisoFlotante aviso={aviso} />
     </div>
