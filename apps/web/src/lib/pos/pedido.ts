@@ -196,3 +196,9 @@ export const BILLETES_RAPIDOS = [10000, 20000, 50000, 100000] as const;
 export function cambio(recibido: number, total: number): number {
   return Math.max(0, recibido - total);
 }
+
+/** "5" → "Mesa 5": así se llaman las mesas del plano del salón (`/admin/mesas`). */
+export function nombreDeMesa(escrito: string): string {
+  const t = escrito.trim();
+  return /^\d+$/.test(t) ? `Mesa ${t}` : t;
+}

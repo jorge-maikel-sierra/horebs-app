@@ -197,7 +197,7 @@ export default function CocinaPage() {
   );
 
   return (
-    <main className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <main className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold">
