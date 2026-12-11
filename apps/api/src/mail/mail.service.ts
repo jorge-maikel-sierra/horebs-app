@@ -7,10 +7,17 @@ import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
   construirHtmlDomicilio,
-  METODO_PAGO_LABEL,
+  construirTextoDomicilio,
   type NotificacionDomicilio,
 } from './plantilla-domicilio';
 import { idCortoPedido } from '../common/pedido-numero';
+import {
+  COLOR,
+  envolverCorreo,
+  ESPACIO,
+  fila,
+  parrafosDeTexto,
+} from './estilo-correo';
 import {
   correoInvitacionResena,
   type InvitacionResena,
@@ -207,6 +214,26 @@ export class MailService {
     });
   }
 
+  /**
+   * Todo correo sale con el marco de la marca: el que ya trae documento
+   * completo se respeta; un fragmento o un texto plano se envuelve.
+   */
+  private conMarco(correo: {
+    subject: string;
+    text: string;
+    html?: string;
+  }): string {
+    if (correo.html?.trimStart().startsWith('<!doctype')) return correo.html;
+    const cuerpo = correo.html ?? parrafosDeTexto(correo.text);
+    return envolverCorreo({
+      titulo: correo.subject,
+      cuerpo: fila(
+        `<div style="font-size:15px;line-height:1.5;color:${COLOR.texto};">${cuerpo}</div>`,
+        ESPACIO.amplio,
+      ),
+    });
+  }
+
   /** Un solo envío a Resend; lanza ServiceUnavailable si responde con error. */
   private async enviarPorResend(correo: {
     to: string | string[];
@@ -214,6 +241,7 @@ export class MailService {
     text: string;
     html?: string;
   }): Promise<void> {
+    correo = { ...correo, html: this.conMarco(correo) };
     const res = await fetch(RESEND_API_URL, {
       method: 'POST',
       headers: {
@@ -320,33 +348,10 @@ export class MailService {
         );
     if (!destino || !this.apiKey) return;
 
-    const itemsTexto = datos.items
-      .map(
-        (i) =>
-          `${i.cantidad}× ${i.nombre} — $${(i.cantidad * i.precioUnitario).toLocaleString('es-CO')}`,
-      )
-      .join('\n');
-
     await this.enviarPorResend({
       to: destino,
       subject: `🛵 Nuevo domicilio #${idCortoPedido(datos.pedidoId)} — ${datos.clienteNombre}`,
-      text: [
-        `Cliente: ${datos.clienteNombre}`,
-        datos.clienteTelefono ? `Teléfono: ${datos.clienteTelefono}` : null,
-        `Dirección: ${datos.direccionEntrega}`,
-        '',
-        'Pedido:',
-        itemsTexto,
-        '',
-        datos.costoDomicilio
-          ? `Domicilio: $${datos.costoDomicilio.toLocaleString('es-CO')}`
-          : null,
-        `Total: $${datos.total.toLocaleString('es-CO')}`,
-        `Pago: ${METODO_PAGO_LABEL[datos.metodoPago] ?? datos.metodoPago}`,
-        datos.notas ? `Notas: ${datos.notas}` : null,
-      ]
-        .filter(Boolean)
-        .join('\n'),
+      text: construirTextoDomicilio(datos),
       html: construirHtmlDomicilio(datos),
     });
   }

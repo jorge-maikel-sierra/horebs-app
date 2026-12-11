@@ -42,12 +42,35 @@ describe('MailService.enviarPorResend', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe(
       'Bearer re_clave',
     );
-    expect(JSON.parse(init.body as string)).toEqual({
+    const cuerpo = JSON.parse(init.body as string) as Record<string, string>;
+    expect(cuerpo).toMatchObject({
       from: 'Horebs <a@b.co>',
       to: 'x@y.co',
       subject: 'Hola',
       text: 'Cuerpo',
     });
+    // Un aviso de solo texto sale con el marco de la marca.
+    expect(cuerpo.html).toContain('Pizzería Horebs');
+    expect(cuerpo.html).toContain('Cuerpo');
+  });
+
+  it('un fragmento HTML se envuelve y un documento completo se respeta', async () => {
+    const fetchMock = responder(new Response('{}', { status: 200 }));
+    const envio = (html: string) =>
+      servicio().enviarPorResend({
+        to: 'x@y.co',
+        subject: 'Hola',
+        text: 'Cuerpo',
+        html,
+      });
+    await envio('<p>Fragmento</p>');
+    await envio('<!doctype html><html>propio</html>');
+    const [primero, segundo] = fetchMock.mock.calls.map(
+      ([, init]) => (JSON.parse(init.body as string) as { html: string }).html,
+    );
+    expect(primero).toContain('<p>Fragmento</p>');
+    expect(primero).toContain('Pizzería Horebs');
+    expect(segundo).toBe('<!doctype html><html>propio</html>');
   });
 
   it('si Resend responde con error lanza 503 con el motivo', async () => {

@@ -1,5 +1,19 @@
 import { idCortoPedido } from '../common/pedido-numero';
 import { escaparHtml } from '../common/escapar-html';
+import {
+  caja,
+  COLOR,
+  dinero,
+  envolverCorreo,
+  ESPACIO,
+  ETIQUETA,
+  fila,
+} from './estilo-correo';
+import {
+  interpretarNotas,
+  textoDePizza,
+  type DetallePizza,
+} from './detalle-pizzas';
 
 /** Correo de aviso de domicilio: datos que recibe y HTML que arma. */
 
@@ -23,116 +37,79 @@ export const METODO_PAGO_LABEL: Record<string, string> = {
   tarjeta: 'Tarjeta — ya pagado',
 };
 
-const NARANJA = '#FF6B35';
-const AZUL = '#1A3A52';
-const AMARILLO = '#FFD93D';
-const VERDE = '#1F9D55';
-
-const REDES = {
-  whatsapp: 'https://wa.me/573157861208',
-  facebook: 'https://www.facebook.com/Pizzeriahorebs/',
-  instagram: 'https://www.instagram.com/pizzeria_horebs/',
-};
-
-const ETIQUETA =
-  'margin:0;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:0.5px;';
-
-const dinero = (valor: number): string => `$${valor.toLocaleString('es-CO')}`;
-
-function encabezado(): string {
-  return `
-            <tr>
-              <td style="background-color:${AZUL};padding:28px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                  <tr>
-                    <td>
-                      <p style="margin:0;color:${AMARILLO};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Pizzería Horebs</p>
-                      <h1 style="margin:6px 0 0;color:#ffffff;font-size:22px;font-weight:700;">🛵 Nuevo pedido a domicilio</h1>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>`;
-}
-
 function filaTelefono(telefono: string | null): string {
   if (!telefono) return '';
-  return `<tr>
-                    <td style="padding:10px 0 0;">
-                      <p style="${ETIQUETA}">Teléfono</p>
-                      <p style="margin:2px 0 0;font-size:15px;color:${AZUL};">
-                        <a href="tel:${escaparHtml(telefono)}" style="color:${AZUL};text-decoration:none;">${escaparHtml(telefono)}</a>
-                      </p>
-                    </td>
-                  </tr>`;
+  return `<p style="${ETIQUETA}margin-top:10px;">Teléfono</p>
+    <p style="margin:2px 0 0;font-size:15px;"><a href="tel:${escaparHtml(telefono)}" style="color:${COLOR.lateral};font-weight:700;text-decoration:none;">${escaparHtml(telefono)}</a></p>`;
 }
 
 function bloqueCliente(datos: NotificacionDomicilio): string {
-  return `
-            <tr>
-              <td style="padding:28px 32px 8px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fafafa;border-radius:8px;padding:16px;border:1px solid #eee;">
-                  <tr>
-                    <td style="padding:4px 0;">
-                      <p style="${ETIQUETA}">Cliente</p>
-                      <p style="margin:2px 0 0;font-size:16px;font-weight:700;color:${AZUL};">${escaparHtml(datos.clienteNombre)}</p>
-                    </td>
-                  </tr>
-                  ${filaTelefono(datos.clienteTelefono)}
-                  <tr>
-                    <td style="padding:10px 0 0;">
-                      <p style="${ETIQUETA}">Dirección de entrega</p>
-                      <p style="margin:2px 0 0;font-size:15px;color:${AZUL};">${escaparHtml(datos.direccionEntrega)}</p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>`;
+  return fila(
+    caja(`<p style="${ETIQUETA}">Cliente</p>
+    <p style="margin:2px 0 0;font-size:17px;font-weight:800;color:${COLOR.texto};">${escaparHtml(datos.clienteNombre)}</p>
+    ${filaTelefono(datos.clienteTelefono)}
+    <p style="${ETIQUETA}margin-top:10px;">Dirección de entrega</p>
+    <p style="margin:2px 0 0;font-size:15px;color:${COLOR.texto};">${escaparHtml(datos.direccionEntrega)}</p>`),
+    ESPACIO.amplio,
+  );
 }
 
 function filaItem(item: NotificacionDomicilio['items'][number]): string {
   const subtotal = item.cantidad * item.precioUnitario;
   const precioUnidad =
     item.cantidad > 1
-      ? `<span style="color:#999;font-size:13px;"> (${dinero(item.precioUnitario)} c/u)</span>`
+      ? `<span style="color:${COLOR.secundario};font-size:13px;"> (${dinero(item.precioUnitario)} c/u)</span>`
       : '';
-  return `
-        <tr>
-          <td style="padding:10px 0;border-bottom:1px solid #eee;color:${AZUL};font-size:15px;">
-            <span style="display:inline-block;min-width:28px;font-weight:700;color:${NARANJA};">${item.cantidad}×</span>
-            ${escaparHtml(item.nombre)}
-            ${precioUnidad}
-          </td>
-          <td align="right" style="padding:10px 0;border-bottom:1px solid #eee;color:${AZUL};font-size:15px;font-weight:600;white-space:nowrap;">
-            ${dinero(subtotal)}
-          </td>
-        </tr>`;
+  return `<tr>
+    <td style="padding:9px 0;border-bottom:1px solid ${COLOR.borde};color:${COLOR.texto};font-size:15px;">
+      <span style="display:inline-block;min-width:28px;font-weight:800;color:${COLOR.primario};">${item.cantidad}×</span>${escaparHtml(item.nombre)}${precioUnidad}
+    </td>
+    <td align="right" style="padding:9px 0;border-bottom:1px solid ${COLOR.borde};color:${COLOR.texto};font-size:15px;font-weight:700;white-space:nowrap;">${dinero(subtotal)}</td>
+  </tr>`;
 }
 
 function bloqueItems(items: NotificacionDomicilio['items']): string {
-  return `
-            <tr>
-              <td style="padding:20px 32px 0;">
-                <p style="margin:0 0 4px;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:0.5px;">Pedido</p>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                  ${items.map(filaItem).join('')}
-                </table>
-              </td>
-            </tr>`;
+  return fila(`<p style="${ETIQUETA}margin-bottom:4px;">Pedido</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(filaItem).join('')}</table>`);
+}
+
+function lineaDetalle(etiqueta: string, valor: string): string {
+  return `<p style="margin:4px 0 0;font-size:14px;color:${COLOR.texto};"><strong>${etiqueta}:</strong> ${escaparHtml(valor)}</p>`;
+}
+
+function tarjetaPizza(p: DetallePizza): string {
+  const titulo = p.sabor2
+    ? `${p.cantidad}× Pizza ${escaparHtml(p.tamano)} · mitad y mitad`
+    : `${p.cantidad}× ${escaparHtml(p.sabor1)} · ${escaparHtml(p.tamano)}`;
+  const lineas = [
+    p.sabor2 ? lineaDetalle('Primer sabor', p.sabor1) : '',
+    p.sabor2 ? lineaDetalle('Segundo sabor', p.sabor2) : '',
+    ...p.adicionales.map((a) => lineaDetalle('Adicional', a)),
+    p.quitar ? lineaDetalle('Quitar / sustituir', p.quitar) : '',
+    p.coccion ? lineaDetalle('Cocción', p.coccion) : '',
+    p.observaciones ? lineaDetalle('Observaciones', p.observaciones) : '',
+  ];
+  return `<div style="margin-top:8px;">${caja(
+    `<p style="margin:0;font-size:15px;font-weight:800;color:${COLOR.lateral};">${titulo}</p>${lineas.join('')}`,
+  )}</div>`;
+}
+
+function bloqueDetalle(pizzas: DetallePizza[]): string {
+  if (pizzas.length === 0) return '';
+  return fila(
+    `<p style="${ETIQUETA}">Cómo va cada pizza</p>${pizzas.map(tarjetaPizza).join('')}`,
+  );
 }
 
 function bloqueCostoDomicilio(costo: number | null): string {
   if (!costo) return '';
-  return `<tr>
-              <td style="padding:8px 32px 0;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                  <tr>
-                    <td style="color:#888;font-size:14px;">Domicilio</td>
-                    <td align="right" style="color:${AZUL};font-size:14px;font-weight:600;">${dinero(costo)}</td>
-                  </tr>
-                </table>
-              </td>
-            </tr>`;
+  return fila(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="color:${COLOR.secundario};font-size:14px;">Domicilio</td>
+      <td align="right" style="color:${COLOR.texto};font-size:14px;font-weight:700;">${dinero(costo)}</td>
+    </tr></table>`,
+    ESPACIO.corto,
+  );
 }
 
 function bloquePago(datos: NotificacionDomicilio): string {
@@ -141,91 +118,63 @@ function bloquePago(datos: NotificacionDomicilio): string {
   const titulo = esEfectivo
     ? '💵 COBRAR EN EFECTIVO'
     : `✅ YA PAGADO — ${metodo.split(' —')[0].toUpperCase()}`;
-  return `
-            <tr>
-              <td style="padding:16px 32px 0;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${esEfectivo ? NARANJA : VERDE};border-radius:8px;">
-                  <tr>
-                    <td style="padding:14px 18px;">
-                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                        <tr>
-                          <td colspan="2" style="color:#ffffff;font-size:13px;font-weight:700;letter-spacing:0.3px;padding-bottom:6px;">
-                            ${titulo}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="color:#ffffff;font-size:15px;font-weight:600;">${esEfectivo ? 'Total a cobrar' : 'Total del pedido'}</td>
-                          <td align="right" style="color:#ffffff;font-size:20px;font-weight:800;">${dinero(datos.total)}</td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>`;
+  return fila(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${esEfectivo ? COLOR.primario : COLOR.verde};border-radius:12px;"><tr><td style="padding:14px 18px;">
+      <p style="margin:0 0 6px;color:#ffffff;font-size:13px;font-weight:700;letter-spacing:0.3px;">${titulo}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td style="color:#ffffff;font-size:15px;font-weight:600;">${esEfectivo ? 'Total a cobrar' : 'Total del pedido'}</td>
+        <td align="right" style="color:#ffffff;font-size:22px;font-weight:800;">${dinero(datos.total)}</td>
+      </tr></table>
+    </td></tr></table>`,
+  );
 }
 
-function bloqueNotas(notas: string | null): string {
-  if (!notas) return '';
-  return `<tr>
-              <td style="padding:20px 32px 0;">
-                <p style="${ETIQUETA}">Notas</p>
-                <p style="margin:4px 0 0;font-size:14px;color:${AZUL};background-color:#FFF9E6;border-left:3px solid ${AMARILLO};padding:8px 12px;border-radius:4px;">${escaparHtml(notas)}</p>
-              </td>
-            </tr>`;
-}
-
-function enlaceRed(nombre: string, url: string): string {
-  return `<a href="${url}" style="display:inline-block;margin:0 10px;color:${AZUL};font-size:13px;font-weight:600;text-decoration:none;">${nombre}</a>`;
-}
-
-function bloqueRedes(): string {
-  return `
-            <tr>
-              <td style="padding:24px 32px 0;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eee;">
-                  <tr>
-                    <td style="padding:20px 0 0;text-align:center;">
-                      ${enlaceRed('WhatsApp', REDES.whatsapp)}
-                      ${enlaceRed('Instagram', REDES.instagram)}
-                      ${enlaceRed('Facebook', REDES.facebook)}
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>`;
-}
-
-function bloquePie(pedidoId: string): string {
-  return `
-            <tr>
-              <td style="padding:16px 32px 24px;">
-                <p style="margin:0;font-size:12px;color:#aaa;text-align:center;">Pedido #${idCortoPedido(pedidoId)} · Pizzería Horebs</p>
-              </td>
-            </tr>`;
+function bloqueNotas(otras: string[]): string {
+  if (otras.length === 0) return '';
+  const texto = otras.map(escaparHtml).join('<br>');
+  return fila(`<p style="${ETIQUETA}">Notas</p>
+    <p style="margin:4px 0 0;font-size:14px;color:${COLOR.aviso};background-color:${COLOR.avisoSuave};border-left:4px solid ${COLOR.acento};padding:8px 12px;border-radius:6px;">${texto}</p>`);
 }
 
 export function construirHtmlDomicilio(datos: NotificacionDomicilio): string {
-  return `
-<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;padding:24px 0;">
-      <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
-            ${encabezado()}
-            ${bloqueCliente(datos)}
-            ${bloqueItems(datos.items)}
-            ${bloqueCostoDomicilio(datos.costoDomicilio)}
-            ${bloquePago(datos)}
-            ${bloqueNotas(datos.notas)}
-            ${bloqueRedes()}
-            ${bloquePie(datos.pedidoId)}
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
+  const { pizzas, otras } = interpretarNotas(datos.notas);
+  return envolverCorreo({
+    titulo: '🛵 Nuevo pedido a domicilio',
+    pie: `Pedido #${idCortoPedido(datos.pedidoId)} · Pizzería Horebs`,
+    redes: true,
+    cuerpo: [
+      bloqueCliente(datos),
+      bloqueItems(datos.items),
+      bloqueDetalle(pizzas),
+      bloqueCostoDomicilio(datos.costoDomicilio),
+      bloquePago(datos),
+      bloqueNotas(otras),
+    ].join(''),
+  });
+}
+
+/** La misma información en texto plano, para clientes de correo sin HTML. */
+export function construirTextoDomicilio(datos: NotificacionDomicilio): string {
+  const { pizzas, otras } = interpretarNotas(datos.notas);
+  const items = datos.items.map(
+    (i) =>
+      `${i.cantidad}× ${i.nombre} — ${dinero(i.cantidad * i.precioUnitario)}`,
+  );
+  const detalle = pizzas.flatMap((p) => ['', ...textoDePizza(p)]);
+  return [
+    `Cliente: ${datos.clienteNombre}`,
+    datos.clienteTelefono ? `Teléfono: ${datos.clienteTelefono}` : null,
+    `Dirección: ${datos.direccionEntrega}`,
+    '',
+    'Pedido:',
+    ...items,
+    ...(detalle.length ? ['', 'Cómo va cada pizza:', ...detalle] : []),
+    '',
+    datos.costoDomicilio ? `Domicilio: ${dinero(datos.costoDomicilio)}` : null,
+    `Total: ${dinero(datos.total)}`,
+    `Pago: ${METODO_PAGO_LABEL[datos.metodoPago] ?? datos.metodoPago}`,
+    otras.length ? `Notas: ${otras.join(' / ')}` : null,
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
 }
