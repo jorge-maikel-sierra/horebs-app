@@ -101,9 +101,9 @@ export default function InventarioReportesPage() {
               <h2 className="text-sm font-semibold text-red-700 dark:text-red-400">
                 ⚠️ Stock negativo — corregir con un ajuste
               </h2>
-              <ul className="mt-2 space-y-1 text-sm">
+              <ul className="mt-2 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-sm">
                 {reporte.insumosStockNegativo.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-3 border-b border-[color:var(--pos-borde)] py-1">
+                  <li key={i.id} className="flex justify-between gap-3 px-4 py-3">
                     <span className="text-[color:var(--pos-texto)]">{i.nombre}</span>
                     <span className="font-semibold text-red-600 dark:text-red-400">
                       {formatCantidad(i.stock_actual_g, i.unidad_medida)}
@@ -122,9 +122,9 @@ export default function InventarioReportesPage() {
               <h2 className="text-sm font-semibold text-amber-700 dark:text-amber-500">
                 Stock bajo el mínimo
               </h2>
-              <ul className="mt-2 space-y-1 text-sm">
+              <ul className="mt-2 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-sm">
                 {reporte.insumosStockBajo.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-3 border-b border-[color:var(--pos-borde)] py-1">
+                  <li key={i.id} className="flex justify-between gap-3 px-4 py-3">
                     <span className="text-[color:var(--pos-texto)]">{i.nombre}</span>
                     <span className="text-[color:var(--pos-secundario)]">
                       {formatCantidad(i.stock_actual_g, i.unidad_medida)} / mínimo{' '}

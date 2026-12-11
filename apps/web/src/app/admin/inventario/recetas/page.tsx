@@ -331,9 +331,9 @@ export default function InventarioRecetasPage() {
               </div>
             )}
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-4 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
               {subrecetas.map((s) => (
-                <li key={s.id} className="rounded-lg border border-[color:var(--pos-borde)] p-3 text-sm">
+                <li key={s.id} className="px-4 py-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-[color:var(--pos-texto)]">{s.nombre}</span>
                     <div className="flex items-center gap-2">
@@ -519,9 +519,9 @@ export default function InventarioRecetasPage() {
               </div>
             )}
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-4 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
               {recetas.map((r) => (
-                <li key={r.id} className="rounded-lg border border-[color:var(--pos-borde)] p-3 text-sm">
+                <li key={r.id} className="px-4 py-3.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="font-semibold text-[color:var(--pos-texto)]">{r.nombre}</span>

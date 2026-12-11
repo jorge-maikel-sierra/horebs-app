@@ -92,27 +92,27 @@ export default function InventarioMovimientosPage() {
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
+        <table className="w-full min-w-[720px] text-sm">
           <thead>
-            <tr className="border-b border-[color:var(--pos-borde)] text-left text-xs text-[color:var(--pos-secundario)] uppercase">
-              <th className="py-2 pr-2">Fecha</th>
-              <th className="py-2 pr-2">Insumo</th>
-              <th className="py-2 pr-2">Tipo</th>
-              <th className="py-2 pr-2">Cantidad</th>
-              <th className="py-2 pr-2">Motivo / referencia</th>
+            <tr className="border-b border-[color:var(--pos-borde)] text-left text-sm text-[color:var(--pos-secundario)]">
+              <th className="px-4 py-3 font-bold">Fecha</th>
+              <th className="px-4 py-3 font-bold">Insumo</th>
+              <th className="px-4 py-3 font-bold">Tipo</th>
+              <th className="px-4 py-3 font-bold">Cantidad</th>
+              <th className="px-4 py-3 font-bold">Motivo / referencia</th>
             </tr>
           </thead>
           <tbody>
             {movimientos.map((m) => (
-              <tr key={m.id} className="border-b border-[color:var(--pos-borde)]">
-                <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
+              <tr key={m.id} className="border-t border-[color:var(--pos-borde)]">
+                <td className="px-4 py-3.5 text-[color:var(--pos-secundario)]">
                   {formatFechaHora(m.created_at)}
                 </td>
-                <td className="py-2 pr-2 font-medium text-[color:var(--pos-texto)]">
+                <td className="px-4 py-3.5 font-bold text-[color:var(--pos-texto)]">
                   {m.insumo_nombre}
                 </td>
-                <td className="py-2 pr-2">
+                <td className="px-4 py-3.5">
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TIPO_COLOR[m.tipo] ?? ''}`}
                   >
@@ -120,7 +120,7 @@ export default function InventarioMovimientosPage() {
                   </span>
                 </td>
                 <td
-                  className={`py-2 pr-2 tabular-nums font-semibold ${
+                  className={`px-4 py-3.5 tabular-nums font-semibold ${
                     m.cantidad_g >= 0
                       ? 'text-green-700 dark:text-green-500'
                       : 'text-red-600 dark:text-red-400'
@@ -129,7 +129,7 @@ export default function InventarioMovimientosPage() {
                   {m.cantidad_g >= 0 ? '+' : ''}
                   {formatCantidad(m.cantidad_g, m.unidad_medida)}
                 </td>
-                <td className="py-2 pr-2 text-[color:var(--pos-secundario)]">
+                <td className="px-4 py-3.5 text-[color:var(--pos-secundario)]">
                   {m.motivo ?? (m.referencia_tipo === 'pedido' ? 'Pedido' : '—')}
                 </td>
               </tr>

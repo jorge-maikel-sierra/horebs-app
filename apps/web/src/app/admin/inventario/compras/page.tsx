@@ -413,9 +413,9 @@ export default function InventarioComprasPage() {
         </p>
       )}
 
-      <ul className="mt-6 space-y-3">
+      <ul className="mt-6 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
         {compras.map((c) => (
-          <li key={c.id} className="rounded-lg border border-[color:var(--pos-borde)] p-4">
+          <li key={c.id} className="px-4 py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="font-semibold text-[color:var(--pos-texto)]">{c.proveedor}</span>
