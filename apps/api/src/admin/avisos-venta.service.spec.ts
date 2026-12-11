@@ -1,6 +1,7 @@
 import type { ConversionesCajaService } from '../mensajeria/conversiones-caja.service';
 import type { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
 import type { AvisoVentaCajaService } from '../mensajeria/aviso-venta-caja.service';
+import type { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
 import { AvisosVentaService } from './avisos-venta.service';
 import type {
   FilaClienteVenta,
@@ -57,12 +58,14 @@ function crearServicio() {
   const conversionesCaja = { avisarVenta: jest.fn() };
   const origenes = { vincularVentaCaja: jest.fn().mockResolvedValue(true) };
   const avisoChat = { avisar: jest.fn() };
+  const asignacion = { asignarSiHayUno: jest.fn() };
   const servicio = new AvisosVentaService(
     conversionesCaja as unknown as ConversionesCajaService,
     origenes as unknown as OrigenConversacionService,
     avisoChat as unknown as AvisoVentaCajaService,
+    asignacion as unknown as AsignacionDomiciliarioService,
   );
-  return { servicio, conversionesCaja, origenes, avisoChat };
+  return { servicio, conversionesCaja, origenes, avisoChat, asignacion };
 }
 
 describe('AvisosVentaService.avisar', () => {
@@ -88,6 +91,15 @@ describe('AvisosVentaService.avisar', () => {
         { varianteId: null, cantidad: 1 },
       ],
     });
+  });
+
+  it('un domicilio pide asignar solo si hay un domiciliario; un pedido en el local no', () => {
+    const { servicio, asignacion } = crearServicio();
+    const datos = { cliente: CLIENTE, items: ITEMS, notas: null };
+    servicio.avisar({ ...datos, pedido: pedido({ modalidad: 'local' }) });
+    expect(asignacion.asignarSiHayUno).not.toHaveBeenCalled();
+    servicio.avisar({ ...datos, pedido: pedido({ modalidad: 'domicilio' }) });
+    expect(asignacion.asignarSiHayUno).toHaveBeenCalledWith('ped-1');
   });
 
   it('una venta de WhatsApp busca el anuncio del chat del bot por el teléfono', () => {

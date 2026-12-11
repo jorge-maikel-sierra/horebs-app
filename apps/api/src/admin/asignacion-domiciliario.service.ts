@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { errorDeBase } from '../common/error-de-base';
@@ -22,11 +23,35 @@ import {
  */
 @Injectable()
 export class AsignacionDomiciliarioService {
+  private readonly logger = new Logger(AsignacionDomiciliarioService.name);
+
   constructor(
     private readonly supabase: SupabaseService,
     private readonly mail: MailService,
     private readonly correos: CorreosDomiciliariosService,
   ) {}
+
+  /**
+   * Regla del dueño (11 dic 2026): si ese día hay un solo domiciliario activo,
+   * todos los domicilios son para él y se asignan solos; con dos o más, quien
+   * atiende la caja los asigna a mano. Fire-and-forget: no puede tumbar el
+   * pedido, y uno ya asignado no se toca.
+   */
+  asignarSiHayUno(pedidoId: string): void {
+    this.asignarAlUnico(pedidoId).catch((err) => {
+      this.logger.error(
+        `No se pudo asignar solo el domicilio ${pedidoId}: ${(err as Error).message}`,
+      );
+    });
+  }
+
+  private async asignarAlUnico(pedidoId: string): Promise<void> {
+    const activos = (await this.correos.listar()).filter((c) => c.activo);
+    if (activos.length !== 1) return;
+    const pedido = await this.leer(pedidoId);
+    if (pedido.modalidad !== 'domicilio' || pedido.domiciliario) return;
+    await this.asignar(pedidoId, activos[0].id);
+  }
 
   async asignar(
     pedidoId: string,
