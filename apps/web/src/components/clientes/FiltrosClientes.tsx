@@ -64,7 +64,7 @@ export default function FiltrosClientes({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 rounded-2xl border border-zinc-300 bg-white px-3.5 text-zinc-500 shadow-sm transition focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/25 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+      <div className="flex items-center gap-2 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3.5 text-[color:var(--pos-secundario)] shadow-sm transition focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/25 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
         <IconLupa />
         <input
           ref={inputRef}
@@ -135,12 +135,12 @@ export default function FiltrosClientes({
             },
           ]}
         />
-        <label className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-zinc-300 bg-white pr-1 pl-3.5 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        <label className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] pr-1 pl-3.5 text-sm text-[color:var(--pos-secundario)]">
           <span className="whitespace-nowrap">Ordenar</span>
           <select
             value={orden}
             onChange={(e) => onOrden(e.target.value as OrdenClientes)}
-            className={`h-8 cursor-pointer rounded-lg bg-transparent pr-1 pl-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50 ${FOCO}`}
+            className={`h-8 cursor-pointer rounded-lg bg-transparent pr-1 pl-1 text-sm font-semibold text-[color:var(--pos-texto)] ${FOCO}`}
           >
             {ORDENES.map((o) => (
               <option key={o.valor} value={o.valor} className="text-zinc-900">
