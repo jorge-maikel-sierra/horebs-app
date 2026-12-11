@@ -702,8 +702,7 @@ body {
 .riel {
   --accent-ink: var(--brand-orange-400);
   color: #ededed;
-  background: linear-gradient(180deg, #24140e, #140c09);
-  box-shadow: 0 18px 40px -24px rgb(40 16 6 / 0.7);
+  background: linear-gradient(180deg, #1a3a52, #10263a);
 }
 
 /* Lienzo de Marketing: fondo cálido, tarjetas de vidrio muy redondeadas y
@@ -1040,7 +1039,7 @@ body {
   }
 }
 
-/* Paleta del POS (/admin/pos/estacion): los colores de marca del sitio —navy
+/* Paleta del POS (/admin/pos): los colores de marca del sitio —navy
    #1a3a52, naranja y amarillo— con superficies suaves y un tono naranja más
    profundo en los botones para que el texto blanco cumpla contraste AA. En
    :root porque los modales salen por portal, fuera del contenedor del POS. */

@@ -22,7 +22,7 @@ const ETIQUETA_MEDIO: Record<string, string> = { efectivo: 'Efectivo', tarjeta: 
 
 type Resultado = { total: number; puntos_ganados?: number; cambio: number; medio: string; aCocina: boolean; demo?: boolean; sinCocina?: boolean };
 
-export default function EstacionPos({ demo = false }: { demo?: boolean }) {
+export default function EstacionPos({ demo = false, embebido = false }: { demo?: boolean; embebido?: boolean }) {
   const pedido = usePedidoPos();
   const { lineas, datos, politica } = pedido;
   const [productos, setProductos] = useState<Producto[]>(demo ? DEMO_PRODUCTOS : []);
@@ -161,7 +161,7 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
   }
 
   return (
-    <EstacionShell titulo={demo ? 'Punto de venta · DEMOSTRACIÓN' : 'Punto de venta'} turno={turno}>
+    <EstacionShell embebido={embebido} titulo={demo ? 'Punto de venta · DEMOSTRACIÓN' : 'Punto de venta'} turno={turno}>
       {demo && (
         <div role="note" className="shrink-0 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm font-semibold text-[color:var(--pos-aviso)]">
           Modo demostración: el catálogo es una copia y nada se guarda ni se cobra.

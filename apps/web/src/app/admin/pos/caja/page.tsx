@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import PaginaEstacion from '@/components/pos/estacion/PaginaEstacion';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatPrecio } from '@/lib/formato';
@@ -141,8 +140,6 @@ function Contenido() {
 
 export default function Pagina() {
   return (
-    <PaginaEstacion titulo="Caja y cierre">
-      <Contenido />
-    </PaginaEstacion>
+    <Contenido />
   );
 }
