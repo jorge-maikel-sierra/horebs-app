@@ -283,8 +283,8 @@ type NavItem = {
 
 const NAV_GENERAL: NavItem[] = [
   { href: '/admin', label: 'Panel', icon: IconPanel, exacto: true },
-  { href: '/admin/pos', label: 'Punto de venta', icon: IconPos, modulo: 'pos' },
-  { href: '/admin/pos/estacion', label: 'POS nuevo (beta)', icon: IconPos, modulo: 'pos' },
+  { href: '/admin/pos', label: 'Punto de venta', icon: IconPos, modulo: 'pos', exacto: true },
+  { href: '/admin/pos/caja', label: 'Caja y cierre', icon: IconPos, modulo: 'pos' },
   {
     href: '/admin/pedidos',
     label: 'Pedidos',
@@ -372,7 +372,7 @@ function NavLink({
         colapsado ? 'justify-center' : ''
       } ${
         activo
-          ? 'btn-gradient text-white shadow-sm'
+          ? 'bg-[color:var(--pos-primario)] text-white shadow-sm'
           : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900'
       }`}
     >
@@ -625,7 +625,7 @@ export default function AdminSidebar() {
 
       <aside
         // `dark` fija las variantes oscuras: el riel es oscuro en ambos temas.
-        className={`dark riel relative hidden shrink-0 rounded-[28px] transition-[width] duration-200 print:hidden! lg:sticky lg:top-3 lg:my-3 lg:ml-3 lg:block lg:h-[calc(100vh-1.5rem)] ${
+        className={`dark riel relative hidden shrink-0 transition-[width] duration-200 print:hidden! lg:sticky lg:top-0 lg:block lg:h-screen ${
           colapsado ? 'w-[4.5rem]' : 'w-64'
         }`}
       >
