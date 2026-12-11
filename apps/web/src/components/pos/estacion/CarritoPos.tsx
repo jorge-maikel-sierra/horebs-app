@@ -154,6 +154,7 @@ export default function CarritoPos({
   onEliminar,
   onEditar,
   onCobrar,
+  onEnviarCocina,
   onVaciar,
   demo = false,
 }: {
@@ -175,9 +176,16 @@ export default function CarritoPos({
   onEliminar: (id: string) => void;
   onEditar: (id: string) => void;
   onCobrar: () => void;
+  onEnviarCocina: () => void;
   onVaciar: () => void;
   demo?: boolean;
 }) {
+  const [guardado, setGuardado] = useState(false);
+  const guardar = (): void => {
+    // El borrador ya se guarda solo en este equipo; el botón lo confirma.
+    setGuardado(true);
+    setTimeout(() => setGuardado(false), 2000);
+  };
   const puedeCanjear = Boolean(saldo && saldo.puntos >= saldo.puntosMinimoCanje && datos.telefono.trim());
   const falta =
     lineas.length === 0
@@ -272,7 +280,7 @@ export default function CarritoPos({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-[color:var(--pos-borde)] p-4">
+      <div className="shrink-0 space-y-2 border-t border-[color:var(--pos-borde)] p-4">
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Subtotal</dt><dd className="tabular-nums">{formatPrecio(subtotal)}</dd></div>
           {datos.servicio === 'domicilio' && <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Domicilio</dt><dd className="tabular-nums">{formatPrecio(domicilio)}</dd></div>}
@@ -285,6 +293,10 @@ export default function CarritoPos({
             Canjear puntos ({saldo.puntos} disponibles; el API calcula el descuento al cobrar)
           </label>
         )}
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={falta !== null && lineas.length === 0} onClick={guardar} className="min-h-11 rounded-lg border border-[color:var(--pos-borde)] text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-fondo)] disabled:opacity-50">{guardado ? 'Guardado ✓' : 'Guardar'}</button>
+          <button type="button" disabled={falta !== null} onClick={onEnviarCocina} className="min-h-11 rounded-lg border border-[color:var(--pos-borde)] text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-fondo)] disabled:opacity-50">Enviar a cocina</button>
+        </div>
         <button
           type="button"
           disabled={falta !== null}
