@@ -4,6 +4,8 @@ import {
   armarVentaDto,
   costoDomicilioDeVenta,
   datosClienteDeVenta,
+  descuentoManualDeVenta,
+  notasConDescuento,
   validarVenta,
 } from './venta-reglas';
 
@@ -151,5 +153,42 @@ describe('armarVentaDto', () => {
       descuento_puntos: 500,
       puntos_ganados: 36,
     });
+  });
+});
+
+describe('descuentoManualDeVenta', () => {
+  it('sin descuento vale 0', () => {
+    expect(descuentoManualDeVenta(ventaBase(), 36000)).toBe(0);
+  });
+
+  it('devuelve el descuento pedido si cabe en el subtotal', () => {
+    expect(descuentoManualDeVenta(ventaBase({ descuento: 6000 }), 36000)).toBe(
+      6000,
+    );
+    expect(descuentoManualDeVenta(ventaBase({ descuento: 36000 }), 36000)).toBe(
+      36000,
+    );
+  });
+
+  it('un descuento mayor que el subtotal es 400', () => {
+    expect(() =>
+      descuentoManualDeVenta(ventaBase({ descuento: 36001 }), 36000),
+    ).toThrow(BadRequestException);
+  });
+});
+
+describe('notasConDescuento', () => {
+  it('sin descuento deja las notas como estaban', () => {
+    expect(notasConDescuento('Sin cebolla', 0)).toBe('Sin cebolla');
+    expect(notasConDescuento(undefined, 0)).toBeNull();
+  });
+
+  it('con descuento agrega la línea, sola o debajo de las notas', () => {
+    expect(notasConDescuento(undefined, 5000)).toContain(
+      'Descuento manual: -$',
+    );
+    expect(notasConDescuento('Sin cebolla', 5000)).toMatch(
+      /^Sin cebolla\nDescuento manual/,
+    );
   });
 });

@@ -36,6 +36,8 @@ export const ESQUEMA_VENTA: Esquema = {
   campana_mensajeria_id: opcional(uuid()),
   items: lista(),
   usar_puntos: opcional(booleano()),
+  descuento: opcional(numero({ min: 0 })),
+  por_cobrar: opcional(booleano()),
 };
 
 const MAX_COSTO_CAMPANA = 100_000_000;
@@ -114,6 +116,7 @@ export const ESQUEMA_MENSAJE_CONVERSACION: Esquema = {
 export const ESQUEMA_EDITAR_PEDIDO: Esquema = {
   metodo_pago: opcional(enumerado(METODOS_PAGO)),
   estado: opcional(enumerado(ESTADOS_PEDIDO)),
+  cobrado: opcional(booleano()),
   items: opcional(lista()),
 };
 

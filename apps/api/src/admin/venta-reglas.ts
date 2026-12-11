@@ -39,6 +39,30 @@ export function validarVenta(input: CrearVentaInput): void {
   }
 }
 
+/** Descuento manual del cajero: nunca negativo ni mayor que lo que se cobra. */
+export function descuentoManualDeVenta(
+  input: CrearVentaInput,
+  subtotal: number,
+): number {
+  const descuento = input.descuento ?? 0;
+  if (descuento > subtotal) {
+    throw new BadRequestException(
+      'El descuento no puede ser mayor que el subtotal.',
+    );
+  }
+  return descuento;
+}
+
+/** Deja el descuento escrito en las notas del pedido, para que se vea en Pedidos. */
+export function notasConDescuento(
+  notas: string | undefined,
+  descuento: number,
+): string | null {
+  if (descuento <= 0) return notas ?? null;
+  const linea = `Descuento manual: -$${descuento.toLocaleString('es-CO')}`;
+  return notas ? `${notas}\n${linea}` : linea;
+}
+
 /** El domicilio se cobra solo en esa modalidad; sin costo manual, el default. */
 export function costoDomicilioDeVenta(input: CrearVentaInput): number {
   if (input.modalidad !== 'domicilio') return 0;

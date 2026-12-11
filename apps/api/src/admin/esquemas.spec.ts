@@ -133,6 +133,12 @@ describe('ESQUEMA_VENTA', () => {
     expect(campos({ ...VENTA, estado: 'cancelado' })).toEqual(['estado']);
   });
 
+  it('el descuento y por_cobrar son opcionales; el descuento no puede ser negativo', () => {
+    expect(campos({ ...VENTA, descuento: 5000, por_cobrar: true })).toEqual([]);
+    expect(campos({ ...VENTA, descuento: -1 })).toEqual(['descuento']);
+    expect(campos({ ...VENTA, por_cobrar: 'si' })).toEqual(['por_cobrar']);
+  });
+
   it('el bot de WhatsApp es un origen aparte de WhatsApp Business', () => {
     expect(campos({ ...VENTA, origen: 'whatsapp_bot' })).toEqual([]);
   });
@@ -188,7 +194,9 @@ describe('ESQUEMA_VENTA', () => {
   });
 
   it('un campo desconocido es error', () => {
-    expect(campos({ ...VENTA, descuento: 50 })).toEqual(['descuento']);
+    expect(campos({ ...VENTA, descuento_porcentaje: 50 })).toEqual([
+      'descuento_porcentaje',
+    ]);
   });
 });
 

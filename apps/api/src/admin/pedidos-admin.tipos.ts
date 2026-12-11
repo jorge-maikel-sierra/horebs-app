@@ -54,6 +54,10 @@ export interface CrearVentaInput {
   campana_mensajeria_id?: string;
   items: ItemVentaInput[];
   usar_puntos?: boolean;
+  /** Descuento manual en pesos sobre el subtotal (productos + domicilio). */
+  descuento?: number;
+  /** Va a cocina sin cobrar: no entra a la caja ni suma puntos hasta cobrarla. */
+  por_cobrar?: boolean;
 }
 
 export interface VentaDto {
@@ -123,6 +127,8 @@ export interface PedidoAdminDto {
   costo_domicilio: number;
   metodo_pago: string;
   estado: string;
+  /** `pendiente` = enviada a cocina sin cobrar (POS). */
+  pago_estado: string;
   stock_status: string;
   total: number;
   created_at: string;
@@ -150,6 +156,7 @@ export interface FilaPedidoAdmin {
   costo_domicilio: number;
   metodo_pago: string;
   estado: string;
+  pago_estado?: string;
   stock_status: string;
   total: number;
   notas?: string | null;
@@ -190,6 +197,8 @@ export interface FilaPedidoParaEditar {
 export interface EditarPedidoInput {
   metodo_pago?: string;
   estado?: string;
+  /** `true` marca como pagado un pedido que salió a cocina sin cobrar. */
+  cobrado?: boolean;
   items?: ItemVentaInput[];
 }
 
@@ -208,4 +217,4 @@ export const MODALIDADES_VENTA = ['local', 'retiro', 'domicilio'];
 export const ESTADOS_INICIALES_VENTA = ['entregado', 'confirmado'];
 
 export const PEDIDO_ADMIN_SELECT =
-  'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';
+  'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, pago_estado, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';

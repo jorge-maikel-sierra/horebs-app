@@ -164,6 +164,61 @@ describe('VentasService.crearVenta', () => {
     expect(escrituras[1].datos).toMatchObject({ estado: 'confirmado' });
   });
 
+  it('un descuento manual baja el total, queda en las notas y los puntos se calculan sobre lo cobrado', async () => {
+    const { servicio, escrituras, puntos } = crearServicio();
+
+    await servicio.crearVenta(
+      venta({ descuento: 6000, notas: 'Sin cebolla' }),
+      'u-1',
+    );
+
+    expect(escrituras[1].datos).toMatchObject({
+      total: 30000,
+      notas: expect.stringContaining('Descuento manual: -$') as string,
+    });
+    expect(puntos.otorgarPuntosPorCompraSeguro).toHaveBeenCalledWith(
+      'c-1',
+      30000,
+      'ped-1',
+    );
+  });
+
+  it('un descuento mayor que el subtotal se rechaza sin escribir el pedido', async () => {
+    const { servicio, escrituras } = crearServicio();
+
+    await expect(
+      servicio.crearVenta(venta({ descuento: 36001 }), 'u-1'),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(escrituras).toEqual([]);
+  });
+
+  it('una venta por cobrar va a cocina con el pago pendiente y no mueve puntos', async () => {
+    const { servicio, escrituras, puntos } = crearServicio();
+
+    const resultado = await servicio.crearVenta(
+      venta({ por_cobrar: true, usar_puntos: true }),
+      'u-1',
+    );
+
+    expect(escrituras[1].datos).toMatchObject({
+      estado: 'confirmado',
+      pago_estado: 'pendiente',
+      puntos_canjeados: 0,
+    });
+    expect(puntos.calcularCanjeMaximo).not.toHaveBeenCalled();
+    expect(puntos.otorgarPuntosPorCompraSeguro).not.toHaveBeenCalled();
+    expect(resultado.puntos_ganados).toBe(0);
+  });
+
+  it('una venta normal queda con el pago sin aplicar', async () => {
+    const { servicio, escrituras } = crearServicio();
+
+    await servicio.crearVenta(venta(), 'u-1');
+
+    expect(escrituras[1].datos).toMatchObject({ pago_estado: 'no_aplica' });
+  });
+
   it('descuenta stock solo de lo que tiene variante y avisa al final', async () => {
     const { servicio, inventario, avisos } = crearServicio();
 

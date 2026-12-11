@@ -38,6 +38,7 @@ export function mapPedido(p: FilaPedidoAdmin): PedidoAdminDto {
     costo_domicilio: p.costo_domicilio,
     metodo_pago: p.metodo_pago,
     estado: p.estado,
+    pago_estado: p.pago_estado ?? 'no_aplica',
     stock_status: p.stock_status,
     total: p.total,
     notas: p.notas ?? null,
