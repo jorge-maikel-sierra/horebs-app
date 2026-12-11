@@ -97,17 +97,17 @@ export default function SeccionCorreosDomiciliarios({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2
           id={`${uid}-titulo`}
-          className="text-lg font-semibold text-zinc-900 dark:text-zinc-50"
+          className="text-lg font-semibold text-[color:var(--pos-texto)]"
         >
           Avisos de domicilio
         </h2>
         {correos && (
-          <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+          <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
             {activos} de {correos.length} activos
           </span>
         )}
       </div>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
         Cada pedido con envío a domicilio (web o punto de venta) llega por correo
         a los domiciliarios encendidos. Apaga a quien no trabaja hoy: no se borra
         y lo vuelves a encender cuando quieras.
@@ -124,12 +124,12 @@ export default function SeccionCorreosDomiciliarios({
       ) : (
         <>
           {correos && correos.length > 0 && activos === 0 && (
-            <p className="mt-3 rounded-xl bg-brand-orange/10 px-3 py-2 text-xs text-zinc-700 dark:text-zinc-300">
+            <p className="mt-3 rounded-lg bg-[color:var(--pos-suave)] px-3 py-2 text-xs text-[color:var(--pos-texto)]">
               Todos están apagados: ahora no le llega el correo de domicilios a
               nadie.
             </p>
           )}
-          <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+          <ul className="mt-3 divide-y divide-[color:var(--pos-borde)]">
             {(correos ?? []).map((c) => (
               <FilaCorreo
                 key={c.id}
@@ -177,15 +177,15 @@ function FilaCorreo({
           id={`${idBase}-nombre`}
           className={`truncate font-semibold ${
             c.activo
-              ? 'text-zinc-900 dark:text-zinc-50'
-              : 'text-zinc-500 dark:text-zinc-400'
+              ? 'text-[color:var(--pos-texto)]'
+              : 'text-[color:var(--pos-secundario)]'
           }`}
         >
           {etiquetaDe(c)}
         </p>
         <p
           id={`${idBase}-desc`}
-          className="truncate text-xs text-zinc-500 dark:text-zinc-400"
+          className="truncate text-xs text-[color:var(--pos-secundario)]"
         >
           {c.nombre ? `${c.correo} · ` : ''}
           {c.activo ? 'Recibe los correos' : 'En pausa'}
@@ -259,7 +259,7 @@ function FormularioNuevoCorreo({
   return (
     <form
       onSubmit={agregar}
-      className="mt-4 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-800"
+      className="mt-4 space-y-3 border-t border-[color:var(--pos-borde)] pt-4"
     >
       <Campo id={idCorreo} etiqueta="Agregar correo" error={error ?? undefined}>
         <input
@@ -289,7 +289,7 @@ function FormularioNuevoCorreo({
       <button
         type="submit"
         disabled={guardando}
-        className="btn-gradient btn-press h-11 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
+        className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
       >
         {guardando ? 'Agregando…' : 'Agregar'}
       </button>
