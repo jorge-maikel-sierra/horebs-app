@@ -20,7 +20,7 @@ import ModalCobro, { type PagoConfirmado } from '@/components/pos/estacion/Modal
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const ETIQUETA_MEDIO: Record<string, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia' };
 
-type Resultado = { total: number; puntos_ganados?: number; cambio: number; medio: string; aCocina: boolean; demo?: boolean; sinCocina?: boolean };
+type Resultado = { total: number; puntos_ganados?: number; cambio: number; medio: string; aCocina: boolean; demo?: boolean; sinCocina?: boolean; porCobrar?: boolean };
 
 export default function EstacionPos({ demo = false, embebido = false }: { demo?: boolean; embebido?: boolean }) {
   const pedido = usePedidoPos();
@@ -36,7 +36,6 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
   const [configurando, setConfigurando] = useState<{ producto: Producto; editar?: LineaPizza } | null>(null);
   const [eligiendo, setEligiendo] = useState<Producto | null>(null);
   const [cobrando, setCobrando] = useState(false);
-  const [soloCocina, setSoloCocina] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorCobro, setErrorCobro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -78,7 +77,8 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
 
   const sub = useMemo(() => sumarSubtotal(lineas, productos, politica), [lineas, productos, politica]);
   const domicilio = datos.servicio === 'domicilio' ? datos.costoDomicilio : 0;
-  const total = sub + domicilio;
+  const descuento = Math.min(Math.max(0, datos.descuento ?? 0), sub + domicilio);
+  const total = sub + domicilio - descuento;
 
   function elegirProducto(p: Producto) {
     if (esPizza(p)) setConfigurando({ producto: p });
@@ -100,6 +100,11 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
     return t;
   }
 
+  function enviarSinCobrar() {
+    setErrorCobro(null);
+    void confirmarCobro({ medio: 'efectivo', recibido: 0, referencia: '', aCocina: true, porCobrar: true });
+  }
+
   async function confirmarCobro(pago: PagoConfirmado) {
     if (enVuelo.current) return;
     enVuelo.current = true;
@@ -117,7 +122,7 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
       if (demo) {
         // Demostración: nada se envía al API; se simula la respuesta de la venta.
         const totalDemo = items.reduce((a, i) => a + i.cantidad * i.precio_unitario, 0) + domicilio;
-        setResultado({ total: totalDemo, cambio: Math.max(0, pago.recibido - totalDemo), medio: pago.medio, aCocina: pago.aCocina, demo: true });
+        setResultado({ total: totalDemo, cambio: Math.max(0, pago.recibido - totalDemo), medio: pago.medio, aCocina: pago.aCocina, demo: true, porCobrar: pago.porCobrar });
         setCobrando(false);
         pedido.vaciar();
         return;
@@ -135,20 +140,22 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           origen: datos.origen,
           ...camposCampana(datos.campanaId),
           items,
-          usar_puntos: datos.usarPuntos,
+          usar_puntos: pago.porCobrar ? undefined : datos.usarPuntos,
+          descuento: descuento > 0 ? descuento : undefined,
+          por_cobrar: pago.porCobrar ? true : undefined,
         });
       const enviar = (conEstado: boolean) => adminFetch('/admin/ventas', { method: 'POST', body: cuerpo(conEstado) });
       let res = await enviar(pago.aCocina);
       let aCocina = pago.aCocina;
       // API todavía sin el campo `estado` (deploy pendiente): la validación lo
       // rechaza antes de escribir nada, así que es seguro reintentar sin él y avisar.
-      if (aCocina && res.status === 400 && (await res.clone().text()).includes('estado')) {
+      if (aCocina && !pago.porCobrar && res.status === 400 && (await res.clone().text()).includes('estado')) {
         aCocina = false;
         res = await enviar(false);
       }
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo registrar la venta.'));
       const venta = (await res.json()) as { total: number; puntos_ganados?: number };
-      setResultado({ total: venta.total, puntos_ganados: venta.puntos_ganados, cambio: Math.max(0, pago.recibido - venta.total), medio: pago.medio, aCocina, sinCocina: pago.aCocina && !aCocina });
+      setResultado({ total: venta.total, puntos_ganados: venta.puntos_ganados, cambio: Math.max(0, pago.recibido - venta.total), medio: pago.medio, aCocina, sinCocina: pago.aCocina && !aCocina, porCobrar: pago.porCobrar });
       setCobrando(false);
       setSaldo(null);
       pedido.vaciar();
@@ -167,6 +174,12 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           Modo demostración: el catálogo es una copia y nada se guarda ni se cobra.
         </div>
       )}
+      {!cobrando && errorCobro && (
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--pos-error-suave)] px-4 py-2 text-sm font-semibold text-[color:var(--pos-error)]">
+          <span>{errorCobro}</span>
+          <button type="button" onClick={() => setErrorCobro(null)} className="min-h-9 rounded-lg px-3 hover:bg-white/60">Cerrar</button>
+        </div>
+      )}
       {pedido.recuperado && (
         <div role="status" className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm text-[color:var(--pos-aviso)]">
           <span>Recuperamos el pedido que dejaste a medias.</span>
@@ -183,8 +196,8 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
             onCambioDatos={pedido.editarDatos} onSaldo={setSaldo} demo={demo}
             onMas={(id) => pedido.cambiarCantidad(id, 1)} onMenos={(id) => pedido.cambiarCantidad(id, -1)}
             onDuplicar={pedido.duplicar} onEliminar={pedido.eliminar} onEditar={editarLinea}
-            onCobrar={() => { setErrorCobro(null); setSoloCocina(false); setCobrando(true); }}
-            onEnviarCocina={() => { setErrorCobro(null); setSoloCocina(true); setCobrando(true); }}
+            onCobrar={() => { setErrorCobro(null); setCobrando(true); }}
+            onEnviarCocina={enviarSinCobrar} descuento={descuento} onDescuento={(n) => pedido.editarDatos({ descuento: n })}
             onVaciar={() => setConfirmarVaciar(true)}
           />
         </div>
@@ -199,8 +212,8 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           onCambioDatos={pedido.editarDatos} onSaldo={setSaldo} demo={demo}
           onMas={(id) => pedido.cambiarCantidad(id, 1)} onMenos={(id) => pedido.cambiarCantidad(id, -1)}
           onDuplicar={pedido.duplicar} onEliminar={pedido.eliminar} onEditar={editarLinea}
-          onCobrar={() => { setErrorCobro(null); setSoloCocina(false); setCobrando(true); }}
-            onEnviarCocina={() => { setErrorCobro(null); setSoloCocina(true); setCobrando(true); }}
+          onCobrar={() => { setErrorCobro(null); setCobrando(true); }}
+            onEnviarCocina={enviarSinCobrar} descuento={descuento} onDescuento={(n) => pedido.editarDatos({ descuento: n })}
           onVaciar={() => setConfirmarVaciar(true)}
         />
       </MovilCarrito>
@@ -225,7 +238,7 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           }}
         />
       )}
-      {cobrando && <ModalCobro aCocinaForzada={soloCocina} total={total} enviando={enviando} error={errorCobro} onConfirmar={confirmarCobro} onCerrar={() => setCobrando(false)} />}
+      {cobrando && <ModalCobro total={total} enviando={enviando} error={errorCobro} onConfirmar={confirmarCobro} onCerrar={() => setCobrando(false)} />}
 
       {confirmarVaciar && (
         <ModalBase titulo="¿Descartar el pedido?" ancho="sm" onCerrar={() => setConfirmarVaciar(false)}
@@ -235,12 +248,16 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
       )}
 
       {resultado && (
-        <ModalBase titulo={resultado.demo ? 'Venta simulada (demostración)' : 'Venta registrada'} ancho="sm" onCerrar={() => setResultado(null)}
+        <ModalBase titulo={resultado.demo ? 'Venta simulada (demostración)' : resultado.porCobrar ? 'Enviada a cocina' : 'Venta registrada'} ancho="sm" onCerrar={() => setResultado(null)}
           pie={<button type="button" onClick={() => setResultado(null)} className="min-h-12 w-full rounded-xl bg-[color:var(--pos-primario)] font-bold text-white">Nueva venta</button>}>
           <div className="space-y-1 text-center">
             <p className="text-4xl font-bold tabular-nums">{formatPrecio(resultado.total)}</p>
-            <p className="text-sm text-[color:var(--pos-secundario)]">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
-            {resultado.medio === 'efectivo' && <p className="text-lg font-bold text-success-700">Cambio: {formatPrecio(resultado.cambio)}</p>}
+            {resultado.porCobrar ? (
+              <p className="text-sm font-semibold text-[color:var(--pos-aviso)]">Por cobrar: la caja la cuenta cuando la cobres desde Pedidos.</p>
+            ) : (
+              <p className="text-sm text-[color:var(--pos-secundario)]">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
+            )}
+            {resultado.medio === 'efectivo' && !resultado.porCobrar && <p className="text-lg font-bold text-success-700">Cambio: {formatPrecio(resultado.cambio)}</p>}
             {resultado.sinCocina && <p role="alert" className="text-sm font-semibold text-[color:var(--pos-error)]">La venta quedó registrada, pero NO se envió a cocina: el API todavía no está actualizado. Avisa a cocina de palabra.</p>}
             {resultado.puntos_ganados ? <p className="text-sm">El cliente ganó {resultado.puntos_ganados} puntos.</p> : null}
           </div>
