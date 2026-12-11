@@ -74,7 +74,7 @@ export default function SeguimientoPage() {
     <div
       ref={refPantalla}
       style={altoPantalla ? { height: altoPantalla } : undefined}
-      className={`${display.variable} mx-auto flex h-[calc(100dvh-4rem)] max-w-[96rem] flex-col lg:h-dvh lg:px-4 lg:pt-3 lg:pb-4`}
+      className={`${display.variable} flex h-[calc(100dvh-4rem)] w-full min-w-0 flex-col lg:h-dvh lg:px-4 lg:pt-3 lg:pb-4`}
     >
       <header
         className={`items-center gap-x-4 gap-y-1 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 ${
