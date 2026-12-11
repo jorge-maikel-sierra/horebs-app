@@ -7,6 +7,7 @@ import type { PuntosService } from '../clientes/puntos.service';
 import type { InventarioService } from '../inventario/inventario.service';
 import type { SupabaseService } from '../supabase/supabase.service';
 import type { ItemCalculado } from './calcular-items';
+import type { AsignacionDomiciliarioService } from '../admin/asignacion-domiciliario.service';
 import { PedidosService } from './pedidos.service';
 import type {
   CrearPedidoInput,
@@ -131,6 +132,7 @@ function crearServicio(respuestas: Respuestas = {}) {
     { getClient: () => ({ from }) } as unknown as SupabaseService,
     inventario as unknown as InventarioService,
     puntos as unknown as PuntosService,
+    { asignarSiHayUno: jest.fn() } as unknown as AsignacionDomiciliarioService,
   );
   return { servicio, escrituras, inventario, puntos };
 }

@@ -3,6 +3,7 @@ import { ConversionesCajaService } from '../mensajeria/conversiones-caja.service
 import { waIdColombia } from '../mensajeria/conversiones-meta.service';
 import { OrigenConversacionService } from '../mensajeria/origen-conversacion.service';
 import { AvisoVentaCajaService } from '../mensajeria/aviso-venta-caja.service';
+import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
 import type {
   FilaClienteVenta,
   FilaPedidoVenta,
@@ -22,8 +23,8 @@ const ORIGENES_DE_WHATSAPP: (OrigenVenta | null)[] = [
  * puede tumbar la venta: el Purchase a Meta (por el anuncio Click-to-WhatsApp
  * si el cliente llegó así, y si no con sus datos cifrados), el anuncio del
  * que vino el cliente para el panel, la confirmación por el chat del bot si
- * el pedido se cerró ahí. El correo al domiciliario ya no sale aquí: sale al
- * asignarlo en Domicilios.
+ * el pedido se cerró ahí. El correo al domiciliario sale al asignarlo: solo si
+ * hay un único domiciliario activo, o a mano en Domicilios.
  */
 @Injectable()
 export class AvisosVentaService {
@@ -33,6 +34,7 @@ export class AvisosVentaService {
     private readonly conversionesCaja: ConversionesCajaService,
     private readonly origenes: OrigenConversacionService,
     private readonly avisoChat: AvisoVentaCajaService,
+    private readonly asignacion: AsignacionDomiciliarioService,
   ) {}
 
   avisar(venta: {
@@ -56,6 +58,9 @@ export class AvisosVentaService {
     });
     this.ligarAnuncio(pedido, cliente);
     this.avisoChat.avisar(pedido, cliente.telefono);
+    if (pedido.modalidad === 'domicilio') {
+      this.asignacion.asignarSiHayUno(pedido.id);
+    }
   }
 
   /**

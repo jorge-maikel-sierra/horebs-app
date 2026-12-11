@@ -20,11 +20,10 @@ import { ComboAdminService } from './combo-admin.service';
 import { ConfiguracionAdminController } from './configuracion-admin.controller';
 import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { CorreosDomiciliariosController } from './correos-domiciliarios.controller';
-import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
+import { DomiciliariosModule } from './domiciliarios.module';
 import { ModulosController } from './modulos.controller';
 import { MesasAdminController } from './mesas-admin.controller';
 import { MesasAdminService } from './mesas-admin.service';
-import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
 import { ProductosAdminController } from './productos-admin.controller';
 import { ProductosAdminService } from './productos-admin.service';
 import { ModulosService } from './modulos.service';
@@ -58,6 +57,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     FacturaModule,
     ClientesModule,
     PedidosModule,
+    DomiciliariosModule,
   ],
   controllers: [
     VentasController,
@@ -90,12 +90,10 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     UsuariosAdminService,
     ComboAdminService,
     ConfiguracionAdminService,
-    CorreosDomiciliariosService,
     SeguimientoAdminService,
     MensajesRecientesService,
     ModulosService,
     ProductosAdminService,
-    AsignacionDomiciliarioService,
     MesasAdminService,
     AnunciosAdminService,
     AnunciosMetaService,

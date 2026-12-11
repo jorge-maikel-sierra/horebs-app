@@ -22,7 +22,16 @@ const FILA = {
   items_pedido: [],
 };
 
-function crear(actual: object, activo = true) {
+function crear(
+  actual: object,
+  activo = true,
+  lista: {
+    id: string;
+    correo: string;
+    nombre: string | null;
+    activo: boolean;
+  }[] = [],
+) {
   const consulta = {
     select: jest.fn(),
     eq: jest.fn(),
@@ -37,6 +46,7 @@ function crear(actual: object, activo = true) {
     f.mockReturnValue(consulta);
   const mail = { enviarNotificacionDomicilio: jest.fn() };
   const correos = {
+    listar: jest.fn().mockResolvedValue(lista),
     obtener: jest.fn().mockResolvedValue({
       id: 'd-1',
       correo: 'luis@horebs.co',
@@ -92,6 +102,58 @@ describe('AsignacionDomiciliarioService', () => {
     await servicio.asignar('p-1', null);
     expect(consulta.update).toHaveBeenCalledWith({ domiciliario: null });
     expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+  });
+});
+
+describe('AsignacionDomiciliarioService.asignarSiHayUno', () => {
+  const luis = {
+    id: 'd-1',
+    correo: 'luis@horebs.co',
+    nombre: 'Luis',
+    activo: true,
+  };
+  const ana = {
+    id: 'd-2',
+    correo: 'ana@horebs.co',
+    nombre: 'Ana',
+    activo: true,
+  };
+  const esperar = () => new Promise((r) => setImmediate(r));
+
+  it('con un solo domiciliario activo se lo asigna y le manda el correo', async () => {
+    const { servicio, mail, consulta } = crear(FILA, true, [
+      luis,
+      { ...ana, activo: false },
+    ]);
+    servicio.asignarSiHayUno('p-1');
+    await esperar();
+    expect(consulta.update).toHaveBeenCalledWith({ domiciliario: 'Luis' });
+    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledTimes(1);
+  });
+
+  it('con dos o más activos no asigna: lo hace quien atiende la caja', async () => {
+    const { servicio, mail, consulta } = crear(FILA, true, [luis, ana]);
+    servicio.asignarSiHayUno('p-1');
+    await esperar();
+    expect(consulta.update).not.toHaveBeenCalled();
+    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+  });
+
+  it('sin ningún activo no hace nada', async () => {
+    const { servicio, consulta } = crear(FILA, true, []);
+    servicio.asignarSiHayUno('p-1');
+    await esperar();
+    expect(consulta.update).not.toHaveBeenCalled();
+  });
+
+  it('no toca un domicilio que ya tiene domiciliario ni un pedido que no es domicilio', async () => {
+    const a = crear({ ...FILA, domiciliario: 'Ana' }, true, [luis]);
+    a.servicio.asignarSiHayUno('p-1');
+    const b = crear({ ...FILA, modalidad: 'retiro' }, true, [luis]);
+    b.servicio.asignarSiHayUno('p-1');
+    await esperar();
+    expect(a.consulta.update).not.toHaveBeenCalled();
+    expect(b.consulta.update).not.toHaveBeenCalled();
   });
 });
 

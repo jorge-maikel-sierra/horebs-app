@@ -30,6 +30,7 @@ import {
   type FilaPedidoCreado,
   type PedidoDto,
 } from './pedidos.tipos';
+import { AsignacionDomiciliarioService } from '../admin/asignacion-domiciliario.service';
 import { validarDatosPedido } from './validar-pedido';
 
 export type * from './pedidos.tipos';
@@ -43,6 +44,7 @@ export class PedidosService {
     private readonly supabase: SupabaseService,
     private readonly inventario: InventarioService,
     private readonly puntos: PuntosService,
+    private readonly asignacion: AsignacionDomiciliarioService,
   ) {}
 
   async crear(
@@ -133,6 +135,9 @@ export class PedidosService {
       canje,
       total,
     );
+    if (input.modalidad === 'domicilio') {
+      this.asignacion.asignarSiHayUno(pedido.id);
+    }
 
     return armarPedidoDto({
       pedido,
