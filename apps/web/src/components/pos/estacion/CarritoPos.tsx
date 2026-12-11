@@ -239,6 +239,7 @@ export default function CarritoPos({
 
   return (
     <aside aria-label="Pedido activo" className="flex h-full min-h-0 w-full flex-col border-l border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
+      <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="space-y-3 border-b border-[color:var(--pos-borde)] p-4">
         <div className="flex items-center justify-between">
           <div>
@@ -293,9 +294,9 @@ export default function CarritoPos({
         </details>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="p-3">
         {lineas.length === 0 ? (
-          <div className="grid h-full place-items-center text-center text-sm text-[color:var(--pos-secundario)]">
+          <div className="grid min-h-40 place-items-center text-center text-sm text-[color:var(--pos-secundario)]">
             <div>
               <p className="text-3xl" aria-hidden="true">🛒</p>
               <p className="mt-2 font-semibold">Tu pedido está vacío</p>
@@ -319,6 +320,7 @@ export default function CarritoPos({
             ))}
           </ul>
         )}
+      </div>
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-[color:var(--pos-borde)] p-4">
