@@ -162,19 +162,19 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
   return (
     <EstacionShell titulo={demo ? 'Punto de venta · DEMOSTRACIÓN' : 'Punto de venta'} turno={turno}>
       {demo && (
-        <div role="note" className="bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm font-semibold text-[color:var(--pos-aviso)]">
+        <div role="note" className="shrink-0 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm font-semibold text-[color:var(--pos-aviso)]">
           Modo demostración: el catálogo es una copia y nada se guarda ni se cobra.
         </div>
       )}
       {pedido.recuperado && (
-        <div role="status" className="flex items-center justify-between gap-3 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm text-[color:var(--pos-aviso)]">
+        <div role="status" className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm text-[color:var(--pos-aviso)]">
           <span>Recuperamos el pedido que dejaste a medias.</span>
           <button type="button" onClick={pedido.descartarAviso} className="min-h-9 rounded-lg px-3 font-semibold hover:bg-white/60">Entendido</button>
         </div>
       )}
-      <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
         <CatalogoPos productos={productos} categorias={categorias} cargando={cargando} error={errorCatalogo} onElegir={elegirProducto} onNuevoPedido={() => (lineas.length ? setConfirmarVaciar(true) : pedido.vaciar())} />
-        <div className="hidden min-h-0 md:block">
+        <div className="hidden h-full min-h-0 md:block">
           <CarritoPos
             lineas={lineas} catalogo={productos} politica={politica} datos={datos}
             subtotal={sub} domicilio={domicilio} descuentoPuntos={0} total={total}
@@ -269,7 +269,7 @@ function MovilCarrito({ total, cantidad, children }: { total: number; cantidad: 
       {abierto && (
         <div role="dialog" aria-modal="true" aria-label="Pedido activo" className="fixed inset-0 z-50 flex flex-col bg-[color:var(--pos-superficie)]">
           <button type="button" onClick={() => setAbierto(false)} className="min-h-12 bg-[color:var(--pos-lateral)] text-sm font-semibold text-white">← Volver al menú</button>
-          <div className="min-h-0 flex-1">{children}</div>
+          <div className="relative min-h-0 flex-1"><div className="absolute inset-0">{children}</div></div>
         </div>
       )}
     </div>

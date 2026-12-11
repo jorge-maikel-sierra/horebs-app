@@ -170,7 +170,7 @@ export default function EstacionShell({
             </div>
           </div>
         </header>
-        <main className="min-h-0 flex-1">{children}</main>
+        <main className="relative min-h-0 flex-1"><div className="absolute inset-0 flex flex-col">{children}</div></main>
       </div>
     </div>
   );
