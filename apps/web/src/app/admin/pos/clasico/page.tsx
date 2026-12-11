@@ -83,6 +83,8 @@ type TurnoDto = {
 
 type ResumenVentas = {
   total_efectivo: number;
+  /** Falta en un API anterior al cambio. */
+  pago_domiciliarios?: number;
   total_transferencia: number;
   total_tarjeta: number;
   total_ventas: number;
@@ -1344,7 +1346,9 @@ function PosInterno() {
                     <p className={`${ETIQUETA} mt-4`}>Caja esperada</p>
                     <p className="text-3xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
                       {formatPrecio(
-                        turno.monto_inicial + resumenTurno.total_efectivo,
+                        turno.monto_inicial +
+                          resumenTurno.total_efectivo -
+                          (resumenTurno.pago_domiciliarios ?? 0),
                       )}
                     </p>
                     <dl className="mt-4 space-y-2 rounded-2xl bg-zinc-50 p-3 text-sm tabular-nums dark:bg-zinc-800/50">
@@ -1356,6 +1360,12 @@ function PosInterno() {
                         <dt className="text-zinc-500 dark:text-zinc-400">Ventas en efectivo</dt>
                         <dd>{formatPrecio(resumenTurno.total_efectivo)}</dd>
                       </div>
+                      {!!resumenTurno.pago_domiciliarios && (
+                        <div className="flex justify-between">
+                          <dt className="text-zinc-500 dark:text-zinc-400">Pago a domiciliarios (efectivo)</dt>
+                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios)}</dd>
+                        </div>
+                      )}
                       <div className="flex justify-between">
                         <dt className="text-zinc-500 dark:text-zinc-400">Ventas por transferencia</dt>
                         <dd>{formatPrecio(resumenTurno.total_transferencia)}</dd>

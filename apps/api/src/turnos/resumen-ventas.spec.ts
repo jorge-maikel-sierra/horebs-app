@@ -1,4 +1,4 @@
-import { filtroRangoTurno, sumarVentas } from './resumen-ventas';
+import { cajaEsperada, filtroRangoTurno, sumarVentas } from './resumen-ventas';
 
 describe('sumarVentas', () => {
   it('suma caja, bot y web por método de pago (turno del 9 dic 2026)', () => {
@@ -17,6 +17,8 @@ describe('sumarVentas', () => {
       cantidad_ventas: 5,
       total_otros_canales: 85000,
       cantidad_otros_canales: 3,
+      domicilios_efectivo: 0,
+      pago_domiciliarios: 0,
     });
   });
 
@@ -30,6 +32,41 @@ describe('sumarVentas', () => {
 
   it('sin pedidos da todo en cero', () => {
     expect(sumarVentas([]).total_ventas).toBe(0);
+  });
+});
+
+describe('pago del domiciliario', () => {
+  const pedidos = [
+    {
+      canal: 'pos',
+      modalidad: 'domicilio',
+      metodo_pago: 'efectivo',
+      total: 30000,
+    },
+    {
+      canal: 'whatsapp',
+      modalidad: 'domicilio',
+      metodo_pago: 'efectivo',
+      total: 50000,
+    },
+    {
+      canal: 'pos',
+      modalidad: 'domicilio',
+      metodo_pago: 'transferencia',
+      total: 40000,
+    },
+    { canal: 'pos', modalidad: 'local', metodo_pago: 'efectivo', total: 20000 },
+  ];
+
+  it('descuenta del cajón solo los domicilios cobrados en efectivo', () => {
+    const resumen = sumarVentas(pedidos, 5000);
+    expect(resumen.domicilios_efectivo).toBe(2);
+    expect(resumen.pago_domiciliarios).toBe(10000);
+    expect(cajaEsperada(2000, resumen)).toBe(2000 + 100000 - 10000);
+  });
+
+  it('con pago en cero la caja esperada es base más efectivo', () => {
+    expect(cajaEsperada(2000, sumarVentas(pedidos, 0))).toBe(102000);
   });
 });
 

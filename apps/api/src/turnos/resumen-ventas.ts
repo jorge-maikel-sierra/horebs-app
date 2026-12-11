@@ -7,10 +7,15 @@ export interface ResumenVentasDto {
   /** Parte de lo anterior que llegó por el bot (WhatsApp, Messenger…) o la web. */
   total_otros_canales: number;
   cantidad_otros_canales: number;
+  /** Domicilios cobrados en efectivo: el domiciliario se queda con su pago de ahí. */
+  domicilios_efectivo: number;
+  /** Plata que se llevó el domiciliario del efectivo del turno (no está en el cajón). */
+  pago_domiciliarios: number;
 }
 
 export interface PedidoDelTurno {
   canal: string;
+  modalidad?: string | null;
   metodo_pago: string | null;
   total: number | string;
 }
@@ -37,7 +42,10 @@ export function filtroRangoTurno(desde: string, hasta: string | null): string {
 }
 
 /** Suma los pedidos del turno por método de pago. */
-export function sumarVentas(pedidos: PedidoDelTurno[]): ResumenVentasDto {
+export function sumarVentas(
+  pedidos: PedidoDelTurno[],
+  pagoPorDomicilio = 0,
+): ResumenVentasDto {
   const resumen: ResumenVentasDto = {
     total_efectivo: 0,
     total_transferencia: 0,
@@ -46,6 +54,8 @@ export function sumarVentas(pedidos: PedidoDelTurno[]): ResumenVentasDto {
     cantidad_ventas: pedidos.length,
     total_otros_canales: 0,
     cantidad_otros_canales: 0,
+    domicilios_efectivo: 0,
+    pago_domiciliarios: 0,
   };
   for (const pedido of pedidos) {
     // Supabase devuelve `numeric` como texto.
@@ -55,10 +65,22 @@ export function sumarVentas(pedidos: PedidoDelTurno[]): ResumenVentasDto {
     else if (pedido.metodo_pago === 'transferencia')
       resumen.total_transferencia += total;
     else if (pedido.metodo_pago === 'tarjeta') resumen.total_tarjeta += total;
+    if (pedido.metodo_pago === 'efectivo' && pedido.modalidad === 'domicilio') {
+      resumen.domicilios_efectivo += 1;
+      resumen.pago_domiciliarios += pagoPorDomicilio;
+    }
     if (pedido.canal !== 'pos') {
       resumen.total_otros_canales += total;
       resumen.cantidad_otros_canales += 1;
     }
   }
   return resumen;
+}
+
+/** Efectivo que debe haber en el cajón: base + efectivo cobrado − lo que se llevó el domiciliario. */
+export function cajaEsperada(
+  montoInicial: number,
+  resumen: ResumenVentasDto,
+): number {
+  return montoInicial + resumen.total_efectivo - resumen.pago_domiciliarios;
 }
