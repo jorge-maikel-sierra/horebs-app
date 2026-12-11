@@ -16,6 +16,7 @@ import {
   EXTENSIONES_CREATIVO,
 } from './campanas-mensajeria.tipos';
 import {
+  ESTADOS_INICIALES_VENTA,
   ESTADOS_PEDIDO,
   MODALIDADES_VENTA,
   ORIGENES_VENTA,
@@ -29,6 +30,7 @@ export const ESQUEMA_VENTA: Esquema = {
   costo_domicilio: opcional(numero({ min: 0 })),
   metodo_pago: enumerado(METODOS_PAGO),
   notas: opcional(texto({ max: 1000 })),
+  estado: opcional(enumerado(ESTADOS_INICIALES_VENTA)),
   origen: opcional(enumerado([...ORIGENES_VENTA])),
   origen_campana_id: opcional(texto({ max: 64 })),
   campana_mensajeria_id: opcional(uuid()),
