@@ -147,12 +147,12 @@ export default function AdminClientesPage() {
   const hayFiltros = q.trim() !== '' || segmento !== 'todos';
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
+    <div className="min-h-dvh bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <header className="animate-fade-up">
-        <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+        <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">
           Clientes
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
           Historial de compras y saldo de puntos de fidelidad.
         </p>
       </header>
@@ -193,7 +193,7 @@ export default function AdminClientesPage() {
         >
           {datos && (
             <>
-              <span className="font-bold text-zinc-900 dark:text-zinc-50">
+              <span className="font-bold text-[color:var(--pos-texto)]">
                 {NUMERO.format(datos.total)}
               </span>{' '}
               cliente{datos.total === 1 ? '' : 's'}
@@ -224,12 +224,12 @@ export default function AdminClientesPage() {
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-orange/15 text-accent-ink">
               <IconLupa />
             </span>
-            <p className="mt-4 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+            <p className="mt-4 text-lg font-semibold text-[color:var(--pos-texto)]">
               {hayFiltros
                 ? 'Ningún cliente coincide'
                 : 'Todavía no hay clientes'}
             </p>
-            <p className="mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 max-w-sm text-sm text-[color:var(--pos-secundario)]">
               {hayFiltros
                 ? 'Revisa la ortografía, prueba con menos palabras o cambia el tipo de cliente.'
                 : 'Los clientes aparecen aquí cuando hacen su primer pedido.'}

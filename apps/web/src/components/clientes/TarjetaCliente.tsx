@@ -51,7 +51,7 @@ export default function TarjetaCliente({
   return (
     <article
       style={{ '--i': Math.min(indice, 8) } as CSSProperties}
-      className="resultado-item card-gradient card-interactive group relative flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
+      className="resultado-item card-interactive group relative flex min-w-0 flex-col gap-3 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4"
     >
       <div className="flex items-start gap-3">
         <span
@@ -62,7 +62,7 @@ export default function TarjetaCliente({
         </span>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-zinc-900 dark:text-zinc-50">
+          <h3 className="truncate font-semibold text-[color:var(--pos-texto)]">
             <Link
               href={`/admin/clientes/${c.id}`}
               className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand-orange/60"
@@ -70,7 +70,7 @@ export default function TarjetaCliente({
               <Resaltado texto={nombre} terminos={terminos} />
             </Link>
           </h3>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[color:var(--pos-secundario)]">
             <IconTelefono />
             {c.telefono ? (
               <Resaltado texto={c.telefono} terminos={terminos} />
@@ -79,7 +79,7 @@ export default function TarjetaCliente({
             )}
           </p>
           {c.correo && (
-            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[color:var(--pos-secundario)]">
               <IconCorreo />
               <span className="truncate">
                 <Resaltado texto={c.correo} terminos={terminos} />
@@ -87,7 +87,7 @@ export default function TarjetaCliente({
             </p>
           )}
           {c.direccion && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[color:var(--pos-secundario)]">
               <IconPin />
               <span className="line-clamp-1">
                 <Resaltado texto={c.direccion} terminos={terminos} />
@@ -131,18 +131,18 @@ export default function TarjetaCliente({
       )}
 
       {compro && c.primer_origen && (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-xs text-[color:var(--pos-secundario)]">
           Primer pedido: {etiquetaOrigen(c.primer_origen)}
         </p>
       )}
 
       {compro ? (
-        <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800/70">
+        <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-[color:var(--pos-borde)] pt-3">
           <div className="min-w-0">
             <dt className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Pedidos
             </dt>
-            <dd className="mt-0.5 text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+            <dd className="mt-0.5 text-sm font-bold tabular-nums text-[color:var(--pos-texto)]">
               {c.total_pedidos}
             </dd>
           </div>
@@ -150,7 +150,7 @@ export default function TarjetaCliente({
             <dt className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Gastado
             </dt>
-            <dd className="mt-0.5 [overflow-wrap:anywhere] text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+            <dd className="mt-0.5 [overflow-wrap:anywhere] text-sm font-bold tabular-nums text-[color:var(--pos-texto)]">
               {formatPrecio(c.total_gastado)}
             </dd>
           </div>
@@ -158,7 +158,7 @@ export default function TarjetaCliente({
             <dt className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Último
             </dt>
-            <dd className="mt-0.5 text-sm font-bold text-zinc-900 dark:text-zinc-50">
+            <dd className="mt-0.5 text-sm font-bold text-[color:var(--pos-texto)]">
               {c.ultimo_pedido ? tiempoRelativo(c.ultimo_pedido, hoy) : '—'}
             </dd>
           </div>
