@@ -162,6 +162,18 @@ describe('PedidosAdminService.editarPedido', () => {
     ]);
   });
 
+  it('asignar un domiciliario lo guarda y vaciarlo lo quita', async () => {
+    const { servicio, operaciones } = crearServicio();
+
+    await servicio.editarPedido('ped-1', { domiciliario: ' Luis ' }, 'u-1');
+    await servicio.editarPedido('ped-1', { domiciliario: '  ' }, 'u-1');
+
+    expect(operaciones).toEqual([
+      { tabla: 'pedidos', op: 'update', datos: { domiciliario: 'Luis' } },
+      { tabla: 'pedidos', op: 'update', datos: { domiciliario: null } },
+    ]);
+  });
+
   it('cancelar un pedido devuelve el stock de lo que tenía', async () => {
     const { servicio, inventario } = crearServicio();
 

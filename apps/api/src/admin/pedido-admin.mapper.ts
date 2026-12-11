@@ -39,6 +39,8 @@ export function mapPedido(p: FilaPedidoAdmin): PedidoAdminDto {
     metodo_pago: p.metodo_pago,
     estado: p.estado,
     pago_estado: p.pago_estado ?? 'no_aplica',
+    domiciliario: p.domiciliario ?? null,
+    mesa: p.mesa ?? null,
     stock_status: p.stock_status,
     total: p.total,
     notas: p.notas ?? null,

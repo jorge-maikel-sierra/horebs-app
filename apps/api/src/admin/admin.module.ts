@@ -22,6 +22,10 @@ import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { CorreosDomiciliariosController } from './correos-domiciliarios.controller';
 import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 import { ModulosController } from './modulos.controller';
+import { MesasAdminController } from './mesas-admin.controller';
+import { MesasAdminService } from './mesas-admin.service';
+import { ProductosAdminController } from './productos-admin.controller';
+import { ProductosAdminService } from './productos-admin.service';
 import { ModulosService } from './modulos.service';
 import { MensajeriaAdminController } from './mensajeria-admin.controller';
 import { CocinaAdminController } from './cocina-admin.controller';
@@ -64,6 +68,8 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     ConfiguracionAdminController,
     CorreosDomiciliariosController,
     ModulosController,
+    ProductosAdminController,
+    MesasAdminController,
     SeguimientoAdminController,
     MensajeriaAdminController,
     AnunciosAdminController,
@@ -87,6 +93,8 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     SeguimientoAdminService,
     MensajesRecientesService,
     ModulosService,
+    ProductosAdminService,
+    MesasAdminService,
     AnunciosAdminService,
     AnunciosMetaService,
     CostosAdminService,
