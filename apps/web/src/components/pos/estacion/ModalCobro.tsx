@@ -62,16 +62,16 @@ export default function ModalCobro({
           type="button"
           disabled={bloqueado}
           onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina })}
-          className="min-h-14 w-full rounded-xl bg-[#285B42] text-base font-bold text-white hover:bg-[#163A2A] disabled:bg-[#9DB8A9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285B42]"
+          className="min-h-14 w-full rounded-xl bg-[color:var(--pos-primario)] text-base font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:bg-[color:var(--pos-desactivado)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)]"
         >
           {enviando ? 'Registrando…' : `Confirmar pago de ${formatPrecio(total)}`}
         </button>
       }
     >
       <div className="space-y-4">
-        <div className="rounded-xl bg-[#E8F1EB] p-4 text-center">
-          <p className="text-xs font-semibold text-[#68766F]">Valor pendiente</p>
-          <p className="text-4xl font-bold tabular-nums text-[#163A2A]">{formatPrecio(total)}</p>
+        <div className="rounded-xl bg-[color:var(--pos-suave)] p-4 text-center">
+          <p className="text-xs font-semibold text-[color:var(--pos-secundario)]">Valor pendiente</p>
+          <p className="text-4xl font-bold tabular-nums text-[color:var(--pos-marca)]">{formatPrecio(total)}</p>
         </div>
 
         <fieldset>
@@ -83,7 +83,7 @@ export default function ModalCobro({
                 type="button"
                 aria-pressed={medio === m.id}
                 onClick={() => { setMedio(m.id); setVerificado(false); }}
-                className={`min-h-12 rounded-lg border text-sm font-semibold ${medio === m.id ? 'border-[#285B42] bg-[#E8F1EB] text-[#163A2A]' : 'border-[#DCE4DF] hover:bg-[#F4F6F5]'}`}
+                className={`min-h-12 rounded-lg border text-sm font-semibold ${medio === m.id ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-marca)]' : 'border-[color:var(--pos-borde)] hover:bg-[color:var(--pos-fondo)]'}`}
               >
                 {m.etiqueta}
               </button>
@@ -100,18 +100,18 @@ export default function ModalCobro({
                 autoFocus
                 value={recibido}
                 onChange={(e) => setRecibido(e.target.value.replace(/\D/g, ''))}
-                className="mt-1 h-12 w-full rounded-lg border border-[#DCE4DF] px-3 text-lg font-bold tabular-nums outline-none focus:border-[#285B42]"
+                className="mt-1 h-12 w-full rounded-lg border border-[color:var(--pos-borde)] px-3 text-lg font-bold tabular-nums outline-none focus:border-[color:var(--pos-primario)]"
                 placeholder="0"
               />
             </label>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setRecibido(String(total))} className="min-h-11 rounded-lg border border-[#285B42] px-3 text-sm font-semibold text-[#285B42] hover:bg-[#E8F1EB]">Exacto</button>
+              <button type="button" onClick={() => setRecibido(String(total))} className="min-h-11 rounded-lg border border-[color:var(--pos-primario)] px-3 text-sm font-semibold text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)]">Exacto</button>
               {BILLETES_RAPIDOS.map((b) => (
-                <button key={b} type="button" onClick={() => setRecibido(String(b))} className="min-h-11 rounded-lg border border-[#DCE4DF] px-3 text-sm font-semibold hover:bg-[#F4F6F5]">{formatPrecio(b)}</button>
+                <button key={b} type="button" onClick={() => setRecibido(String(b))} className="min-h-11 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-semibold hover:bg-[color:var(--pos-fondo)]">{formatPrecio(b)}</button>
               ))}
             </div>
             <p className="text-lg font-bold" aria-live="polite">
-              {faltaEfectivo && recibidoNum > 0 ? <span className="text-[#B53E36]">Faltan {formatPrecio(total - recibidoNum)}</span> : <>Cambio: <span className="tabular-nums text-[#285B42]">{formatPrecio(vuelto)}</span></>}
+              {faltaEfectivo && recibidoNum > 0 ? <span className="text-[color:var(--pos-error)]">Faltan {formatPrecio(total - recibidoNum)}</span> : <>Cambio: <span className="tabular-nums text-success-700">{formatPrecio(vuelto)}</span></>}
             </p>
           </div>
         ) : (
@@ -119,22 +119,22 @@ export default function ModalCobro({
             {medio !== 'tarjeta' && (
               <label className="block text-sm font-semibold">
                 Referencia del pago
-                <input value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={40} className="mt-1 h-11 w-full rounded-lg border border-[#DCE4DF] px-3 text-sm font-normal outline-none focus:border-[#285B42]" placeholder="Número de aprobación o referencia" />
+                <input value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={40} className="mt-1 h-11 w-full rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-normal outline-none focus:border-[color:var(--pos-primario)]" placeholder="Número de aprobación o referencia" />
               </label>
             )}
-            <label className="flex min-h-11 items-center gap-2 rounded-lg border border-[#DCE4DF] px-3 text-sm">
-              <input type="checkbox" className="h-5 w-5 accent-[#285B42]" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />
+            <label className="flex min-h-11 items-center gap-2 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm">
+              <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />
               Verifiqué que el pago ya está en {medio === 'tarjeta' ? 'el datáfono' : 'la cuenta (no basta la captura del cliente)'}
             </label>
           </div>
         )}
 
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="h-5 w-5 accent-[#285B42]" checked={aCocina} onChange={(e) => setACocina(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={aCocina} onChange={(e) => setACocina(e.target.checked)} />
           Enviar a cocina al registrar el pago
         </label>
 
-        {error && <p role="alert" className="rounded-lg bg-[#FBEDEC] p-3 text-sm text-[#B53E36]">{error}</p>}
+        {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
       </div>
     </ModalBase>
   );

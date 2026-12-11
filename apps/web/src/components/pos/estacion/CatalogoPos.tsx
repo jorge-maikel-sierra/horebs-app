@@ -25,8 +25,8 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={activo}
-      className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285B42] ${
-        activo ? 'border-[#285B42] bg-[#E8F1EB] text-[#163A2A]' : 'border-[#DCE4DF] bg-white text-[#68766F] hover:bg-[#F4F6F5]'
+      className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)] ${
+        activo ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-marca)]' : 'border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)] hover:bg-[color:var(--pos-fondo)]'
       }`}
     >
       {children}
@@ -51,29 +51,29 @@ function Tarjeta({
       type="button"
       disabled={agotado}
       onClick={() => onElegir(p)}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#DCE4DF] bg-white text-left shadow-sm transition hover:border-[#285B42] hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285B42] disabled:cursor-not-allowed disabled:opacity-50"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-left shadow-sm transition hover:border-[color:var(--pos-primario)] hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)] disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <div className="relative aspect-[4/3] w-full bg-[#F4F6F5]">
+      <div className="relative aspect-[4/3] w-full bg-[color:var(--pos-fondo)]">
         {p.imagen_url ? (
           <Image src={p.imagen_url} alt={p.nombre} fill sizes="220px" className="object-cover" />
         ) : (
           <span className="absolute inset-0 grid place-items-center text-3xl" aria-hidden="true">🍕</span>
         )}
         {p.destacado && (
-          <span className="absolute left-2 top-2 rounded-full bg-[#E4B677] px-2 py-0.5 text-[11px] font-bold text-[#163A2A]">★ Favorita</span>
+          <span className="absolute left-2 top-2 rounded-full bg-[color:var(--pos-acento)] px-2 py-0.5 text-[11px] font-bold text-[color:var(--pos-marca)]">★ Favorita</span>
         )}
         {agotado && (
-          <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-bold text-[#B53E36]">No disponible</span>
+          <span className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-bold text-[color:var(--pos-error)]">No disponible</span>
         )}
       </div>
       <div className="flex items-end justify-between gap-2 p-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{esAdicional(p) ? nombreAdicional(p) : nombreCorto(p)}</p>
-          <p className="text-sm text-[#68766F]">
+          <p className="text-sm text-[color:var(--pos-secundario)]">
             {precio === null ? 'Sin precio' : `${desde ? 'Desde ' : ''}${formatPrecio(precio)}`}
           </p>
         </div>
-        <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#285B42] text-xl font-bold text-white group-disabled:bg-[#DCE4DF]">+</span>
+        <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[color:var(--pos-primario)] text-xl font-bold text-white group-disabled:bg-[color:var(--pos-borde)]">+</span>
       </div>
     </button>
   );
@@ -130,12 +130,12 @@ export default function CatalogoPos({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold">Nueva venta</h2>
-            <p className="text-sm text-[#68766F]">Selecciona productos para agregar al pedido.</p>
+            <p className="text-sm text-[color:var(--pos-secundario)]">Selecciona productos para agregar al pedido.</p>
           </div>
           <button
             type="button"
             onClick={onNuevoPedido}
-            className="min-h-11 rounded-lg border border-[#DCE4DF] bg-white px-4 text-sm font-semibold hover:bg-[#F4F6F5] focus-visible:outline-2 focus-visible:outline-[#285B42]"
+            className="min-h-11 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold hover:bg-[color:var(--pos-fondo)] focus-visible:outline-2 focus-visible:outline-[color:var(--pos-primario)]"
           >
             + Nuevo pedido
           </button>
@@ -148,7 +148,7 @@ export default function CatalogoPos({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar pizza, bebida o producto…  ( / )"
-            className="h-12 w-full rounded-xl border border-[#DCE4DF] bg-white px-4 text-base outline-none focus:border-[#285B42] focus:ring-2 focus:ring-[#285B42]/20"
+            className="h-12 w-full rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base outline-none focus:border-[color:var(--pos-primario)] focus:ring-2 focus:ring-[color:var(--pos-suave)]"
           />
         </label>
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Categorías">
@@ -163,21 +163,21 @@ export default function CatalogoPos({
               <Chip key={t} activo={tamano === t} onClick={() => setTamano(t)}>{t}</Chip>
             ))}
           </div>
-          <p className="shrink-0 text-xs text-[#68766F]" aria-live="polite">{visibles.length} productos</p>
+          <p className="shrink-0 text-xs text-[color:var(--pos-secundario)]" aria-live="polite">{visibles.length} productos</p>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-2">
         {error ? (
-          <p role="alert" className="rounded-lg bg-[#FBEDEC] p-4 text-sm text-[#B53E36]">{error}</p>
+          <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-4 text-sm text-[color:var(--pos-error)]">{error}</p>
         ) : cargando ? (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-48 animate-pulse rounded-xl bg-[#E8EDEA]" />
+              <div key={i} className="h-48 animate-pulse rounded-xl bg-[color:var(--pos-skeleton)]" />
             ))}
           </div>
         ) : visibles.length === 0 ? (
-          <p className="py-16 text-center text-sm text-[#68766F]">Ningún producto coincide con la búsqueda o los filtros.</p>
+          <p className="py-16 text-center text-sm text-[color:var(--pos-secundario)]">Ningún producto coincide con la búsqueda o los filtros.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
             {visibles.map((p) => (

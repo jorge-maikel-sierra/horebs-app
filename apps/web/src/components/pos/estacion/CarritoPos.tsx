@@ -16,7 +16,7 @@ import type { DatosServicio, Servicio } from '@/lib/pos/use-pedido';
 import SelectorCampana from '@/components/pos/SelectorCampana';
 
 const campo =
-  'h-11 w-full rounded-lg border border-[#DCE4DF] bg-white px-3 text-sm outline-none focus:border-[#285B42] focus:ring-2 focus:ring-[#285B42]/20';
+  'h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm outline-none focus:border-[color:var(--pos-primario)] focus:ring-2 focus:ring-[color:var(--pos-suave)]';
 
 const SERVICIOS: { id: Servicio; etiqueta: string }[] = [
   { id: 'mesa', etiqueta: 'Mesa' },
@@ -70,12 +70,12 @@ function CampoCliente({ datos, onCambio, onSaldo }: { datos: DatosServicio; onCa
       <input aria-label="Nombre del cliente" className={campo} placeholder="Cliente ocasional" value={datos.nombre} onChange={(e) => onCambio({ nombre: e.target.value })} maxLength={80} />
       <input aria-label="Teléfono (busca clientes frecuentes)" inputMode="tel" className={campo} placeholder="Teléfono" value={datos.telefono} onChange={(e) => { onSaldo(null); onCambio({ telefono: e.target.value, usarPuntos: false }); }} maxLength={20} />
       {visibles.length > 0 && (
-        <ul className="absolute left-0 right-0 top-12 z-10 overflow-hidden rounded-lg border border-[#DCE4DF] bg-white shadow-lg">
+        <ul className="absolute left-0 right-0 top-12 z-10 overflow-hidden rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] shadow-lg">
           {visibles.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => elegir(c)} className="flex min-h-11 w-full items-center justify-between px-3 text-left text-sm hover:bg-[#E8F1EB]">
+              <button type="button" onClick={() => elegir(c)} className="flex min-h-11 w-full items-center justify-between px-3 text-left text-sm hover:bg-[color:var(--pos-suave)]">
                 <span className="font-semibold">{c.nombre} {c.apellido}</span>
-                <span className="text-[#68766F]">{c.telefono}</span>
+                <span className="text-[color:var(--pos-secundario)]">{c.telefono}</span>
               </button>
             </li>
           ))}
@@ -106,15 +106,15 @@ function Linea_({
 }) {
   const mods = modificacionesLinea(l, catalogo);
   const unit = precioUnitarioLinea(l, catalogo, politica);
-  const btn = 'grid h-9 w-9 place-items-center rounded-lg border border-[#DCE4DF] text-base font-bold hover:bg-[#F4F6F5] focus-visible:outline-2 focus-visible:outline-[#285B42]';
+  const btn = 'grid h-9 w-9 place-items-center rounded-lg border border-[color:var(--pos-borde)] text-base font-bold hover:bg-[color:var(--pos-fondo)] focus-visible:outline-2 focus-visible:outline-[color:var(--pos-primario)]';
   return (
-    <li className="rounded-xl border border-[#DCE4DF] bg-white p-3">
+    <li className="rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-bold">{nombreLinea(l, catalogo)}</p>
-          <p className="text-xs text-[#68766F]">{l.tipo === 'pizza' ? l.tamano : l.varianteNombre} · {formatPrecio(unit)} c/u</p>
+          <p className="text-xs text-[color:var(--pos-secundario)]">{l.tipo === 'pizza' ? l.tamano : l.varianteNombre} · {formatPrecio(unit)} c/u</p>
           {mods.map((m) => (
-            <p key={m} className="text-xs font-semibold text-[#A76224]">{m}</p>
+            <p key={m} className="text-xs font-semibold text-[color:var(--pos-aviso)]">{m}</p>
           ))}
         </div>
         <p className="shrink-0 text-sm font-bold tabular-nums">{formatPrecio(totalLinea(l, catalogo, politica))}</p>
@@ -126,9 +126,9 @@ function Linea_({
           <button type="button" className={btn} onClick={onMas} aria-label="Agregar uno">+</button>
         </div>
         <div className="flex gap-1 text-xs font-semibold">
-          {onEditar && <button type="button" onClick={onEditar} className="min-h-9 rounded-lg px-2 text-[#285B42] hover:bg-[#E8F1EB]">Editar</button>}
-          <button type="button" onClick={onDuplicar} className="min-h-9 rounded-lg px-2 text-[#285B42] hover:bg-[#E8F1EB]">Duplicar</button>
-          <button type="button" onClick={onEliminar} className="min-h-9 rounded-lg px-2 text-[#B53E36] hover:bg-[#FBEDEC]">Eliminar</button>
+          {onEditar && <button type="button" onClick={onEditar} className="min-h-9 rounded-lg px-2 text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)]">Editar</button>}
+          <button type="button" onClick={onDuplicar} className="min-h-9 rounded-lg px-2 text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)]">Duplicar</button>
+          <button type="button" onClick={onEliminar} className="min-h-9 rounded-lg px-2 text-[color:var(--pos-error)] hover:bg-[color:var(--pos-error-suave)]">Eliminar</button>
         </div>
       </div>
     </li>
@@ -187,15 +187,15 @@ export default function CarritoPos({
           : null;
 
   return (
-    <aside aria-label="Pedido activo" className="flex h-full min-h-0 w-full flex-col border-l border-[#DCE4DF] bg-white">
-      <div className="space-y-3 border-b border-[#DCE4DF] p-4">
+    <aside aria-label="Pedido activo" className="flex h-full min-h-0 w-full flex-col border-l border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
+      <div className="space-y-3 border-b border-[color:var(--pos-borde)] p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold tracking-widest text-[#68766F]">PEDIDO ACTIVO</p>
+            <p className="text-[11px] font-bold tracking-widest text-[color:var(--pos-secundario)]">PEDIDO ACTIVO</p>
             <p className="text-lg font-bold">Borrador</p>
           </div>
           {lineas.length > 0 && (
-            <button type="button" onClick={onVaciar} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-[#B53E36] hover:bg-[#FBEDEC]">Vaciar pedido</button>
+            <button type="button" onClick={onVaciar} className="min-h-9 rounded-lg px-3 text-xs font-semibold text-[color:var(--pos-error)] hover:bg-[color:var(--pos-error-suave)]">Vaciar pedido</button>
           )}
         </div>
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="Tipo de servicio">
@@ -205,7 +205,7 @@ export default function CarritoPos({
               type="button"
               aria-pressed={datos.servicio === s.id}
               onClick={() => onCambioDatos({ servicio: s.id })}
-              className={`min-h-11 rounded-lg border text-sm font-semibold ${datos.servicio === s.id ? 'border-[#285B42] bg-[#E8F1EB] text-[#163A2A]' : 'border-[#DCE4DF] text-[#68766F] hover:bg-[#F4F6F5]'}`}
+              className={`min-h-11 rounded-lg border text-sm font-semibold ${datos.servicio === s.id ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-marca)]' : 'border-[color:var(--pos-borde)] text-[color:var(--pos-secundario)] hover:bg-[color:var(--pos-fondo)]'}`}
             >
               {s.etiqueta}
             </button>
@@ -223,7 +223,7 @@ export default function CarritoPos({
             <input aria-label="Dirección de entrega" className={campo} placeholder="Dirección *" value={datos.direccion} onChange={(e) => onCambioDatos({ direccion: e.target.value })} maxLength={200} />
             <div className="grid grid-cols-2 gap-2">
               <input aria-label="Barrio" className={campo} placeholder="Barrio" value={datos.barrio} onChange={(e) => onCambioDatos({ barrio: e.target.value })} maxLength={60} />
-              <label className="flex items-center gap-2 text-xs text-[#68766F]">
+              <label className="flex items-center gap-2 text-xs text-[color:var(--pos-secundario)]">
                 Domicilio $
                 <input aria-label="Costo del domicilio" inputMode="numeric" className={campo} value={datos.costoDomicilio} onChange={(e) => onCambioDatos({ costoDomicilio: Number(e.target.value.replace(/\D/g, '')) })} />
               </label>
@@ -232,7 +232,7 @@ export default function CarritoPos({
           </div>
         )}
         <details className="text-sm">
-          <summary className="min-h-9 cursor-pointer select-none py-1 text-xs font-semibold text-[#68766F]">Origen de la venta: {ORIGENES.find((o) => o.valor === datos.origen)?.etiqueta}</summary>
+          <summary className="min-h-9 cursor-pointer select-none py-1 text-xs font-semibold text-[color:var(--pos-secundario)]">Origen de la venta: {ORIGENES.find((o) => o.valor === datos.origen)?.etiqueta}</summary>
           <div className="space-y-2 pt-2">
             <select aria-label="Origen de la venta" className={campo} value={datos.origen} onChange={(e) => onCambioDatos({ origen: e.target.value, campanaId: null })}>
               {ORIGENES.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
@@ -244,7 +244,7 @@ export default function CarritoPos({
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {lineas.length === 0 ? (
-          <div className="grid h-full place-items-center text-center text-sm text-[#68766F]">
+          <div className="grid h-full place-items-center text-center text-sm text-[color:var(--pos-secundario)]">
             <div>
               <p className="text-3xl" aria-hidden="true">🛒</p>
               <p className="mt-2 font-semibold">Tu pedido está vacío</p>
@@ -270,16 +270,16 @@ export default function CarritoPos({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-[#DCE4DF] p-4">
+      <div className="space-y-2 border-t border-[color:var(--pos-borde)] p-4">
         <dl className="space-y-1 text-sm">
-          <div className="flex justify-between"><dt className="text-[#68766F]">Subtotal</dt><dd className="tabular-nums">{formatPrecio(subtotal)}</dd></div>
-          {datos.servicio === 'domicilio' && <div className="flex justify-between"><dt className="text-[#68766F]">Domicilio</dt><dd className="tabular-nums">{formatPrecio(domicilio)}</dd></div>}
-          {descuentoPuntos > 0 && <div className="flex justify-between"><dt className="text-[#68766F]">Puntos canjeados</dt><dd className="tabular-nums text-[#285B42]">− {formatPrecio(descuentoPuntos)}</dd></div>}
+          <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Subtotal</dt><dd className="tabular-nums">{formatPrecio(subtotal)}</dd></div>
+          {datos.servicio === 'domicilio' && <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Domicilio</dt><dd className="tabular-nums">{formatPrecio(domicilio)}</dd></div>}
+          {descuentoPuntos > 0 && <div className="flex justify-between"><dt className="text-[color:var(--pos-secundario)]">Puntos canjeados</dt><dd className="tabular-nums text-[color:var(--pos-primario)]">− {formatPrecio(descuentoPuntos)}</dd></div>}
           <div className="flex items-end justify-between pt-1"><dt className="font-bold">Total</dt><dd className="text-3xl font-bold tabular-nums">{formatPrecio(total)}</dd></div>
         </dl>
         {puedeCanjear && saldo && (
           <label className="flex min-h-9 items-center gap-2 text-xs">
-            <input type="checkbox" className="h-5 w-5 accent-[#285B42]" checked={datos.usarPuntos} onChange={(e) => onCambioDatos({ usarPuntos: e.target.checked })} />
+            <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={datos.usarPuntos} onChange={(e) => onCambioDatos({ usarPuntos: e.target.checked })} />
             Canjear puntos ({saldo.puntos} disponibles; el API calcula el descuento al cobrar)
           </label>
         )}
@@ -287,7 +287,7 @@ export default function CarritoPos({
           type="button"
           disabled={falta !== null}
           onClick={onCobrar}
-          className="min-h-14 w-full rounded-xl bg-[#285B42] text-base font-bold text-white transition-colors hover:bg-[#163A2A] disabled:bg-[#9DB8A9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#285B42]"
+          className="min-h-14 w-full rounded-xl bg-[color:var(--pos-primario)] text-base font-bold text-white transition-colors hover:bg-[color:var(--pos-primario-hover)] disabled:bg-[color:var(--pos-desactivado)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)]"
         >
           {falta ?? `Cobrar ${formatPrecio(total)}`}
         </button>

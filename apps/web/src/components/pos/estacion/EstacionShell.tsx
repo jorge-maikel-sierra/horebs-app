@@ -37,11 +37,11 @@ function ItemNav({ e, activo, colapsado }: { e: Enlace; activo: boolean; colapsa
       href={e.href}
       title={e.etiqueta}
       aria-current={activo ? 'page' : undefined}
-      className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E4B677] ${
-        activo ? 'bg-[#285B42] text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
+      className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-acento)] ${
+        activo ? 'bg-[color:var(--pos-primario)] text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
       } ${colapsado ? 'justify-center px-0' : ''}`}
     >
-      {activo && <span className="absolute inset-y-2 left-0 w-1 rounded-r bg-[#E4B677]" />}
+      {activo && <span className="absolute inset-y-2 left-0 w-1 rounded-r bg-[color:var(--pos-acento)]" />}
       <Icono d={e.icono} />
       <span className={colapsado ? 'sr-only' : ''}>{e.etiqueta}</span>
     </Link>
@@ -58,7 +58,7 @@ function Hora() {
     const t = setInterval(() => setHora(formatoHora()), 30_000);
     return () => clearInterval(t);
   }, []);
-  return <span className="tabular-nums text-[#68766F]">{hora}</span>;
+  return <span className="tabular-nums text-[color:var(--pos-secundario)]">{hora}</span>;
 }
 
 function suscribirConexion(cb: () => void) {
@@ -95,17 +95,17 @@ export default function EstacionShell({
 
   return (
     // Cubre el sidebar naranja del panel: el POS es una estación de trabajo a pantalla completa.
-    <div className="fixed inset-0 z-40 flex bg-[#F4F6F5] text-[#1C2A23]">
+    <div className="fixed inset-0 z-40 flex bg-[color:var(--pos-fondo)] text-[color:var(--pos-texto)]">
       <nav
         aria-label="Navegación del punto de venta"
-        className={`hidden shrink-0 flex-col bg-[#17382A] py-4 transition-[width] md:flex ${colapsado ? 'w-[68px] px-2' : 'w-[212px] px-3'}`}
+        className={`hidden shrink-0 flex-col bg-[color:var(--pos-lateral)] py-4 transition-[width] md:flex ${colapsado ? 'w-[68px] px-2' : 'w-[212px] px-3'}`}
       >
         <div className={`mb-5 flex items-center gap-2 ${colapsado ? 'justify-center' : 'px-2'}`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#E4B677] font-serif text-lg font-black text-[#17382A]">H</span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[color:var(--pos-acento)] font-serif text-lg font-black text-[color:var(--pos-lateral)]">H</span>
           {!colapsado && (
             <div className="leading-tight">
               <p className="font-serif text-lg font-black tracking-wide text-white">HOREBS</p>
-              <p className="text-[10px] font-semibold tracking-[0.2em] text-[#E4B677]">PIZZERÍA · POS</p>
+              <p className="text-[10px] font-semibold tracking-[0.2em] text-[color:var(--pos-acento)]">PIZZERÍA · POS</p>
             </div>
           )}
         </div>
@@ -131,7 +131,7 @@ export default function EstacionShell({
           <button
             type="button"
             onClick={() => setColapsado((v) => !v)}
-            className="flex min-h-11 w-full items-center justify-center rounded-lg text-xs font-semibold text-white/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#E4B677]"
+            className="flex min-h-11 w-full items-center justify-center rounded-lg text-xs font-semibold text-white/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[color:var(--pos-acento)]"
             aria-pressed={colapsado}
           >
             {colapsado ? '»' : '« Contraer'}
@@ -145,27 +145,27 @@ export default function EstacionShell({
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#DCE4DF] bg-white px-4">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/admin" className="rounded-md px-2 py-1 text-xs font-semibold text-[#285B42] hover:bg-[#E8F1EB] md:hidden">← Panel</Link>
+            <Link href="/admin" className="rounded-md px-2 py-1 text-xs font-semibold text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)] md:hidden">← Panel</Link>
             <h1 className="truncate text-base font-bold">{titulo}</h1>
-            <span className="hidden text-sm text-[#68766F] sm:inline">/ Riohacha</span>
+            <span className="hidden text-sm text-[color:var(--pos-secundario)] sm:inline">/ Riohacha</span>
           </div>
           <div className="flex shrink-0 items-center gap-3 text-sm">
             {!enLinea && (
-              <span role="status" className="rounded-full bg-[#FBEDEC] px-3 py-1 text-xs font-bold text-[#B53E36]">Sin conexión</span>
+              <span role="status" className="rounded-full bg-[color:var(--pos-error-suave)] px-3 py-1 text-xs font-bold text-[color:var(--pos-error)]">Sin conexión</span>
             )}
             <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${turno ? 'bg-[#E8F1EB] text-[#285B42]' : 'bg-[#FBF1E4] text-[#A76224]'}`}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${turno ? 'bg-success-100 text-success-800' : 'bg-[color:var(--pos-aviso-suave)] text-[color:var(--pos-aviso)]'}`}
             >
               {turno ? '● Caja abierta' : '● Caja cerrada'}
             </span>
             <Hora />
             <div className="hidden items-center gap-2 sm:flex">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F1EB] text-xs font-bold text-[#285B42]">{inicial}</span>
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[color:var(--pos-suave)] text-xs font-bold text-[color:var(--pos-primario)]">{inicial}</span>
               <div className="leading-tight">
                 <p className="max-w-[140px] truncate text-xs font-bold">{correo || 'Usuario'}</p>
-                <p className="text-[11px] text-[#68766F]">{rol === 'admin' ? 'Administrador' : 'Cajero'}{turno ? ' · turno activo' : ''}</p>
+                <p className="text-[11px] text-[color:var(--pos-secundario)]">{rol === 'admin' ? 'Administrador' : 'Cajero'}{turno ? ' · turno activo' : ''}</p>
               </div>
             </div>
           </div>

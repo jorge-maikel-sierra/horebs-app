@@ -143,7 +143,7 @@ export default function EstacionPosPage() {
   return (
     <EstacionShell titulo="Punto de venta" turno={turno}>
       {pedido.recuperado && (
-        <div role="status" className="flex items-center justify-between gap-3 bg-[#FBF1E4] px-4 py-2 text-sm text-[#7A5A2A]">
+        <div role="status" className="flex items-center justify-between gap-3 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm text-[color:var(--pos-aviso)]">
           <span>Recuperamos el pedido que dejaste a medias.</span>
           <button type="button" onClick={pedido.descartarAviso} className="min-h-9 rounded-lg px-3 font-semibold hover:bg-white/60">Entendido</button>
         </div>
@@ -202,18 +202,18 @@ export default function EstacionPosPage() {
 
       {confirmarVaciar && (
         <ModalBase titulo="¿Descartar el pedido?" ancho="sm" onCerrar={() => setConfirmarVaciar(false)}
-          pie={<div className="flex w-full gap-2"><button type="button" onClick={() => setConfirmarVaciar(false)} className="min-h-12 flex-1 rounded-lg border border-[#DCE4DF] font-semibold">Seguir editando</button><button type="button" onClick={() => { pedido.vaciar(); setSaldo(null); setConfirmarVaciar(false); }} className="min-h-12 flex-1 rounded-lg bg-[#B53E36] font-bold text-white">Descartar</button></div>}>
-          <p className="text-sm text-[#68766F]">Se borran los productos y los datos del cliente de este pedido. No se puede deshacer.</p>
+          pie={<div className="flex w-full gap-2"><button type="button" onClick={() => setConfirmarVaciar(false)} className="min-h-12 flex-1 rounded-lg border border-[color:var(--pos-borde)] font-semibold">Seguir editando</button><button type="button" onClick={() => { pedido.vaciar(); setSaldo(null); setConfirmarVaciar(false); }} className="min-h-12 flex-1 rounded-lg bg-[color:var(--pos-error)] font-bold text-white">Descartar</button></div>}>
+          <p className="text-sm text-[color:var(--pos-secundario)]">Se borran los productos y los datos del cliente de este pedido. No se puede deshacer.</p>
         </ModalBase>
       )}
 
       {resultado && (
         <ModalBase titulo="Venta registrada" ancho="sm" onCerrar={() => setResultado(null)}
-          pie={<button type="button" onClick={() => setResultado(null)} className="min-h-12 w-full rounded-xl bg-[#285B42] font-bold text-white">Nueva venta</button>}>
+          pie={<button type="button" onClick={() => setResultado(null)} className="min-h-12 w-full rounded-xl bg-[color:var(--pos-primario)] font-bold text-white">Nueva venta</button>}>
           <div className="space-y-1 text-center">
             <p className="text-4xl font-bold tabular-nums">{formatPrecio(resultado.total)}</p>
-            <p className="text-sm text-[#68766F]">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
-            {resultado.medio === 'efectivo' && <p className="text-lg font-bold text-[#285B42]">Cambio: {formatPrecio(resultado.cambio)}</p>}
+            <p className="text-sm text-[color:var(--pos-secundario)]">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
+            {resultado.medio === 'efectivo' && <p className="text-lg font-bold text-success-700">Cambio: {formatPrecio(resultado.cambio)}</p>}
             {resultado.puntos_ganados ? <p className="text-sm">El cliente ganó {resultado.puntos_ganados} puntos.</p> : null}
           </div>
         </ModalBase>
@@ -221,12 +221,12 @@ export default function EstacionPosPage() {
 
       {!cargandoTurno && !turno && (
         <ModalBase titulo="Abrir caja" subtitulo="Registra la base inicial para empezar a vender." ancho="sm" cerrarConFondo={false} onCerrar={() => undefined}
-          pie={<button form="abrir-caja" type="submit" className="min-h-12 w-full rounded-xl bg-[#285B42] font-bold text-white">Abrir caja</button>}>
+          pie={<button form="abrir-caja" type="submit" className="min-h-12 w-full rounded-xl bg-[color:var(--pos-primario)] font-bold text-white">Abrir caja</button>}>
           <form id="abrir-caja" onSubmit={abrirCaja} className="space-y-2">
             <label className="block text-sm font-semibold">Base inicial en efectivo
-              <input inputMode="numeric" autoFocus value={montoInicial} onChange={(e) => setMontoInicial(e.target.value.replace(/\D/g, ''))} className="mt-1 h-12 w-full rounded-lg border border-[#DCE4DF] px-3 text-lg font-bold" placeholder="0" />
+              <input inputMode="numeric" autoFocus value={montoInicial} onChange={(e) => setMontoInicial(e.target.value.replace(/\D/g, ''))} className="mt-1 h-12 w-full rounded-lg border border-[color:var(--pos-borde)] px-3 text-lg font-bold" placeholder="0" />
             </label>
-            {errorTurno && <p role="alert" className="text-sm text-[#B53E36]">{errorTurno}</p>}
+            {errorTurno && <p role="alert" className="text-sm text-[color:var(--pos-error)]">{errorTurno}</p>}
           </form>
         </ModalBase>
       )}
@@ -238,12 +238,12 @@ function MovilCarrito({ total, cantidad, children }: { total: number; cantidad: 
   const [abierto, setAbierto] = useState(false);
   return (
     <div className="md:hidden">
-      <button type="button" onClick={() => setAbierto(true)} className="fixed inset-x-3 bottom-3 z-30 flex min-h-14 items-center justify-between rounded-xl bg-[#285B42] px-4 font-bold text-white shadow-lg">
+      <button type="button" onClick={() => setAbierto(true)} className="fixed inset-x-3 bottom-3 z-30 flex min-h-14 items-center justify-between rounded-xl bg-[color:var(--pos-primario)] px-4 font-bold text-white shadow-lg">
         <span>Pedido ({cantidad})</span><span className="tabular-nums">{formatPrecio(total)}</span>
       </button>
       {abierto && (
-        <div role="dialog" aria-modal="true" aria-label="Pedido activo" className="fixed inset-0 z-50 flex flex-col bg-white">
-          <button type="button" onClick={() => setAbierto(false)} className="min-h-12 bg-[#17382A] text-sm font-semibold text-white">← Volver al menú</button>
+        <div role="dialog" aria-modal="true" aria-label="Pedido activo" className="fixed inset-0 z-50 flex flex-col bg-[color:var(--pos-superficie)]">
+          <button type="button" onClick={() => setAbierto(false)} className="min-h-12 bg-[color:var(--pos-lateral)] text-sm font-semibold text-white">← Volver al menú</button>
           <div className="min-h-0 flex-1">{children}</div>
         </div>
       )}
