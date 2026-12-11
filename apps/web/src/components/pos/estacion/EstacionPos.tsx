@@ -20,7 +20,7 @@ import ModalCobro, { type PagoConfirmado } from '@/components/pos/estacion/Modal
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const ETIQUETA_MEDIO: Record<string, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia' };
 
-type Resultado = { total: number; puntos_ganados?: number; cambio: number; medio: string; aCocina: boolean; demo?: boolean };
+type Resultado = { total: number; puntos_ganados?: number; cambio: number; medio: string; aCocina: boolean; demo?: boolean; sinCocina?: boolean };
 
 export default function EstacionPos({ demo = false }: { demo?: boolean }) {
   const pedido = usePedidoPos();
@@ -121,26 +121,33 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
         pedido.vaciar();
         return;
       }
-      const res = await adminFetch('/admin/ventas', {
-        method: 'POST',
-        body: JSON.stringify({
+      const cuerpo = (conEstado: boolean) =>
+        JSON.stringify({
           cliente: { nombre: datos.nombre.trim() || 'Cliente ocasional', telefono: datos.telefono.trim() || undefined },
           modalidad: datos.servicio === 'mesa' ? 'local' : datos.servicio === 'recoger' ? 'retiro' : 'domicilio',
           direccion_entrega: datos.servicio === 'domicilio' ? domicilioDireccion : undefined,
           costo_domicilio: datos.servicio === 'domicilio' ? datos.costoDomicilio : undefined,
           // El API solo conoce efectivo/transferencia/tarjeta: Nequi y Daviplata son transferencias.
           metodo_pago: pago.medio === 'nequi' || pago.medio === 'daviplata' ? 'transferencia' : pago.medio,
-          estado: pago.aCocina ? 'confirmado' : undefined,
+          estado: conEstado ? 'confirmado' : undefined,
           notas: notasVenta || undefined,
           origen: datos.origen,
           ...camposCampana(datos.campanaId),
           items,
           usar_puntos: datos.usarPuntos,
-        }),
-      });
+        });
+      const enviar = (conEstado: boolean) => adminFetch('/admin/ventas', { method: 'POST', body: cuerpo(conEstado) });
+      let res = await enviar(pago.aCocina);
+      let aCocina = pago.aCocina;
+      // API todavía sin el campo `estado` (deploy pendiente): la validación lo
+      // rechaza antes de escribir nada, así que es seguro reintentar sin él y avisar.
+      if (aCocina && res.status === 400 && (await res.clone().text()).includes('estado')) {
+        aCocina = false;
+        res = await enviar(false);
+      }
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo registrar la venta.'));
       const venta = (await res.json()) as { total: number; puntos_ganados?: number };
-      setResultado({ total: venta.total, puntos_ganados: venta.puntos_ganados, cambio: Math.max(0, pago.recibido - venta.total), medio: pago.medio, aCocina: pago.aCocina });
+      setResultado({ total: venta.total, puntos_ganados: venta.puntos_ganados, cambio: Math.max(0, pago.recibido - venta.total), medio: pago.medio, aCocina, sinCocina: pago.aCocina && !aCocina });
       setCobrando(false);
       setSaldo(null);
       pedido.vaciar();
@@ -231,6 +238,7 @@ export default function EstacionPos({ demo = false }: { demo?: boolean }) {
             <p className="text-4xl font-bold tabular-nums">{formatPrecio(resultado.total)}</p>
             <p className="text-sm text-[color:var(--pos-secundario)]">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
             {resultado.medio === 'efectivo' && <p className="text-lg font-bold text-success-700">Cambio: {formatPrecio(resultado.cambio)}</p>}
+            {resultado.sinCocina && <p role="alert" className="text-sm font-semibold text-[color:var(--pos-error)]">La venta quedó registrada, pero NO se envió a cocina: el API todavía no está actualizado. Avisa a cocina de palabra.</p>}
             {resultado.puntos_ganados ? <p className="text-sm">El cliente ganó {resultado.puntos_ganados} puntos.</p> : null}
           </div>
         </ModalBase>
