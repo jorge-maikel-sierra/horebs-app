@@ -21,108 +21,132 @@ type Producto = {
 };
 
 const BOTON =
-  'btn-press min-h-11 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-suave)] disabled:opacity-60';
+  'btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-suave)] disabled:opacity-60';
 
-function FilaVariante({
-  variante,
-  editable,
+const COLUMNAS =
+  'md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,3.2fr)_8rem_auto] md:items-center md:gap-4';
+
+/** Edita los precios de todas las variantes de un producto y guarda solo las que cambiaron. */
+function EditorPrecios({
+  variantes,
   guardando,
-  onPrecio,
+  onGuardar,
+  onCancelar,
 }: {
-  variante: Variante;
-  editable: boolean;
+  variantes: Variante[];
   guardando: boolean;
-  onPrecio: (precio: number) => void;
+  onGuardar: (cambios: { id: string; precio: number }[]) => void;
+  onCancelar: () => void;
 }) {
-  const [valor, setValor] = useState(String(variante.precio));
-  const cambio = Number(valor) !== variante.precio && valor.trim() !== '';
+  const [valores, setValores] = useState<Record<string, string>>(() =>
+    Object.fromEntries(variantes.map((v) => [v.id, String(v.precio)])),
+  );
+  const cambios = variantes
+    .filter((v) => {
+      const t = (valores[v.id] ?? '').trim();
+      return t !== '' && Number(t) !== v.precio;
+    })
+    .map((v) => ({ id: v.id, precio: Number(valores[v.id]) }));
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-      <span className="min-w-0 text-[color:var(--pos-secundario)]">
-        {variante.nombre}
-      </span>
-      {editable ? (
-        <span className="flex items-center gap-2">
+    <div className="flex flex-wrap items-end gap-2">
+      {variantes.map((v) => (
+        <label key={v.id} className="text-xs text-[color:var(--pos-secundario)]">
+          {v.nombre}
           <input
             inputMode="numeric"
-            aria-label={`Precio ${variante.nombre}`}
-            value={valor}
-            onChange={(e) => setValor(e.target.value.replace(/\D/g, ''))}
-            className="h-10 w-28 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-2 text-right tabular-nums text-[color:var(--pos-texto)]"
+            aria-label={`Precio ${v.nombre}`}
+            value={valores[v.id] ?? ''}
+            onChange={(e) =>
+              setValores((prev) => ({ ...prev, [v.id]: e.target.value.replace(/\D/g, '') }))
+            }
+            className="mt-0.5 block h-10 w-24 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-2 text-right text-sm tabular-nums text-[color:var(--pos-texto)]"
           />
-          {cambio && (
-            <button
-              type="button"
-              disabled={guardando}
-              onClick={() => onPrecio(Number(valor))}
-              className="btn-press h-10 rounded-lg bg-[color:var(--pos-primario)] px-3 text-sm font-bold text-white disabled:opacity-60"
-            >
-              Guardar
-            </button>
-          )}
-        </span>
-      ) : (
-        <strong className="tabular-nums">{formatPrecio(variante.precio)}</strong>
-      )}
-    </li>
+        </label>
+      ))}
+      <button
+        type="button"
+        disabled={guardando || cambios.length === 0}
+        onClick={() => onGuardar(cambios)}
+        className="btn-press h-10 rounded-lg bg-[color:var(--pos-primario)] px-3 text-sm font-bold text-white disabled:opacity-50"
+      >
+        Guardar
+      </button>
+      <button type="button" onClick={onCancelar} className={`${BOTON} h-10 min-h-0`}>
+        Cancelar
+      </button>
+    </div>
   );
 }
 
-function TarjetaProducto({
+function FilaProducto({
   p,
   esAdmin,
   guardando,
   onAgotar,
-  onPrecio,
+  onPrecios,
 }: {
   p: Producto;
   esAdmin: boolean;
   guardando: boolean;
   onAgotar: () => void;
-  onPrecio: (varianteId: string, precio: number) => void;
+  onPrecios: (cambios: { id: string; precio: number }[]) => Promise<void>;
 }) {
+  const [editando, setEditando] = useState(false);
   return (
-    <article className="min-w-0 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate font-semibold text-[color:var(--pos-texto)]">
-            {p.destacado && <span aria-hidden="true">★ </span>}
-            {p.nombre}
-          </h2>
-          <p className="text-xs text-[color:var(--pos-secundario)]">
-            {p.categoria}
-          </p>
-        </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-            p.activo
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]'
-          }`}
-        >
-          {p.activo ? 'Disponible' : 'Agotado'}
-        </span>
+    <li
+      className={`flex flex-col gap-2 border-t border-[color:var(--pos-borde)] px-4 py-3 first:border-t-0 md:py-4 ${COLUMNAS}`}
+    >
+      <div className="min-w-0">
+        <p className="truncate font-bold text-[color:var(--pos-texto)]">
+          {p.destacado && <span aria-hidden="true">★ </span>}
+          {p.nombre}
+        </p>
+        <p className="text-xs text-[color:var(--pos-secundario)] md:hidden">{p.categoria}</p>
       </div>
-      <ul className="mt-2 divide-y divide-[color:var(--pos-borde)]">
-        {p.variantes.map((v) => (
-          <FilaVariante
-            key={`${v.id}-${v.precio}`}
-            variante={v}
-            editable={esAdmin}
+      <p className="hidden text-sm text-[color:var(--pos-texto)] md:block">{p.categoria}</p>
+      <div className="min-w-0 text-sm text-[color:var(--pos-texto)]">
+        {editando ? (
+          <EditorPrecios
+            variantes={p.variantes}
             guardando={guardando}
-            onPrecio={(precio) => onPrecio(v.id, precio)}
+            onCancelar={() => setEditando(false)}
+            onGuardar={async (cambios) => {
+              await onPrecios(cambios);
+              setEditando(false);
+            }}
           />
-        ))}
-      </ul>
-      <button
-        type="button"
-        disabled={guardando}
-        onClick={onAgotar}
-        className={`${BOTON} mt-3 w-full`}
+        ) : (
+          <ul className="flex flex-wrap gap-x-1.5 tabular-nums">
+            {p.variantes.map((v, i) => (
+              <li key={v.id} title={v.nombre} className="whitespace-nowrap">
+                {i > 0 && <span className="mr-1.5 text-[color:var(--pos-secundario)]">/</span>}
+                <span className="mr-1 text-xs text-[color:var(--pos-secundario)]">{v.nombre}</span>
+                {formatPrecio(v.precio)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <span
+        className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
+          p.activo
+            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+            : 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]'
+        }`}
       >
-        {p.activo ? 'Agotar' : 'Volver a vender'}
-      </button>
-    </article>
+        {p.activo ? '● Disponible' : '● Agotado'}
+      </span>
+      <div className="flex gap-2">
+        <button type="button" disabled={guardando} onClick={onAgotar} className={BOTON}>
+          {p.activo ? 'Agotar' : 'Volver a vender'}
+        </button>
+        {esAdmin && !editando && (
+          <button type="button" disabled={guardando} onClick={() => setEditando(true)} className={BOTON}>
+            Editar
+          </button>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -192,30 +216,46 @@ export default function CatalogoPage() {
       )}
       {productos === null && !error && <CargandoSkeleton filas={5} />}
       {productos && visibles.length === 0 && <EstadoVacio>No hay productos.</EstadoVacio>}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {visibles.map((p) => (
-          <TarjetaProducto
-            key={p.id}
-            p={p}
-            esAdmin={rol === 'admin'}
-            guardando={guardando}
-            onAgotar={() =>
-              guardar(
-                `/admin/productos/${p.id}`,
-                { activo: !p.activo },
-                p.activo ? `${p.nombre} agotado` : `${p.nombre} disponible`,
-              )
-            }
-            onPrecio={(varianteId, precio) =>
-              guardar(
-                `/admin/productos/${p.id}/variantes/${varianteId}`,
-                { precio },
-                'Precio actualizado',
-              )
-            }
-          />
-        ))}
-      </div>
+      {visibles.length > 0 && (
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
+          <div
+            aria-hidden="true"
+            className={`hidden border-b border-[color:var(--pos-borde)] px-4 py-3 text-sm font-bold text-[color:var(--pos-secundario)] md:grid ${COLUMNAS}`}
+          >
+            <span>Producto</span>
+            <span>Categoría</span>
+            <span>Precios</span>
+            <span>Disponibilidad</span>
+            <span>Acciones</span>
+          </div>
+          <ul>
+            {visibles.map((p) => (
+              <FilaProducto
+                key={p.id}
+                p={p}
+                esAdmin={rol === 'admin'}
+                guardando={guardando}
+                onAgotar={() =>
+                  guardar(
+                    `/admin/productos/${p.id}`,
+                    { activo: !p.activo },
+                    p.activo ? `${p.nombre} agotado` : `${p.nombre} disponible`,
+                  )
+                }
+                onPrecios={async (cambios) => {
+                  for (const c of cambios) {
+                    await guardar(
+                      `/admin/productos/${p.id}/variantes/${c.id}`,
+                      { precio: c.precio },
+                      'Precio actualizado',
+                    );
+                  }
+                }}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       <AvisoFlotante aviso={aviso} />
     </div>
   );
