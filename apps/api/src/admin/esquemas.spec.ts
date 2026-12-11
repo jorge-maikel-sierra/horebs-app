@@ -127,6 +127,12 @@ describe('ESQUEMA_VENTA', () => {
     expect(campos({ ...VENTA, origen: 'paloma' })).toEqual(['origen']);
   });
 
+  it('el estado inicial es opcional: entregado o confirmado (va a cocina), nada más', () => {
+    expect(campos({ ...VENTA, estado: 'confirmado' })).toEqual([]);
+    expect(campos({ ...VENTA, estado: 'entregado' })).toEqual([]);
+    expect(campos({ ...VENTA, estado: 'cancelado' })).toEqual(['estado']);
+  });
+
   it('el bot de WhatsApp es un origen aparte de WhatsApp Business', () => {
     expect(campos({ ...VENTA, origen: 'whatsapp_bot' })).toEqual([]);
   });

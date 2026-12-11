@@ -284,6 +284,7 @@ type NavItem = {
 const NAV_GENERAL: NavItem[] = [
   { href: '/admin', label: 'Panel', icon: IconPanel, exacto: true },
   { href: '/admin/pos', label: 'Punto de venta', icon: IconPos, modulo: 'pos' },
+  { href: '/admin/pos/estacion', label: 'POS nuevo (beta)', icon: IconPos, modulo: 'pos' },
   {
     href: '/admin/pedidos',
     label: 'Pedidos',

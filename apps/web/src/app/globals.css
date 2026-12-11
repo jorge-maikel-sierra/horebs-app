@@ -1039,3 +1039,45 @@ body {
     transform: none !important;
   }
 }
+
+/* Paleta del POS (/admin/pos/estacion): los colores de marca del sitio —navy
+   #1a3a52, naranja y amarillo— con superficies suaves y un tono naranja más
+   profundo en los botones para que el texto blanco cumpla contraste AA. En
+   :root porque los modales salen por portal, fuera del contenedor del POS. */
+:root {
+  --pos-lateral: #1a3a52;
+  --pos-primario: var(--brand-orange-700);
+  --pos-primario-hover: var(--brand-orange-800);
+  --pos-suave: var(--brand-orange-50);
+  --pos-acento: var(--brand-yellow-500);
+  --pos-marca: #1a3a52;
+  --pos-fondo: #f5f4f1;
+  --pos-superficie: #ffffff;
+  --pos-texto: #1b2733;
+  --pos-secundario: #5b6772;
+  --pos-borde: #e3e1dc;
+  --pos-error: var(--danger-700);
+  --pos-error-suave: var(--danger-50);
+  --pos-aviso: var(--brand-yellow-900);
+  --pos-aviso-suave: var(--brand-yellow-100);
+  --pos-desactivado: var(--brand-orange-300);
+  --pos-skeleton: #ebe9e4;
+}
+.dark {
+  --pos-lateral: #10263a;
+  --pos-primario: var(--brand-orange-600);
+  --pos-primario-hover: var(--brand-orange-500);
+  --pos-suave: rgb(255 107 53 / 0.16);
+  --pos-marca: #ffd2c0;
+  --pos-fondo: #0f1a24;
+  --pos-superficie: #17232f;
+  --pos-texto: #e8edf2;
+  --pos-secundario: #9fadba;
+  --pos-borde: #2b3a48;
+  --pos-error: var(--danger-300);
+  --pos-error-suave: rgb(239 68 68 / 0.14);
+  --pos-aviso: var(--brand-yellow-300);
+  --pos-aviso-suave: rgb(255 217 61 / 0.12);
+  --pos-desactivado: #6b3a28;
+  --pos-skeleton: #223140;
+}

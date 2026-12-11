@@ -45,6 +45,8 @@ export interface CrearVentaInput {
   costo_domicilio?: number;
   metodo_pago: 'efectivo' | 'transferencia' | 'tarjeta';
   notas?: string;
+  /** `confirmado` la manda a la pantalla de cocina; sin valor, nace entregada. */
+  estado?: 'entregado' | 'confirmado';
   origen?: OrigenVenta;
   /** Campaña de Meta que trajo la venta, la que elige la caja (opcional). */
   origen_campana_id?: string;
@@ -202,6 +204,8 @@ export const ESTADOS_PEDIDO = [
   'cancelado',
 ];
 export const MODALIDADES_VENTA = ['local', 'retiro', 'domicilio'];
+/** Una venta de mostrador nace entregada o, si va a cocina, confirmada. */
+export const ESTADOS_INICIALES_VENTA = ['entregado', 'confirmado'];
 
 export const PEDIDO_ADMIN_SELECT =
   'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';

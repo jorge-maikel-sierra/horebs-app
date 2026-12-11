@@ -156,6 +156,14 @@ describe('VentasService.crearVenta', () => {
     });
   });
 
+  it('una venta enviada a cocina nace confirmada, no entregada', async () => {
+    const { servicio, escrituras } = crearServicio();
+
+    await servicio.crearVenta(venta({ estado: 'confirmado' }), 'u-1');
+
+    expect(escrituras[1].datos).toMatchObject({ estado: 'confirmado' });
+  });
+
   it('descuenta stock solo de lo que tiene variante y avisa al final', async () => {
     const { servicio, inventario, avisos } = crearServicio();
 

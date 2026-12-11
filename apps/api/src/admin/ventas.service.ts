@@ -152,7 +152,7 @@ export class VentasService {
           input.modalidad === 'domicilio' ? input.direccion_entrega : null,
         costo_domicilio: venta.costoDomicilio,
         metodo_pago: input.metodo_pago,
-        estado: 'entregado',
+        estado: input.estado ?? 'entregado',
         canal: 'pos',
         registrado_por: venta.registradoPor,
         total: venta.total,
