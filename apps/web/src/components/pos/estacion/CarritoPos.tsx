@@ -14,6 +14,7 @@ import {
 } from '@/lib/pos/pedido';
 import type { DatosServicio, Servicio } from '@/lib/pos/use-pedido';
 import SelectorCampana from '@/components/pos/SelectorCampana';
+import SelectorMesa from './SelectorMesa';
 
 const campo =
   'h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm outline-none focus:border-[color:var(--pos-primario)] focus:ring-2 focus:ring-[color:var(--pos-suave)]';
@@ -264,7 +265,7 @@ export default function CarritoPos({
           ))}
         </div>
         {datos.servicio === 'mesa' && (
-          <input aria-label="Número de mesa" className={campo} placeholder="Mesa (ej. 5)" value={datos.mesa} onChange={(e) => onCambioDatos({ mesa: e.target.value })} maxLength={10} />
+          <SelectorMesa valor={datos.mesa} onCambio={(mesa) => onCambioDatos({ mesa })} campo={campo} demo={demo} />
         )}
         {datos.servicio === 'recoger' && (
           <input aria-label="Hora estimada" className={campo} placeholder="Hora estimada (ej. 7:30 p. m.)" value={datos.horaEstimada} onChange={(e) => onCambioDatos({ horaEstimada: e.target.value })} maxLength={20} />
