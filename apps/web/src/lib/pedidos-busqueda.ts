@@ -4,10 +4,24 @@ import { sumarDias } from '@/lib/semana';
 // Tipos
 // ---------------------------------------------------------------------------
 
+/** Canales reales de la base: el bot atiende WhatsApp, Messenger e Instagram. */
+export type CanalPedidoAdmin =
+  | 'web'
+  | 'pos'
+  | 'whatsapp'
+  | 'messenger'
+  | 'instagram';
+
+export const CANALES_BOT: readonly CanalPedidoAdmin[] = [
+  'whatsapp',
+  'messenger',
+  'instagram',
+];
+
 /** Subconjunto de PedidoAdmin que necesita el buscador (compatible por estructura). */
 export type PedidoBuscable = {
   id: string;
-  canal: 'web' | 'pos' | 'whatsapp';
+  canal: CanalPedidoAdmin;
   cliente: {
     nombre: string;
     apellido: string | null;
@@ -24,7 +38,14 @@ export type PedidoBuscable = {
   items: { producto_nombre: string; variante_nombre: string }[];
 };
 
-export type FiltroCanal = 'todos' | 'web' | 'pos' | 'whatsapp';
+export type FiltroCanal =
+  | 'todos'
+  | 'web'
+  | 'pos'
+  | 'bot'
+  | 'whatsapp'
+  | 'messenger'
+  | 'instagram';
 export type FiltroEstado = 'todos' | 'activos' | 'entregado' | 'cancelado';
 export type FiltroTipo = 'todos' | 'domicilio' | 'retiro' | 'local';
 export type FiltroPago = 'todos' | 'efectivo' | 'transferencia' | 'tarjeta';
@@ -61,6 +82,8 @@ export const CANAL_LABEL: Record<string, string> = {
   web: 'Web',
   pos: 'Local',
   whatsapp: 'WhatsApp',
+  messenger: 'Messenger',
+  instagram: 'Instagram',
 };
 
 // ---------------------------------------------------------------------------
@@ -149,6 +172,8 @@ const CANAL_SINONIMOS: Record<string, string> = {
   web: 'web online pagina internet',
   pos: 'local pos mostrador tienda',
   whatsapp: 'whatsapp wsp chat bot',
+  messenger: 'messenger facebook chat bot',
+  instagram: 'instagram ig chat bot',
 };
 
 const CACHE = new WeakMap<object, Indice>();
@@ -412,6 +437,12 @@ function puntaje(ind: Indice, terminos: Termino[]): number {
   return total;
 }
 
+function cumpleCanal(canal: CanalPedidoAdmin, filtro: FiltroCanal): boolean {
+  if (filtro === 'todos') return true;
+  if (filtro === 'bot') return CANALES_BOT.includes(canal);
+  return canal === filtro;
+}
+
 type Facetas = Omit<FiltrosPedidos, 'texto' | 'orden'>;
 type GrupoFaceta = keyof Facetas;
 
@@ -422,8 +453,7 @@ function cumpleFaceta(
   hoy: string,
   omitir?: GrupoFaceta,
 ): boolean {
-  if (omitir !== 'canal' && f.canal !== 'todos' && p.canal !== f.canal)
-    return false;
+  if (omitir !== 'canal' && !cumpleCanal(p.canal, f.canal)) return false;
   if (omitir !== 'estado' && f.estado !== 'todos') {
     const cerrado = p.estado === 'entregado' || p.estado === 'cancelado';
     if (f.estado === 'activos' ? cerrado : p.estado !== f.estado) return false;
@@ -512,7 +542,15 @@ export function contarFacetas(
 ): ConteoFacetas {
   const terminos = tokenizar(filtros.texto);
   const conteo: ConteoFacetas = {
-    canal: { todos: 0, web: 0, pos: 0, whatsapp: 0 },
+    canal: {
+      todos: 0,
+      web: 0,
+      pos: 0,
+      bot: 0,
+      whatsapp: 0,
+      messenger: 0,
+      instagram: 0,
+    },
     estado: { todos: 0, activos: 0, entregado: 0, cancelado: 0 },
     tipo: { todos: 0, domicilio: 0, retiro: 0, local: 0 },
     pago: { todos: 0, efectivo: 0, transferencia: 0, tarjeta: 0 },
@@ -529,6 +567,7 @@ export function contarFacetas(
     if (cumpleFaceta(p, ind, filtros, hoy, 'canal')) {
       conteo.canal.todos++;
       conteo.canal[p.canal]++;
+      if (CANALES_BOT.includes(p.canal)) conteo.canal.bot++;
     }
     if (cumpleFaceta(p, ind, filtros, hoy, 'estado')) {
       conteo.estado.todos++;

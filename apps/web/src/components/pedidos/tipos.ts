@@ -19,7 +19,7 @@ export type ClientePedido = {
 
 export type PedidoAdmin = {
   id: string;
-  canal: 'web' | 'pos' | 'whatsapp';
+  canal: 'web' | 'pos' | 'whatsapp' | 'messenger' | 'instagram';
   cliente: ClientePedido;
   modalidad: string;
   direccion_entrega: string | null;

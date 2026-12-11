@@ -21,6 +21,7 @@ import {
   quitarTermino,
   sugerir,
   tokenizar,
+  type FiltroCanal,
   type FiltrosPedidos,
   type Operador,
   type Orden,
@@ -122,7 +123,7 @@ const ORDENES: { valor: Orden; texto: string }[] = [
   { valor: 'menor', texto: 'Menor total' },
 ];
 
-const GRUPOS_AVANZADOS = ['tipo', 'pago', 'fecha'] as const;
+const GRUPOS_AVANZADOS = ['canal', 'tipo', 'pago', 'fecha'] as const;
 
 // ---------------------------------------------------------------------------
 // Iconos
@@ -443,12 +444,31 @@ export default function BuscadorPedidos({
     }
   }
 
+  const todasOrigen: { valor: FiltroCanal; texto: string }[] = [
+    { valor: 'todos', texto: 'Todos' },
+    { valor: 'web', texto: 'Web' },
+    { valor: 'pos', texto: 'Local' },
+    { valor: 'bot', texto: 'Bot' },
+    { valor: 'whatsapp', texto: 'WhatsApp' },
+    { valor: 'messenger', texto: 'Messenger' },
+    { valor: 'instagram', texto: 'Instagram' },
+  ];
+  // Messenger e Instagram solo aparecen cuando hay pedidos de ese canal.
+  const opcionesOrigen = todasOrigen
+    .map((o) => ({ ...o, conteo: conteo.canal[o.valor] }))
+    .filter(
+      (o) =>
+        (o.valor !== 'messenger' && o.valor !== 'instagram') ||
+        o.conteo > 0 ||
+        filtros.canal === o.valor,
+    );
+
   return (
-    <div className="mt-5 space-y-3">
+    <div className="mt-3 space-y-2">
       {/* ---- Buscador ---- */}
-      <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         <div
-          className="relative min-w-0 flex-1"
+          className="relative min-w-[14rem] flex-1"
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
               setAbierto(false);
@@ -457,7 +477,7 @@ export default function BuscadorPedidos({
             }
           }}
         >
-          <div className="flex items-center gap-2 rounded-2xl border border-zinc-300 bg-white px-3.5 text-zinc-500 shadow-sm transition focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/25 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+          <div className="flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 text-zinc-500 shadow-sm transition focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/25 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
             <IconLupa />
             <input
               ref={inputRef}
@@ -475,7 +495,7 @@ export default function BuscadorPedidos({
               spellCheck={false}
               enterKeyHint="search"
               value={filtros.texto}
-              placeholder="Buscar cliente, teléfono, producto, dirección, pedido…"
+              placeholder="Buscar cliente, teléfono, producto, pedido…"
               onChange={(e) => {
                 onCambiar({ texto: e.target.value });
                 setAbierto(true);
@@ -483,7 +503,7 @@ export default function BuscadorPedidos({
               }}
               onFocus={() => setAbierto(true)}
               onKeyDown={onTeclaInput}
-              className="h-12 min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-400 sm:text-sm dark:text-zinc-50 dark:placeholder:text-zinc-500"
+              className="h-10 min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-400 sm:text-sm dark:text-zinc-50 dark:placeholder:text-zinc-500"
             />
             {filtros.texto ? (
               <button
@@ -579,7 +599,7 @@ export default function BuscadorPedidos({
           aria-controls={`${uid}-ayuda-panel`}
           onClick={() => setVerAyuda((v) => !v)}
           title="Cómo buscar"
-          className={`btn-press flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-zinc-300 bg-white text-zinc-600 shadow-sm transition-colors hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ${FOCO} ${
+          className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-600 shadow-sm transition-colors hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ${FOCO} ${
             verAyuda
               ? 'border-brand-orange text-accent-ink'
               : ''
@@ -588,6 +608,41 @@ export default function BuscadorPedidos({
           <IconAyuda />
           <span className="sr-only">Cómo buscar</span>
         </button>
+
+        <button
+          type="button"
+          aria-expanded={masFiltros}
+          aria-controls={idPanel}
+          onClick={() => setMasFiltros((v) => !v)}
+          className={`btn-press inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${FOCO} ${
+            masFiltros || avanzadosActivos > 0
+              ? 'border-brand-orange bg-brand-orange/10 text-accent-ink'
+              : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+          }`}
+        >
+          <IconFiltros />
+          Filtros
+          {avanzadosActivos > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-white">
+              {avanzadosActivos}
+            </span>
+          )}
+        </button>
+
+        <label className="inline-flex h-10 items-center rounded-xl border border-zinc-300 bg-white pr-1 pl-2.5 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+          <span className="sr-only">Ordenar</span>
+          <select
+            value={filtros.orden}
+            onChange={(e) => onCambiar({ orden: e.target.value as Orden })}
+            className={`h-8 cursor-pointer rounded-lg bg-transparent pr-1 pl-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50 ${FOCO}`}
+          >
+            {ORDENES.map((o) => (
+              <option key={o.valor} value={o.valor} className="text-zinc-900">
+                {o.texto}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {verAyuda && (
@@ -642,24 +697,10 @@ export default function BuscadorPedidos({
         </section>
       )}
 
-      {/* ---- Filtros rápidos ---- */}
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+      {/* ---- Estado + resumen ---- */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Segmentado
-          etiqueta="Origen del pedido"
-          valor={filtros.canal}
-          onCambiar={(canal) => onCambiar({ canal })}
-          opciones={[
-            { valor: 'todos', texto: 'Todos', conteo: conteo.canal.todos },
-            { valor: 'web', texto: 'Web', conteo: conteo.canal.web },
-            { valor: 'pos', texto: 'Local', conteo: conteo.canal.pos },
-            {
-              valor: 'whatsapp',
-              texto: 'WhatsApp',
-              conteo: conteo.canal.whatsapp,
-            },
-          ]}
-        />
-        <Segmentado
+          compacto
           etiqueta="Estado del pedido"
           valor={filtros.estado}
           onCambiar={(estado) => onCambiar({ estado })}
@@ -682,44 +723,18 @@ export default function BuscadorPedidos({
             },
           ]}
         />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-expanded={masFiltros}
-          aria-controls={idPanel}
-          onClick={() => setMasFiltros((v) => !v)}
-          className={`btn-press inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${FOCO} ${
-            masFiltros || avanzadosActivos > 0
-              ? 'border-brand-orange bg-brand-orange/10 text-accent-ink'
-              : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-          }`}
-        >
-          <IconFiltros />
-          Más filtros
-          {avanzadosActivos > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-white">
-              {avanzadosActivos}
-            </span>
-          )}
-        </button>
-
-        <label className="inline-flex h-10 items-center gap-2 rounded-xl border border-zinc-300 bg-white pr-1 pl-3.5 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-          <span className="whitespace-nowrap">Ordenar</span>
-          <select
-            value={filtros.orden}
-            onChange={(e) => onCambiar({ orden: e.target.value as Orden })}
-            className={`h-8 cursor-pointer rounded-lg bg-transparent pr-1 pl-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50 ${FOCO}`}
+        {hayFiltros && (
+          <button
+            type="button"
+            onClick={() => {
+              onLimpiar();
+              inputRef.current?.focus();
+            }}
+            className={`inline-flex h-8 items-center rounded-lg px-2 text-sm font-semibold text-accent-ink hover:underline ${FOCO}`}
           >
-            {ORDENES.map((o) => (
-              <option key={o.valor} value={o.valor} className="text-zinc-900">
-                {o.texto}
-              </option>
-            ))}
-          </select>
-        </label>
-
+            Limpiar
+          </button>
+        )}
         <p
           role="status"
           aria-live="polite"
@@ -728,32 +743,33 @@ export default function BuscadorPedidos({
           <span className="font-bold text-zinc-900 dark:text-zinc-50">
             {mostrados}
           </span>{' '}
-          de {pedidos.length} pedido{pedidos.length === 1 ? '' : 's'}
+          de {pedidos.length}
         </p>
-        {hayFiltros && (
-          <button
-            type="button"
-            onClick={() => {
-              onLimpiar();
-              inputRef.current?.focus();
-            }}
-            className={`inline-flex h-10 items-center rounded-lg px-2 text-sm font-semibold text-accent-ink hover:underline ${FOCO}`}
-          >
-            Limpiar filtros
-          </button>
-        )}
       </div>
 
       {masFiltros && (
         <div
           id={idPanel}
-          className="animate-desplegar card-gradient grid grid-cols-1 gap-4 rounded-2xl border border-zinc-200 p-3 sm:p-4 md:grid-cols-2 2xl:grid-cols-3 dark:border-zinc-800"
+          className="animate-desplegar card-gradient grid grid-cols-1 gap-x-4 gap-y-3 rounded-2xl border border-zinc-200 p-3 md:grid-cols-2 dark:border-zinc-800"
         >
           <div className="min-w-0">
-            <p className="mb-1.5 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+              Origen
+            </p>
+            <Segmentado
+              compacto
+              etiqueta="Origen del pedido"
+              valor={filtros.canal}
+              onCambiar={(canal) => onCambiar({ canal })}
+              opciones={opcionesOrigen}
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Tipo de pedido
             </p>
             <Segmentado
+              compacto
               etiqueta="Tipo de pedido"
               valor={filtros.tipo}
               onCambiar={(tipo) => onCambiar({ tipo })}
@@ -769,15 +785,20 @@ export default function BuscadorPedidos({
                   texto: 'Llevar',
                   conteo: conteo.tipo.retiro,
                 },
-                { valor: 'local', texto: 'Local', conteo: conteo.tipo.local },
+                {
+                  valor: 'local',
+                  texto: 'Comer aquí',
+                  conteo: conteo.tipo.local,
+                },
               ]}
             />
           </div>
           <div className="min-w-0">
-            <p className="mb-1.5 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Método de pago
             </p>
             <Segmentado
+              compacto
               etiqueta="Método de pago"
               valor={filtros.pago}
               onCambiar={(pago) => onCambiar({ pago })}
@@ -802,10 +823,11 @@ export default function BuscadorPedidos({
             />
           </div>
           <div className="min-w-0">
-            <p className="mb-1.5 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Fecha
             </p>
             <Segmentado
+              compacto
               etiqueta="Fecha del pedido"
               valor={filtros.fecha}
               onCambiar={(fecha) => onCambiar({ fecha })}

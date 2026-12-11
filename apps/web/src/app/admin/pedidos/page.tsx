@@ -273,34 +273,34 @@ function PedidosInterno() {
 
   return (
     <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="flex items-baseline gap-2 text-xl font-bold">
           Pedidos
+          <span className="text-sm font-medium text-[color:var(--pos-secundario)]">
+            últimos {pedidos.length}
+          </span>
         </h1>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {porCobrar.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={soloPorCobrar}
+              onClick={() => setSoloPorCobrar((v) => !v)}
+              className={`min-h-9 rounded-lg px-3 text-sm font-bold ${soloPorCobrar ? 'bg-[color:var(--pos-lateral)] text-white' : 'bg-[color:var(--pos-acento)] text-[color:var(--pos-lateral)]'}`}
+            >
+              Por cobrar ({porCobrar.length}) · {formatPrecio(porCobrar.reduce((a, p) => a + p.total, 0))}
+              {soloPorCobrar ? ' · ver todos' : ''}
+            </button>
+          )}
           <PausaCombo />
           <Link
             href="/admin/pos"
-            className="min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 py-2 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)]"
+            className="min-h-9 rounded-lg bg-[color:var(--pos-primario)] px-3 py-1.5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)]"
           >
             Volver al POS
           </Link>
         </div>
       </div>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Últimos {pedidos.length} pedidos, web y del local.
-      </p>
-      {porCobrar.length > 0 && (
-        <button
-          type="button"
-          aria-pressed={soloPorCobrar}
-          onClick={() => setSoloPorCobrar((v) => !v)}
-          className={`mt-3 min-h-10 rounded-lg px-4 text-sm font-bold ${soloPorCobrar ? 'bg-[color:var(--pos-lateral)] text-white' : 'bg-[color:var(--pos-acento)] text-[color:var(--pos-lateral)]'}`}
-        >
-          Por cobrar ({porCobrar.length}) · {formatPrecio(porCobrar.reduce((a, p) => a + p.total, 0))}
-          {soloPorCobrar ? ' · ver todos' : ''}
-        </button>
-      )}
 
       {!cargando && pedidos.length > 0 && (
         <BuscadorPedidos

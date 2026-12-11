@@ -10,11 +10,14 @@ export default function Segmentado<T extends string>({
   valor,
   opciones,
   onCambiar,
+  compacto = false,
 }: {
   etiqueta: string;
   valor: T;
   opciones: { valor: T; texto: string; conteo?: number }[];
   onCambiar: (v: T) => void;
+  /** Botones de 32 px para barras de filtros densas. */
+  compacto?: boolean;
 }) {
   return (
     <div
@@ -31,7 +34,7 @@ export default function Segmentado<T extends string>({
             type="button"
             aria-pressed={activo}
             onClick={() => onCambiar(o.valor)}
-            className={`btn-press flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap transition-colors ${FOCO} ${
+            className={`btn-press flex ${compacto ? 'h-8 px-2.5' : 'h-9 px-3'} shrink-0 items-center gap-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${FOCO} ${
               activo
                 ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
                 : vacio
