@@ -10,6 +10,7 @@ import {
   horaDe,
   modalidadDe,
   TEXTO_NOMBRE_NO_ENTENDIDO,
+  TEXTO_PEDIR_NOMBRE,
   validarTelefonoCO,
   type EntradaCheckout,
 } from './checkout-whatsapp';
@@ -67,6 +68,22 @@ export function pasoTelefono(
   return { tipo: 'avanzar', telefonoNuevo: telefono };
 }
 
+// "Edificio torrenova" y luego "Calle 13 # 11a-21" (11 dic 2026): la calle se
+// tomó por un nombre mal escrito y el pedido salió sin ella.
+const CALLE_ESCRITA = /\d/;
+const VIA =
+  /\b(calle|cl|carrera|cra|cr|kr|diagonal|transversal|avenida|av)\b|#/i;
+
+function completaLaDireccion(
+  checkout: CheckoutWhatsapp,
+  texto: string,
+): boolean {
+  if (!checkout.direccion || checkout.modalidad !== 'domicilio') return false;
+  if (!CALLE_ESCRITA.test(texto) || !VIA.test(texto)) return false;
+  checkout.direccion = `${checkout.direccion}, ${texto.trim()}`;
+  return true;
+}
+
 export function pasoNombre(
   checkout: CheckoutWhatsapp,
   entrada: EntradaCheckout,
@@ -76,6 +93,13 @@ export function pasoNombre(
   // "Hola" o "¿cuánto se demora?" no son un nombre: los contesta el bot.
   if (esPregunta(texto)) return IGNORAR;
   if (!esNombrePlausible(texto)) {
+    if (completaLaDireccion(checkout, texto)) {
+      return {
+        tipo: 'responder',
+        texto: `Anoté la dirección: ${checkout.direccion}.\n\n${TEXTO_PEDIR_NOMBRE}`,
+        guardar: true,
+      };
+    }
     return esPregunta(entrada.texto)
       ? IGNORAR
       : { tipo: 'responder', texto: TEXTO_NOMBRE_NO_ENTENDIDO };

@@ -9,7 +9,14 @@ import type {
 } from '../pedidos/pedidos.tipos';
 import { MS_POR_HORA } from '../common/tiempo';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
+import { TEXTO_PEDIR_NOMBRE } from './checkout-whatsapp';
+import { TEXTO_PEDIR_DIRECCION } from './checkout-preguntas.service';
 import { ConversacionesService } from './conversaciones.service';
+import type { CheckoutWhatsapp } from './conversaciones.tipos';
+import {
+  pideTotalConDomicilio,
+  textoTotalConDomicilio,
+} from './total-con-domicilio';
 
 /** Un pedido de la misma noche: más atrás ya no se considera "en curso". */
 const HORAS_PEDIDO_EN_CURSO = 6;
@@ -56,6 +63,34 @@ export class CheckoutHistorialService {
         m.direccion === 'saliente_humano' &&
         new Date(m.created_at).getTime() > desde,
     );
+  }
+
+  /**
+   * "¿Cuánto es con el domicilio?" mientras se pide la dirección o el nombre:
+   * el total real del carrito y la misma pregunta. null si no aplica.
+   */
+  async respuestaTotal(
+    ctx: { canal?: string; identificadorExterno: string },
+    checkout: CheckoutWhatsapp,
+    texto: string,
+  ): Promise<string | null> {
+    const pidiendo = {
+      direccion: TEXTO_PEDIR_DIRECCION,
+      nombre: TEXTO_PEDIR_NOMBRE,
+    }[checkout.paso as string];
+    if (!pidiendo || !pideTotalConDomicilio(texto)) return null;
+    const carrito = await this.conversaciones.obtenerCarrito(
+      ctx.canal === 'messenger' || ctx.canal === 'instagram'
+        ? ctx.canal
+        : 'whatsapp',
+      ctx.identificadorExterno,
+    );
+    const { disponibles } = await this.catalog.resolverCarrito(carrito);
+    const total = textoTotalConDomicilio(
+      disponibles,
+      checkout.modalidad === 'domicilio',
+    );
+    return total ? `${total}\n\n${pidiendo}` : null;
   }
 
   cliente(telefono: string): Promise<ClienteBotDto | null> {
