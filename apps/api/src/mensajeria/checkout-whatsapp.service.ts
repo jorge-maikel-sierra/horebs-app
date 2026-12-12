@@ -177,6 +177,8 @@ export class CheckoutWhatsappService {
       await this.envios.texto(ctx, TEXTO_PEDIDO_CANCELADO);
       return true;
     }
+    const total = await this.historial.respuestaTotal(ctx, checkout, texto);
+    if (total) return this.envios.texto(ctx, total).then(() => true);
     return (
       checkout.paso !== 'adicionales' &&
       (await this.preguntas.adicionalEscrito(ctx, checkout, texto))

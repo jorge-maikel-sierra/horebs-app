@@ -1,6 +1,7 @@
 import {
   dentroDeLaVentana,
   enVentanaDeRecompra,
+  hayIncidenteReciente,
   textoAvisoEstado,
   textoRecompra,
   waId,
@@ -95,5 +96,69 @@ describe('waId', () => {
   it('mantiene el 57 si ya viene con prefijo país', () => {
     expect(waId('+573187592616')).toBe('573187592616');
     expect(waId('573187592616')).toBe('573187592616');
+  });
+});
+
+describe('hayIncidenteReciente y el aviso de entrega', () => {
+  const AHORA = new Date('2026-12-10T19:00:00Z');
+  const msg = (
+    direccion: 'entrante' | 'saliente_bot',
+    texto: string,
+    media_tipo: 'imagen' | null = null,
+    minutos = 30,
+  ) => ({
+    id: texto,
+    conversacion_id: 'c',
+    direccion,
+    texto,
+    autor_usuario_id: null,
+    created_at: new Date(AHORA.getTime() - minutos * 60000).toISOString(),
+    media_tipo,
+  });
+  const pedido = {
+    id: '90efe9a2-0000-0000-0000-000000000000',
+    estado: 'entregado',
+    modalidad: 'domicilio',
+    direccionEntrega: 'Calle 1',
+  };
+
+  it('una queja reciente es un incidente y no se pide la reseña', () => {
+    const incidente = hayIncidenteReciente(
+      [msg('entrante', 'Soy alergico a los champiñones')],
+      AHORA,
+    );
+    expect(incidente).toBe(true);
+    expect(textoAvisoEstado(pedido, incidente)).not.toContain('reseña');
+    expect(textoAvisoEstado(pedido, false)).toContain('reseña');
+  });
+
+  it('una imagen sin respuesta de comprobante es incidente', () => {
+    expect(
+      hayIncidenteReciente(
+        [
+          msg('entrante', '📎 Imagen', 'imagen'),
+          msg('saliente_bot', '¡Recibí tu archivo! 📎'),
+        ],
+        AHORA,
+      ),
+    ).toBe(true);
+  });
+
+  it('el comprobante de la transferencia no es incidente', () => {
+    expect(
+      hayIncidenteReciente(
+        [
+          msg('entrante', '📎 Imagen', 'imagen'),
+          msg('saliente_bot', '¡Recibido el comprobante del pedido *#1*!'),
+        ],
+        AHORA,
+      ),
+    ).toBe(false);
+  });
+
+  it('una queja de hace más de 3 horas no cuenta', () => {
+    expect(
+      hayIncidenteReciente([msg('entrante', 'llegó frio', null, 400)], AHORA),
+    ).toBe(false);
   });
 });

@@ -1,4 +1,10 @@
-import { TEXTO_TAMANOS, medidaDe, tamanoMencionado } from './tamanos-pizza';
+import {
+  TEXTO_TAMANOS,
+  medidaDe,
+  pideTamanoFamiliar,
+  tamanoMencionado,
+  tamanosMencionados,
+} from './tamanos-pizza';
 
 describe('tamaños de pizza', () => {
   it('el texto para el modelo sigue igual que el dato del negocio', () => {
@@ -20,5 +26,18 @@ describe('tamaños de pizza', () => {
     );
     expect(tamanoMencionado('y la de 40 cm?')?.nombre).toBe('Grande');
     expect(tamanoMencionado('cuantas porciones trae')).toBeUndefined();
+  });
+});
+
+describe('tamaño familiar o gigante', () => {
+  it('"familiar" y "gigante" equivalen a la Grande', () => {
+    expect(
+      tamanosMencionados('cuánto la familiar').map((m) => m.nombre),
+    ).toEqual(['Grande']);
+    expect(tamanosMencionados('la gigante').map((m) => m.nombre)).toEqual([
+      'Grande',
+    ]);
+    expect(pideTamanoFamiliar('personal y familiar')).toBe(true);
+    expect(pideTamanoFamiliar('la grande')).toBe(false);
   });
 });

@@ -57,6 +57,10 @@ import {
 } from './textos-whatsapp';
 
 const LARGO_INICIO_SALUDO = 20;
+const BOTON_VER_MENU: BotonRespuesta = {
+  id: BOTON.verMenu,
+  titulo: 'Ver el menú',
+};
 
 export type FijaWhatsapp = IntencionWhatsapp | IntencionFija;
 
@@ -267,10 +271,7 @@ export class RespuestaFijaWhatsappService {
       return true;
     }
     const botones = preguntaCambios
-      ? botonesComboYMenu(productos, {
-          id: BOTON.verMenu,
-          titulo: 'Ver el menú',
-        })
+      ? botonesComboYMenu(productos, BOTON_VER_MENU)
       : botonesCombo(productos);
     await this.envios.textoConOpciones(ctx, texto, botones);
     return true;
@@ -380,11 +381,14 @@ export class RespuestaFijaWhatsappService {
       await this.envios.texto(ctx, textoDomicilio());
       return true;
     }
+    // Dic 2026: 12 de 18 chats del anuncio de "área de entrega" no escribieron
+    // más y ninguno compró; la respuesta solo traía los botones del combo.
     await this.envios.textoConOpciones(
       ctx,
       `${textoDomicilio()}\n\n${combo}`,
-      botonesCombo(productos),
+      botonesComboYMenu(productos, BOTON_VER_MENU),
     );
+    await this.ofrecerAncla(ctx, '');
     return true;
   }
 

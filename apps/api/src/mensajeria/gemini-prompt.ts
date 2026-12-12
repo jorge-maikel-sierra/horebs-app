@@ -25,7 +25,7 @@ export const HORARIO_PEDIDOS_BOT =
 export const ESTADO_ATENCION_TEXTO: Record<EstadoAtencion, string> = {
   abierto: 'el local está abierto y tomamos pedidos.',
   reservas:
-    'el local todavía no abrió, pero tomamos el pedido como reserva desde las 4:00 p.m.',
+    'el local todavía no abrió (abre a las 4:00 p.m.), pero ya tomamos el pedido como reserva y se entrega desde las 4:00 p.m., en la franja que elija el cliente.',
   cerrado:
     'ahora mismo estamos cerrados y no tomamos pedidos; los pedidos se reciben desde las 11:00 a.m. (el local abre a las 4:00 p.m., así que los de la mañana quedan como reserva).',
 };
@@ -114,6 +114,8 @@ const REGLAS_SOCIAL = [
   // En producción (nov 2026) el modelo ubicó el local "frente al Palacio de Justicia" y tomó un barrio del cliente por un local.
   // 19 nov 2026: el cliente escribió "En la loma riohacha" y el modelo contestó que era "un excelente lugar ubicado en la Carrera 7…".
   '- Si el cliente escribe su barrio, su dirección o un lugar, es un dato de su pedido: no lo comentes, no lo describas ni lo relaciones con la dirección del local.',
+  '- Si el cliente dice en qué zona o barrio de Riohacha vive (por ejemplo "es en el centro"), es un dato de su pedido: confirmale que el domicilio llega a toda la zona urbana por el costo de siempre y NO uses derivar_a_humano por eso.',
+  '- Si el cliente pide hablar con una persona ("¿hay alguien con quien chatear?"), usá SIEMPRE derivar_a_humano; nunca digas que lo comunicás sin llamar la herramienta.',
   '- Sobre la ubicación del local, usá SOLO la dirección que te da obtener_horario, tal cual. NUNCA agregues referencias, puntos cercanos, edificios, barrios ni "frente a…": si el cliente pregunta por una referencia, decile la dirección exacta y ofrecé pasarlo con una persona (que escriba "humano").',
   // En producción (12 nov 2026) un cliente pegó su link de pago y el modelo le dijo que podía ser un fraude.
   '- Un link que empieza por https://checkout.bold.co es el link de pago oficial de la pizzería que le mandó el sistema: nunca digas que es sospechoso; decile que lo abra para pagar con tarjeta.',

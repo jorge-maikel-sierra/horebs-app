@@ -490,6 +490,21 @@ describe('RespuestaFijaWhatsappService', () => {
       );
     });
 
+    it('el área de entrega trae "Ver el menú" y la pizza de la casa (dic 2026: 0 de 18 compraron)', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(CTX, '¿Cuál es el área de entrega habitual?');
+      expect(envios.textoConOpciones).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('zona urbana'),
+        expect.arrayContaining([
+          { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
+        ]),
+      );
+      expect(envios.tarjeta).toHaveBeenCalledTimes(1);
+    });
+
     it('el descuento por volumen también ofrece la pizza de la casa', async () => {
       jest.useFakeTimers({ now: ABIERTO });
       const { servicio, envios } = crearServicio([]);

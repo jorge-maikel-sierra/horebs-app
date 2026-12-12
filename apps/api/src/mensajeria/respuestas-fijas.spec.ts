@@ -1,6 +1,7 @@
 import { diaSemanaBogota } from '../common/promocion';
 import {
   detectarIntencion,
+  textoDeIntencion,
   detectarIntenciones,
   textoGracias,
   textoLinkPago,
@@ -281,5 +282,37 @@ describe('textos fijos del 6 dic 2026', () => {
 
   it('"domi gratis" contesta solo lo del envío gratis', () => {
     expect(detectarIntenciones('el domi gratis?')).toEqual(['envioGratis']);
+  });
+});
+
+describe('respuestas fijas de dic 2026', () => {
+  it('"¿qué barrio?" da la dirección sin inventar un barrio', () => {
+    expect(detectarIntencion('Que barrio manito')).toBe('barrio');
+    expect(textoDeIntencion('barrio', new Date())).toContain('Carrera 7');
+    expect(textoDeIntencion('barrio', new Date())).not.toContain('Olivos');
+  });
+
+  it('"¿a nombre de quién está la llave?" dice el titular', () => {
+    expect(detectarIntencion('A nombre de quién está la llave')).toBe(
+      'titularLlave',
+    );
+    expect(textoDeIntencion('titularLlave', new Date())).toContain(
+      'Jorge Maikel Sierra Amaya',
+    );
+  });
+
+  it('una pregunta por trabajo se contesta con el teléfono del negocio', () => {
+    expect(
+      detectarIntencion(
+        'Era para preguntar si no entran necesitando trabajadores',
+      ),
+    ).toBe('empleo');
+    expect(detectarIntencion('¿ustedes trabajan el 24?')).not.toBe('empleo');
+  });
+
+  it('"¿hay alguien con quien pueda chatear?" pasa al equipo', () => {
+    expect(detectarIntencion('¿Hay alguien con quien pueda chatear?')).toBe(
+      'humano',
+    );
   });
 });

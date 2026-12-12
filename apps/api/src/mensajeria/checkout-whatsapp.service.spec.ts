@@ -33,6 +33,7 @@ function crearServicio(checkout: CheckoutWhatsapp | null) {
   const historial = {
     cliente: jest.fn().mockResolvedValue(null),
     enAtencion: jest.fn().mockResolvedValue(false),
+    respuestaTotal: jest.fn().mockResolvedValue(null),
     pidioHacePoco: jest.fn().mockResolvedValue(false),
     carritoDeVariante: jest
       .fn()
@@ -195,6 +196,23 @@ describe('CheckoutWhatsappService', () => {
       expect(cuerpo).toContain('1x Pizza Hawaiana (Personal)');
       expect(cuerpo).toContain('1 producto(s) ya no están disponibles');
     });
+  });
+
+  it('"cuánto es con el domicilio" en el paso de la dirección responde el total y repite la pregunta', async () => {
+    const checkout: CheckoutWhatsapp = {
+      paso: 'direccion',
+      modalidad: 'domicilio',
+    };
+    const { servicio, historial, envios } = crearServicio(checkout);
+    historial.respuestaTotal.mockResolvedValue('Total $50.000\n\n¿A dónde?');
+
+    await expect(
+      servicio.manejar(CTX, texto('Cuanto es con el domicilio')),
+    ).resolves.toBe(true);
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      'Total $50.000\n\n¿A dónde?',
+    );
   });
 
   describe('con un checkout en curso', () => {

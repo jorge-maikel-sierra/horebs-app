@@ -54,6 +54,7 @@ function armar(opciones?: {
         opciones?.ventana !== undefined ? opciones.ventana : defaultVentanaSoc,
       ),
     registrarMensaje: jest.fn().mockResolvedValue(undefined),
+    listarMensajes: jest.fn().mockResolvedValue([]),
   };
   const metaGraph = {
     enviarMensajeSesion: jest.fn().mockResolvedValue(undefined),

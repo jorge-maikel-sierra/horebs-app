@@ -162,8 +162,10 @@ export function pareceEleccion(texto: string): boolean {
 // "bnas noches" o "grande" en el paso de adicionales no son un adicional: el
 // 6 dic 2026 una clienta volvió 2 horas después y recibió dos veces "Ese no
 // lo tenemos como adicional". Se le vuelve a hacer la pregunta del paso.
+// El 10 dic 2026 una clienta contestó "Por favor" y "Mi pedido" al recordatorio
+// de carrito y recibió dos veces lo mismo: tampoco son adicionales.
 const RETOMA_DEL_PASO =
-  /^(hola|ola|buenas|bnas|bns|buenos|buen dia|buenas noches|buenas tardes|hey|personal|mediana|grande)\b/;
+  /^(hola|ola|buenas|bnas|bns|buenos|buen dia|buenas noches|buenas tardes|hey|personal|mediana|grande|por ?favor|porfa|mi pedido|el pedido|pedido|quiero (mi|el) pedido|mi carrito)\b/;
 
 export function esRetomaDelPaso(texto: string): boolean {
   return RETOMA_DEL_PASO.test(normalizar(texto));
