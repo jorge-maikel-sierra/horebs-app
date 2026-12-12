@@ -173,10 +173,29 @@ export class RespuestaSocialService {
     if (intencion === 'saludo' && (await this.pedido.ofrecerLoMismo(ctx))) {
       return;
     }
+    return this.enviarTextoFijo(ctx, intencion);
+  }
+
+  private async enviarTextoFijo(
+    ctx: ContextoCheckout,
+    intencion: IntencionFija,
+  ): Promise<void> {
     const respuesta = textoDeIntencion(intencion, new Date());
-    if (respuesta) {
-      await this.envios.textoConOpciones(ctx, respuesta, BOTONES_INICIO);
+    if (
+      !respuesta ||
+      (intencion === 'gracias' && (await this.yaAgradecio(ctx)))
+    ) {
+      return;
     }
+    await this.envios.textoConOpciones(ctx, respuesta, BOTONES_INICIO);
+  }
+
+  /** El "con gusto" con los seis botones ya salió: no se repite en cada "ok". */
+  private async yaAgradecio(ctx: ContextoCheckout): Promise<boolean> {
+    const [ultimo] = await this.envios.ultimosMensajesBot(ctx);
+    return (
+      ultimo?.startsWith(textoDeIntencion('gracias', new Date()) ?? '') ?? false
+    );
   }
 
   private pasarAUnaPersona(ctx: ContextoCheckout): Promise<void> {
