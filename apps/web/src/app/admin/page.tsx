@@ -213,7 +213,7 @@ export default function AdminPage() {
       {cargandoModulos ? (
         <CargandoSkeleton filas={4} />
       ) : (
-        <div className="mt-8 space-y-8">
+        <div className="mt-4 space-y-5">
           {tarjetasAtencion.length > 0 && (
             <section
               aria-labelledby="panel-atencion"
@@ -221,7 +221,7 @@ export default function AdminPage() {
             >
               <EtiquetaPanel id="panel-atencion">Atención requerida</EtiquetaPanel>
               <div
-                className={`mt-3 grid gap-4 ${COLUMNAS_ATENCION[tarjetasAtencion.length]}`}
+                className={`mt-2 grid gap-2 ${COLUMNAS_ATENCION[tarjetasAtencion.length]}`}
               >
                 {tarjetasAtencion}
               </div>

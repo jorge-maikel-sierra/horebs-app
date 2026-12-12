@@ -1,7 +1,7 @@
 import { IconPedidos } from '@/components/admin-iconos';
-import { HeroVentas, TarjetaKpi } from '@/components/informes/TarjetasResumen';
 import { formatPrecio } from '@/lib/formato';
 import EtiquetaPanel from './EtiquetaPanel';
+import KpiCompacto from './KpiCompacto';
 import { IconArticulos, IconMoneda, IconTicket } from './iconos';
 import TarjetaTurno from './TarjetaTurno';
 
@@ -52,29 +52,27 @@ export default function SeccionHoy({
     >
       <EtiquetaPanel id="panel-hoy">Hoy</EtiquetaPanel>
       {verInformes ? (
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <div className="col-span-2 lg:row-span-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="col-span-2">
             {cargandoHoy ? (
-              <div className="skeleton h-full min-h-56 w-full rounded-3xl" />
+              <div className="skeleton h-full min-h-24 w-full rounded-xl" />
             ) : informeHoy ? (
-              <HeroVentas
+              <KpiCompacto
+                destacado
                 icono={<IconMoneda />}
+                etiqueta="Ventas brutas de hoy"
                 valor={formatPrecio(informeHoy.resumen.ventas_brutas)}
-                periodo="Ventas brutas de hoy"
-                delta={null}
-                vs=""
-                serie={serie7.map((d) => d.total)}
-                etiquetaNota="Ayer"
-                mejorDia={
+                detalle={
                   informeAyer
-                    ? formatPrecio(informeAyer.resumen.ventas_brutas)
+                    ? `Ayer: ${formatPrecio(informeAyer.resumen.ventas_brutas)}`
                     : undefined
                 }
+                serie={serie7.map((d) => d.total)}
               />
             ) : (
               <p
                 role="alert"
-                className="flex h-full min-h-56 items-center justify-center rounded-3xl border border-zinc-200 p-6 text-center text-sm text-red-600 dark:border-zinc-800 dark:text-red-400"
+                className="flex h-full min-h-24 items-center justify-center rounded-xl border border-[color:var(--pos-borde)] p-4 text-center text-sm text-red-600 dark:text-red-400"
               >
                 No se pudieron cargar las ventas de hoy.
               </p>
@@ -85,50 +83,33 @@ export default function SeccionHoy({
               tarjeta del turno salta de casilla al llegar los datos. */}
           {cargandoHoy &&
             Array.from({ length: verCaja ? 3 : 4 }, (_, i) => (
-              <div
-                key={i}
-                aria-hidden="true"
-                className="skeleton min-h-36 rounded-2xl"
-              />
+              <div key={i} aria-hidden="true" className="skeleton min-h-24 rounded-xl" />
             ))}
           {informeHoy && (
             <>
-              <TarjetaKpi
-                icono={<IconPedidos tamano={20} />}
-                label="Pedidos"
+              <KpiCompacto
+                icono={<IconPedidos tamano={16} />}
+                etiqueta="Pedidos"
                 valor={String(informeHoy.resumen.pedidos)}
-                detalle={
-                  informeAyer
-                    ? `Ayer: ${informeAyer.resumen.pedidos}`
-                    : undefined
-                }
-                tono="azul"
-                serie={serie7.map((d) => d.pedidos)}
+                detalle={informeAyer ? `Ayer: ${informeAyer.resumen.pedidos}` : undefined}
               />
-              <TarjetaKpi
+              <KpiCompacto
                 icono={<IconTicket />}
-                label="Ticket promedio"
+                etiqueta="Ticket promedio"
                 valor={formatPrecio(informeHoy.resumen.ticket_promedio)}
                 detalle={
                   informeAyer
                     ? `Ayer: ${formatPrecio(informeAyer.resumen.ticket_promedio)}`
                     : undefined
                 }
-                tono="amarillo"
-                serie={serie7.map((d) =>
-                  d.pedidos ? d.total / d.pedidos : 0,
-                )}
               />
-              <TarjetaKpi
+              <KpiCompacto
                 icono={<IconArticulos />}
-                label="Artículos vendidos"
+                etiqueta="Artículos"
                 valor={String(informeHoy.resumen.articulos_vendidos)}
                 detalle={
-                  informeAyer
-                    ? `Ayer: ${informeAyer.resumen.articulos_vendidos}`
-                    : undefined
+                  informeAyer ? `Ayer: ${informeAyer.resumen.articulos_vendidos}` : undefined
                 }
-                tono="verde"
               />
             </>
           )}
@@ -141,19 +122,17 @@ export default function SeccionHoy({
             />
           ) : (
             informeHoy && (
-              <TarjetaKpi
+              <KpiCompacto
                 icono={<IconMoneda />}
-                label="Ventas 7 días"
-                valor={formatPrecio(
-                  informe7?.resumen.ventas_brutas ?? 0,
-                )}
+                etiqueta="Ventas 7 días"
+                valor={formatPrecio(informe7?.resumen.ventas_brutas ?? 0)}
                 detalle={`${informe7?.resumen.pedidos ?? 0} pedidos`}
               />
             )
           )}
         </div>
       ) : (
-        <div className="mt-3 max-w-sm">
+        <div className="mt-2 max-w-sm">
           <TarjetaTurno
             cargando={turno.cargando}
             fallo={turno.fallo}
