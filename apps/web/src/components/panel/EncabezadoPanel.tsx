@@ -26,13 +26,13 @@ export default function EncabezadoPanel({ rol }: { rol: Rol | null }) {
   const ahora = new Date();
   return (
     <header className="animate-fade-up">
-      <p className="text-sm font-semibold text-accent-ink first-letter:uppercase">
+      <p className="text-xs font-semibold text-accent-ink first-letter:uppercase">
         {FECHA_LARGA.format(ahora)}
       </p>
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+      <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
         {saludo(ahora)}
       </h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Así va Pizzería Horebs
         {rol && (
           <>
