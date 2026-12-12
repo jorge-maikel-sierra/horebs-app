@@ -5,6 +5,7 @@ import {
   ENLACE_WHATSAPP_NEGOCIO,
   LLAVE_TRANSFERENCIA,
   TELEFONO_NEGOCIO,
+  TITULAR_LLAVE,
 } from '../common/contacto';
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import { estadoAtencion } from '../common/horario';
@@ -44,7 +45,10 @@ export type IntencionFija =
   | 'gracias'
   | 'linkPago'
   | 'envioGratis'
-  | 'telefono';
+  | 'telefono'
+  | 'barrio'
+  | 'titularLlave'
+  | 'empleo';
 
 const LUNES = 1;
 const MARTES = 2;
@@ -158,6 +162,20 @@ export function textoTelefono(): string {
   return `Claro 📞 Puedes llamarnos al ${TELEFONO_NEGOCIO}. Y si prefieres, aquí mismo te tomo el pedido 🍕`;
 }
 
+// El 11 dic 2026 el modelo contestó "Estamos en el barrio Los Olivos": no hay
+// barrio en ningún dato del negocio, solo la dirección y "al sur".
+export function textoBarrio(): string {
+  return `Estamos en la ${DIRECCION_CON_ZONA} 📍 No te sé decir el barrio, pero con esa dirección nos ubicas en el mapa.`;
+}
+
+export function textoTitularLlave(): string {
+  return `La llave Bre-B ${LLAVE_TRANSFERENCIA} está a nombre de ${TITULAR_LLAVE} (dueño de Pizzería Horebs) ✅ Cuando transfieras, mándame el comprobante por aquí.`;
+}
+
+export function textoEmpleo(): string {
+  return `Gracias por tu interés 🙌 Para temas de trabajo escríbenos directamente al ${TELEFONO_NEGOCIO} y te atienden.`;
+}
+
 export function textoMitadYMitad(): string {
   return 'Sí, puedes pedir una pizza de dos sabores distintos en cualquier tamaño 🍕\nSe cobra el precio del sabor de mayor valor. Dime qué dos sabores y qué tamaño quieres y te confirmo el valor.';
 }
@@ -186,6 +204,9 @@ const TEXTOS = new Map<IntencionFija, TextoFijo>([
   ['linkPago', textoLinkPago],
   ['envioGratis', textoEnvioGratis],
   ['telefono', textoTelefono],
+  ['barrio', textoBarrio],
+  ['titularLlave', textoTitularLlave],
+  ['empleo', textoEmpleo],
 ]);
 
 /** El texto fijo de una intención; null en las que no son un texto (menú, pedir, precios, humano). */
@@ -240,9 +261,31 @@ const DOMICILIO_SUELTO =
 const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ['linkPago', (t) => /checkout\.bold\.co/.test(t)],
   [
+    'titularLlave',
+    (t) =>
+      /\b(a nombre de quien|titular|de quien es|quien es el dueno)\b/.test(t) &&
+      /\b(llave|cuenta|nequi|daviplata|transferencia|transferir|brebe|numero)\b/.test(
+        t,
+      ),
+  ],
+  [
+    'empleo',
+    (t) =>
+      /\b(vacantes?|empleos?|hoja de vida|trabajadores|contratando|contratan|ofrecen trabajo|tienen trabajo)\b|\b(necesitan|buscan|requieren) (personal|empleados|gente|domiciliarios?|cocineros?|meseros?|trabajadores)\b/.test(
+        t,
+      ),
+  ],
+  [
+    'barrio',
+    (t) =>
+      !tieneFormaDeDireccion(t) &&
+      !/\b(ubicad\w*|hubicad\w*|estan)\b/.test(t) &&
+      /\b(que|cual|en que) barrio\b|\bbarrio (es|queda|esta)\b/.test(t),
+  ],
+  [
     'humano',
     dice(
-      /\b(humano|asesor|agente|una persona|alguien del equipo|hablar con (alguien|una persona|un humano))\b/,
+      /\b(humano|asesor|agente|una persona|alguien del equipo|hablar con (alguien|una persona|un humano)|alguien con (quien|el que) (pueda |puedo )?(chatear|hablar|escribir))\b/,
     ),
   ],
   ['whatsapp', pideWhatsapp],

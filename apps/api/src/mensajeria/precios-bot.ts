@@ -9,6 +9,7 @@ import { pesos } from './resumen-pedido';
 import {
   MEDIDAS_TAMANO,
   medidasPedidas,
+  pideTamanoFamiliar,
   tamanosMencionados,
 } from './tamanos-pizza';
 
@@ -73,6 +74,9 @@ export function textoPreciosGenerales(
     .filter((l) => l !== null);
   if (rangos.length === 0) return null;
   return [
+    pideTamanoFamiliar(consulta)
+      ? 'No manejamos tamaño familiar: la más grande es la Grande, de 12 porciones y 40 cm 🍕'
+      : null,
     'Precios de nuestras pizzas según el sabor 🍕',
     ...rangos,
     tamanos.includes('Personal') ? lineaCombo(productos) : null,
