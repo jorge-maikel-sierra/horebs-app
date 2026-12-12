@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePantallaFija } from '../seguimiento/use-pantalla-fija';
 import Bandeja from '@/components/comunidad/Bandeja';
 import EncabezadoBandeja, { Cifra } from '@/components/comunidad/EncabezadoBandeja';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
@@ -18,7 +17,6 @@ const ANILLO =
 const sinRespuesta = (p: Publicacion) => contarSinRespuesta([p]);
 
 export default function ComentariosPage() {
-  const { ref: refPantalla, alto: altoPantalla } = usePantallaFija<HTMLDivElement>();
   const [publicaciones, setPublicaciones] = useState<Publicacion[] | null>(null);
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [soloPendientes, setSoloPendientes] = useState(false);
@@ -58,10 +56,7 @@ export default function ComentariosPage() {
   const seleccionada = publicaciones?.find((p) => p.id === seleccionId) ?? null;
 
   return (
-    <div
-      ref={refPantalla}
-      style={altoPantalla ? { height: altoPantalla } : undefined}
-      className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-4 lg:h-dvh">
+    <>
       <EncabezadoBandeja titulo="Comentarios de Instagram">
         <Cifra valor={total} etiqueta="sin respuesta" destacada={total > 0} />
         <Cifra valor={comentarios} etiqueta="comentarios" />
@@ -182,6 +177,6 @@ export default function ComentariosPage() {
           )
         }
       />
-    </div>
+    </>
   );
 }

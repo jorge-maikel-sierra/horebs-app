@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePantallaFija } from '../seguimiento/use-pantalla-fija';
 import Bandeja from '@/components/comunidad/Bandeja';
 import EncabezadoBandeja, { Cifra } from '@/components/comunidad/EncabezadoBandeja';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
@@ -32,7 +31,6 @@ async function pedir(estado: Estado | 'todas'): Promise<Resena[]> {
 }
 
 export default function ResenasPage() {
-  const { ref: refPantalla, alto: altoPantalla } = usePantallaFija<HTMLDivElement>();
   const [filtro, setFiltro] = useState<Estado | 'todas'>('para_revisar');
   const [todas, setTodas] = useState<Resena[] | null>(null);
   const [resenas, setResenas] = useState<Resena[] | null>(null);
@@ -79,10 +77,7 @@ export default function ResenasPage() {
   }
 
   return (
-    <div
-      ref={refPantalla}
-      style={altoPantalla ? { height: altoPantalla } : undefined}
-      className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-4 lg:h-dvh">
+    <>
       <EncabezadoBandeja titulo="Reseñas de Google">
         <Cifra valor={conteo.para_revisar} etiqueta="por aprobar" destacada={conteo.para_revisar > 0} />
         <Cifra valor={conteo.respondida} etiqueta="respondidas" />
@@ -200,6 +195,6 @@ export default function ResenasPage() {
           )
         }
       />
-    </div>
+    </>
   );
 }
