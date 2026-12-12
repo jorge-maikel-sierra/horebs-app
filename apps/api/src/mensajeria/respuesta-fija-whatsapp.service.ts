@@ -243,6 +243,8 @@ export class RespuestaFijaWhatsappService {
     const respuesta = this.textoDe(fija, consulta);
     if (!respuesta) return false;
     await this.envios.texto(ctx, respuesta);
+    // Quiere recoger el pedido: confirmado el retiro, se le muestra el menú.
+    if (fija === 'retiro') await this.envios.catalogo(ctx);
     return true;
   }
 
@@ -442,6 +444,8 @@ export class RespuestaFijaWhatsappService {
   private async agradecer(ctx: ContextoCheckout): Promise<boolean> {
     const [ultimo] = await this.envios.ultimosMensajesBot(ctx);
     if (ultimo === undefined || ultimo.includes('?')) return false;
+    // Un solo "con gusto" por tanda: 11 de ellos en 6 chats (9 al 11 dic 2026).
+    if (ultimo.startsWith(textoGracias())) return true;
     await this.envios.texto(ctx, textoGracias());
     return true;
   }

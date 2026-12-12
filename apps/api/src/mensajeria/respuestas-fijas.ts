@@ -19,6 +19,7 @@ import {
   ESTADO_ATENCION_TEXTO,
   HORARIO,
 } from './gemini-prompt';
+import { esPedidoGrande } from './pedido-grande';
 import { pesos } from './resumen-pedido';
 
 /**
@@ -48,7 +49,8 @@ export type IntencionFija =
   | 'telefono'
   | 'barrio'
   | 'titularLlave'
-  | 'empleo';
+  | 'empleo'
+  | 'retiro';
 
 const LUNES = 1;
 const MARTES = 2;
@@ -172,6 +174,11 @@ export function textoTitularLlave(): string {
   return `La llave Bre-B ${LLAVE_TRANSFERENCIA} está a nombre de ${TITULAR_LLAVE} (dueño de Pizzería Horebs) ✅ Cuando transfieras, mándame el comprobante por aquí.`;
 }
 
+// "Retirarla manito" (11 dic 2026) recibió el menú sin una palabra sobre el retiro.
+export function textoRetiro(): string {
+  return `¡Claro! Puedes recoger tu pedido en la ${DIRECCION_CON_ZONA} 📍 Elige lo que quieras y te lo dejo listo 🍕`;
+}
+
 export function textoEmpleo(): string {
   return `Gracias por tu interés 🙌 Para temas de trabajo escríbenos directamente al ${TELEFONO_NEGOCIO} y te atienden.`;
 }
@@ -207,6 +214,7 @@ const TEXTOS = new Map<IntencionFija, TextoFijo>([
   ['barrio', textoBarrio],
   ['titularLlave', textoTitularLlave],
   ['empleo', textoEmpleo],
+  ['retiro', textoRetiro],
 ]);
 
 /** El texto fijo de una intención; null en las que no son un texto (menú, pedir, precios, humano). */
@@ -274,6 +282,13 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
       /\b(vacantes?|empleos?|hoja de vida|trabajadores|contratando|contratan|ofrecen trabajo|tienen trabajo)\b|\b(necesitan|buscan|requieren) (personal|empleados|gente|domiciliarios?|cocineros?|meseros?|trabajadores)\b/.test(
         t,
       ),
+  ],
+  [
+    'retiro',
+    (t) =>
+      /\b(retirar\w*|recoger\w*|recojo|(paso|voy|iria|ire) (por|a recoger)(la|lo|el|ella)?)\b/.test(
+        t,
+      ) && !tieneFormaDeDireccion(t),
   ],
   [
     'barrio',
@@ -445,6 +460,7 @@ export function detectarIntenciones(texto: string): IntencionFija[] {
   const t = normalizar(texto);
   const esApertura = t.length <= MAX_LARGO_SALUDO && esSaludo(t);
   if (esApertura || pideInformacion(t)) return ['saludo'];
+  if (esPedidoGrande(t)) return ['humano'];
   if (t.length <= MAX_LARGO_GRACIAS && GRACIAS.test(t)) return ['gracias'];
   if (esPreguntaMitad(t)) return ['mitad'];
   const corto = t.length <= MAX_LARGO_PREGUNTA;

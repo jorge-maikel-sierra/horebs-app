@@ -318,3 +318,29 @@ describe('productoPrincipal', () => {
     expect(productoPrincipal([])).toBeNull();
   });
 });
+
+describe('planificarEnvios con un chat en curso', () => {
+  it('no manda plantilla a quien escribió hace menos de 2 horas', () => {
+    const reciente = new Date(AHORA.getTime() - 30 * 60 * 1000);
+    expect(
+      planificarEnvios(
+        [cliente(['2026-12-08'])],
+        estado({ ultimaInteraccion: reciente }),
+        AHORA,
+        OPCIONES,
+      ),
+    ).toEqual([]);
+  });
+
+  it('sí la manda si el último mensaje fue hace más de 2 horas', () => {
+    const antes = new Date(AHORA.getTime() - 3 * 60 * 60 * 1000);
+    expect(
+      planificarEnvios(
+        [cliente(['2026-12-08'])],
+        estado({ ultimaInteraccion: antes }),
+        AHORA,
+        OPCIONES,
+      ),
+    ).toHaveLength(1);
+  });
+});

@@ -316,3 +316,32 @@ describe('respuestas fijas de dic 2026', () => {
     );
   });
 });
+
+describe('retiro en el local', () => {
+  it('"Retirarla manito" confirma el retiro con la dirección', () => {
+    expect(detectarIntencion('Retirarla manito')).toBe('retiro');
+    expect(textoDeIntencion('retiro', new Date())).toContain('Carrera 7');
+  });
+  it('una dirección de entrega no es un retiro', () => {
+    expect(detectarIntencion('Calle 4 # 5-53 voy a recoger')).not.toBe(
+      'retiro',
+    );
+  });
+});
+
+describe('pedidos grandes y cotizaciones', () => {
+  it.each([
+    'estoy cotizando para ver como me salen 60 porciones para el 24',
+    'Quiero 8 pizzas para el sábado',
+    'una cotización para 40 personas',
+  ])('"%s" pasa al equipo', (texto) => {
+    expect(detectarIntencion(texto)).toBe('humano');
+  });
+
+  it.each(['¿cuántas porciones trae la grande?', 'quiero 2 pizzas'])(
+    '"%s" sigue su camino normal',
+    (texto) => {
+      expect(detectarIntencion(texto)).not.toBe('humano');
+    },
+  );
+});
