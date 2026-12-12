@@ -77,7 +77,7 @@ export default function ResenasPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-4 lg:h-dvh">
+    <>
       <EncabezadoBandeja titulo="Reseñas de Google">
         <Cifra valor={conteo.para_revisar} etiqueta="por aprobar" destacada={conteo.para_revisar > 0} />
         <Cifra valor={conteo.respondida} etiqueta="respondidas" />
@@ -195,6 +195,6 @@ export default function ResenasPage() {
           )
         }
       />
-    </div>
+    </>
   );
 }

@@ -2,13 +2,11 @@
 
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Bricolage_Grotesque } from 'next/font/google';
-import NavComunidad from '@/components/comunidad/NavComunidad';
 import { useRol } from '@/lib/use-rol';
 import DialogoTiempos from './DialogoTiempos';
 import DivisorLista, { useAnchoLista } from './DivisorLista';
 import HiloConversacion from './HiloConversacion';
 import { useAhora, useConversaciones } from './hooks';
-import { usePantallaFija } from './use-pantalla-fija';
 import { IconAjustes, IconBandeja } from './iconos';
 import ListaConversaciones from './ListaConversaciones';
 import { resumir, tiempoRelativo } from './utilidades';
@@ -63,8 +61,6 @@ export default function SeguimientoPage() {
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const [tiemposAbiertos, setTiemposAbiertos] = useState(false);
   const [anchoLista, setAnchoLista] = useAnchoLista();
-  const { ref: refPantalla, alto: altoPantalla } =
-    usePantallaFija<HTMLDivElement>();
 
   const resumen = useMemo(() => resumir(conversaciones), [conversaciones]);
   const seleccionada =
@@ -73,17 +69,14 @@ export default function SeguimientoPage() {
 
   return (
     <div
-      ref={refPantalla}
-      style={altoPantalla ? { height: altoPantalla } : undefined}
-      className={`${display.variable} flex h-[calc(100dvh-4rem)] w-full min-w-0 flex-col lg:h-dvh lg:px-4 lg:pt-3 lg:pb-4`}
+      className={`${display.variable} flex min-h-0 w-full min-w-0 flex-1 flex-col`}
     >
       <header
-        className={`flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 ${
+        className={`flex-wrap items-center gap-x-4 gap-y-2 pb-3 ${
           hayHiloAbierto ? 'hidden md:flex' : 'flex'
         }`}
       >
         <h1 className="sr-only">Seguimiento del bot</h1>
-        <NavComunidad className="w-full sm:w-auto" />
         <dl className="flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none">
           <Cifra
             valor={resumen.porAtender}
@@ -138,7 +131,7 @@ export default function SeguimientoPage() {
       <section
         aria-label="Conversaciones"
         style={{ '--ancho-lista': `${anchoLista}px` } as CSSProperties}
-        className="flex min-h-0 flex-1 overflow-hidden border-t border-zinc-200 bg-white lg:rounded-2xl lg:border lg:shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+        className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
       >
         <div
           className={`min-h-0 w-full flex-col border-zinc-200 md:flex md:w-[min(var(--ancho-lista),calc(100%-22.5rem))] md:shrink-0 dark:border-zinc-800 ${

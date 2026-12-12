@@ -56,7 +56,7 @@ export default function ComentariosPage() {
   const seleccionada = publicaciones?.find((p) => p.id === seleccionId) ?? null;
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-4 lg:h-dvh">
+    <>
       <EncabezadoBandeja titulo="Comentarios de Instagram">
         <Cifra valor={total} etiqueta="sin respuesta" destacada={total > 0} />
         <Cifra valor={comentarios} etiqueta="comentarios" />
@@ -177,6 +177,6 @@ export default function ComentariosPage() {
           )
         }
       />
-    </div>
+    </>
   );
 }

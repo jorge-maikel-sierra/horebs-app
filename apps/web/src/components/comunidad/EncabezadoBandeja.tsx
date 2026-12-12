@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import NavComunidad from './NavComunidad';
 
 export function Cifra({
   valor,
@@ -24,7 +23,7 @@ export function Cifra({
   );
 }
 
-/** Título accesible, navegación entre canales y las cifras del canal. */
+/** Título accesible y las cifras del canal (la navegación vive en el layout). */
 export default function EncabezadoBandeja({
   titulo,
   children,
@@ -35,9 +34,8 @@ export default function EncabezadoBandeja({
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-3">
       <h1 className="sr-only">{titulo}</h1>
-      <NavComunidad />
       {children && (
-        <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1 lg:ml-auto">{children}</dl>
+        <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">{children}</dl>
       )}
     </header>
   );
