@@ -83,8 +83,8 @@ export default function SeguimientoPage() {
         }`}
       >
         <h1 className="sr-only">Seguimiento del bot</h1>
-        <NavComunidad />
-        <dl className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none">
+        <NavComunidad className="w-full sm:w-auto" />
+        <dl className="flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none">
           <Cifra
             valor={resumen.porAtender}
             etiqueta="esperan"
