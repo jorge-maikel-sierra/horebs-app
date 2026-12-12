@@ -1,3 +1,4 @@
+import { enChatActivo } from './chat-activo';
 import { BOTON } from './checkout-whatsapp';
 import {
   diaLocal,
@@ -183,13 +184,6 @@ export interface EnvioPlanificado {
   parametros: string[];
 }
 
-const ESTADO_VACIO: EstadoContacto = {
-  sinPromociones: false,
-  conversoConBot: false,
-  ultimaInteraccion: null,
-  envios: [],
-};
-
 function parametrosDe(
   tipo: TipoPlantilla,
   cliente: ClienteHistorial,
@@ -311,9 +305,11 @@ function contactoBloqueado(
   estado: EstadoContacto,
   hoy: string,
   opciones: OpcionesPlan,
+  ahora: Date,
 ): boolean {
   return (
     estado.sinPromociones ||
+    enChatActivo(estado, ahora) ||
     (opciones.audiencia === 'bot' && !estado.conversoConBot) ||
     estaPausado(estado) ||
     estado.envios.some((e) => diaLocal(e.fecha) === hoy)
@@ -348,7 +344,7 @@ function envioDeCliente(
   opciones: OpcionesPlan,
 ): EnvioPlanificado | null {
   const hoy = diaLocal(ahora);
-  if (contactoBloqueado(estado, hoy, opciones)) return null;
+  if (contactoBloqueado(estado, hoy, opciones, ahora)) return null;
   const elegido = tipoParaHoy(cliente, hoy);
   if (!elegido) return null;
   const def = definicion(elegido.tipo);
@@ -382,7 +378,7 @@ export function planificarEnvios(
   const plan: EnvioPlanificado[] = [];
   for (const cliente of clientes) {
     if (!cliente.telefono || vistos.has(cliente.telefono)) continue;
-    const estado = estados.get(cliente.telefono) ?? ESTADO_VACIO;
+    const estado = estados.get(cliente.telefono) ?? estadoNuevo();
     const envio = envioDeCliente(cliente, estado, ahora, opciones);
     if (!envio) continue;
     vistos.add(cliente.telefono);
