@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import ModalBase from '@/components/ModalBase';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatPrecio, formatFecha } from '@/lib/formato';
 import InventarioTabs from '@/components/InventarioTabs';
@@ -248,15 +249,42 @@ export default function InventarioComprasPage() {
       <div className="mt-6 flex justify-end">
         <button
           type="button"
-          onClick={() => setMostrarForm((v) => !v)}
+          onClick={() => setMostrarForm(true)}
           className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90"
         >
-          {mostrarForm ? 'Cancelar' : '+ Registrar factura'}
+          + Registrar factura
         </button>
       </div>
 
       {mostrarForm && (
-        <div className="mt-3 space-y-3 rounded-lg border border-[color:var(--pos-borde)] p-4">
+        <ModalBase
+          titulo="Registrar factura"
+          ancho="lg"
+          cerrarConFondo={false}
+          bloqueado={guardando}
+          onCerrar={() => setMostrarForm(false)}
+          pie={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => setMostrarForm(false)}
+                className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={crearCompra}
+                className="btn-press min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {guardando ? 'Guardando…' : 'Registrar factura'}
+              </button>
+            </div>
+          }
+        >
+        <div className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-3">
             <input
               value={proveedor}
@@ -319,7 +347,7 @@ export default function InventarioComprasPage() {
               {lineas.map((l, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[2fr_1fr_1fr_1fr_1.5fr_auto]"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-2"
                 >
                   <input
                     value={l.producto_comprado}
@@ -393,16 +421,9 @@ export default function InventarioComprasPage() {
             Subtotal: <span className="font-semibold">{formatPrecio(subtotalCalculado)}</span>
           </p>
 
-          {errorForm && <p className="text-xs text-red-600 dark:text-red-400">{errorForm}</p>}
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={crearCompra}
-            className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            {guardando ? 'Guardando…' : 'Registrar factura'}
-          </button>
+          {errorForm && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{errorForm}</p>}
         </div>
+        </ModalBase>
       )}
 
       {cargando && <CargandoSkeleton />}

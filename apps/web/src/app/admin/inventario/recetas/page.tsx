@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import ModalBase from '@/components/ModalBase';
 import { adminFetch } from '@/lib/admin-fetch';
 import InventarioTabs from '@/components/InventarioTabs';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
@@ -241,10 +242,10 @@ export default function InventarioRecetasPage() {
               <h2 className="text-lg font-semibold text-[color:var(--pos-texto)]">Subrecetas</h2>
               <button
                 type="button"
-                onClick={() => (mostrarFormSub ? cancelarFormSub() : setMostrarFormSub(true))}
+                onClick={() => setMostrarFormSub(true)}
                 className="rounded-md border px-3 py-1.5 text-xs font-semibold border-[color:var(--pos-borde)]"
               >
-                {mostrarFormSub ? 'Cancelar' : '+ Nueva subreceta'}
+                + Nueva subreceta
               </button>
             </div>
             <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">
@@ -252,7 +253,34 @@ export default function InventarioRecetasPage() {
             </p>
 
             {mostrarFormSub && (
-              <div className="mt-3 space-y-2 rounded-lg border border-[color:var(--pos-borde)] p-4">
+              <ModalBase
+                titulo={editandoSubId ? 'Editar subreceta' : 'Nueva subreceta'}
+                ancho="lg"
+                cerrarConFondo={false}
+                bloqueado={guardandoSub}
+                onCerrar={cancelarFormSub}
+                pie={
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={guardandoSub}
+                      onClick={cancelarFormSub}
+                      className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={guardandoSub}
+                      onClick={guardarSubreceta}
+                      className="btn-press min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                    >
+                      {guardandoSub ? 'Guardando…' : editandoSubId ? 'Guardar cambios' : 'Crear subreceta'}
+                    </button>
+                  </div>
+                }
+              >
+              <div className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     value={nombreSub}
@@ -320,15 +348,8 @@ export default function InventarioRecetasPage() {
                   </button>
                 </div>
                 {errorSub && <p className="text-xs text-red-600 dark:text-red-400">{errorSub}</p>}
-                <button
-                  type="button"
-                  disabled={guardandoSub}
-                  onClick={guardarSubreceta}
-                  className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                >
-                  {guardandoSub ? 'Guardando…' : editandoSubId ? 'Guardar cambios' : 'Crear subreceta'}
-                </button>
               </div>
+              </ModalBase>
             )}
 
             <ul className="mt-4 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
@@ -366,10 +387,10 @@ export default function InventarioRecetasPage() {
               <h2 className="text-lg font-semibold text-[color:var(--pos-texto)]">Recetas</h2>
               <button
                 type="button"
-                onClick={() => (mostrarFormReceta ? cancelarFormReceta() : setMostrarFormReceta(true))}
+                onClick={() => setMostrarFormReceta(true)}
                 className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
               >
-                {mostrarFormReceta ? 'Cancelar' : '+ Nueva receta'}
+                + Nueva receta
               </button>
             </div>
             <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">
@@ -377,7 +398,34 @@ export default function InventarioRecetasPage() {
             </p>
 
             {mostrarFormReceta && (
-              <div className="mt-3 space-y-2 rounded-lg border border-[color:var(--pos-borde)] p-4">
+              <ModalBase
+                titulo={editandoRecetaId ? 'Editar receta' : 'Nueva receta'}
+                ancho="lg"
+                cerrarConFondo={false}
+                bloqueado={guardandoReceta}
+                onCerrar={cancelarFormReceta}
+                pie={
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={guardandoReceta}
+                      onClick={cancelarFormReceta}
+                      className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={guardandoReceta}
+                      onClick={guardarReceta}
+                      className="btn-press min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                    >
+                      {guardandoReceta ? 'Guardando…' : editandoRecetaId ? 'Guardar cambios' : 'Crear receta'}
+                    </button>
+                  </div>
+                }
+              >
+              <div className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-3">
                   <input
                     value={nombreReceta}
@@ -508,15 +556,8 @@ export default function InventarioRecetasPage() {
                 </div>
 
                 {errorReceta && <p className="text-xs text-red-600 dark:text-red-400">{errorReceta}</p>}
-                <button
-                  type="button"
-                  disabled={guardandoReceta}
-                  onClick={guardarReceta}
-                  className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                >
-                  {guardandoReceta ? 'Guardando…' : editandoRecetaId ? 'Guardar cambios' : 'Crear receta'}
-                </button>
               </div>
+              </ModalBase>
             )}
 
             <ul className="mt-4 divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">

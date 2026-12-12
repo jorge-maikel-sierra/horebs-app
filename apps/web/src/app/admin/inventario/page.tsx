@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatCantidad, formatFecha, type UnidadMedida } from '@/lib/formato';
+import ModalBase from '@/components/ModalBase';
 import InventarioTabs from '@/components/InventarioTabs';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import { leerErrorApi } from '@/lib/error-api';
@@ -156,6 +157,7 @@ export default function InventarioInsumosPage() {
     }
   }
 
+  const ajustando = insumos.find((i) => i.id === ajustandoId) ?? null;
   const stockBajoCount = insumos.filter((i) => i.stock_actual_g <= i.stock_minimo_g).length;
   const stockNegativoCount = insumos.filter((i) => i.stock_actual_g < 0).length;
 
@@ -339,78 +341,80 @@ export default function InventarioInsumosPage() {
                       </button>
                     </td>
                   </tr>
-                  {ajustandoId === i.id && (
-                    <tr className="border-t border-[color:var(--pos-borde)]">
-                      <td colSpan={8} className="bg-[color:var(--pos-fondo)] px-2 py-3">
-                        <div className="flex flex-wrap items-end gap-2">
-                          <div>
-                            <label className="block text-xs text-[color:var(--pos-secundario)]">Tipo</label>
-                            <select
-                              value={ajuste.tipo}
-                              onChange={(e) =>
-                                setAjuste((a) => ({ ...a, tipo: e.target.value as 'ajuste' | 'merma' }))
-                              }
-                              className="rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
-                            >
-                              <option value="ajuste">Ajuste (conteo físico)</option>
-                              <option value="merma">Merma (pérdida/daño)</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-xs text-[color:var(--pos-secundario)]">
-                              {ajuste.tipo === 'merma'
-                                ? `Cantidad perdida (${i.unidad_medida})`
-                                : `Cantidad (+/-, ${i.unidad_medida})`}
-                            </label>
-                            <input
-                              type="number"
-                              value={ajuste.cantidad}
-                              onChange={(e) => setAjuste((a) => ({ ...a, cantidad: e.target.value }))}
-                              placeholder={ajuste.tipo === 'merma' ? '50' : '-50 o 50'}
-                              className="w-32 rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
-                            />
-                          </div>
-                          <div className="min-w-[220px] flex-1">
-                            <label className="block text-xs text-[color:var(--pos-secundario)]">Motivo</label>
-                            <input
-                              value={ajuste.motivo}
-                              onChange={(e) => setAjuste((a) => ({ ...a, motivo: e.target.value }))}
-                              placeholder={
-                                ajuste.tipo === 'merma'
-                                  ? 'Ej: se cayó una bolsa en la cocina'
-                                  : 'Ej: conteo físico de fin de mes'
-                              }
-                              className="w-full rounded-md border px-2 py-1.5 text-sm border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]"
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            disabled={guardandoAjuste}
-                            onClick={() => guardarAjuste(i.id)}
-                            className="rounded-md bg-[color:var(--pos-primario)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                          >
-                            {guardandoAjuste ? 'Guardando…' : 'Registrar'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAjustandoId(null)}
-                            className="rounded-md border px-3 py-1.5 text-xs border-[color:var(--pos-borde)]"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                        {errorAjuste && (
-                          <p className="mt-2 text-xs text-red-600 dark:text-red-400">{errorAjuste}</p>
-                        )}
-                      </td>
-                    </tr>
-                  )}
                 </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
+      {ajustando && (
+        <ModalBase
+          titulo={`Ajustar ${ajustando.nombre}`}
+          subtitulo={`Stock actual: ${formatCantidad(ajustando.stock_actual_g, ajustando.unidad_medida)}`}
+          ancho="sm"
+          cerrarConFondo={false}
+          bloqueado={guardandoAjuste}
+          onCerrar={() => setAjustandoId(null)}
+          pie={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAjustandoId(null)}
+                disabled={guardandoAjuste}
+                className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={guardandoAjuste}
+                onClick={() => guardarAjuste(ajustando.id)}
+                className="btn-press min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {guardandoAjuste ? 'Guardando…' : 'Registrar'}
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[color:var(--pos-secundario)]">Tipo</label>
+              <select
+                value={ajuste.tipo}
+                onChange={(e) => setAjuste((a) => ({ ...a, tipo: e.target.value as 'ajuste' | 'merma' }))}
+                className="h-10 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm"
+              >
+                <option value="ajuste">Ajuste (conteo físico)</option>
+                <option value="merma">Merma (pérdida/daño)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[color:var(--pos-secundario)]">
+                {ajuste.tipo === 'merma'
+                  ? `Cantidad perdida (${ajustando.unidad_medida})`
+                  : `Cantidad (+/-, ${ajustando.unidad_medida})`}
+              </label>
+              <input
+                type="number"
+                value={ajuste.cantidad}
+                onChange={(e) => setAjuste((a) => ({ ...a, cantidad: e.target.value }))}
+                placeholder={ajuste.tipo === 'merma' ? '50' : '-50 o 50'}
+                className="h-10 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[color:var(--pos-secundario)]">Motivo</label>
+              <input
+                value={ajuste.motivo}
+                onChange={(e) => setAjuste((a) => ({ ...a, motivo: e.target.value }))}
+                placeholder={ajuste.tipo === 'merma' ? 'Ej: se cayó una bolsa en la cocina' : 'Ej: conteo físico de fin de mes'}
+                className="h-10 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm"
+              />
+            </div>
+            {errorAjuste && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{errorAjuste}</p>}
+          </div>
+        </ModalBase>
+      )}
     </div>
   );
 }
