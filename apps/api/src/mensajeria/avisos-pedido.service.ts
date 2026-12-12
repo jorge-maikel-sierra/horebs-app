@@ -1,7 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import type { PedidoParaAvisoDto } from '../pedidos/pedidos.tipos';
-import { dentroDeLaVentana, textoAvisoEstado, waId } from './avisos-pedido';
+import {
+  dentroDeLaVentana,
+  hayIncidenteReciente,
+  textoAvisoEstado,
+  waId,
+} from './avisos-pedido';
 import { AvisoEquipoService } from './aviso-equipo.service';
 import { ConversacionesService } from './conversaciones.service';
 import { MetaGraphService } from './meta-graph.service';
@@ -51,7 +56,10 @@ export class AvisosPedidoService {
     if (!pedido || !pedido.telefono) return;
     const canalesValidos: string[] = ['whatsapp', 'messenger', 'instagram'];
     if (!canalesValidos.includes(pedido.canal)) return;
-    const texto = textoAvisoEstado(pedido);
+    const texto = textoAvisoEstado(
+      pedido,
+      pedido.estado === 'entregado' && (await this.huboIncidente(pedido)),
+    );
     if (!texto) return;
 
     if (pedido.canal === 'whatsapp') {
@@ -59,6 +67,27 @@ export class AvisosPedidoService {
       return;
     }
     await this.enviarAvisoSocial(pedidoId, pedido, texto);
+  }
+
+  /** El chat del cliente tiene una imagen o una queja reciente: no se le pide la reseña. */
+  private async huboIncidente(pedido: PedidoParaAvisoDto): Promise<boolean> {
+    const canal = pedido.canal as CanalMensajeria;
+    const ventana =
+      canal === 'whatsapp'
+        ? await this.conversaciones.obtenerVentana(
+            canal,
+            waId(pedido.telefono ?? ''),
+          )
+        : await this.conversaciones.obtenerVentanaPorTelefono(
+            canal,
+            pedido.telefono ?? '',
+          );
+    if (!ventana) return false;
+    // Sin poder leer el chat se avisa igual: la reseña no vale un aviso perdido.
+    const mensajes = await this.conversaciones
+      .listarMensajes(ventana.conversacionId)
+      .catch(() => []);
+    return hayIncidenteReciente(mensajes, new Date());
   }
 
   private async enviarAvisoWhatsapp(

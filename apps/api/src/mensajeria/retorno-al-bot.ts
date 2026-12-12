@@ -37,3 +37,22 @@ export function tocaVolverAlBot(
     )
   );
 }
+
+export const MINUTOS_SILENCIO_TRAS_EQUIPO = 10;
+
+/**
+ * El equipo le escribió al cliente hace menos de 10 minutos: el bot no habla
+ * encima aunque el chat siga en `bot` (alguien lo devolvió desde el panel). El
+ * 10 y 11 dic 2026 el bot mandó menú y precios mientras una persona agendaba
+ * el pedido, y una clienta canceló.
+ */
+export function equipoAtendiendoAhora(
+  mensajes: MensajeRetorno[],
+  ahora: Date,
+): boolean {
+  const desde = ahora.getTime() - MINUTOS_SILENCIO_TRAS_EQUIPO * MS_POR_MINUTO;
+  return mensajes.some(
+    (m) =>
+      m.direccion === 'saliente_humano' && Date.parse(m.created_at) >= desde,
+  );
+}
