@@ -460,6 +460,26 @@ describe('RespuestaFijaWhatsappService', () => {
     expect(equipo.derivar).toHaveBeenCalledWith(CTX);
   });
 
+  it('quien dice que va a retirar recibe la confirmación y el menú', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Retirarla manito');
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('recoger tu pedido'),
+    );
+    expect(envios.catalogo).toHaveBeenCalledTimes(1);
+  });
+
+  it('un segundo "gracias" seguido no repite el "con gusto"', async () => {
+    const { servicio, envios } = crearServicio([
+      '¡Con gusto! 🍕 Aquí estoy si se te antoja algo.',
+    ]);
+
+    await expect(servicio.atender(CTX, 'Gracias')).resolves.toBe(true);
+    expect(envios.texto).not.toHaveBeenCalled();
+  });
+
   describe('preguntas sugeridas del anuncio', () => {
     afterEach(() => jest.useRealTimers());
 
