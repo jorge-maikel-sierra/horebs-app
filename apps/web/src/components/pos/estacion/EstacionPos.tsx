@@ -14,6 +14,7 @@ import ModalBase from '@/components/ModalBase';
 import EstacionShell from '@/components/pos/estacion/EstacionShell';
 import CatalogoPos from '@/components/pos/estacion/CatalogoPos';
 import ConfiguradorPizza, { ElegirVariante } from '@/components/pos/estacion/ConfiguradorPizza';
+import AvisoRecuperado from '@/components/pos/estacion/AvisoRecuperado';
 import CarritoPos, { type SaldoPuntos } from '@/components/pos/estacion/CarritoPos';
 import ModalCobro, { type PagoConfirmado } from '@/components/pos/estacion/ModalCobro';
 
@@ -183,12 +184,7 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           <button type="button" onClick={() => setErrorCobro(null)} className="min-h-9 rounded-lg px-3 hover:bg-white/60">Cerrar</button>
         </div>
       )}
-      {pedido.recuperado && (
-        <div role="status" className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm text-[color:var(--pos-aviso)]">
-          <span>Recuperamos el pedido que dejaste a medias.</span>
-          <button type="button" onClick={pedido.descartarAviso} className="min-h-9 rounded-lg px-3 font-semibold hover:bg-white/60">Entendido</button>
-        </div>
-      )}
+      {pedido.recuperado && <AvisoRecuperado onCerrar={pedido.descartarAviso} />}
       <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
         <CatalogoPos productos={productos} categorias={categorias} cargando={cargando} error={errorCatalogo} onElegir={elegirProducto} onNuevoPedido={() => (lineas.length ? setConfirmarVaciar(true) : pedido.vaciar())} />
         <div className="hidden h-full min-h-0 md:block">

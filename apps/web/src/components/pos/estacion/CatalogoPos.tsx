@@ -5,10 +5,8 @@ import Image from 'next/image';
 import { formatPrecio } from '@/lib/formato';
 import {
   FILTROS_CATEGORIA,
-  TAMANOS,
   coincideBusqueda,
   coincideFiltro,
-  esPizza,
   nombreAdicional,
   esAdicional,
   nombreCorto,
@@ -96,7 +94,6 @@ export default function CatalogoPos({
 }) {
   const [q, setQ] = useState('');
   const [filtro, setFiltro] = useState<FiltroCategoria>('todas');
-  const [tamano, setTamano] = useState<Tamano | 'todos'>('todos');
   const buscador = useRef<HTMLInputElement>(null);
 
   // Atajo: "/" o Ctrl/⌘+K enfocan el buscador sin soltar el mouse.
@@ -115,52 +112,38 @@ export default function CatalogoPos({
   const visibles = useMemo(
     () =>
       productos.filter(
-        (p) =>
-          coincideFiltro(p, filtro, categorias) &&
-          coincideBusqueda(p, q) &&
-          // El filtro de tamaño solo aplica a lo que tiene tamaños (pizzas, adicionales).
-          (tamano === 'todos' || p.variantes.some((v) => v.nombre === tamano)),
+        (p) => coincideFiltro(p, filtro, categorias) && coincideBusqueda(p, q),
       ),
-    [productos, categorias, filtro, q, tamano],
+    [productos, categorias, filtro, q],
   );
 
   return (
     <section aria-label="Catálogo" className="flex h-full min-w-0 flex-col">
-      <div className="space-y-3 p-4 pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold">Nueva venta</h2>
-            <p className="text-sm text-[color:var(--pos-secundario)]">Selecciona productos para agregar al pedido.</p>
-          </div>
+      <div className="space-y-2 p-4 pb-2">
+        <div className="flex items-center gap-2">
+          <label className="block min-w-0 flex-1">
+            <span className="sr-only">Buscar pizza, bebida o producto</span>
+            <input
+              ref={buscador}
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Buscar producto…  ( / )"
+              className="h-11 w-full rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base outline-none focus:border-[color:var(--pos-primario)] focus:ring-2 focus:ring-[color:var(--pos-suave)]"
+            />
+          </label>
           <button
             type="button"
             onClick={onNuevoPedido}
-            className="min-h-11 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold hover:bg-[color:var(--pos-fondo)] focus-visible:outline-2 focus-visible:outline-[color:var(--pos-primario)]"
+            className="min-h-11 shrink-0 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold hover:bg-[color:var(--pos-fondo)] focus-visible:outline-2 focus-visible:outline-[color:var(--pos-primario)]"
           >
             + Nuevo pedido
           </button>
         </div>
-        <label className="block">
-          <span className="sr-only">Buscar pizza, bebida o producto</span>
-          <input
-            ref={buscador}
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar pizza, bebida o producto…  ( / )"
-            className="h-12 w-full rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base outline-none focus:border-[color:var(--pos-primario)] focus:ring-2 focus:ring-[color:var(--pos-suave)]"
-          />
-        </label>
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Categorías">
-          {FILTROS_CATEGORIA.map((f) => (
-            <Chip key={f.id} activo={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.etiqueta}</Chip>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Tamaños">
-            <Chip activo={tamano === 'todos'} onClick={() => setTamano('todos')}>Todos</Chip>
-            {TAMANOS.map((t) => (
-              <Chip key={t} activo={tamano === t} onClick={() => setTamano(t)}>{t}</Chip>
+        <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto" role="group" aria-label="Categorías">
+            {FILTROS_CATEGORIA.map((f) => (
+              <Chip key={f.id} activo={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.etiqueta}</Chip>
             ))}
           </div>
           <p className="shrink-0 text-xs text-[color:var(--pos-secundario)]" aria-live="polite">{visibles.length} productos</p>
@@ -182,7 +165,7 @@ export default function CatalogoPos({
           <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
             {visibles.map((p) => (
               <li key={p.id} className="flex">
-                <Tarjeta p={p} tamano={esPizza(p) || esAdicional(p) ? tamano : 'todos'} onElegir={onElegir} />
+                <Tarjeta p={p} tamano="todos" onElegir={onElegir} />
               </li>
             ))}
           </ul>
