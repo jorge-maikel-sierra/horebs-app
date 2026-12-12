@@ -10,6 +10,8 @@ export type AlertasAdmin = {
   pedidosActivos: number;
   stockBajo: number;
   whatsappEsperando: number;
+  /** Lo que espera al equipo de comunidad: chats derivados + reseñas por aprobar. */
+  comunidad: number;
   /** Pedidos del bot de WhatsApp todavía sin confirmar. */
   pedidosWhatsappPendientes: number;
   /** Último aviso de pedido nuevo: cuántos entraron y cuándo (para el toast). */
@@ -22,6 +24,7 @@ const VACIAS: AlertasAdmin = {
   pedidosActivos: 0,
   stockBajo: 0,
   whatsappEsperando: 0,
+  comunidad: 0,
   pedidosWhatsappPendientes: 0,
   pedidoNuevo: null,
 };
@@ -74,7 +77,7 @@ export function useAlertasAdmin(): AlertasAdmin {
     let previo: number | null = null;
 
     async function cargar() {
-      const [pedidos, insumos, conversaciones] = await Promise.all([
+      const [pedidos, insumos, conversaciones, resenas] = await Promise.all([
         conPedidos
           ? leerLista<{ estado: string; canal: string }>('/admin/pedidos')
           : [],
@@ -84,6 +87,7 @@ export function useAlertasAdmin(): AlertasAdmin {
         conSeguimiento
           ? leerLista<{ estado: string }>('/admin/seguimiento/conversaciones')
           : [],
+        leerLista<unknown>('/admin/resenas?estado=para_revisar'),
       ]);
 
       const pedidosActivos = pedidos.filter(
@@ -111,6 +115,7 @@ export function useAlertasAdmin(): AlertasAdmin {
         pedidosActivos,
         stockBajo: insumos.length,
         whatsappEsperando,
+        comunidad: whatsappEsperando + resenas.length,
         pedidosWhatsappPendientes,
         pedidoNuevo:
           nuevos > 0

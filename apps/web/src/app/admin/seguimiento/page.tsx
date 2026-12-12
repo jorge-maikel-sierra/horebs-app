@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Bricolage_Grotesque } from 'next/font/google';
+import NavComunidad from '@/components/comunidad/NavComunidad';
 import { useRol } from '@/lib/use-rol';
 import DialogoTiempos from './DialogoTiempos';
 import DivisorLista, { useAnchoLista } from './DivisorLista';
@@ -77,15 +78,13 @@ export default function SeguimientoPage() {
       className={`${display.variable} flex h-[calc(100dvh-4rem)] w-full min-w-0 flex-col lg:h-dvh lg:px-4 lg:pt-3 lg:pb-4`}
     >
       <header
-        className={`items-center gap-x-4 gap-y-1 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 ${
+        className={`flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 ${
           hayHiloAbierto ? 'hidden md:flex' : 'flex'
         }`}
       >
-        {/* En celular la barra del panel ya muestra el título. */}
-        <h1 className="sr-only text-xl leading-none font-semibold tracking-tight whitespace-nowrap text-zinc-900 [font-family:var(--font-display)] lg:not-sr-only dark:text-zinc-50">
-          Seguimiento del bot
-        </h1>
-        <dl className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none lg:border-l lg:border-zinc-300 lg:pl-4 dark:lg:border-zinc-700">
+        <h1 className="sr-only">Seguimiento del bot</h1>
+        <NavComunidad />
+        <dl className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none">
           <Cifra
             valor={resumen.porAtender}
             etiqueta="esperan"

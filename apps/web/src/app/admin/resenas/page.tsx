@@ -1,148 +1,47 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Bandeja from '@/components/comunidad/Bandeja';
+import EncabezadoBandeja, { Cifra } from '@/components/comunidad/EncabezadoBandeja';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import { adminFetch } from '@/lib/admin-fetch';
+import { avisarCambioComunidad } from '@/lib/comunidad';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatFecha } from '@/lib/formato';
-
-type Estado = 'pendiente' | 'para_revisar' | 'respondida' | 'descartada' | 'error';
-
-type Resena = {
-  id: string;
-  autor: string | null;
-  estrellas: number;
-  comentario: string | null;
-  creada_en: string;
-  estado: Estado;
-  respuesta: string | null;
-  respondida_en: string | null;
-  error: string | null;
-};
-
-const FILTROS: { valor: Estado | 'todas'; etiqueta: string }[] = [
-  { valor: 'para_revisar', etiqueta: 'Para aprobar' },
-  { valor: 'pendiente', etiqueta: 'Borradores' },
-  { valor: 'error', etiqueta: 'Con error' },
-  { valor: 'respondida', etiqueta: 'Respondidas' },
-  { valor: 'todas', etiqueta: 'Todas' },
-];
-
-const ETIQUETA_ESTADO: Record<Estado, string> = {
-  para_revisar: 'Para aprobar',
-  pendiente: 'Borrador',
-  respondida: 'Respondida',
-  descartada: 'Descartada',
-  error: 'Error al publicar',
-};
+import DetalleResena from './DetalleResena';
+import { ETIQUETA_ESTADO, FILTROS, type Estado, type Resena } from './tipos';
 
 const ANILLO =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
 
 function Estrellas({ n }: { n: number }) {
   return (
-    <span aria-label={`${n} de 5 estrellas`} className="text-brand-orange">
+    <span aria-label={`${n} de 5 estrellas`} className="shrink-0 text-sm text-brand-orange">
       {'★'.repeat(n)}
       <span className="text-zinc-300 dark:text-zinc-700">{'★'.repeat(5 - n)}</span>
     </span>
   );
 }
 
-function TarjetaResena({ r, onCambio }: { r: Resena; onCambio: () => void }) {
-  const [texto, setTexto] = useState(r.respuesta ?? '');
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const editable = r.estado !== 'descartada';
-
-  async function enviar(estado: 'respondida' | 'descartada') {
-    setEnviando(true);
-    setError(null);
-    try {
-      const res = await adminFetch(`/admin/resenas/${r.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(estado === 'respondida' ? { estado, respuesta: texto } : { estado }),
-      });
-      if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo guardar.'));
-      onCambio();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar.');
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <li className="p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Estrellas n={r.estrellas} />
-        <p className="font-semibold text-zinc-900 dark:text-zinc-50">{r.autor ?? 'Anónimo'}</p>
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">{formatFecha(r.creada_en)}</p>
-        <span className="ml-auto rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-          {ETIQUETA_ESTADO[r.estado]}
-        </span>
-      </div>
-      <p className="mt-2 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
-        {r.comentario ?? <em className="text-zinc-600 dark:text-zinc-400">Sin comentario</em>}
-      </p>
-      {editable && (
-        <label className="mt-3 block">
-          <span className="text-xs font-semibold tracking-wide text-zinc-600 uppercase dark:text-zinc-400">
-            Respuesta pública
-          </span>
-          <textarea
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            rows={3}
-            maxLength={3000}
-            className={`mt-1 w-full rounded-lg border border-zinc-300 bg-white p-3 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
-          />
-        </label>
-      )}
-      {r.error && r.estado === 'error' && (
-        <p className="mt-1 text-xs text-red-600 dark:text-red-400">{r.error}</p>
-      )}
-      {editable && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void enviar('respondida')}
-            disabled={enviando || !texto.trim()}
-            className={`min-h-11 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900 ${ANILLO}`}
-          >
-            {enviando ? 'Publicando…' : r.estado === 'respondida' ? 'Actualizar en Google' : 'Publicar en Google'}
-          </button>
-          {r.estado !== 'respondida' && (
-            <button
-              type="button"
-              onClick={() => void enviar('descartada')}
-              disabled={enviando}
-              className={`min-h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-700 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 ${ANILLO}`}
-            >
-              No responder
-            </button>
-          )}
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      )}
-    </li>
-  );
+async function pedir(estado: Estado | 'todas'): Promise<Resena[]> {
+  const ruta = estado === 'todas' ? '/admin/resenas' : `/admin/resenas?estado=${estado}`;
+  const res = await adminFetch(ruta);
+  if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudieron cargar las reseñas.'));
+  return (await res.json()) as Resena[];
 }
 
 export default function ResenasPage() {
   const [filtro, setFiltro] = useState<Estado | 'todas'>('para_revisar');
+  const [todas, setTodas] = useState<Resena[] | null>(null);
   const [resenas, setResenas] = useState<Resena[] | null>(null);
+  const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
-      const ruta = filtro === 'todas' ? '/admin/resenas' : `/admin/resenas?estado=${filtro}`;
-      const res = await adminFetch(ruta);
-      if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudieron cargar las reseñas.'));
-      setResenas((await res.json()) as Resena[]);
+      const [general, lista] = await Promise.all([pedir('todas'), filtro === 'todas' ? null : pedir(filtro)]);
+      setTodas(general);
+      setResenas(lista ?? general);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las reseñas.');
@@ -154,58 +53,148 @@ export default function ResenasPage() {
     return () => clearTimeout(id);
   }, [cargar]);
 
-  return (
-    <div className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-8">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Reseñas de Google
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-          Las de 1 a 3 estrellas esperan aquí: revisa el borrador, ajústalo si hace falta y
-          publícalo. Las de 4 y 5 se responden solas cuando la publicación automática está
-          activa; mientras tanto quedan en Borradores. La respuesta es pública en Google.
-        </p>
-      </header>
+  const conteo = useMemo(() => {
+    const c: Record<Estado, number> = { para_revisar: 0, pendiente: 0, respondida: 0, descartada: 0, error: 0 };
+    for (const r of todas ?? []) c[r.estado] += 1;
+    return c;
+  }, [todas]);
+  const promedio = useMemo(() => {
+    const conNota = todas ?? [];
+    if (conNota.length === 0) return null;
+    return (conNota.reduce((s, r) => s + r.estrellas, 0) / conNota.length).toFixed(1);
+  }, [todas]);
 
-      <div role="tablist" aria-label="Filtrar reseñas" className="mt-6 flex flex-wrap gap-2">
-        {FILTROS.map((f) => (
-          <button
-            key={f.valor}
-            type="button"
-            role="tab"
-            aria-selected={filtro === f.valor}
-            onClick={() => {
-              setResenas(null);
-              setFiltro(f.valor);
-            }}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium ${ANILLO} ${
-              filtro === f.valor
-                ? 'btn-gradient text-white'
-                : 'border border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300'
-            }`}
-          >
-            {f.etiqueta}
-          </button>
-        ))}
+  const seleccionada = resenas?.find((r) => r.id === seleccionId) ?? null;
+
+  /** Tras publicar o descartar salta a la siguiente de la lista, sin volver a buscarla. */
+  function alResolver(id: string) {
+    const lista = resenas ?? [];
+    const i = lista.findIndex((r) => r.id === id);
+    const siguiente = lista[i + 1] ?? lista[i - 1] ?? null;
+    setSeleccionId(siguiente && siguiente.id !== id ? siguiente.id : null);
+    void cargar();
+    avisarCambioComunidad();
+  }
+
+  return (
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-4 lg:h-dvh">
+      <EncabezadoBandeja titulo="Reseñas de Google">
+        <Cifra valor={conteo.para_revisar} etiqueta="por aprobar" destacada={conteo.para_revisar > 0} />
+        <Cifra valor={conteo.respondida} etiqueta="respondidas" />
+        <Cifra valor={promedio ? `${promedio} ★` : '—'} etiqueta="promedio" />
+      </EncabezadoBandeja>
+
+      <div role="tablist" aria-label="Filtrar reseñas" className="flex flex-wrap gap-1.5 pb-3">
+        {FILTROS.map((f) => {
+          const n = f.valor === 'todas' ? (todas?.length ?? 0) : conteo[f.valor];
+          return (
+            <button
+              key={f.valor}
+              type="button"
+              role="tab"
+              aria-selected={filtro === f.valor}
+              onClick={() => {
+                setResenas(null);
+                setSeleccionId(null);
+                setFiltro(f.valor);
+              }}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${ANILLO} ${
+                filtro === f.valor
+                  ? 'bg-[color:var(--pos-primario)] text-white'
+                  : 'border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)]'
+              }`}
+            >
+              {f.etiqueta}
+              {todas && <span className="text-xs tabular-nums opacity-80">{n}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {error && (
-        <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
+        <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
           {error}
         </p>
       )}
 
-      {!resenas ? (
-        <CargandoSkeleton filas={4} />
-      ) : resenas.length === 0 ? (
-        <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">No hay reseñas en esta lista.</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
-          {resenas.map((r) => (
-            <TarjetaResena key={`${r.id}-${r.estado}`} r={r} onCambio={() => void cargar()} />
-          ))}
-        </ul>
-      )}
+      <Bandeja
+        etiqueta="Reseñas"
+        hayDetalle={seleccionada !== null}
+        lista={
+          !resenas ? (
+            <div className="p-3">
+              <CargandoSkeleton filas={4} />
+            </div>
+          ) : resenas.length === 0 ? (
+            <p className="p-6 text-center text-sm text-[color:var(--pos-secundario)]">
+              No hay reseñas en esta lista.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[color:var(--pos-borde)]">
+              {resenas.map((r) => (
+                <li key={`${r.id}-${r.estado}`}>
+                  <button
+                    type="button"
+                    onClick={() => setSeleccionId(r.id)}
+                    aria-current={r.id === seleccionId ? 'true' : undefined}
+                    className={`block min-h-14 w-full px-4 py-3 text-left ${ANILLO} ${
+                      r.id === seleccionId ? 'bg-[color:var(--pos-suave)]' : 'hover:bg-[color:var(--pos-fondo)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Estrellas n={r.estrellas} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.autor ?? 'Anónimo'}</span>
+                      <span className="shrink-0 text-xs text-[color:var(--pos-secundario)]">
+                        {formatFecha(r.creada_en)}
+                      </span>
+                    </span>
+                    <span className="mt-1 line-clamp-2 text-sm text-[color:var(--pos-secundario)]">
+                      {r.comentario ?? 'Sin comentario'}
+                    </span>
+                    <span
+                      className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                        r.estado === 'error'
+                          ? 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]'
+                          : r.estado === 'para_revisar'
+                            ? 'bg-[color:var(--pos-aviso-suave)] text-[color:var(--pos-aviso)]'
+                            : 'bg-[color:var(--pos-skeleton)] text-[color:var(--pos-secundario)]'
+                      }`}
+                    >
+                      {ETIQUETA_ESTADO[r.estado]}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        detalle={
+          seleccionada ? (
+            <DetalleResena
+              key={`${seleccionada.id}-${seleccionada.estado}`}
+              r={seleccionada}
+              onVolver={() => setSeleccionId(null)}
+              onResuelta={() => alResolver(seleccionada.id)}
+              onCambio={() => {
+                void cargar();
+                avisarCambioComunidad();
+              }}
+            />
+          ) : (
+            <div className="hidden flex-1 flex-col items-center justify-center gap-2 p-10 text-center lg:flex">
+              <p className="text-lg font-semibold">
+                {conteo.para_revisar > 0
+                  ? `${conteo.para_revisar} ${conteo.para_revisar === 1 ? 'reseña espera' : 'reseñas esperan'} tu aprobación`
+                  : 'Ninguna reseña espera aprobación'}
+              </p>
+              <p className="max-w-sm text-sm text-[color:var(--pos-secundario)]">
+                Elige una de la lista. Las de 1 a 3 estrellas llegan aquí con un borrador; las de 4 y 5
+                se responden solas cuando la publicación automática está activa. La respuesta es pública en Google.
+              </p>
+            </div>
+          )
+        }
+      />
     </div>
   );
 }

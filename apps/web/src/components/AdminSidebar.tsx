@@ -36,7 +36,6 @@ import {
   IconPanel,
   IconPedidos,
   IconPos,
-  IconResenas,
   IconSeguimiento,
   IconUsuarios,
 } from '@/components/admin-iconos';
@@ -277,6 +276,10 @@ type NavItem = {
   badgeKey?: Exclude<keyof AlertasAdmin, 'pedidoNuevo'>;
   /** Si el módulo se apaga en Configuración, el ítem desaparece del menú. */
   modulo?: ModuloId;
+  /** Otras rutas que también lo dejan activo (varias pantallas, un solo ítem). */
+  tambien?: string[];
+  /** A dónde lleva si su módulo está apagado pero todavía tiene pantallas útiles. */
+  sinModulo?: string;
   /** Subenlaces: el ítem pasa a ser un grupo desplegable. */
   hijos?: RutaMarketing[];
 };
@@ -321,14 +324,15 @@ const NAV_GENERAL: NavItem[] = [
     modulo: 'nomina',
   },
   {
+    // Chats del bot, reseñas de Google y comentarios de Instagram: una sola
+    // entrada; las tres pantallas se cambian desde su propio encabezado.
     href: '/admin/seguimiento',
-    label: 'Seguimiento del bot',
+    label: 'Comunidad',
     icon: IconSeguimiento,
-    badgeKey: 'whatsappEsperando',
-    modulo: 'seguimiento',
+    badgeKey: 'comunidad',
+    tambien: ['/admin/resenas', '/admin/comentarios'],
+    sinModulo: '/admin/resenas',
   },
-  { href: '/admin/resenas', label: 'Reseñas de Google', icon: IconResenas },
-  { href: '/admin/comentarios', label: 'Comentarios de Instagram', icon: IconSeguimiento },
 ];
 
 const NAV_ADMIN: NavItem[] = [
@@ -347,9 +351,9 @@ const NAV_ADMIN: NavItem[] = [
 /** Nombre de la sección abierta, para la barra de teléfono. */
 function tituloSeccion(pathname: string): string {
   const coincidencias = [...NAV_GENERAL, ...NAV_ADMIN].filter((item) =>
-    item.exacto
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(`${item.href}/`),
+    [item.href, ...(item.tambien ?? [])].some((h) =>
+      item.exacto ? pathname === h : pathname === h || pathname.startsWith(`${h}/`),
+    ),
   );
   // La ruta más larga gana: /admin/clientes/123 es "Clientes", no "Panel".
   const mejor = coincidencias.sort((a, b) => b.href.length - a.href.length)[0];
@@ -424,12 +428,15 @@ function SidebarContenido({
   onCerrarSesion: () => void;
 }) {
   const { activo: moduloActivo } = useModulos();
-  const visible = (item: NavItem) => !item.modulo || moduloActivo(item.modulo);
+  const visible = (item: NavItem) =>
+    !item.modulo || moduloActivo(item.modulo);
+  const destino = (item: NavItem) =>
+    item.sinModulo && !moduloActivo('seguimiento') ? { ...item, href: item.sinModulo } : item;
 
   function esActivo(item: NavItem) {
-    return item.exacto
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return [item.href, ...(item.tambien ?? [])].some((h) =>
+      item.exacto ? pathname === h : pathname === h || pathname.startsWith(`${h}/`),
+    );
   }
 
   return (
@@ -476,7 +483,7 @@ function SidebarContenido({
             </p>
           )}
           <div className={`space-y-1 ${colapsado ? '' : 'mt-2'}`}>
-            {NAV_GENERAL.filter(visible).map((item) => (
+            {NAV_GENERAL.filter(visible).map(destino).map((item) => (
               <NavLink
                 key={item.href}
                 item={item}
