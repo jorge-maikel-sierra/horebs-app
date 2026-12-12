@@ -5,6 +5,7 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatPrecio } from '@/lib/formato';
 import type { TurnoDto } from '@/lib/pos/turno';
+import ModalBase from '@/components/ModalBase';
 import type { PedidoAdmin } from '@/components/pedidos/tipos';
 
 type Resumen = {
@@ -179,11 +180,11 @@ function Contenido() {
           <h2 className="text-2xl font-bold">Caja y arqueo</h2>
           <p className="text-sm text-[color:var(--pos-secundario)]">Control de efectivo y pagos del turno</p>
         </div>
-        {turno && !cerrando && (
-          <button type="button" onClick={() => setCerrando(true)} className={BOTON}>Cerrar caja</button>
+        {turno && (
+          <button type="button" onClick={() => { setError(null); setCerrando(true); }} className={BOTON}>Cerrar caja</button>
         )}
       </div>
-      {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
+      {error && !cerrando && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
 
       {cierre && (
         <section className="rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
@@ -228,15 +229,30 @@ function Contenido() {
             filas={cierres.map((c) => [hora(c.cerrado_en), c.monto_final_contado === null ? '—' : formatPrecio(c.monto_final_contado), formatPrecio(c.monto_esperado_efectivo), c.diferencia_caja === null ? '—' : formatPrecio(c.diferencia_caja)])}
           />
           {cerrando && (
-            <form onSubmit={cerrar} className="space-y-3 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-              <label className="block text-sm font-semibold">Efectivo contado (opcional)
-                <input className={`${CAMPO} mt-1`} inputMode="numeric" value={contado} onChange={(e) => setContado(e.target.value.replace(/\D/g, ''))} />
-              </label>
-              <label className="block text-sm font-semibold">Notas del cierre
-                <textarea className={`${CAMPO} mt-1 py-2`} rows={2} maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} />
-              </label>
-              <button type="submit" disabled={ocupado} className={BOTON}>{ocupado ? 'Cerrando…' : 'Confirmar cierre de caja'}</button>
-            </form>
+            <ModalBase
+              titulo="Cerrar caja"
+              subtitulo={`Efectivo esperado: ${formatPrecio(actual.monto_esperado_efectivo ?? turno.monto_inicial)}`}
+              ancho="sm"
+              cerrarConFondo={false}
+              bloqueado={ocupado}
+              onCerrar={() => setCerrando(false)}
+              pie={
+                <div className="flex justify-end gap-2">
+                  <button type="button" disabled={ocupado} onClick={() => setCerrando(false)} className="min-h-12 rounded-xl border border-[color:var(--pos-borde)] px-5 font-semibold">Cancelar</button>
+                  <button type="submit" form="form-cerrar-caja" disabled={ocupado} className={BOTON}>{ocupado ? 'Cerrando…' : 'Confirmar cierre'}</button>
+                </div>
+              }
+            >
+              <form id="form-cerrar-caja" onSubmit={cerrar} className="space-y-3">
+                <label className="block text-sm font-semibold">Efectivo contado (opcional)
+                  <input className={`${CAMPO} mt-1`} inputMode="numeric" value={contado} onChange={(e) => setContado(e.target.value.replace(/\D/g, ''))} />
+                </label>
+                <label className="block text-sm font-semibold">Notas del cierre
+                  <textarea className={`${CAMPO} mt-1 py-2`} rows={2} maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} />
+                </label>
+                {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
+              </form>
+            </ModalBase>
           )}
         </>
       ) : (
