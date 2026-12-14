@@ -63,7 +63,7 @@ export class PedidosConsultasService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'id, estado, canal, total, created_at, items_pedido(cantidad, variantes_producto(nombre, productos(nombre)))',
+        'id, estado, canal, total, created_at, items_pedido(cantidad, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre)))',
       )
       .eq('cliente_id', cliente.id)
       .order('created_at', { ascending: false })

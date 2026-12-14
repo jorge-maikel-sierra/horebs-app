@@ -22,7 +22,7 @@ const TABLA = 'campanas_mensajeria';
 const COLUMNAS =
   'id, nombre, canal, mensaje, creativo_path, creativo_tipo, enviada_en, costo, destinatarios, activa, created_at';
 const COLUMNAS_PEDIDO =
-  'id, total, estado, cliente_id, campana_mensajeria_id, items_pedido(cantidad, subtotal, variantes_producto(costo))';
+  'id, total, estado, cliente_id, campana_mensajeria_id, items_pedido(cantidad, subtotal, variantes_producto!items_pedido_variante_id_fkey(costo))';
 const DIAS_RESULTADOS_DEFECTO = 90;
 const LOTE = 1000;
 

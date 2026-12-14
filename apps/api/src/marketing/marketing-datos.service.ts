@@ -83,7 +83,7 @@ export class MarketingDatosService {
         .getClient()
         .from('pedidos')
         .select(
-          'total, estado, created_at, costo_domicilio, descuento_puntos, items_pedido(cantidad, subtotal, variantes_producto(costo))',
+          'total, estado, created_at, costo_domicilio, descuento_puntos, items_pedido(cantidad, subtotal, variantes_producto!items_pedido_variante_id_fkey(costo))',
         )
         .gte('created_at', inicio)
         .lte('created_at', fin)

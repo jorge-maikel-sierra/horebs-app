@@ -290,7 +290,7 @@ export class PlantillasWhatsappService {
       .getClient()
       .from('items_pedido')
       .select(
-        'pedido_id, subtotal, variantes_producto(nombre, productos(nombre))',
+        'pedido_id, subtotal, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre))',
       )
       .in(
         'pedido_id',

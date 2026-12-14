@@ -373,7 +373,7 @@ export class InformesService {
         client
           .from('items_pedido')
           .select(
-            'cantidad, subtotal, nombre_personalizado, variantes_producto(nombre, productos(nombre, categorias(nombre))), pedidos!inner(created_at, estado)',
+            'cantidad, subtotal, nombre_personalizado, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre, categorias(nombre))), pedidos!inner(created_at, estado)',
           )
           .neq('pedidos.estado', 'cancelado')
           .gte('pedidos.created_at', desdeISO)
