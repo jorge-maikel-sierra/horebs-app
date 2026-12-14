@@ -155,3 +155,13 @@ export const ESQUEMA_MESA: Esquema = {
 export const ESQUEMA_ASIGNAR_DOMICILIARIO: Esquema = {
   domiciliario_id: (v) => (v === null ? null : uuid()(v)),
 };
+
+export const ESQUEMA_ZONA_DOMICILIO: Esquema = {
+  nombre: texto({ max: 60 }),
+  barrios: opcional(texto({ min: 0, max: 2000 })),
+};
+
+/** `zona_id` null quita la zona del pedido. */
+export const ESQUEMA_ZONA_PEDIDO: Esquema = {
+  zona_id: (v) => (v === null ? null : uuid()(v)),
+};

@@ -9,6 +9,7 @@ DELETE /admin/pedidos/:id
 DELETE /admin/push/suscripciones
 DELETE /admin/respuestas-rapidas/:id
 DELETE /admin/usuarios/:id
+DELETE /admin/zonas-domicilio/:id
 DELETE /blog/comentarios/:id
 DELETE /blog/posts/:slug/likes/yo
 DELETE /nomina/adelantos/:id
@@ -55,6 +56,8 @@ GET /admin/seguimiento/conversaciones/:id/mensajes
 GET /admin/seguimiento/mensajes
 GET /admin/seguimiento/mensajes/:id/medio
 GET /admin/usuarios
+GET /admin/zonas-domicilio
+GET /admin/zonas-domicilio/sugerencias
 GET /blog/posts
 GET /blog/posts/:slug
 GET /blog/posts/:slug/comentarios
@@ -102,6 +105,7 @@ PATCH /admin/resenas/:id
 PATCH /admin/respuestas-rapidas/:id
 PATCH /admin/seguimiento/configuracion
 PATCH /admin/seguimiento/conversaciones/:id
+PATCH /admin/zonas-domicilio/:id
 PATCH /inventario/compras/detalles/:id
 PATCH /inventario/insumos/:id
 PATCH /inventario/recetas/:id
@@ -123,6 +127,7 @@ POST /admin/seguimiento/conversaciones/:id/catalogo
 POST /admin/seguimiento/conversaciones/:id/mensajes
 POST /admin/usuarios
 POST /admin/ventas
+POST /admin/zonas-domicilio
 POST /blog/posts/:slug/comentarios
 POST /eventos-web
 POST /inventario/compras
@@ -141,6 +146,7 @@ POST /webhooks/messenger
 POST /webhooks/whatsapp
 PUT /admin/mensajeria/perfil/:canal
 PUT /admin/pedidos/:id/domiciliario
+PUT /admin/pedidos/:id/zona
 PUT /admin/push/suscripciones
 PUT /blog/posts/:slug/likes/yo
 PUT /nomina/semanas/:id/asistencia/:fecha

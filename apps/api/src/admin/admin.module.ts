@@ -21,6 +21,8 @@ import { ConfiguracionAdminController } from './configuracion-admin.controller';
 import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { CorreosDomiciliariosController } from './correos-domiciliarios.controller';
 import { DomiciliariosModule } from './domiciliarios.module';
+import { ZonasDomicilioController } from './zonas-domicilio.controller';
+import { ZonasDomicilioService } from './zonas-domicilio.service';
 import { ModulosController } from './modulos.controller';
 import { MesasAdminController } from './mesas-admin.controller';
 import { MesasAdminService } from './mesas-admin.service';
@@ -68,6 +70,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     ComboAdminController,
     ConfiguracionAdminController,
     CorreosDomiciliariosController,
+    ZonasDomicilioController,
     ModulosController,
     ProductosAdminController,
     MesasAdminController,
@@ -81,6 +84,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     RespuestasRapidasController,
   ],
   providers: [
+    ZonasDomicilioService,
     VentasService,
     PedidosAdminService,
     CocinaAdminService,

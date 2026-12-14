@@ -40,6 +40,7 @@ export function mapPedido(p: FilaPedidoAdmin): PedidoAdminDto {
     estado: p.estado,
     pago_estado: p.pago_estado ?? 'no_aplica',
     domiciliario: p.domiciliario ?? null,
+    zona_id: p.zona_id ?? null,
     mesa: p.mesa ?? null,
     stock_status: p.stock_status,
     total: p.total,
