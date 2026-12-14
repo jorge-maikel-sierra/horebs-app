@@ -1,6 +1,8 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
+import ModalBase from '@/components/ModalBase';
+import ModalConfirmar from '@/components/ModalConfirmar';
 import { TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
@@ -23,8 +25,12 @@ export default function SeccionZonas({
   const [nombre, setNombre] = useState('');
   const [barrios, setBarrios] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [aBorrar, setABorrar] = useState<ZonaDomicilio | null>(null);
+  const [borrando, setBorrando] = useState(false);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
 
   function empezar(z: ZonaDomicilio | null) {
+    setErrorForm(null);
     setEditando(z?.id ?? '');
     setNombre(z?.nombre ?? '');
     setBarrios(z?.barrios.join(', ') ?? '');
@@ -43,15 +49,18 @@ export default function SeccionZonas({
       onCambio();
       onAviso('Zona guardada');
     } catch (err) {
-      onAviso(err instanceof Error ? err.message : 'No se pudo guardar la zona.');
+      setErrorForm(err instanceof Error ? err.message : 'No se pudo guardar la zona.');
     } finally {
       setGuardando(false);
     }
   }
 
-  async function borrar(z: ZonaDomicilio) {
-    if (!window.confirm(`¿Borrar la zona ${z.nombre}? Los pedidos quedan sin zona.`)) return;
-    const res = await adminFetch(`${RUTA}/${z.id}`, { method: 'DELETE' }).catch(() => null);
+  async function borrar() {
+    if (!aBorrar) return;
+    setBorrando(true);
+    const res = await adminFetch(`${RUTA}/${aBorrar.id}`, { method: 'DELETE' }).catch(() => null);
+    setBorrando(false);
+    setABorrar(null);
     if (!res?.ok) return onAviso('No se pudo borrar la zona.');
     onCambio();
     onAviso('Zona borrada');
@@ -76,49 +85,84 @@ export default function SeccionZonas({
             <button type="button" onClick={() => empezar(z)} className="h-11 rounded-lg px-3 text-sm font-semibold">
               Editar
             </button>
-            <button type="button" onClick={() => borrar(z)} className="h-11 rounded-lg px-3 text-sm font-semibold text-red-600 dark:text-red-400">
+            <button type="button" onClick={() => setABorrar(z)} className="h-11 rounded-lg px-3 text-sm font-semibold text-red-600 dark:text-red-400">
               Borrar
             </button>
           </li>
         ))}
       </ul>
-      {editando === null ? (
-        <button
-          type="button"
-          onClick={() => empezar(null)}
-          className="btn-press mt-3 h-11 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-bold"
+      <button
+        type="button"
+        onClick={() => empezar(null)}
+        className="btn-press mt-3 h-11 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-bold"
+      >
+        Agregar zona
+      </button>
+      {editando !== null && (
+        <ModalBase
+          titulo={editando ? 'Editar zona' : 'Agregar zona'}
+          ancho="sm"
+          cerrarConFondo={false}
+          bloqueado={guardando}
+          onCerrar={() => setEditando(null)}
+          pie={
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditando(null)}
+                disabled={guardando}
+                className="h-11 flex-1 rounded-lg border border-[color:var(--pos-borde)] text-sm font-semibold disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form={`${uid}-form`}
+                disabled={guardando}
+                className="btn-press h-11 flex-1 rounded-lg bg-[color:var(--pos-primario)] text-sm font-bold text-white disabled:opacity-60"
+              >
+                {guardando ? 'Guardando…' : 'Guardar'}
+              </button>
+            </div>
+          }
         >
-          Agregar zona
-        </button>
-      ) : (
-        <form onSubmit={guardar} className="mt-3 space-y-3 border-t border-[color:var(--pos-borde)] pt-3">
-          <input
-            aria-label="Nombre de la zona"
-            required
-            maxLength={60}
-            placeholder="Nombre de la zona"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            className={claseCampo(false)}
-          />
-          <textarea
-            aria-label="Barrios de la zona"
-            rows={3}
-            maxLength={2000}
-            placeholder="Barrios separados por coma"
-            value={barrios}
-            onChange={(e) => setBarrios(e.target.value)}
-            className={claseCampo(false)}
-          />
-          <div className="flex gap-2">
-            <button type="submit" disabled={guardando} className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white disabled:opacity-60">
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-            <button type="button" onClick={() => setEditando(null)} className="h-11 rounded-lg px-4 text-sm font-semibold">
-              Cancelar
-            </button>
-          </div>
-        </form>
+          <form id={`${uid}-form`} onSubmit={guardar} className="space-y-3">
+            <input
+              aria-label="Nombre de la zona"
+              required
+              maxLength={60}
+              placeholder="Nombre de la zona"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              className={claseCampo(false)}
+            />
+            <textarea
+              aria-label="Barrios de la zona"
+              rows={5}
+              maxLength={2000}
+              placeholder="Barrios separados por coma"
+              value={barrios}
+              onChange={(e) => setBarrios(e.target.value)}
+              className={claseCampo(false)}
+            />
+            {errorForm && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                {errorForm}
+              </p>
+            )}
+          </form>
+        </ModalBase>
+      )}
+      {aBorrar && (
+        <ModalConfirmar
+          titulo={`¿Borrar la zona ${aBorrar.nombre}?`}
+          descripcion="Sus barrios dejan de agruparse y los pedidos que la tenían quedan sin zona. No se puede deshacer."
+          textoConfirmar="Borrar zona"
+          peligro
+          cargando={borrando}
+          onConfirmar={borrar}
+          onCancelar={() => setABorrar(null)}
+        />
       )}
     </section>
   );
