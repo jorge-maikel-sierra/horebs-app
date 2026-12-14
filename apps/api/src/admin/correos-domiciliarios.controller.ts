@@ -29,8 +29,10 @@ import {
 export class CorreosDomiciliariosController {
   constructor(private readonly correos: CorreosDomiciliariosService) {}
 
+  // La caja (empleado) necesita la lista para asignar el domicilio: con solo
+  // admin el panel de domicilios recibía 403 y el selector quedaba vacío.
   @Get()
-  @Roles('admin')
+  @Roles('admin', 'empleado')
   listar(): Promise<CorreoDomiciliarioDto[]> {
     return this.correos.listar();
   }
