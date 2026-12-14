@@ -1,6 +1,8 @@
 export interface ItemVendido {
   variante_id: string;
   cantidad: number;
+  /** Pizza mitad y mitad: la otra mitad. `variante_id` es la que se cobra. */
+  variante_mitad_id?: string | null;
 }
 
 export interface MovimientoCalculado {

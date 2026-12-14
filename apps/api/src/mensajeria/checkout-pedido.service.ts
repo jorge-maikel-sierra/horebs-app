@@ -71,6 +71,7 @@ export function datosPedidoWhatsapp(entrada: {
     items: carrito.map((i) => ({
       variante_id: i.varianteId,
       cantidad: i.cantidad,
+      ...(i.varianteMitadId ? { variante_mitad_id: i.varianteMitadId } : {}),
     })),
     idempotency_key: ctx.mensajeId ? `${prefijo}:${ctx.mensajeId}` : undefined,
   };

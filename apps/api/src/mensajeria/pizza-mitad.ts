@@ -81,6 +81,8 @@ export type MitadYMitad =
       ok: true;
       /** Variante del sabor más caro: es la que se cobra y se guarda. */
       variante: VarianteProductoDto;
+      /** La variante de la otra mitad: no se cobra, pero el inventario la descuenta. */
+      varianteMitad: VarianteProductoDto;
       precio: number;
       /** Para que el modelo se lo explique al cliente. */
       texto: string;
@@ -162,6 +164,7 @@ export function armarMitadYMitad(
   return {
     ok: true,
     variante: cobrado.variante,
+    varianteMitad: (cobrado === primero ? segundo : primero).variante,
     precio: cobrado.precio,
     texto:
       `Pizza ${tamanoNombre} mitad ${nombres}: ${pesos(cobrado.precio)}. ` +

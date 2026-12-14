@@ -55,6 +55,11 @@ export class PedidosService {
     return this.registrar(
       {
         ...input,
+        // El checkout web no tiene mitad y mitad: un cliente no decide el stock.
+        items: (Array.isArray(input.items) ? input.items : []).map((i) => ({
+          variante_id: i?.variante_id,
+          cantidad: i?.cantidad,
+        })),
         atribucion_web: normalizarAtribucion(input.atribucion, http),
       },
       'web',

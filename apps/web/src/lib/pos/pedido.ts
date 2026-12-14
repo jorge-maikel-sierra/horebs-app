@@ -138,6 +138,8 @@ export function subtotal(lineas: Linea[], catalogo: Producto[], politica: Politi
 
 export type ItemVentaApi = {
   variante_id: string;
+  /** Pizza mitad y mitad: la otra mitad, para que el inventario descuente media receta de cada sabor. */
+  variante_mitad_id?: string;
   cantidad: number;
   precio_unitario: number;
 };
@@ -171,8 +173,10 @@ export function armarItemsVenta(
     const v2 = s2 ? varianteDeTamano(s2, l.tamano) : null;
     const principal = v2 && precioVariante(v2) > precioVariante(v1 ?? v2) ? v2 : v1;
     if (!principal) throw new Error(`${s1.nombre} no tiene tamaño ${l.tamano}.`);
+    const otra = v2 && principal.id === v2.id ? v1 : v2;
     items.push({
       variante_id: principal.id,
+      ...(otra ? { variante_mitad_id: otra.id } : {}),
       cantidad: l.cantidad,
       precio_unitario: precioBasePizza(l, s1, s2, politica),
     });

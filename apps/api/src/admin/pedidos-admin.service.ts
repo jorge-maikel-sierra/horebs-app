@@ -7,6 +7,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseService } from '../supabase/supabase.service';
 import { InventarioService } from '../inventario/inventario.service';
+import type { ItemVendido } from '../inventario/inventario.tipos';
 import { FacturaService } from '../facturas/factura.service';
 import { METODOS_PAGO, type MetodoPago } from '../common/metodos-pago';
 import { errorDeBase } from '../common/error-de-base';
@@ -72,7 +73,7 @@ export class PedidosAdminService {
   ) {}
 
   private async revertirStockSeguro(
-    items: { variante_id: string; cantidad: number }[],
+    items: ItemVendido[],
     pedidoId: string,
     usuarioId: string | null,
   ): Promise<void> {
@@ -157,7 +158,7 @@ export class PedidosAdminService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'id, costo_domicilio, estado, items_pedido(variante_id, cantidad)',
+        'id, costo_domicilio, estado, items_pedido(variante_id, variante_mitad_id, cantidad)',
       )
       .eq('id', id)
       .maybeSingle<FilaPedidoParaEditar>();
@@ -217,6 +218,9 @@ export class PedidosAdminService {
       itemsCalculados.map((i) => ({
         pedido_id: pedidoId,
         variante_id: i.variante_id,
+        ...(i.variante_mitad_id
+          ? { variante_mitad_id: i.variante_mitad_id }
+          : {}),
         nombre_personalizado: i.nombre_personalizado,
         cantidad: i.cantidad,
         precio_unitario: i.precio_unitario,
@@ -239,7 +243,7 @@ export class PedidosAdminService {
     const client = this.supabase.getClient();
     const { data: pedido, error: pedidoError } = await client
       .from('pedidos')
-      .select('id, items_pedido(variante_id, cantidad)')
+      .select('id, items_pedido(variante_id, variante_mitad_id, cantidad)')
       .eq('id', id)
       .maybeSingle<FilaPedidoParaEditar>();
     if (pedidoError) throw errorDeBase(pedidoError);
