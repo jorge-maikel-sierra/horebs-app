@@ -10,7 +10,7 @@ export const LIMITE_PEDIDOS_COCINA = 100;
 const PREFIJO_ADICIONAL = 'Adicional: ';
 
 export const COCINA_SELECT =
-  'id, modalidad, estado, notas, created_at, programado_para, clientes(nombre, apellido), items_pedido(cantidad, nombre_personalizado, variantes_producto(nombre, productos(nombre, ingredientes)))';
+  'id, modalidad, estado, notas, created_at, programado_para, clientes(nombre, apellido), items_pedido(cantidad, nombre_personalizado, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre, ingredientes)))';
 
 export interface FilaPedidoCocina {
   id: string;

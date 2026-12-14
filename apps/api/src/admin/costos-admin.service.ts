@@ -72,7 +72,9 @@ export class CostosAdminService {
     const { data, error } = await this.supabase
       .getClient()
       .from('pedidos')
-      .select('id, items_pedido(cantidad, subtotal, variantes_producto(costo))')
+      .select(
+        'id, items_pedido(cantidad, subtotal, variantes_producto!items_pedido_variante_id_fkey(costo))',
+      )
       .neq('estado', 'cancelado')
       .gte('created_at', inicioDiaBogota(dia1))
       .lte('created_at', finDiaBogota(dia2))

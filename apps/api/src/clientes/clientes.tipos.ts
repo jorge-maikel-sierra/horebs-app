@@ -85,7 +85,7 @@ export const SELECT_CLIENTE =
 export const SELECT_CLIENTE_DETALLE = `${SELECT_CLIENTE}, created_at, puntos_actuales, puntos_ultima_actividad`;
 
 export const SELECT_PEDIDO_CLIENTE =
-  'id, canal, modalidad, metodo_pago, estado, total, costo_domicilio, created_at, items_pedido(nombre_personalizado, cantidad, variantes_producto(nombre, productos(nombre)))';
+  'id, canal, modalidad, metodo_pago, estado, total, costo_domicilio, created_at, items_pedido(nombre_personalizado, cantidad, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre)))';
 
 // Tope de seguridad: el total real sale de obtenerDetalle, esto es solo el historial.
 export const MAX_PEDIDOS_CLIENTE = 200;
