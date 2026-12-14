@@ -57,6 +57,17 @@ function destinoDeVenta(input: CrearVentaInput): {
   };
 }
 
+/**
+ * Un domicilio del POS sale 'confirmado': 'entregado' lo sacaba del panel de
+ * domicilios y no se podía asignar a un domiciliario. Local y para llevar
+ * siguen entregándose en el momento.
+ */
+function estadoInicialDeVenta(input: CrearVentaInput): string {
+  if (input.estado) return input.estado;
+  if (input.por_cobrar || input.modalidad === 'domicilio') return 'confirmado';
+  return 'entregado';
+}
+
 @Injectable()
 export class VentasService {
   constructor(
@@ -190,7 +201,7 @@ export class VentasService {
         ...destinoDeVenta(input),
         costo_domicilio: venta.costoDomicilio,
         metodo_pago: input.metodo_pago,
-        estado: input.por_cobrar ? 'confirmado' : (input.estado ?? 'entregado'),
+        estado: estadoInicialDeVenta(input),
         pago_estado: input.por_cobrar ? 'pendiente' : 'no_aplica',
         canal: 'pos',
         registrado_por: venta.registradoPor,
