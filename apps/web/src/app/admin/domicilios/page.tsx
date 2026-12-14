@@ -10,6 +10,9 @@ import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
 import { nombreDelCliente, type PedidoAdmin } from '@/components/pedidos/tipos';
 import { formatFecha } from '@/components/pedidos/TarjetaPedido';
+import SeccionZonas from '@/components/domicilios/SeccionZonas';
+import SugerenciasAgrupar from '@/components/domicilios/SugerenciasAgrupar';
+import type { SugerenciaDomicilio, ZonaDomicilio } from '@/components/domicilios/tipos';
 import SeccionCorreosDomiciliarios, { type CorreoDomiciliario } from '@/components/configuracion/SeccionCorreosDomiciliarios';
 
 const REFRESCO_MS = 20_000;
@@ -80,18 +83,52 @@ function AsignarDomiciliario({
   );
 }
 
+function ElegirZona({
+  actual,
+  zonas,
+  guardando,
+  onElegir,
+}: {
+  actual: string | null | undefined;
+  zonas: ZonaDomicilio[];
+  guardando: boolean;
+  onElegir: (id: string | null) => void;
+}) {
+  if (zonas.length === 0) return null;
+  return (
+    <label className="mt-3 block text-xs font-semibold text-[color:var(--pos-secundario)]">
+      Zona
+      <select
+        value={actual ?? ''}
+        disabled={guardando}
+        onChange={(e) => onElegir(e.target.value || null)}
+        className="mt-1 h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
+      >
+        <option value="">Sin zona</option>
+        {zonas.map((z) => (
+          <option key={z.id} value={z.id}>{z.nombre}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function TarjetaDomicilio({
   p,
   guardando,
   opciones,
+  zonas,
   onEstado,
   onAsignar,
+  onZona,
 }: {
   p: PedidoAdmin;
   guardando: boolean;
   opciones: CorreoDomiciliario[];
+  zonas: ZonaDomicilio[];
   onEstado: (estado: string) => void;
   onAsignar: (id: string | null) => void;
+  onZona: (id: string | null) => void;
 }) {
   const enCamino = p.estado === 'en_camino';
   const puedeSalir = p.estado === 'en_preparacion' || p.estado === 'confirmado';
@@ -115,6 +152,7 @@ function TarjetaDomicilio({
         <span>{cobroPendiente(p) ? 'Recaudo pendiente' : 'Pagado'}</span>
         <strong className="tabular-nums">{formatPrecio(p.total)}</strong>
       </div>
+      <ElegirZona actual={p.zona_id} zonas={zonas} guardando={guardando} onElegir={onZona} />
       <AsignarDomiciliario actual={p.domiciliario} opciones={opciones} guardando={guardando} onAsignar={onAsignar} />
       {(puedeSalir || enCamino) && (
         <button
@@ -136,8 +174,24 @@ export default function DomiciliosPage() {
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [domiciliarios, setDomiciliarios] = useState<CorreoDomiciliario[]>([]);
+  const [zonas, setZonas] = useState<ZonaDomicilio[]>([]);
+  const [sugerencias, setSugerencias] = useState<SugerenciaDomicilio[]>([]);
+
+  const cargarZonas = useCallback(async () => {
+    try {
+      const [rz, rs] = await Promise.all([
+        adminFetch('/admin/zonas-domicilio'),
+        adminFetch('/admin/zonas-domicilio/sugerencias'),
+      ]);
+      if (rz.ok) setZonas(await rz.json());
+      if (rs.ok) setSugerencias(await rs.json());
+    } catch {
+      // Las zonas son una ayuda: si fallan, la pantalla sigue como siempre.
+    }
+  }, []);
 
   const cargar = useCallback(async () => {
+    void cargarZonas();
     try {
       const res = await adminFetch('/admin/pedidos');
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudieron cargar los domicilios.'));
@@ -151,7 +205,7 @@ export default function DomiciliosPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido.');
     }
-  }, []);
+  }, [cargarZonas]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -177,6 +231,27 @@ export default function DomiciliosPage() {
     }
   }
 
+  async function aceptar(s: SugerenciaDomicilio) {
+    setGuardando(true);
+    try {
+      for (const id of s.pedido_ids) {
+        const res = await adminFetch(`/admin/pedidos/${id}/domiciliario`, {
+          method: 'PUT',
+          body: JSON.stringify({ domiciliario_id: s.domiciliario_id }),
+        });
+        if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo asignar el domicilio.'));
+      }
+      mostrar(`${s.pedido_ids.length} domicilios asignados a ${s.domiciliario_nombre}`);
+    } catch (err) {
+      mostrar(err instanceof Error ? err.message : 'No se pudo asignar el domicilio.');
+    } finally {
+      await cargar();
+      setGuardando(false);
+    }
+  }
+
+  const codigos = new Map((pedidos ?? []).map((p) => [p.id, p.id.slice(0, 8)]));
+
   return (
     <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <h1 className="text-2xl font-bold">Domicilios</h1>
@@ -188,6 +263,7 @@ export default function DomiciliosPage() {
           {error}
         </p>
       )}
+      <SugerenciasAgrupar sugerencias={sugerencias} codigos={codigos} ocupado={guardando} onAceptar={aceptar} />
       {pedidos === null && !error && <CargandoSkeleton filas={3} />}
       {pedidos?.length === 0 && <EstadoVacio>No hay domicilios pendientes.</EstadoVacio>}
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -198,11 +274,14 @@ export default function DomiciliosPage() {
             guardando={guardando}
             onEstado={(estado) => cambiar(p, { estado }, estado === 'entregado' ? 'Domicilio entregado' : 'Domicilio en camino')}
             opciones={domiciliarios.filter((d) => d.activo)}
+            zonas={zonas}
+            onZona={(id) => cambiar(p, { zona_id: id }, id ? 'Zona guardada' : 'Zona quitada', '/zona', 'PUT')}
             onAsignar={(id) => cambiar(p, { domiciliario_id: id }, id ? 'Domiciliario asignado: le llegó el correo' : 'Domiciliario quitado', '/domiciliario', 'PUT')}
           />
         ))}
       </div>
-      <div className="mt-6 max-w-2xl">
+      <div className="mt-6 max-w-2xl space-y-4">
+        <SeccionZonas zonas={zonas} onCambio={() => void cargarZonas()} onAviso={mostrar} />
         <SeccionCorreosDomiciliarios onAviso={mostrar} onCambio={setDomiciliarios} />
       </div>
       <AvisoFlotante aviso={aviso} />

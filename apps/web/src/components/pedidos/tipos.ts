@@ -30,6 +30,8 @@ export type PedidoAdmin = {
   pago_estado?: string;
   /** Quién lleva el domicilio y la mesa de la venta en el local. */
   domiciliario?: string | null;
+  /** Zona de barrios cercanos que la caja le dio al domicilio. */
+  zona_id?: string | null;
   mesa?: string | null;
   stock_status: string;
   /** Reserva del bot: hora de entrega (ISO). null = lo antes posible. */
