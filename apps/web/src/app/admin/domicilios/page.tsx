@@ -36,7 +36,10 @@ function AsignarDomiciliario({
   guardando: boolean;
   onAsignar: (id: string | null) => void;
 }) {
-  const [elegido, setElegido] = useState('');
+  const [elegidoManual, setElegidoManual] = useState('');
+  // Precargado: el elegido a mano si sigue activo; si no, el primer domiciliario activo.
+  const elegido = opciones.some((o) => o.id === elegidoManual) ? elegidoManual : (opciones[0]?.id ?? '');
+  const setElegido = setElegidoManual;
   return (
     <div className="mt-3">
       <p className="text-xs font-semibold text-[color:var(--pos-secundario)]">

@@ -53,21 +53,13 @@ function usePermisoAvisos() {
   return { permiso, activar };
 }
 
-/** iPhone y iPad solo dan notificaciones al panel instalado en la pantalla de inicio. */
-function esAppleSinInstalar(permiso: string): boolean {
-  if (permiso !== 'no-disponible') return false;
-  const { userAgent, maxTouchPoints } = navigator;
-  return /iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-}
-
 function textoPendiente(permiso: string): string | null {
   if (permiso === 'default') return 'Activa los avisos para oír los mensajes del chat.';
   if (permiso === 'denied') {
     return 'Las notificaciones están bloqueadas: permítelas en los ajustes del navegador.';
   }
-  if (esAppleSinInstalar(permiso)) {
-    return 'Para recibir notificaciones: toca Compartir, «Añadir a pantalla de inicio» y abre el panel desde ese icono.';
-  }
+  // En iPhone/iPad fuera del icono instalado no se muestra instrucción alguna: el
+  // permiso ya se dio desde el icono y repetirla en cada página estorba (Jorge, 14 dic).
   return null;
 }
 
