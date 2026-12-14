@@ -164,6 +164,17 @@ describe('VentasService.crearVenta', () => {
     expect(escrituras[1].datos).toMatchObject({ estado: 'confirmado' });
   });
 
+  it('un domicilio del POS nace confirmado para poder asignarle domiciliario', async () => {
+    const { servicio, escrituras } = crearServicio();
+
+    await servicio.crearVenta(
+      venta({ modalidad: 'domicilio', direccion_entrega: 'Calle 1 # 2-3' }),
+      'u-1',
+    );
+
+    expect(escrituras[1].datos).toMatchObject({ estado: 'confirmado' });
+  });
+
   it('un descuento manual baja el total, queda en las notas y los puntos se calculan sobre lo cobrado', async () => {
     const { servicio, escrituras, puntos } = crearServicio();
 
