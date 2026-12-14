@@ -165,6 +165,7 @@ export class CalculoPedidoBotService {
       items: disponibles.map((i) => ({
         varianteId: i.varianteId,
         cantidad: i.cantidad,
+        ...(i.varianteMitadId ? { varianteMitadId: i.varianteMitadId } : {}),
         ...(escritos.has(i.varianteId) ? { escrito: true } : {}),
       })),
       notas: [],
@@ -224,6 +225,7 @@ export class CalculoPedidoBotService {
     });
     acumulado.items.push({
       varianteId: mitad.variante.id,
+      varianteMitadId: mitad.varianteMitad.id,
       cantidad,
       escrito: true,
     });

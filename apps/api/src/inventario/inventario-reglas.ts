@@ -37,6 +37,28 @@ function consumoDeComponente(
   return [];
 }
 
+const MEDIA = 0.5;
+
+/**
+ * Una pizza mitad y mitad gasta media receta de cada sabor (se cobra el de
+ * mayor valor, pero la cocina arma la mitad de cada uno).
+ */
+export function porVariante(
+  items: ItemVendido[],
+): { variante_id: string; cantidad: number }[] {
+  return items.flatMap((item) =>
+    item.variante_mitad_id
+      ? [
+          { variante_id: item.variante_id, cantidad: item.cantidad * MEDIA },
+          {
+            variante_id: item.variante_mitad_id,
+            cantidad: item.cantidad * MEDIA,
+          },
+        ]
+      : [{ variante_id: item.variante_id, cantidad: item.cantidad }],
+  );
+}
+
 /**
  * Receta → subreceta → insumo (máximo 2 niveles), sumado por insumo. Las
  * variantes sin receta activa se omiten en silencio: no todos los productos
@@ -49,7 +71,7 @@ export function explotarRecetas(
   const recetaPorVariante = new Map(recetas.map((r) => [r.variante_id, r]));
   const acumulado = new Map<string, number>();
 
-  for (const item of items) {
+  for (const item of porVariante(items)) {
     const componentes =
       recetaPorVariante.get(item.variante_id)?.receta_componentes ?? [];
     for (const componente of componentes) {

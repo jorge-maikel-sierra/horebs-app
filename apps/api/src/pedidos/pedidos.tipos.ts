@@ -3,6 +3,8 @@ import type { AtribucionWeb, AtribucionWebInput } from './atribucion-web';
 export interface CrearPedidoItemInput {
   variante_id: string;
   cantidad: number;
+  /** Solo lo manda el bot (pizza mitad y mitad); el checkout web lo ignora. */
+  variante_mitad_id?: string | null;
 }
 
 export interface CrearPedidoInput {

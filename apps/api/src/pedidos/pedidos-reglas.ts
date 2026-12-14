@@ -1,6 +1,7 @@
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import type { CanjeCalculado } from '../clientes/puntos.service';
 import type { ItemCalculado } from './calcular-items';
+import type { ItemVendido } from '../inventario/inventario.tipos';
 import type {
   CanalPedido,
   DatosPedido,
@@ -84,18 +85,18 @@ export function filasItemsPedido(
   return items.map((i) => ({
     pedido_id: pedidoId,
     variante_id: i.variante_id,
+    ...(i.variante_mitad_id ? { variante_mitad_id: i.variante_mitad_id } : {}),
     cantidad: i.cantidad,
     precio_unitario: i.precio_unitario,
     subtotal: i.subtotal,
   }));
 }
 
-export function itemsParaDescuento(
-  items: ItemCalculado[],
-): { variante_id: string; cantidad: number }[] {
+export function itemsParaDescuento(items: ItemCalculado[]): ItemVendido[] {
   return items.map((i) => ({
     variante_id: i.variante_id,
     cantidad: i.cantidad,
+    ...(i.variante_mitad_id ? { variante_mitad_id: i.variante_mitad_id } : {}),
   }));
 }
 

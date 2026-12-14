@@ -7,6 +7,7 @@ import {
   comoSalida,
   explotarRecetas,
   paramsMovimientosPedido,
+  porVariante,
 } from './inventario-reglas';
 import {
   RECETA_EXPLOSION_SELECT,
@@ -36,7 +37,9 @@ export class InventarioService {
   async calcularExplosion(
     items: ItemVendido[],
   ): Promise<MovimientoCalculado[]> {
-    const varianteIds = [...new Set(items.map((i) => i.variante_id))];
+    const varianteIds = [
+      ...new Set(porVariante(items).map((i) => i.variante_id)),
+    ];
     if (varianteIds.length === 0) return [];
 
     const { data, error } = await this.supabase

@@ -46,6 +46,35 @@ describe('calcularItemsVenta', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  describe('pizza mitad y mitad', () => {
+    const OTRA = '0b9d0c7e-1c6f-4c47-9d52-0a6f1d6b7a11';
+
+    it('guarda la otra mitad sin cambiar el precio cobrado', async () => {
+      catalogo(HAWAIANA, { ...EN_OFERTA, id: OTRA });
+      const { itemsCalculados, total } = await calcularItemsVenta(CLIENT, [
+        { variante_id: 'v-1', variante_mitad_id: OTRA, cantidad: 1 },
+      ]);
+      expect(itemsCalculados[0].variante_mitad_id).toBe(OTRA);
+      expect(total).toBe(42_000);
+    });
+
+    it('rechaza una otra mitad que no es un id válido', async () => {
+      await expect(
+        calcularItemsVenta(CLIENT, [
+          { variante_id: 'v-1', variante_mitad_id: 'x', cantidad: 1 },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rechaza una otra mitad que no existe en el catálogo', async () => {
+      await expect(
+        calcularItemsVenta(CLIENT, [
+          { variante_id: 'v-1', variante_mitad_id: OTRA, cantidad: 1 },
+        ]),
+      ).rejects.toThrow('Uno de los productos no existe.');
+    });
+  });
+
   it('usa el precio de oferta del catálogo y suma el total', async () => {
     const { itemsCalculados, total } = await calcularItemsVenta(CLIENT, [
       { variante_id: 'v-1', cantidad: 2 },

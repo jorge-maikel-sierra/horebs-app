@@ -6,6 +6,8 @@
  */
 export interface ItemVentaInput {
   variante_id?: string;
+  /** Pizza mitad y mitad: la variante de la otra mitad (no cambia el precio). */
+  variante_mitad_id?: string;
   nombre_personalizado?: string;
   precio_unitario?: number;
   cantidad: number;
@@ -13,6 +15,7 @@ export interface ItemVentaInput {
 
 export interface ItemVentaCalculado {
   variante_id: string | null;
+  variante_mitad_id?: string | null;
   nombre_personalizado: string | null;
   producto_nombre: string;
   variante_nombre: string;
@@ -200,7 +203,13 @@ export interface FilaPedidoParaEditar {
   id: string;
   costo_domicilio: number | null;
   estado: string;
-  items_pedido: { variante_id: string | null; cantidad: number }[] | null;
+  items_pedido:
+    | {
+        variante_id: string | null;
+        variante_mitad_id: string | null;
+        cantidad: number;
+      }[]
+    | null;
 }
 
 /** Body de `PATCH /admin/pedidos/:id`: método de pago, estado y/o líneas. */

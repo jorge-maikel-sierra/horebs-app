@@ -28,6 +28,8 @@ export type DireccionMensaje = 'entrante' | 'saliente_bot' | 'saliente_humano';
 export interface ItemCarritoPendiente {
   varianteId: string;
   cantidad: number;
+  /** Pizza mitad y mitad: la variante de la otra mitad (`varianteId` es la que se cobra). */
+  varianteMitadId?: string;
   /** Lo pidió por escrito el cliente y lo armó `calcular_pedido`; lo del catálogo o los botones no lo lleva. */
   escrito?: boolean;
 }

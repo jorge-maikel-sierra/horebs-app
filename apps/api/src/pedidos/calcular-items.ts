@@ -6,10 +6,13 @@ import { errorDeBase } from '../common/error-de-base';
 export interface ItemInput {
   variante_id: string;
   cantidad: number;
+  /** Pizza mitad y mitad: la variante de la otra mitad (no cambia el precio). */
+  variante_mitad_id?: string | null;
 }
 
 export interface ItemCalculado {
   variante_id: string;
+  variante_mitad_id?: string | null;
   cantidad: number;
   precio_unitario: number;
   subtotal: number;
@@ -76,19 +79,25 @@ export async function calcularItems(
     }
   }
 
-  const varianteById = await obtenerVariantesActivas(
-    client,
-    items.map((i) => i.variante_id),
-  );
+  const varianteById = await obtenerVariantesActivas(client, [
+    ...items.map((i) => i.variante_id),
+    ...items.flatMap((i) => (i.variante_mitad_id ? [i.variante_mitad_id] : [])),
+  ]);
 
   const itemsCalculados: ItemCalculado[] = items.map((item) => {
     const variante = varianteById.get(item.variante_id);
     if (!variante) {
       throw new BadRequestException('Uno de los productos no existe.');
     }
+    if (item.variante_mitad_id && !varianteById.has(item.variante_mitad_id)) {
+      throw new BadRequestException('Uno de los productos no existe.');
+    }
     const precioUnitario = variante.precio_oferta ?? variante.precio;
     return {
       variante_id: item.variante_id,
+      ...(item.variante_mitad_id
+        ? { variante_mitad_id: item.variante_mitad_id }
+        : {}),
       cantidad: item.cantidad,
       precio_unitario: precioUnitario,
       subtotal: precioUnitario * item.cantidad,

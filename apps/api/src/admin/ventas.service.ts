@@ -228,6 +228,9 @@ export class VentasService {
       items.map((i) => ({
         pedido_id: pedidoId,
         variante_id: i.variante_id,
+        ...(i.variante_mitad_id
+          ? { variante_mitad_id: i.variante_mitad_id }
+          : {}),
         nombre_personalizado: i.nombre_personalizado,
         cantidad: i.cantidad,
         precio_unitario: i.precio_unitario,
