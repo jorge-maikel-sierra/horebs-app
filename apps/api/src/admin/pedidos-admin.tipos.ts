@@ -133,6 +133,8 @@ export interface PedidoAdminDto {
   pago_estado: string;
   /** Quién lleva el domicilio (texto libre) y la mesa de una venta en el local. */
   domiciliario: string | null;
+  /** Zona de barrios cercanos (la fija la caja); null = sin zona. */
+  zona_id: string | null;
   mesa: string | null;
   stock_status: string;
   total: number;
@@ -163,6 +165,7 @@ export interface FilaPedidoAdmin {
   estado: string;
   pago_estado?: string;
   domiciliario?: string | null;
+  zona_id?: string | null;
   mesa?: string | null;
   stock_status: string;
   total: number;
@@ -224,4 +227,4 @@ export const MODALIDADES_VENTA = ['local', 'retiro', 'domicilio'];
 export const ESTADOS_INICIALES_VENTA = ['entregado', 'confirmado'];
 
 export const PEDIDO_ADMIN_SELECT =
-  'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, pago_estado, domiciliario, mesa, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';
+  'id, canal, modalidad, direccion_entrega, costo_domicilio, metodo_pago, estado, pago_estado, domiciliario, zona_id, mesa, stock_status, total, notas, created_at, programado_para, comprobante_path, clientes(id, nombre, apellido, telefono, direccion, correo), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto(nombre, productos(nombre)))';
