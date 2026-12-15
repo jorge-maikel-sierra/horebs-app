@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { FOCO } from '@/components/formulario/estilos';
 import Segmentado from '@/components/formulario/Segmentado';
+import ModalBase from '@/components/ModalBase';
 import {
   FILTROS_INICIALES,
   aplicarSugerencia,
@@ -282,7 +283,6 @@ export default function BuscadorPedidos({
   const uid = useId();
   const idLista = `${uid}-lista`;
   const idAyuda = `${uid}-ayuda`;
-  const idPanel = `${uid}-panel`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [activa, setActiva] = useState(-1);
@@ -464,7 +464,7 @@ export default function BuscadorPedidos({
     );
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className="mt-2 space-y-2">
       {/* ---- Buscador ---- */}
       <div className="flex flex-wrap items-start gap-2">
         <div
@@ -595,8 +595,8 @@ export default function BuscadorPedidos({
 
         <button
           type="button"
+          aria-haspopup="dialog"
           aria-expanded={verAyuda}
-          aria-controls={`${uid}-ayuda-panel`}
           onClick={() => setVerAyuda((v) => !v)}
           title="Cómo buscar"
           className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-600 shadow-sm transition-colors hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ${FOCO} ${
@@ -611,8 +611,8 @@ export default function BuscadorPedidos({
 
         <button
           type="button"
+          aria-haspopup="dialog"
           aria-expanded={masFiltros}
-          aria-controls={idPanel}
           onClick={() => setMasFiltros((v) => !v)}
           className={`btn-press inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${FOCO} ${
             masFiltros || avanzadosActivos > 0
@@ -629,7 +629,7 @@ export default function BuscadorPedidos({
           )}
         </button>
 
-        <label className="inline-flex h-10 items-center rounded-xl border border-zinc-300 bg-white pr-1 pl-2.5 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        <label className="hidden h-10 items-center rounded-xl sm:inline-flex border border-zinc-300 bg-white pr-1 pl-2.5 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
           <span className="sr-only">Ordenar</span>
           <select
             value={filtros.orden}
@@ -646,12 +646,12 @@ export default function BuscadorPedidos({
       </div>
 
       {verAyuda && (
-        <section
-          id={`${uid}-ayuda-panel`}
-          aria-label="Cómo buscar pedidos"
-          className="animate-desplegar card-gradient rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
+        <ModalBase
+          titulo="Cómo buscar pedidos"
+          enfocarPrimerCampo={false}
+          onCerrar={() => setVerAyuda(false)}
         >
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">
+<p className="text-sm text-zinc-600 dark:text-zinc-300">
             Escribe varias palabras y deben coincidir <strong>todas</strong> (en
             cualquier dato del pedido). Usa{' '}
             <code className="font-mono text-xs">-</code> para excluir y comillas
@@ -694,7 +694,7 @@ export default function BuscadorPedidos({
             </kbd>{' '}
             eligen una sugerencia.
           </p>
-        </section>
+        </ModalBase>
       )}
 
       {/* ---- Estado + resumen ---- */}
@@ -738,7 +738,7 @@ export default function BuscadorPedidos({
         <p
           role="status"
           aria-live="polite"
-          className="ml-auto text-sm text-zinc-500 tabular-nums dark:text-zinc-400"
+          className={`ml-auto text-sm text-zinc-500 tabular-nums dark:text-zinc-400 ${hayFiltros ? '' : 'hidden sm:block'}`}
         >
           <span className="font-bold text-zinc-900 dark:text-zinc-50">
             {mostrados}
@@ -748,10 +748,49 @@ export default function BuscadorPedidos({
       </div>
 
       {masFiltros && (
-        <div
-          id={idPanel}
-          className="animate-desplegar card-gradient grid grid-cols-1 gap-x-4 gap-y-3 rounded-2xl border border-zinc-200 p-3 md:grid-cols-2 dark:border-zinc-800"
+        <ModalBase
+          titulo="Filtros"
+          ancho="sm"
+          enfocarPrimerCampo={false}
+          onCerrar={() => setMasFiltros(false)}
+          pie={
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={onLimpiar}
+                disabled={!hayFiltros}
+                className={`h-10 rounded-xl px-3 text-sm font-semibold text-accent-ink hover:underline disabled:opacity-40 ${FOCO}`}
+              >
+                Limpiar todo
+              </button>
+              <button
+                type="button"
+                onClick={() => setMasFiltros(false)}
+                className={`h-10 rounded-xl bg-brand-orange px-4 text-sm font-bold text-white ${FOCO}`}
+              >
+                Ver {mostrados} {mostrados === 1 ? 'pedido' : 'pedidos'}
+              </button>
+            </div>
+          }
         >
+          <div className="grid grid-cols-1 gap-y-4">
+            <div className="min-w-0">
+              <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                Ordenar por
+              </p>
+              <select
+                aria-label="Ordenar"
+                value={filtros.orden}
+                onChange={(e) => onCambiar({ orden: e.target.value as Orden })}
+                className={`h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${FOCO}`}
+              >
+                {ORDENES.map((o) => (
+                  <option key={o.valor} value={o.valor}>
+                    {o.texto}
+                  </option>
+                ))}
+              </select>
+            </div>
           <div className="min-w-0">
             <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Origen
@@ -840,7 +879,8 @@ export default function BuscadorPedidos({
               ]}
             />
           </div>
-        </div>
+          </div>
+        </ModalBase>
       )}
 
       {chips.length > 0 && (

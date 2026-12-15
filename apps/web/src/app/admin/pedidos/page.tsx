@@ -272,32 +272,34 @@ function PedidosInterno() {
   const firmaBusqueda = JSON.stringify(aplicados);
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <div className="flex-1 bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="flex items-baseline gap-2 text-xl font-bold">
+        {/* En teléfono la barra superior ya dice "Pedidos". */}
+        <h1 className="sr-only items-baseline gap-2 text-xl font-bold sm:not-sr-only sm:flex">
           Pedidos
           <span className="text-sm font-medium text-[color:var(--pos-secundario)]">
             últimos {pedidos.length}
           </span>
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 sm:w-auto sm:justify-end">
+          <PausaCombo />
           {porCobrar.length > 0 && (
             <button
               type="button"
               aria-pressed={soloPorCobrar}
               onClick={() => setSoloPorCobrar((v) => !v)}
-              className={`min-h-9 rounded-lg px-3 text-sm font-bold ${soloPorCobrar ? 'bg-[color:var(--pos-lateral)] text-white' : 'bg-[color:var(--pos-acento)] text-[color:var(--pos-lateral)]'}`}
+              className={`min-h-8 rounded-lg px-2.5 text-xs font-bold sm:min-h-9 sm:px-3 sm:text-sm ${soloPorCobrar ? 'bg-[color:var(--pos-lateral)] text-white' : 'bg-[color:var(--pos-acento)] text-[color:var(--pos-lateral)]'}`}
             >
               Por cobrar ({porCobrar.length}) · {formatPrecio(porCobrar.reduce((a, p) => a + p.total, 0))}
               {soloPorCobrar ? ' · ver todos' : ''}
             </button>
           )}
-          <PausaCombo />
           <Link
             href="/admin/pos"
-            className="min-h-9 rounded-lg bg-[color:var(--pos-primario)] px-3 py-1.5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)]"
+            className="ml-auto inline-flex min-h-8 items-center rounded-lg bg-[color:var(--pos-primario)] px-2.5 text-xs font-bold text-white hover:bg-[color:var(--pos-primario-hover)] sm:ml-0 sm:min-h-9 sm:px-3 sm:text-sm"
           >
-            Volver al POS
+            <span className="sm:hidden">POS</span>
+            <span className="hidden sm:inline">Volver al POS</span>
           </Link>
         </div>
       </div>
