@@ -466,9 +466,9 @@ export default function BuscadorPedidos({
   return (
     <div className="mt-2 space-y-2">
       {/* ---- Buscador ---- */}
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="flex flex-nowrap items-start gap-2 sm:flex-wrap">
         <div
-          className="relative min-w-[14rem] flex-1"
+          className="relative min-w-0 flex-1 sm:min-w-[14rem]"
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
               setAbierto(false);
@@ -614,14 +614,15 @@ export default function BuscadorPedidos({
           aria-haspopup="dialog"
           aria-expanded={masFiltros}
           onClick={() => setMasFiltros((v) => !v)}
-          className={`btn-press inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${FOCO} ${
+          className={`btn-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold sm:gap-2 sm:px-3 transition-colors ${FOCO} ${
             masFiltros || avanzadosActivos > 0
               ? 'border-brand-orange bg-brand-orange/10 text-accent-ink'
               : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
           }`}
         >
           <IconFiltros />
-          Filtros
+          <span className="hidden sm:inline">Filtros</span>
+          <span className="sr-only sm:hidden">Filtros</span>
           {avanzadosActivos > 0 && (
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-white">
               {avanzadosActivos}
