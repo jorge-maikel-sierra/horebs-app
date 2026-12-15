@@ -22,6 +22,7 @@ const ACTUAL = {
   id: 'ped-1',
   costo_domicilio: 5000,
   estado: 'confirmado',
+  modalidad: 'domicilio',
   items_pedido: [{ variante_id: 'v-1', cantidad: 2 }],
 };
 const FILA_ADMIN = {
@@ -171,6 +172,7 @@ describe('PedidosAdminService.editarPedido', () => {
       [{ variante_id: 'v-1', cantidad: 2 }],
       'ped-1',
       'u-1',
+      'domicilio',
     );
   });
 
@@ -188,6 +190,7 @@ describe('PedidosAdminService.editarPedido', () => {
       [{ variante_id: 'v-9', cantidad: 1 }],
       'ped-1',
       'u-1',
+      'domicilio',
     );
     expect(operaciones.map((o) => `${o.tabla}:${o.op}`)).toEqual([
       'items_pedido:delete',

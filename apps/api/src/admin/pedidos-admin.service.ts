@@ -29,7 +29,8 @@ interface ReemplazoDeItems {
   pedidoId: string;
   items: ItemVentaInput[];
   costoDomicilio: number;
-  itemsActuales: { variante_id: string; cantidad: number }[];
+  itemsActuales: ItemVendido[];
+  modalidad: string;
   cancelando: boolean;
   usuarioId: string;
 }
@@ -76,9 +77,15 @@ export class PedidosAdminService {
     items: ItemVendido[],
     pedidoId: string,
     usuarioId: string | null,
+    modalidad: string,
   ): Promise<void> {
     try {
-      await this.inventario.revertirPorVenta(items, pedidoId, usuarioId);
+      await this.inventario.revertirPorVenta(
+        items,
+        pedidoId,
+        usuarioId,
+        modalidad,
+      );
     } catch (err) {
       this.logger.error(
         `No se pudo revertir stock para el pedido ${pedidoId}: ${(err as Error).message}`,
@@ -138,11 +145,17 @@ export class PedidosAdminService {
         items: cambios.items,
         costoDomicilio: actual.costo_domicilio ?? 0,
         itemsActuales,
+        modalidad: actual.modalidad,
         cancelando,
         usuarioId,
       });
     } else if (cancelando && itemsActuales.length > 0) {
-      await this.revertirStockSeguro(itemsActuales, id, usuarioId);
+      await this.revertirStockSeguro(
+        itemsActuales,
+        id,
+        usuarioId,
+        actual.modalidad,
+      );
     }
 
     await this.actualizarPedido(client, id, payload);
@@ -158,7 +171,7 @@ export class PedidosAdminService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'id, costo_domicilio, estado, items_pedido(variante_id, variante_mitad_id, cantidad)',
+        'id, costo_domicilio, estado, modalidad, items_pedido(variante_id, variante_mitad_id, cantidad)',
       )
       .eq('id', id)
       .maybeSingle<FilaPedidoParaEditar>();
@@ -199,9 +212,14 @@ export class PedidosAdminService {
     client: SupabaseClient,
     cambio: ReemplazoDeItems,
   ): Promise<number> {
-    const { pedidoId, usuarioId, itemsActuales } = cambio;
+    const { pedidoId, usuarioId, itemsActuales, modalidad } = cambio;
     if (itemsActuales.length > 0) {
-      await this.revertirStockSeguro(itemsActuales, pedidoId, usuarioId);
+      await this.revertirStockSeguro(
+        itemsActuales,
+        pedidoId,
+        usuarioId,
+        modalidad,
+      );
     }
     const { itemsCalculados, total } = await calcularItemsVenta(
       client,
@@ -234,6 +252,7 @@ export class PedidosAdminService {
         itemsConVariante(itemsCalculados),
         pedidoId,
         usuarioId,
+        modalidad,
       );
     }
     return total + cambio.costoDomicilio;
@@ -243,7 +262,9 @@ export class PedidosAdminService {
     const client = this.supabase.getClient();
     const { data: pedido, error: pedidoError } = await client
       .from('pedidos')
-      .select('id, items_pedido(variante_id, variante_mitad_id, cantidad)')
+      .select(
+        'id, modalidad, items_pedido(variante_id, variante_mitad_id, cantidad)',
+      )
       .eq('id', id)
       .maybeSingle<FilaPedidoParaEditar>();
     if (pedidoError) throw errorDeBase(pedidoError);
@@ -260,7 +281,12 @@ export class PedidosAdminService {
     if (!count) throw new NotFoundException('Pedido no encontrado.');
 
     if (itemsActuales.length > 0) {
-      await this.revertirStockSeguro(itemsActuales, id, usuarioId);
+      await this.revertirStockSeguro(
+        itemsActuales,
+        id,
+        usuarioId,
+        pedido.modalidad,
+      );
     }
   }
 }

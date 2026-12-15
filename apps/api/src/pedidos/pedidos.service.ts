@@ -133,7 +133,12 @@ export class PedidosService {
     // de duplicarlo.
     if (!pedido) return this.obtenerPorIdempotencyKey(input.idempotency_key);
 
-    await this.registrarItems(client, pedido.id, itemsCalculados);
+    await this.registrarItems(
+      client,
+      pedido.id,
+      itemsCalculados,
+      input.modalidad,
+    );
     const puntosGanados = await this.moverPuntos(
       cliente.id,
       pedido.id,
@@ -157,6 +162,7 @@ export class PedidosService {
     client: SupabaseClient,
     pedidoId: string,
     items: ItemCalculado[],
+    modalidad: string,
   ): Promise<void> {
     const { error } = await client
       .from('items_pedido')
@@ -167,6 +173,7 @@ export class PedidosService {
       itemsParaDescuento(items),
       pedidoId,
       null,
+      modalidad,
     );
   }
 

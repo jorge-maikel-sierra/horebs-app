@@ -181,6 +181,7 @@ describe('PedidosService.crear', () => {
       [{ variante_id: 'v-1', cantidad: 2 }],
       'p-1',
       null,
+      'domicilio',
     );
     expect(puntos.otorgarPuntosPorCompraSeguro).toHaveBeenCalledWith(
       'c-1',

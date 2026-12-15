@@ -239,6 +239,7 @@ describe('VentasService.crearVenta', () => {
       [{ variante_id: 'v-1', cantidad: 2 }],
       'ped-1',
       'u-1',
+      'local',
     );
     expect(avisos.avisar).toHaveBeenCalledWith(
       expect.objectContaining({ notas: 'Sin cebolla', items: [ITEM] }),
