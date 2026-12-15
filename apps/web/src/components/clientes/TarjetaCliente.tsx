@@ -51,12 +51,12 @@ export default function TarjetaCliente({
   return (
     <article
       style={{ '--i': Math.min(indice, 8) } as CSSProperties}
-      className="resultado-item card-interactive group relative flex min-w-0 flex-col gap-3 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4"
+      className="resultado-item card-interactive group relative flex min-w-0 flex-col gap-2 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-3 sm:gap-3 sm:p-4"
     >
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${claseAvatar(c.id)}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold sm:h-11 sm:w-11 sm:text-sm ${claseAvatar(c.id)}`}
         >
           {iniciales(c)}
         </span>
@@ -123,21 +123,24 @@ export default function TarjetaCliente({
         </div>
       </div>
 
-      {c.puntos_actuales > 0 && (
-        <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-yellow/30 px-2.5 py-0.5 text-xs font-bold text-amber-800 tabular-nums dark:bg-brand-yellow/15 dark:text-brand-yellow">
-          <IconEstrella />
-          {NUMERO.format(c.puntos_actuales)} puntos
-        </p>
-      )}
-
-      {compro && c.primer_origen && (
-        <p className="text-xs text-[color:var(--pos-secundario)]">
-          Primer pedido: {etiquetaOrigen(c.primer_origen)}
-        </p>
+      {(c.puntos_actuales > 0 || (compro && c.primer_origen)) && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {c.puntos_actuales > 0 && (
+            <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-yellow/30 px-2.5 py-0.5 text-xs font-bold text-amber-800 tabular-nums dark:bg-brand-yellow/15 dark:text-brand-yellow">
+              <IconEstrella />
+              {NUMERO.format(c.puntos_actuales)} puntos
+            </p>
+          )}
+          {compro && c.primer_origen && (
+            <p className="text-xs text-[color:var(--pos-secundario)]">
+              Primer pedido: {etiquetaOrigen(c.primer_origen)}
+            </p>
+          )}
+        </div>
       )}
 
       {compro ? (
-        <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-[color:var(--pos-borde)] pt-3">
+        <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-[color:var(--pos-borde)] pt-2 sm:pt-3">
           <div className="min-w-0">
             <dt className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
               Pedidos
@@ -164,7 +167,7 @@ export default function TarjetaCliente({
           </div>
         </dl>
       ) : (
-        <p className="mt-auto border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800/70 dark:text-zinc-400">
+        <p className="mt-auto border-t border-zinc-100 pt-2 text-xs sm:pt-3 text-zinc-500 dark:border-zinc-800/70 dark:text-zinc-400">
           Sin pedidos todavía · cliente desde {clienteDesde(c.created_at)}
         </p>
       )}

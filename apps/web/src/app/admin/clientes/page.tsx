@@ -147,17 +147,18 @@ export default function AdminClientesPage() {
   const hayFiltros = q.trim() !== '' || segmento !== 'todos';
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <div className="flex-1 bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
       <header className="animate-fade-up">
-        <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">
+        {/* En teléfono la barra superior ya dice "Clientes". */}
+        <h1 className="sr-only text-2xl font-bold text-[color:var(--pos-texto)] sm:not-sr-only">
           Clientes
         </h1>
-        <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
+        <p className="mt-1 hidden text-sm text-[color:var(--pos-secundario)] sm:block">
           Historial de compras y saldo de puntos de fidelidad.
         </p>
       </header>
 
-      <div className="mt-6">
+      <div className="sm:mt-6">
         <ResumenClientes
           resumen={datos?.resumen ?? null}
           valorPunto={valorPunto}
@@ -165,7 +166,7 @@ export default function AdminClientesPage() {
       </div>
 
       {esAdmin && (
-        <div className="mt-4">
+        <div className="mt-2 sm:mt-4">
           <ProgramaFidelidad
             onConfig={(c) => setValorPunto(c.valorPuntoPesos)}
             onAviso={mostrar}
@@ -173,7 +174,7 @@ export default function AdminClientesPage() {
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-2 sm:mt-6">
         <FiltrosClientes
           q={q}
           onQ={cambiarQ}
@@ -189,7 +190,7 @@ export default function AdminClientesPage() {
         <p
           role="status"
           aria-live="polite"
-          className="mt-5 min-h-5 text-sm text-zinc-500 tabular-nums dark:text-zinc-400"
+          className="mt-3 min-h-5 text-sm text-zinc-500 sm:mt-5 tabular-nums dark:text-zinc-400"
         >
           {datos && (
             <>
@@ -249,7 +250,7 @@ export default function AdminClientesPage() {
         {datos && datos.items.length > 0 && (
           <div
             key={resultado?.ruta}
-            className={`mt-3 grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${
+            className={`mt-2 grid grid-cols-1 gap-2.5 transition-opacity sm:mt-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 ${
               actualizando ? 'opacity-60' : ''
             }`}
           >

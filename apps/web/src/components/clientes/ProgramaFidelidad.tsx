@@ -110,9 +110,9 @@ export default function ProgramaFidelidad({
   }
 
   return (
-    <section className={TARJETA} aria-labelledby={`${uid}-titulo`}>
-      <div className="flex flex-wrap items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-yellow/30 text-amber-700 dark:bg-brand-yellow/15 dark:text-brand-yellow">
+    <section className={`${TARJETA} !p-3 sm:!p-5`} aria-labelledby={`${uid}-titulo`}>
+      <div className="flex items-start gap-2.5 sm:flex-wrap sm:gap-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl bg-brand-yellow/30 text-amber-700 dark:bg-brand-yellow/15 dark:text-brand-yellow">
           <IconEstrella tamano={18} />
         </span>
         <div className="min-w-0 flex-1">
@@ -127,7 +127,7 @@ export default function ProgramaFidelidad({
               No se pudieron cargar las reglas.
             </p>
           ) : config ? (
-            <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
               {resumen(config)}
             </p>
           ) : (
@@ -141,11 +141,12 @@ export default function ProgramaFidelidad({
           type="button"
           disabled={!config}
           aria-expanded={abierto}
+          aria-label={abierto ? 'Cerrar reglas' : 'Ajustar reglas'}
           aria-controls={`${uid}-form`}
           onClick={() => setAbierto((v) => !v)}
-          className={`btn-press h-10 w-full shrink-0 rounded-xl border border-zinc-300 px-4 text-sm font-semibold text-zinc-700 transition-colors hover:border-accent-ink disabled:opacity-50 sm:w-auto dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
+          className={`btn-press h-9 shrink-0 rounded-xl border border-zinc-300 px-3 text-sm sm:h-10 sm:w-auto sm:px-4 font-semibold text-zinc-700 transition-colors hover:border-accent-ink disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
         >
-          {abierto ? 'Cerrar' : 'Ajustar reglas'}
+          {abierto ? 'Cerrar' : 'Ajustar'}<span className="hidden sm:inline">{abierto ? '' : ' reglas'}</span>
         </button>
       </div>
 
