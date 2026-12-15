@@ -1,0 +1,195 @@
+import type { CheckoutEnviosService } from './checkout-envios.service';
+import type { CheckoutHistorialService } from './checkout-historial.service';
+import {
+  textoPedirTelefono,
+  type CheckoutPreguntasService,
+} from './checkout-preguntas.service';
+import {
+  BOTON,
+  BOTON_MITAD_OTRO,
+  mitadDeBoton,
+  varianteDeBoton,
+  BOTONES_MODALIDAD,
+  listaItems,
+  textoLoMismo,
+  quierePagarPorTransferencia,
+  type ContextoCheckout,
+  type EntradaCheckout,
+} from './checkout-whatsapp';
+import type { CheckoutWhatsapp } from './conversaciones.service';
+import type { ItemCarritoResuelto } from '../catalog/catalog.service';
+import { estadoAtencion } from '../common/horario';
+import { ahorroConCombo, botonesLoMismo } from './combo-ahorro';
+import { aplicarEdicionCarrito, leerEdicionCarrito } from './edicion-carrito';
+import {
+  BOTONES_ADICIONALES,
+  TEXTO_RETOMA_ADICIONALES,
+  textoPasoATransferencia,
+} from './textos-whatsapp';
+
+/** Ajustes a mitad del checkout que no cambian el paso: carrito, total y pago. */
+export interface DepsAjustes {
+  envios: CheckoutEnviosService;
+  historial: CheckoutHistorialService;
+  preguntas: CheckoutPreguntasService;
+}
+
+/**
+ * Sin checkout, "Transferencia" (botón viejo o escrito) con un pedido ya
+ * creado: se pasa a transferencia y se manda la llave, sin una persona.
+ */
+export async function cambiarATransferencia(
+  deps: DepsAjustes,
+  ctx: ContextoCheckout,
+  entrada: EntradaCheckout,
+): Promise<boolean> {
+  const pide =
+    entrada.tipo === 'boton'
+      ? entrada.id === BOTON.transferencia
+      : entrada.tipo === 'texto' && quierePagarPorTransferencia(entrada.texto);
+  if (
+    !pide ||
+    !(await deps.historial.pasarPedidoATransferencia(ctx.conversacionId))
+  ) {
+    return false;
+  }
+  await deps.envios.texto(ctx, textoPasoATransferencia());
+  return true;
+}
+
+/** Tras contestar el total, vuelve a hacer la pregunta del paso (la dirección y el nombre ya la traen). */
+export async function repetirPregunta(
+  deps: DepsAjustes,
+  ctx: ContextoCheckout,
+  checkout: CheckoutWhatsapp,
+): Promise<void> {
+  switch (checkout.paso) {
+    case 'adicionales':
+      await deps.envios.botones(
+        ctx,
+        TEXTO_RETOMA_ADICIONALES,
+        BOTONES_ADICIONALES,
+      );
+      return;
+    case 'modalidad':
+      await deps.envios.botones(ctx, '¿Cómo lo quieres?', BOTONES_MODALIDAD);
+      return;
+    case 'hora':
+      await deps.preguntas.hora(ctx, checkout);
+      return;
+    case 'telefono':
+      await deps.envios.texto(ctx, textoPedirTelefono(checkout));
+      return;
+    default:
+      return;
+  }
+}
+
+/**
+ * "Las dos pizzas son grandes", "quita la pizza 2": cambia el carrito y lo
+ * dice. false si el mensaje no pide editarlo; quien llama retoma el paso.
+ */
+export async function editarCarrito(
+  deps: Pick<DepsAjustes, 'envios' | 'historial'>,
+  ctx: ContextoCheckout,
+  texto: string,
+): Promise<boolean> {
+  const edicion = leerEdicionCarrito(texto);
+  if (!edicion) return false;
+  const { carrito, disponibles, productos } =
+    await deps.historial.carritoEditable(
+      ctx.canal ?? 'whatsapp',
+      ctx.identificadorExterno,
+    );
+  const resultado = aplicarEdicionCarrito(
+    edicion,
+    carrito,
+    disponibles,
+    productos,
+  );
+  if (!resultado.ok) {
+    if (resultado.texto) await deps.envios.texto(ctx, resultado.texto);
+    return resultado.texto !== '';
+  }
+  await deps.envios.guardarCarrito(ctx, resultado.carrito);
+  const nuevos = await deps.historial.carritoEditable(
+    ctx.canal ?? 'whatsapp',
+    ctx.identificadorExterno,
+  );
+  await deps.envios.texto(
+    ctx,
+    `${resultado.aviso}\n${listaItems(nuevos.disponibles)}`,
+  );
+  return true;
+}
+
+export async function ofrecerLoMismo(
+  deps: Pick<DepsAjustes, 'envios' | 'historial'>,
+  ctx: ContextoCheckout,
+): Promise<boolean> {
+  const { envios, historial } = deps;
+  // Fuera de horario responde Gemini (sabe el horario por obtener_horario).
+  if (estadoAtencion(new Date()) === 'cerrado') return false;
+  // Con un pedido en camino o un reclamo atendido, ofrecer otro molesta.
+  if (await historial.enAtencion(ctx)) return false;
+  const { disponibles } = await historial.ultimoPedidoRepetible(
+    ctx.identificadorExterno,
+  );
+  if (disponibles.length === 0) return false;
+  const cliente = await historial.cliente(ctx.identificadorExterno);
+  const ahorro = ahorroConCombo(disponibles, await historial.productos());
+  const texto = textoLoMismo(cliente?.nombre, disponibles);
+  await envios.botones(
+    ctx,
+    ahorro ? `${texto}\n\n${ahorro.texto}` : texto,
+    botonesLoMismo(ahorro),
+  );
+  return true;
+}
+
+export const TEXTO_OTRA_MITAD =
+  'Dime qué dos sabores y de qué tamaño la quieres y te la cotizo 🍕';
+
+type Iniciar = (
+  disponibles: ItemCarritoResuelto[],
+  noDisponibles: number,
+  nota: string | null,
+) => Promise<void>;
+
+/**
+ * Los botones del saludo ("lo mismo", "ver el menú", "otra cosa", "sí,
+ * anotarla" de una mitad y mitad) valen sin un checkout en curso. true si el
+ * botón era uno de esos.
+ */
+export async function botonSinPaso(
+  deps: DepsAjustes,
+  iniciar: Iniciar,
+  ctx: ContextoCheckout,
+  id: string,
+): Promise<boolean> {
+  const { envios, historial } = deps;
+  const varianteId = varianteDeBoton(id);
+  const mitad = mitadDeBoton(id);
+  if (mitad) {
+    const c = await historial.carritoMitad(
+      mitad.varianteId,
+      mitad.varianteMitadId,
+    );
+    await iniciar(c.disponibles, c.noDisponibles, c.nota);
+  } else if (id === BOTON_MITAD_OTRO) {
+    await envios.texto(ctx, TEXTO_OTRA_MITAD);
+  } else if (varianteId) {
+    const c = await historial.carritoDeVariante(varianteId);
+    await iniciar(c.disponibles, c.noDisponibles, null);
+  } else if (id === BOTON.loMismo) {
+    const c = await historial.ultimoPedidoRepetible(ctx.identificadorExterno);
+    await iniciar(c.disponibles, c.noDisponibles, null);
+  } else if (id === BOTON.verMenu) {
+    await envios.catalogo(ctx);
+  } else if (id === BOTON.otraCosa) {
+    await envios.texto(ctx, '¡Dale! Cuéntame qué se te antoja hoy 🍕');
+  } else {
+    return false;
+  }
+  return true;
+}

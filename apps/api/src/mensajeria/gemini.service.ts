@@ -14,6 +14,7 @@ import {
 import { HERRAMIENTAS, armarSystemInstruction } from './gemini-prompt';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import { entradaConHistorial } from './historial-modelo';
+import { medidaNoVerificada } from './medida-verificada';
 import { precioNoVerificado } from './precio-verificado';
 
 const MAX_TURNOS_HERRAMIENTAS = 4;
@@ -340,6 +341,8 @@ export class GeminiService {
     if (contieneNumeroNoVerificado(texto, resultadosHerramientas)) {
       return 'número no verificado';
     }
+    const medida = medidaNoVerificada(texto);
+    if (medida) return `medida no verificada (${medida})`;
     if (precioNoVerificado(texto, resultadosHerramientas) === null) return null;
     // Antes de bloquear: el precio pudo salir de la base en un mensaje
     // anterior del bot (ya verificado). Ni el prompt ni lo que escribió una

@@ -1,4 +1,5 @@
 import type { CatalogService } from '../catalog/catalog.service';
+import type { PedidosComprobantesService } from '../pedidos/pedidos-comprobantes.service';
 import type { PedidosConsultasService } from '../pedidos/pedidos-consultas.service';
 import { CheckoutHistorialService } from './checkout-historial.service';
 import type { ConversacionesService } from './conversaciones.service';
@@ -26,6 +27,7 @@ function crearServicio(ultimo: { items: unknown[] } | null) {
     catalog as unknown as CatalogService,
     consultas as unknown as PedidosConsultasService,
     conversaciones as unknown as ConversacionesService,
+    {} as unknown as PedidosComprobantesService,
   );
   return { servicio, consultas, catalog, conversaciones };
 }

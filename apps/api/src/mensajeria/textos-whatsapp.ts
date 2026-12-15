@@ -1,4 +1,8 @@
-import { TIEMPO_ENTREGA_APROX } from '../common/contacto';
+import {
+  LLAVE_TRANSFERENCIA,
+  TIEMPO_ENTREGA_APROX,
+  TITULAR_LLAVE,
+} from '../common/contacto';
 import { BOTON } from './checkout-whatsapp';
 import type { BotonRespuesta } from './mensajes-interactivos';
 
@@ -37,6 +41,11 @@ export const BOTONES_ADICIONALES: BotonRespuesta[] = [
   { id: BOTON.adicionalesNo, titulo: 'No, seguir' },
 ];
 
+export const BOTONES_SEGUIR_ADICIONALES = [
+  { id: BOTON.adicionalesSi, titulo: 'Otro adicional' },
+  { id: BOTON.adicionalesNo, titulo: 'Listo, seguir' },
+];
+
 export const TEXTO_RETOMA_ADICIONALES =
   'Seguimos con tu pedido 🍕 ¿Le agregamos algún adicional (borde de queso, jamón, pepperoni…) o seguimos?';
 
@@ -46,3 +55,8 @@ export const TEXTO_SALUDO_CORTO = '¡Aquí estoy! 🍕 ¿Qué se te antoja hoy?'
 // El combo pausado desde el panel cuando la cocina no da abasto.
 export const TEXTO_COMBO_PAUSADO =
   'Hoy el Combo Personal no está disponible 😕 Te dejo la pizza de la casa para que pidas de una 👇';
+
+/** El pedido ya creado pasó a transferencia: la llave y qué sigue. */
+export function textoPasoATransferencia(): string {
+  return `Listo ✅ Tu pedido queda por transferencia: llave Bre-B *${LLAVE_TRANSFERENCIA}* (Banco Nu), a nombre de ${TITULAR_LLAVE}. Puedes pagar desde Nequi, Daviplata o cualquier banco. Mándame la foto del comprobante por aquí y el equipo lo confirma 🍕`;
+}

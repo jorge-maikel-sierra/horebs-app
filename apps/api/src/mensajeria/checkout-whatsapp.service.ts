@@ -2,13 +2,20 @@ import { Injectable } from '@nestjs/common';
 import type { ItemCarritoResuelto } from '../catalog/catalog.service';
 import { estadoAtencion, franjaVigente } from '../common/horario';
 import { esPreguntaDeAdicionales } from './adicionales';
+import {
+  cambiarATransferencia,
+  editarCarrito,
+  botonSinPaso,
+  ofrecerLoMismo,
+  repetirPregunta,
+  type DepsAjustes,
+} from './checkout-ajustes';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import { CheckoutHistorialService } from './checkout-historial.service';
 import { CheckoutPedidoService } from './checkout-pedido.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import {
   BOTON,
-  BOTONES_LO_MISMO,
   BOTONES_MODALIDAD,
   completarDireccion,
   contextoSinMensaje,
@@ -18,11 +25,9 @@ import {
   faltaTelefono,
   listaItems,
   MENSAJE_CERRADO,
-  varianteDeBoton,
   metodoPagoDe,
   siguientePaso,
   telefonoDelContexto,
-  textoLoMismo,
   tieneNombreReal,
   TEXTO_DIRECCION_INCOMPLETA,
   TEXTO_PEDIDO_CANCELADO,
@@ -93,6 +98,7 @@ export class CheckoutWhatsappService {
       disponibles.map((i) => ({
         varianteId: i.varianteId,
         cantidad: i.cantidad,
+        ...(i.varianteMitadId ? { varianteMitadId: i.varianteMitadId } : {}),
       })),
     );
     this.envios.avisarMeta(ctx, 'InitiateCheckout');
@@ -122,14 +128,7 @@ export class CheckoutWhatsappService {
     if (await this.respuestaSinPaso(ctx, entrada)) return true;
 
     const checkout = await this.envios.obtener(ctx);
-    if (!checkout) {
-      // Un botón viejo (de un pedido ya creado o cancelado).
-      if (entrada.tipo === 'boton' && esBotonCheckout(entrada.id)) {
-        await this.envios.texto(ctx, TEXTO_PEDIDO_VIEJO);
-        return true;
-      }
-      return false;
-    }
+    if (!checkout) return this.sinCheckout(ctx, entrada);
 
     if (checkout.pausado) return this.reanudar(ctx, checkout, entrada);
     if (esReclamo(entrada)) return false;
@@ -144,6 +143,28 @@ export class CheckoutWhatsappService {
       return true;
     }
     return this.manejarPaso(ctx, checkout, entrada);
+  }
+
+  /** Sin checkout: pasar a transferencia un pedido ya creado, o avisar de un botón viejo. */
+  private async sinCheckout(
+    ctx: ContextoCheckout,
+    entrada: EntradaCheckout,
+  ): Promise<boolean> {
+    if (await cambiarATransferencia(this.ajustes(), ctx, entrada)) return true;
+    // Un botón viejo (de un pedido ya creado o cancelado).
+    if (entrada.tipo === 'boton' && esBotonCheckout(entrada.id)) {
+      await this.envios.texto(ctx, TEXTO_PEDIDO_VIEJO);
+      return true;
+    }
+    return false;
+  }
+
+  private ajustes(): DepsAjustes {
+    return {
+      envios: this.envios,
+      historial: this.historial,
+      preguntas: this.preguntas,
+    };
   }
 
   /**
@@ -177,12 +198,32 @@ export class CheckoutWhatsappService {
       await this.envios.texto(ctx, TEXTO_PEDIDO_CANCELADO);
       return true;
     }
+    if (await editarCarrito(this.ajustes(), ctx, texto)) {
+      await this.retomarTrasEdicion(ctx, checkout);
+      return true;
+    }
     const total = await this.historial.respuestaTotal(ctx, checkout, texto);
-    if (total) return this.envios.texto(ctx, total).then(() => true);
+    if (total) {
+      await this.envios.texto(ctx, total);
+      await repetirPregunta(this.ajustes(), ctx, checkout);
+      return true;
+    }
     return (
       checkout.paso !== 'adicionales' &&
       (await this.preguntas.adicionalEscrito(ctx, checkout, texto))
     );
+  }
+
+  /** Tras editar el carrito el cliente sigue donde iba: el paso de adicionales se repite, los demás se vuelven a preguntar. */
+  private async retomarTrasEdicion(
+    ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
+  ): Promise<void> {
+    if (checkout.paso === 'adicionales') {
+      await repetirPregunta(this.ajustes(), ctx, checkout);
+      return;
+    }
+    await this.avanzar(ctx, checkout);
   }
 
   /** Lo que se contesta aunque no haya checkout: botones del saludo y precios de adicionales. */
@@ -198,36 +239,14 @@ export class CheckoutWhatsappService {
     );
   }
 
-  /**
-   * Los botones del saludo ("lo mismo", "ver el menú", "otra cosa") valen
-   * sin un checkout en curso. true si el botón era uno de esos.
-   */
-  private async botonSinPaso(
-    ctx: ContextoCheckout,
-    id: string,
-  ): Promise<boolean> {
-    const varianteId = varianteDeBoton(id);
-    if (varianteId) {
-      await this.pedirVariante(ctx, varianteId);
-    } else if (id === BOTON.loMismo) {
-      await this.repetirUltimoPedido(ctx);
-    } else if (id === BOTON.verMenu) {
-      await this.envios.catalogo(ctx);
-    } else if (id === BOTON.otraCosa) {
-      await this.envios.texto(ctx, '¡Dale! Cuéntame qué se te antoja hoy 🍕');
-    } else {
-      return false;
-    }
-    return true;
-  }
-
-  private async pedirVariante(
-    ctx: ContextoCheckout,
-    varianteId: string,
-  ): Promise<void> {
-    const { disponibles, noDisponibles } =
-      await this.historial.carritoDeVariante(varianteId);
-    await this.iniciar(ctx, disponibles, noDisponibles, null);
+  private botonSinPaso(ctx: ContextoCheckout, id: string): Promise<boolean> {
+    return botonSinPaso(
+      this.ajustes(),
+      (disponibles, noDisponibles, nota) =>
+        this.iniciar(ctx, disponibles, noDisponibles, nota),
+      ctx,
+      id,
+    );
   }
 
   private async manejarPaso(
@@ -375,28 +394,8 @@ export class CheckoutWhatsappService {
    * "¿Lo mismo de la última vez?" con botones. false si el cliente nunca
    * compró o ninguno de esos productos sigue disponible.
    */
-  async ofrecerLoMismo(ctx: ContextoCheckout): Promise<boolean> {
-    // Fuera de horario responde Gemini (sabe el horario por obtener_horario).
-    if (estadoAtencion(new Date()) === 'cerrado') return false;
-    // Con un pedido en camino o un reclamo atendido, ofrecer otro molesta.
-    if (await this.historial.enAtencion(ctx)) return false;
-    const { disponibles } = await this.historial.ultimoPedidoRepetible(
-      ctx.identificadorExterno,
-    );
-    if (disponibles.length === 0) return false;
-    const cliente = await this.historial.cliente(ctx.identificadorExterno);
-    await this.envios.botones(
-      ctx,
-      textoLoMismo(cliente?.nombre, disponibles),
-      BOTONES_LO_MISMO,
-    );
-    return true;
-  }
-
-  private async repetirUltimoPedido(ctx: ContextoCheckout): Promise<void> {
-    const { disponibles, noDisponibles } =
-      await this.historial.ultimoPedidoRepetible(ctx.identificadorExterno);
-    await this.iniciar(ctx, disponibles, noDisponibles, null);
+  ofrecerLoMismo(ctx: ContextoCheckout): Promise<boolean> {
+    return ofrecerLoMismo(this.ajustes(), ctx);
   }
 
   /** Vuelve a hacer la pregunta del paso en curso. false si no hay checkout. */

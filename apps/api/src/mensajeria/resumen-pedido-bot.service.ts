@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ResultadoCalculo } from './calculo-pedido-bot.service';
+import { BOTON_MITAD_OTRO, botonMitad } from './checkout-whatsapp';
 import { CheckoutEnviosService } from './checkout-envios.service';
 import { CheckoutWhatsappService } from './checkout-whatsapp.service';
 import { ConversacionesService } from './conversaciones.service';
@@ -64,13 +65,24 @@ export class ResumenPedidoBotService {
    */
   async enviarCotizacionMitad(
     ctx: ContextoHerramienta,
-    cotizacion: string,
+    mitad: { texto: string; varianteId: string; varianteMitadId: string },
     interaccionId: string,
     llamadaId: string,
   ): Promise<void> {
-    await this.envios.texto(
+    const cotizacion = mitad.texto;
+    // El 13 y 14 dic 2026 la cotización era solo texto: el cliente repetía todo
+    // y el modelo volvía a cotizar o lo pasaba a una persona (3 chats). Con el
+    // botón el carrito queda armado con los dos sabores.
+    await this.envios.botones(
       { ...ctx, mensajeId: null },
-      `${cotizacion}\n¿Te la anoto así? Si es otro sabor, dime cuál 🍕`,
+      `${cotizacion}\n¿Te la anoto así?`,
+      [
+        {
+          id: botonMitad(mitad.varianteId, mitad.varianteMitadId),
+          titulo: 'Sí, anotarla',
+        },
+        { id: BOTON_MITAD_OTRO, titulo: 'Otro sabor' },
+      ],
     );
     this.logger.log(
       `id=${ctx.identificadorExterno} herramienta=cotizar_pizza_mitad_y_mitad → cotización enviada por el sistema`,

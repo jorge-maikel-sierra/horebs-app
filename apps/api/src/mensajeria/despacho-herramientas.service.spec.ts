@@ -76,6 +76,8 @@ describe('DespachoHerramientasService.resultado', () => {
     calculos.mitadYMitadDe.mockResolvedValueOnce({
       ok: true,
       texto: 'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+      variante: { id: 'v-haw' },
+      varianteMitad: { id: 'v-jq' },
     });
 
     await expect(
@@ -99,7 +101,11 @@ describe('DespachoHerramientasService.resultado', () => {
     });
     expect(resumen.enviarCotizacionMitad).toHaveBeenCalledWith(
       CTX,
-      'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+      {
+        texto: 'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+        varianteId: 'v-haw',
+        varianteMitadId: 'v-jq',
+      },
       'int-1',
       'call-9',
     );

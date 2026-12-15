@@ -1,3 +1,5 @@
+import { TIEMPO_ENTREGA_APROX } from '../common/contacto';
+import { franjasEntrega } from '../common/horario';
 import {
   cambioDeModalidad,
   sinMetodoDePago,
@@ -8,6 +10,7 @@ import {
   esNombrePlausible,
   esPregunta,
   horaDe,
+  horaEscrita,
   modalidadDe,
   TEXTO_NOMBRE_NO_ENTENDIDO,
   TEXTO_PEDIR_NOMBRE,
@@ -46,11 +49,33 @@ export function pasoModalidad(
 export function pasoHora(
   checkout: CheckoutWhatsapp,
   entrada: EntradaCheckout,
+  ahora: Date = new Date(),
 ): ResultadoPaso {
   const hora = horaDe(entrada);
-  if (!hora) return IGNORAR;
-  checkout.entrega = hora;
-  return AVANZAR;
+  if (hora) {
+    checkout.entrega = hora;
+    return AVANZAR;
+  }
+  const escrita = entrada.tipo === 'texto' ? horaEscrita(entrada.texto) : null;
+  if (!escrita) return IGNORAR;
+  const franjas = franjasEntrega(ahora);
+  if (franjas.some((f) => f.id === escrita)) {
+    checkout.entrega = escrita;
+    return AVANZAR;
+  }
+  // Esa hora ya no alcanza (hay 45 min de preparación) o no es una franja de 30 min.
+  const cercana = franjas.find((f) => f.id !== 'ya' && f.id > escrita);
+  return {
+    tipo: 'responder',
+    texto: textoHoraNoDisponible(cercana?.titulo ?? null),
+  };
+}
+
+function textoHoraNoDisponible(cercana: string | null): string {
+  const opcion = cercana
+    ? `La más cercana es *${cercana}*: escríbela o elige otra de la lista`
+    : 'Elige otra de la lista';
+  return `Esa hora no la alcanzo a preparar 🙏 ${opcion}, o dime "lo antes posible" y sale en ${TIEMPO_ENTREGA_APROX} aprox.`;
 }
 
 export function pasoTelefono(
