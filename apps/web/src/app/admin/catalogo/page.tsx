@@ -9,6 +9,7 @@ import { useRol } from '@/lib/use-rol';
 import AvisoFlotante from '@/components/AvisoFlotante';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
+import ModalBase from '@/components/ModalBase';
 
 type Variante = { id: string; nombre: string; precio: number; activo: boolean };
 type Producto = {
@@ -21,23 +22,24 @@ type Producto = {
 };
 
 const BOTON =
-  'btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-suave)] disabled:opacity-60';
+  'btn-press min-h-11 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-suave)] disabled:opacity-60 md:min-h-10';
 
 const COLUMNAS =
-  'md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,3.2fr)_8rem_auto] md:items-center md:gap-4';
+  'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,3.2fr)_8rem_auto] md:items-center md:gap-4';
 
-/** Edita los precios de todas las variantes de un producto y guarda solo las que cambiaron. */
-function EditorPrecios({
-  variantes,
+/** Modal para editar los precios de todas las variantes de un producto; guarda solo las que cambiaron. */
+function ModalEditarPrecios({
+  producto,
   guardando,
   onGuardar,
-  onCancelar,
+  onCerrar,
 }: {
-  variantes: Variante[];
+  producto: Producto;
   guardando: boolean;
   onGuardar: (cambios: { id: string; precio: number }[]) => void;
-  onCancelar: () => void;
+  onCerrar: () => void;
 }) {
+  const { variantes } = producto;
   const [valores, setValores] = useState<Record<string, string>>(() =>
     Object.fromEntries(variantes.map((v) => [v.id, String(v.precio)])),
   );
@@ -48,33 +50,49 @@ function EditorPrecios({
     })
     .map((v) => ({ id: v.id, precio: Number(valores[v.id]) }));
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      {variantes.map((v) => (
-        <label key={v.id} className="text-xs text-[color:var(--pos-secundario)]">
-          {v.nombre}
-          <input
-            inputMode="numeric"
-            aria-label={`Precio ${v.nombre}`}
-            value={valores[v.id] ?? ''}
-            onChange={(e) =>
-              setValores((prev) => ({ ...prev, [v.id]: e.target.value.replace(/\D/g, '') }))
-            }
-            className="mt-0.5 block h-10 w-24 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-2 text-right text-sm tabular-nums text-[color:var(--pos-texto)]"
-          />
-        </label>
-      ))}
-      <button
-        type="button"
-        disabled={guardando || cambios.length === 0}
-        onClick={() => onGuardar(cambios)}
-        className="btn-press h-10 rounded-lg bg-[color:var(--pos-primario)] px-3 text-sm font-bold text-white disabled:opacity-50"
-      >
-        Guardar
-      </button>
-      <button type="button" onClick={onCancelar} className={`${BOTON} h-10 min-h-0`}>
-        Cancelar
-      </button>
-    </div>
+    <ModalBase
+      titulo="Editar precios"
+      subtitulo={producto.nombre}
+      ancho="sm"
+      cerrarConFondo={false}
+      bloqueado={guardando}
+      onCerrar={onCerrar}
+      pie={
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={guardando} onClick={onCerrar} className={BOTON}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={guardando || cambios.length === 0}
+            onClick={() => onGuardar(cambios)}
+            className="btn-press min-h-11 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-bold text-white disabled:opacity-50 md:min-h-10"
+          >
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        {variantes.map((v) => (
+          <label
+            key={v.id}
+            className="flex items-center justify-between gap-3 text-sm font-semibold text-zinc-800 dark:text-zinc-100"
+          >
+            <span className="min-w-0">{v.nombre}</span>
+            <input
+              inputMode="numeric"
+              aria-label={`Precio ${v.nombre}`}
+              value={valores[v.id] ?? ''}
+              onChange={(e) =>
+                setValores((prev) => ({ ...prev, [v.id]: e.target.value.replace(/\D/g, '') }))
+              }
+              className="h-11 w-36 rounded-lg border border-zinc-300 bg-white px-3 text-right text-base tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+            />
+          </label>
+        ))}
+      </div>
+    </ModalBase>
   );
 }
 
@@ -94,41 +112,33 @@ function FilaProducto({
   const [editando, setEditando] = useState(false);
   return (
     <li
-      className={`flex flex-col gap-2 border-t border-[color:var(--pos-borde)] px-4 py-3 first:border-t-0 md:py-4 ${COLUMNAS}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 border-t border-[color:var(--pos-borde)] px-4 py-4 first:border-t-0 ${COLUMNAS}`}
     >
-      <div className="min-w-0">
-        <p className="truncate font-bold text-[color:var(--pos-texto)]">
+      <div className="order-1 min-w-0 md:order-none">
+        <p className="font-bold leading-snug text-[color:var(--pos-texto)] md:truncate">
           {p.destacado && <span aria-hidden="true">★ </span>}
           {p.nombre}
         </p>
         <p className="text-xs text-[color:var(--pos-secundario)] md:hidden">{p.categoria}</p>
       </div>
-      <p className="hidden text-sm text-[color:var(--pos-texto)] md:block">{p.categoria}</p>
-      <div className="min-w-0 text-sm text-[color:var(--pos-texto)]">
-        {editando ? (
-          <EditorPrecios
-            variantes={p.variantes}
-            guardando={guardando}
-            onCancelar={() => setEditando(false)}
-            onGuardar={async (cambios) => {
-              await onPrecios(cambios);
-              setEditando(false);
-            }}
-          />
-        ) : (
-          <ul className="flex flex-wrap gap-x-1.5 tabular-nums">
-            {p.variantes.map((v, i) => (
-              <li key={v.id} title={v.nombre} className="whitespace-nowrap">
-                {i > 0 && <span className="mr-1.5 text-[color:var(--pos-secundario)]">/</span>}
-                <span className="mr-1 text-xs text-[color:var(--pos-secundario)]">{v.nombre}</span>
-                {formatPrecio(v.precio)}
-              </li>
-            ))}
-          </ul>
-        )}
+      <p className="hidden text-sm text-[color:var(--pos-texto)] md:order-none md:block">{p.categoria}</p>
+      <div className="order-3 col-span-2 min-w-0 text-sm text-[color:var(--pos-texto)] md:order-none md:col-span-1">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2 tabular-nums md:flex md:flex-wrap md:gap-x-1.5">
+          {p.variantes.map((v, i) => (
+            <li
+              key={v.id}
+              title={v.nombre}
+              className="flex flex-col rounded-lg bg-[color:var(--pos-suave)] px-3 py-2 font-semibold md:inline md:whitespace-nowrap md:rounded-none md:bg-transparent md:p-0 md:font-normal"
+            >
+              {i > 0 && <span className="mr-1.5 hidden text-[color:var(--pos-secundario)] md:inline">/</span>}
+              <span className="text-xs font-normal text-[color:var(--pos-secundario)] md:mr-1">{v.nombre}</span>
+              {formatPrecio(v.precio)}
+            </li>
+          ))}
+        </ul>
       </div>
       <span
-        className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ${
+        className={`order-2 w-fit whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold md:order-none ${
           p.activo
             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
             : 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]'
@@ -136,16 +146,37 @@ function FilaProducto({
       >
         {p.activo ? '● Disponible' : '● Agotado'}
       </span>
-      <div className="flex gap-2">
-        <button type="button" disabled={guardando} onClick={onAgotar} className={BOTON}>
+      <div className="order-4 col-span-2 flex gap-2 md:order-none md:col-span-1">
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={onAgotar}
+          className={`${BOTON} flex-1 md:flex-none`}
+        >
           {p.activo ? 'Agotar' : 'Volver a vender'}
         </button>
-        {esAdmin && !editando && (
-          <button type="button" disabled={guardando} onClick={() => setEditando(true)} className={BOTON}>
+        {esAdmin && (
+          <button
+            type="button"
+            disabled={guardando}
+            onClick={() => setEditando(true)}
+            className={`${BOTON} flex-1 md:flex-none`}
+          >
             Editar
           </button>
         )}
       </div>
+      {editando && (
+        <ModalEditarPrecios
+          producto={p}
+          guardando={guardando}
+          onCerrar={() => setEditando(false)}
+          onGuardar={async (cambios) => {
+            await onPrecios(cambios);
+            setEditando(false);
+          }}
+        />
+      )}
     </li>
   );
 }
