@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { MailModule } from '../mail/mail.module';
+import { PushModule } from '../push/push.module';
 import { InsumosController } from './insumos.controller';
 import { InsumosService } from './insumos.service';
 import { ComprasController } from './compras.controller';
@@ -12,9 +13,10 @@ import { MovimientosService } from './movimientos.service';
 import { ReportesController } from './reportes.controller';
 import { ReportesService } from './reportes.service';
 import { InventarioService } from './inventario.service';
+import { RecordatorioGasService } from './recordatorio-gas.service';
 
 @Module({
-  imports: [AuthModule, MailModule],
+  imports: [AuthModule, MailModule, PushModule],
   controllers: [
     InsumosController,
     ComprasController,
@@ -29,6 +31,7 @@ import { InventarioService } from './inventario.service';
     MovimientosService,
     ReportesService,
     InventarioService,
+    RecordatorioGasService,
   ],
   exports: [InventarioService],
 })
