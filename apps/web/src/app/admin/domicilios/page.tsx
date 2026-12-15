@@ -10,6 +10,7 @@ import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
 import { nombreDelCliente, type PedidoAdmin } from '@/components/pedidos/tipos';
 import { formatFecha } from '@/components/pedidos/TarjetaPedido';
+import PlegableAjustes from '@/components/domicilios/PlegableAjustes';
 import SeccionZonas from '@/components/domicilios/SeccionZonas';
 import SugerenciasAgrupar from '@/components/domicilios/SugerenciasAgrupar';
 import type { SugerenciaDomicilio, ZonaDomicilio } from '@/components/domicilios/tipos';
@@ -53,7 +54,7 @@ function AsignarDomiciliario({
           aria-label="Elegir domiciliario"
           value={elegido}
           onChange={(e) => setElegido(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm text-[color:var(--pos-texto)]"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm text-[color:var(--pos-texto)]"
         >
           <option value="">{opciones.length ? 'Elegir…' : 'No hay domiciliarios activos'}</option>
           {opciones.map((o) => (
@@ -64,7 +65,7 @@ function AsignarDomiciliario({
           type="button"
           disabled={guardando || !elegido}
           onClick={() => { onAsignar(elegido); setElegido(''); }}
-          className="btn-press h-11 shrink-0 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-bold text-white disabled:opacity-50"
+          className="btn-press h-10 shrink-0 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-bold text-white disabled:opacity-50"
         >
           Asignar
         </button>
@@ -73,7 +74,7 @@ function AsignarDomiciliario({
             type="button"
             disabled={guardando}
             onClick={() => onAsignar(null)}
-            className="btn-press h-11 shrink-0 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-semibold disabled:opacity-50"
+            className="btn-press h-10 shrink-0 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-semibold disabled:opacity-50"
           >
             Quitar
           </button>
@@ -102,7 +103,7 @@ function ElegirZona({
         value={actual ?? ''}
         disabled={guardando}
         onChange={(e) => onElegir(e.target.value || null)}
-        className="mt-1 h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
+        className="mt-1 h-10 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
       >
         <option value="">Sin zona</option>
         {zonas.map((z) => (
@@ -133,7 +134,7 @@ function TarjetaDomicilio({
   const enCamino = p.estado === 'en_camino';
   const puedeSalir = p.estado === 'en_preparacion' || p.estado === 'confirmado';
   return (
-    <article className="min-w-0 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
+    <article className="min-w-0 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-3 sm:p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-mono font-bold">#{p.id.slice(0, 8)}</h2>
         <span className="rounded-full bg-[color:var(--pos-aviso-suave)] px-2.5 py-1 text-xs font-bold text-[color:var(--pos-aviso)]">
@@ -159,7 +160,7 @@ function TarjetaDomicilio({
           type="button"
           disabled={guardando}
           onClick={() => onEstado(enCamino ? 'entregado' : 'en_camino')}
-          className="btn-press mt-3 min-h-11 w-full rounded-lg bg-[color:var(--pos-primario)] text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:opacity-60"
+          className="btn-press mt-3 min-h-10 w-full rounded-lg bg-[color:var(--pos-primario)] text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:opacity-60"
         >
           {enCamino ? 'Marcar entregado' : 'Salió a domicilio'}
         </button>
@@ -253,9 +254,16 @@ export default function DomiciliosPage() {
   const codigos = new Map((pedidos ?? []).map((p) => [p.id, p.id.slice(0, 8)]));
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <h1 className="text-2xl font-bold">Domicilios</h1>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
+    <div className="flex-1 bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+      <h1 className="text-xl font-bold sm:text-2xl">
+        Domicilios
+        {pedidos && pedidos.length > 0 && (
+          <span className="ml-2 text-sm font-medium text-[color:var(--pos-secundario)]">
+            {pedidos.length} {pedidos.length === 1 ? 'pendiente' : 'pendientes'}
+          </span>
+        )}
+      </h1>
+      <p className="mt-1 hidden text-sm text-[color:var(--pos-secundario)] sm:block">
         Seguimiento de entregas y recaudos
       </p>
       {error && (
@@ -266,7 +274,7 @@ export default function DomiciliosPage() {
       <SugerenciasAgrupar sugerencias={sugerencias} codigos={codigos} ocupado={guardando} onAceptar={aceptar} />
       {pedidos === null && !error && <CargandoSkeleton filas={3} />}
       {pedidos?.length === 0 && <EstadoVacio>No hay domicilios pendientes.</EstadoVacio>}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         {pedidos?.map((p) => (
           <TarjetaDomicilio
             key={`${p.id}-${p.domiciliario ?? ''}`}
@@ -280,9 +288,16 @@ export default function DomiciliosPage() {
           />
         ))}
       </div>
-      <div className="mt-6 max-w-2xl space-y-4">
-        <SeccionZonas zonas={zonas} onCambio={() => void cargarZonas()} onAviso={mostrar} />
-        <SeccionCorreosDomiciliarios onAviso={mostrar} onCambio={setDomiciliarios} />
+      <div className="mt-4 max-w-2xl space-y-2 sm:mt-6 sm:space-y-3">
+        <PlegableAjustes titulo="Zonas de domicilio" resumen={`${zonas.length}`}>
+          <SeccionZonas embebida zonas={zonas} onCambio={() => void cargarZonas()} onAviso={mostrar} />
+        </PlegableAjustes>
+        <PlegableAjustes
+          titulo="Domiciliarios y correos"
+          resumen={`${domiciliarios.filter((d) => d.activo).length} de ${domiciliarios.length} activos`}
+        >
+          <SeccionCorreosDomiciliarios embebida onAviso={mostrar} onCambio={setDomiciliarios} />
+        </PlegableAjustes>
       </div>
       <AvisoFlotante aviso={aviso} />
     </div>

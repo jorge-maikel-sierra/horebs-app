@@ -24,7 +24,10 @@ const RUTA = '/admin/correos-domiciliarios';
 export default function SeccionCorreosDomiciliarios({
   onAviso,
   onCambio,
+  embebida = false,
 }: {
+  /** true dentro de un plegable: sin tarjeta ni título propios. */
+  embebida?: boolean;
   onAviso: (texto: string, error?: boolean) => void;
   /** Se llama con la lista cada vez que cambia (la pantalla la usa para asignar). */
   onCambio?: (lista: CorreoDomiciliario[]) => void;
@@ -100,21 +103,27 @@ export default function SeccionCorreosDomiciliarios({
   const activos = correos?.filter((c) => c.activo).length ?? 0;
 
   return (
-    <section className={TARJETA} aria-labelledby={`${uid}-titulo`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2
-          id={`${uid}-titulo`}
-          className="text-lg font-semibold text-[color:var(--pos-texto)]"
-        >
-          Domiciliarios
-        </h2>
-        {correos && (
-          <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
-            {activos} de {correos.length} activos
-          </span>
-        )}
-      </div>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
+    <section
+      className={embebida ? '' : TARJETA}
+      aria-labelledby={embebida ? undefined : `${uid}-titulo`}
+      aria-label={embebida ? 'Domiciliarios' : undefined}
+    >
+      {!embebida && (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2
+            id={`${uid}-titulo`}
+            className="text-lg font-semibold text-[color:var(--pos-texto)]"
+          >
+            Domiciliarios
+          </h2>
+          {correos && (
+            <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
+              {activos} de {correos.length} activos
+            </span>
+          )}
+        </div>
+      )}
+      <p className={`text-sm text-[color:var(--pos-secundario)] ${embebida ? '' : 'mt-1'}`}>
         El correo con el pedido le llega solo al domiciliario que asignas a cada
         domicilio. Apaga a quien no trabaja hoy: no se borra, no aparece para
         asignar y lo vuelves a encender cuando quieras.
@@ -177,7 +186,7 @@ function FilaCorreo({
   onEliminar: () => void;
 }) {
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex items-center gap-2 py-2">
       <div className="min-w-0 flex-1">
         <p
           id={`${idBase}-nombre`}
