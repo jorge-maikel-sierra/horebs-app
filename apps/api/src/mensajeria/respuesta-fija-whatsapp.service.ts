@@ -47,8 +47,11 @@ import {
   type IntencionFija,
 } from './respuestas-fijas';
 import {
+  BOTON_NOVENA,
   BOTON_VER_COMBO,
   BOTONES_SALUDO,
+  esTemporadaNovena,
+  TEXTO_NOVENA,
   TEXTO_COMBO_PAUSADO,
   TEXTO_SALUDO_CORTO,
   TEXTO_COMBO_SIN_CAMBIOS,
@@ -125,6 +128,18 @@ export class RespuestaFijaWhatsappService {
     return this.combo(ctx);
   }
 
+  /** "Ver el combo" o "Pizza para la novena" del saludo. */
+  botonDelSaludo(ctx: ContextoCheckout, id: string): Promise<boolean> {
+    return id === BOTON_NOVENA ? this.verNovena(ctx) : this.verCombo(ctx);
+  }
+
+  /** El botón "Pizza para la novena" del saludo: la de la casa lista para pedir. */
+  async verNovena(ctx: ContextoCheckout): Promise<boolean> {
+    await this.envios.texto(ctx, TEXTO_NOVENA);
+    await this.ofrecerAncla(ctx, '');
+    return true;
+  }
+
   /** true si el mensaje ya quedó contestado. */
   async atender(ctx: ContextoCheckout, texto: string): Promise<boolean> {
     if (await this.antesDeLasFijas(ctx, texto)) return true;
@@ -194,9 +209,11 @@ export class RespuestaFijaWhatsappService {
     const respuesta =
       pregunta === 'reserva'
         ? TEXTO_RESERVA
-        : pregunta === 'negocio'
-          ? textoNegocio(textoCombo(productos))
-          : textoPersonalizar(productos);
+        : pregunta === 'novena'
+          ? TEXTO_NOVENA
+          : pregunta === 'negocio'
+            ? textoNegocio(textoCombo(productos))
+            : textoPersonalizar(productos);
     if (!respuesta) return false;
     await this.envios.texto(ctx, respuesta);
     await this.ofrecerAncla(ctx, '');
@@ -435,9 +452,12 @@ export class RespuestaFijaWhatsappService {
 
   private async botonesSaludo(): Promise<BotonRespuesta[]> {
     const hayCombo = textoCombo(await this.catalog.getProductos()) !== null;
-    return hayCombo
-      ? BOTONES_SALUDO
-      : BOTONES_SALUDO.filter((b) => b.id !== BOTON_VER_COMBO);
+    const novena = esTemporadaNovena(new Date());
+    return BOTONES_SALUDO.filter(
+      (b) =>
+        (hayCombo || b.id !== BOTON_VER_COMBO) &&
+        (novena || b.id !== BOTON_NOVENA),
+    );
   }
 
   /** Un "ok" a una pregunta del bot es un sí: eso lo entiende el modelo, no este texto. */

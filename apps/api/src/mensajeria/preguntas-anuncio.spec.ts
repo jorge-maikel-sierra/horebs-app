@@ -15,6 +15,8 @@ describe('preguntaDeAnuncio', () => {
     ['Quiero hacer una reserva.', 'reserva'],
     ['quisiera reservar para mañana', 'reserva'],
     ['qué adicionales tienen', 'personalizar'],
+    ['Quiero una pizza para la novena', 'novena'],
+    ['una pizza grande pa la novena', 'novena'],
   ])('"%s" → %s', (texto, esperada) => {
     expect(preguntaDeAnuncio(texto)).toBe(esperada);
   });
@@ -23,6 +25,7 @@ describe('preguntaDeAnuncio', () => {
     '¿Puedo personalizar mi pizza en el combo?',
     'quiero una hawaiana mediana',
     '¿Cuál es el precio de la Horebs Especial?',
+    'quiero el combo para la novena',
   ])('"%s" no es una de estas preguntas', (texto) => {
     expect(preguntaDeAnuncio(texto)).toBeNull();
   });
