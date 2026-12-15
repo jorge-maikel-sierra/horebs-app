@@ -120,6 +120,36 @@ function crearServicio(r: RespuestaFalsa) {
   return { servicio, escrituras };
 }
 
+describe('NominaService.quitarAsistencia', () => {
+  it('borra la marca del día', async () => {
+    const { servicio, escrituras } = crearServicio({ semanas: [SEMANA] });
+
+    await servicio.quitarAsistencia('s-1', '2026-10-28');
+
+    expect(escrituras).toEqual([{ tabla: 'asistencia_nomina', op: 'delete' }]);
+  });
+
+  it('una semana liquidada es un 409 y no escribe nada', async () => {
+    const { servicio, escrituras } = crearServicio({
+      semanas: [{ ...SEMANA, estado: 'liquidada' }],
+    });
+
+    await expect(
+      servicio.quitarAsistencia('s-1', '2026-10-28'),
+    ).rejects.toThrow(ConflictException);
+    expect(escrituras).toEqual([]);
+  });
+
+  it('una fecha fuera de la semana es un 400', async () => {
+    const { servicio, escrituras } = crearServicio({ semanas: [SEMANA] });
+
+    await expect(
+      servicio.quitarAsistencia('s-1', '2026-11-09'),
+    ).rejects.toThrow(BadRequestException);
+    expect(escrituras).toEqual([]);
+  });
+});
+
 describe('NominaService.marcarAsistencia', () => {
   const marca = {
     semanaId: 's-1',
