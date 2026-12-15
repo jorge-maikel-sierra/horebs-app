@@ -37,7 +37,7 @@ export default function Segmentado<T extends string>({
             type="button"
             aria-pressed={activo}
             onClick={() => onCambiar(o.valor)}
-            className={`btn-press flex ${compacto ? 'h-8 px-2.5' : 'h-9 px-3'} ${unaFilaEnMovil ? 'min-w-0 flex-1 justify-center gap-1 !px-1 text-xs sm:flex-none sm:gap-1.5 sm:!px-2.5 sm:text-sm' : 'shrink-0 gap-1.5 text-sm'} items-center rounded-xl font-semibold whitespace-nowrap transition-colors ${FOCO} ${
+            className={`btn-press flex ${compacto ? 'h-8 px-2.5' : 'h-9 px-3'} ${unaFilaEnMovil ? 'flex-1 justify-center gap-1 !px-1.5 text-xs sm:flex-none sm:gap-1.5 sm:!px-2.5 sm:text-sm' : 'shrink-0 gap-1.5 text-sm'} items-center rounded-xl font-semibold whitespace-nowrap transition-colors ${FOCO} ${
               activo
                 ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
                 : vacio

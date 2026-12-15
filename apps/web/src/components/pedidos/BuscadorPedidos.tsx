@@ -700,7 +700,7 @@ export default function BuscadorPedidos({
 
       {/* ---- Estado + resumen ---- */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-none">
         <Segmentado
           compacto
           unaFilaEnMovil
