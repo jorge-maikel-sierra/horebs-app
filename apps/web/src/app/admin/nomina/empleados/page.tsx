@@ -311,7 +311,7 @@ function FilaEmpleado({
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <button
             type="button"
             onClick={() => setHistorialAbierto((v) => !v)}
@@ -340,7 +340,7 @@ function FilaEmpleado({
           className="grid grid-cols-1 gap-3 border-t border-zinc-100 p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800"
         >
           <CamposPersonalYPago form={form} onChange={setForm} usuariosVinculables={usuariosVinculables} />
-          <div className="col-span-full flex items-center gap-3">
+          <div className="col-span-full flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={enviando}
@@ -466,7 +466,7 @@ function EmpleadosInterno() {
           className="mt-6 grid grid-cols-1 gap-3 rounded-lg border border-zinc-200 p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800"
         >
           <CamposPersonalYPago form={form} onChange={setForm} usuariosVinculables={usuariosVinculables} />
-          <div className="col-span-full flex items-center gap-3">
+          <div className="col-span-full flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={enviando}

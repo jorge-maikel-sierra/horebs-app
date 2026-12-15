@@ -153,9 +153,9 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
 
   return (
     <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-medium text-zinc-900 dark:text-zinc-50">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <p className="font-medium break-words text-zinc-900 dark:text-zinc-50">
             {nombreCompleto(empleado)}
             {empleado.telefono && (
               <a
@@ -171,7 +171,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
             {formatPrecio(empleado.monto_semanal)}/semana · {semana.dias_esperados} días esperados
           </p>
         </div>
-        <div className="text-right">
+        <div className="ml-auto text-right">
           <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
             {formatPrecio(semana.neto_pagar)}
           </p>
@@ -187,7 +187,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
         </p>
       )}
 
-      <div className="mt-3 flex gap-1.5">
+      <div className="mt-3 grid grid-cols-7 gap-1 sm:gap-1.5">
         {dias.map((fecha, i) => {
           const estado = estadoDia(semana, fecha);
           return (
@@ -197,7 +197,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
               disabled={bloqueada}
               onClick={() => alternarDia(fecha)}
               title={formatearFechaCorta(fecha)}
-              className={`flex h-11 w-9 flex-col items-center justify-center rounded-md text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
+              className={`flex h-12 min-w-0 flex-col items-center justify-center rounded-md text-xs font-semibold transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 sm:w-11 ${
                 estado === 'trabajo'
                   ? 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-400'
                   : estado === 'falta'
@@ -221,7 +221,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
         {semana.adelantos.map((a) => (
           <span
             key={a.id}
-            className="flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            className="flex max-w-full items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs break-words text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
           >
             {formatPrecio(a.monto)}
             {a.motivo && ` · ${a.motivo}`}
@@ -230,7 +230,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
                 type="button"
                 onClick={() => eliminarAdelanto(a.id)}
                 aria-label="Eliminar adelanto"
-                className="text-zinc-400 hover:text-red-600 dark:hover:text-red-400"
+                className="-my-2 -mr-1.5 flex size-8 items-center justify-center text-zinc-400 hover:text-red-600 dark:hover:text-red-400"
               >
                 ×
               </button>
@@ -241,7 +241,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
           <button
             type="button"
             onClick={() => setFormAdelanto((v) => !v)}
-            className="text-xs font-medium text-accent-ink hover:underline"
+            className="-my-2 py-2 text-xs font-medium text-accent-ink hover:underline"
           >
             {formAdelanto ? 'Cancelar' : '+ Adelanto'}
           </button>
@@ -250,7 +250,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
 
       {formAdelanto && (
         <form onSubmit={agregarAdelanto} className="mt-2 flex flex-wrap items-end gap-2">
-          <div>
+          <div className="w-full sm:w-auto">
             <label className="block text-xs font-medium">Monto</label>
             <input
               required
@@ -258,15 +258,15 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
               min="1"
               value={monto}
               onChange={(e) => setMonto(e.target.value)}
-              className="mt-1 w-32 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="mt-1 w-full rounded-md sm:w-32 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
             />
           </div>
-          <div>
+          <div className="w-full sm:w-auto">
             <label className="block text-xs font-medium">Motivo (opcional)</label>
             <input
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
-              className="mt-1 w-48 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              className="mt-1 w-full sm:w-48 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
             />
           </div>
           <button
@@ -292,7 +292,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
               <strong>{formatPrecio(semana.neto_pagar)}</strong>? Después de liquidar no se puede editar la
               asistencia ni los adelantos de esta semana.
             </p>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={confirmarLiquidar}
@@ -365,21 +365,25 @@ function TableroAdmin() {
         </Link>
       </div>
 
-      <div className="mt-6 flex items-center gap-3">
+      <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
         <button
           type="button"
           onClick={() => setSemanaAncla((s) => sumarDias(s, -7))}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition-transform duration-150 ease-out active:scale-[0.97] sm:min-h-0 dark:border-zinc-700"
         >
-          ← Semana anterior
+          ← <span className="sm:hidden">Anterior</span>
+          <span className="hidden sm:inline">Semana anterior</span>
         </button>
-        <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{rango}</span>
+        <span className="order-first col-span-2 text-center text-sm font-medium text-zinc-700 sm:order-none sm:col-span-1 dark:text-zinc-300">
+          {rango}
+        </span>
         <button
           type="button"
           onClick={() => setSemanaAncla((s) => sumarDias(s, 7))}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+          className="min-h-11 rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition-transform duration-150 ease-out active:scale-[0.97] sm:min-h-0 dark:border-zinc-700"
         >
-          Semana siguiente →
+          <span className="sm:hidden">Siguiente</span>
+          <span className="hidden sm:inline">Semana siguiente</span> →
         </button>
       </div>
 
@@ -475,7 +479,7 @@ function MiNomina() {
             .map((s) => (
               <li
                 key={s.id}
-                className="flex items-center justify-between rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
               >
                 <span className="text-sm text-zinc-600 dark:text-zinc-400">
                   {formatearFechaCorta(s.semana_inicio)} – {formatearFechaCorta(s.semana_fin)}
