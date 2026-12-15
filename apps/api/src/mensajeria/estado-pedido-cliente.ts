@@ -15,8 +15,14 @@ import { normalizarConsulta } from './intenciones-whatsapp';
 const PREGUNTA_POR_EL_PEDIDO =
   /^(ya )?se (demora|tarda)\w*[\s?]*$|\b(se )?(demora|tarda)\w* mucho\w*|\bya paso (media|una) hora|\b(ya (salio|viene|va|vienen|despacharon|lo (enviaron|mandaron|despacharon))|cuanto (le )?falta|como va (mi|el) pedido|donde va (mi|el) pedido|estado de (mi|el) pedido|ya (casi )?llega|por donde va|ya esta (listo|en camino)|mi pedido\??$|(si|cuando) (va a )?(viene|venir|llega|llegar)[\s?]*$|en cuanto (llega|me llega)|(la pizza|el pedido|mi pizza) (si )?(viene|va a venir|va a llegar))/;
 
+// "Hola, se demora?" (14 dic 2026) no calzaba por el saludo y el chat pasó a
+// una persona, que contestó 15 minutos después; el cliente mandó 7 mensajes.
+const SALUDO_INICIAL =
+  /^((hola|holaa+|buenas|buenos dias|buenas tardes|buenas noches|oye|amigo|amiga|disculpa|disculpe|perdon|por favor|porfa)[\s,.!]+)+/;
+
 export function esPreguntaPorElPedido(texto: string): boolean {
-  return PREGUNTA_POR_EL_PEDIDO.test(normalizarConsulta(texto));
+  const t = normalizarConsulta(texto).replace(SALUDO_INICIAL, '');
+  return PREGUNTA_POR_EL_PEDIDO.test(t);
 }
 
 export interface PedidoDelCliente {
