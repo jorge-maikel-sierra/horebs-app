@@ -13,6 +13,7 @@ DELETE /admin/zonas-domicilio/:id
 DELETE /blog/comentarios/:id
 DELETE /blog/posts/:slug/likes/yo
 DELETE /nomina/adelantos/:id
+DELETE /nomina/semanas/:id/asistencia/:fecha
 GET /
 GET /admin/anuncios
 GET /admin/anuncios/campanas-recientes

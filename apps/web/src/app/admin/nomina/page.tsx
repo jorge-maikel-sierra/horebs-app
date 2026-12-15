@@ -14,6 +14,7 @@ import {
   sumarDias,
 } from '@/lib/semana';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import ModalBase from '@/components/ModalBase';
 import { leerErrorApi } from '@/lib/error-api';
 
 type Empleado = {
@@ -84,13 +85,19 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
   const bloqueada = semana.estado === 'liquidada';
   const dias = diasDeLaSemana(semana.semana_inicio);
 
+  // Ciclo: sin marcar → trabajó → no trabajó → sin marcar.
   async function alternarDia(fecha: string) {
     if (bloqueada) return;
-    const trabajo = estadoDia(semana, fecha) !== 'trabajo';
-    await adminFetch(`/nomina/semanas/${semana.id}/asistencia/${fecha}`, {
-      method: 'PUT',
-      body: JSON.stringify({ trabajo }),
-    });
+    const estado = estadoDia(semana, fecha);
+    const ruta = `/nomina/semanas/${semana.id}/asistencia/${fecha}`;
+    if (estado === 'falta') {
+      await adminFetch(ruta, { method: 'DELETE' });
+    } else {
+      await adminFetch(ruta, {
+        method: 'PUT',
+        body: JSON.stringify({ trabajo: estado === 'sin_marcar' }),
+      });
+    }
     onCambio();
   }
 
@@ -229,7 +236,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
       {!bloqueada && (
         <>
           <p className="mt-1.5 hidden text-xs text-zinc-400 sm:block dark:text-zinc-500">
-            Toca un día para marcarlo: verde = trabajó, rojo = no trabajó, gris = sin marcar.
+            Toca un día para marcarlo: verde = trabajó, rojo = no trabajó, gris = sin marcar (toca otra vez para volver a gris).
           </p>
           <p className="mt-2 flex items-center gap-3 text-[11px] text-zinc-400 sm:hidden dark:text-zinc-500">
             <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-green-500" />Trabajó</span>
@@ -262,35 +269,97 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
       </div>
 
       {formAdelanto && (
-        <form onSubmit={agregarAdelanto} className="mt-2 flex flex-wrap items-end gap-2">
-          <div className="w-full sm:w-auto">
-            <label className="block text-xs font-medium">Monto</label>
-            <input
-              required
-              type="number"
-              min="1"
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
-              className="mt-1 w-full rounded-md sm:w-32 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </div>
-          <div className="w-full sm:w-auto">
-            <label className="block text-xs font-medium">Motivo (opcional)</label>
-            <input
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              className="mt-1 w-full sm:w-48 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={enviando}
-            className="rounded-md bg-brand-orange px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            Registrar
-          </button>
-          {error && <p className="w-full text-xs text-red-600 dark:text-red-400">{error}</p>}
-        </form>
+        <ModalBase
+          titulo="Registrar adelanto"
+          subtitulo={nombreCompleto(empleado)}
+          ancho="sm"
+          cerrarConFondo={false}
+          bloqueado={enviando}
+          onCerrar={() => setFormAdelanto(false)}
+          pie={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
+              <button
+                type="button"
+                onClick={() => setFormAdelanto(false)}
+                disabled={enviando}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form={`form-adelanto-${empleado.id}`}
+                disabled={enviando}
+                className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {enviando ? 'Registrando…' : 'Registrar'}
+              </button>
+            </div>
+          }
+        >
+          <form id={`form-adelanto-${empleado.id}`} onSubmit={agregarAdelanto} className="space-y-3">
+            <div>
+              <label className="block text-sm font-medium">Monto</label>
+              <input
+                required
+                type="number"
+                min="1"
+                inputMode="numeric"
+                value={monto}
+                onChange={(e) => setMonto(e.target.value)}
+                className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Motivo (opcional)</label>
+              <input
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+              />
+            </div>
+          </form>
+        </ModalBase>
+      )}
+
+      {confirmandoLiquidar && (
+        <ModalBase
+          titulo="¿Liquidar la semana?"
+          ancho="sm"
+          bloqueado={liquidando}
+          enfocarPrimerCampo={false}
+          onCerrar={() => setConfirmandoLiquidar(false)}
+          pie={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {errorLiquidar && (
+                <p className="mr-auto text-sm text-red-600 dark:text-red-400">{errorLiquidar}</p>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmandoLiquidar(false)}
+                disabled={liquidando}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmarLiquidar}
+                disabled={liquidando}
+                className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {liquidando ? 'Liquidando…' : 'Confirmar liquidación'}
+              </button>
+            </div>
+          }
+        >
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">
+            Vas a liquidar la semana de <strong>{nombreCompleto(empleado)}</strong> por{' '}
+            <strong>{formatPrecio(semana.neto_pagar)}</strong>. Después de liquidar no se puede editar la
+            asistencia ni los adelantos de esta semana.
+          </p>
+        </ModalBase>
       )}
 
       <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
@@ -298,43 +367,17 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             Liquidada {semana.liquidada_en && `el ${formatearFechaCorta(fechaBogotaDesdeISO(semana.liquidada_en))}`}
           </p>
-        ) : confirmandoLiquidar ? (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
-            <p className="text-sm text-amber-900 dark:text-amber-300">
-              ¿Liquidar la semana de <strong>{nombreCompleto(empleado)}</strong> por{' '}
-              <strong>{formatPrecio(semana.neto_pagar)}</strong>? Después de liquidar no se puede editar la
-              asistencia ni los adelantos de esta semana.
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={confirmarLiquidar}
-                disabled={liquidando}
-                className="rounded-md bg-brand-orange px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-              >
-                {liquidando ? 'Liquidando…' : 'Confirmar liquidación'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmandoLiquidar(false)}
-                disabled={liquidando}
-                className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                Cancelar
-              </button>
-            </div>
-            {errorLiquidar && (
-              <p className="mt-2 text-xs text-red-600 dark:text-red-400">{errorLiquidar}</p>
-            )}
-          </div>
         ) : (
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setFormAdelanto((v) => !v)}
+              onClick={() => {
+                setError(null);
+                setFormAdelanto(true);
+              }}
               className="-my-2 py-2 text-sm font-medium text-accent-ink hover:underline"
             >
-              {formAdelanto ? 'Cancelar' : '+ Adelanto'}
+              + Adelanto
             </button>
             <button
               type="button"
@@ -355,8 +398,9 @@ function TableroAdmin() {
   const [filas, setFilas] = useState<TableroFila[]>([]);
   const [cargando, setCargando] = useState(true);
 
-  async function cargar() {
-    setCargando(true);
+  // `silencioso`: refresca los datos en su sitio, sin volver al esqueleto de carga.
+  async function cargar(silencioso = false) {
+    if (!silencioso) setCargando(true);
     const res = await adminFetch(`/nomina/tablero?semana_inicio=${semanaAncla}`);
     if (res.ok) setFilas(await res.json());
     setCargando(false);
@@ -450,7 +494,7 @@ function TableroAdmin() {
             .
           </p>
         ) : (
-          filas.map((fila) => <FilaTablero key={fila.empleado.id} fila={fila} onCambio={cargar} />)
+          filas.map((fila) => <FilaTablero key={fila.empleado.id} fila={fila} onCambio={() => cargar(true)} />)
         )}
       </div>
     </div>

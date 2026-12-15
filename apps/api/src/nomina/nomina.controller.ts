@@ -75,6 +75,16 @@ export class NominaController {
     });
   }
 
+  @Delete('semanas/:id/asistencia/:fecha')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles('admin')
+  quitarAsistencia(
+    @Param('id', UuidPipe) id: string,
+    @Param('fecha', new FechaPipe('fecha')) fecha: string,
+  ): Promise<void> {
+    return this.nomina.quitarAsistencia(id, fecha);
+  }
+
   @Put('semanas/:id/liquidacion')
   @Roles('admin')
   liquidacion(
