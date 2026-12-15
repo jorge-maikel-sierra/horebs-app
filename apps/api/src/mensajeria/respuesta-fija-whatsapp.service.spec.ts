@@ -325,9 +325,25 @@ describe('RespuestaFijaWhatsappService', () => {
       catalog.getProductos.mockResolvedValue(PRODUCTOS.slice(1));
       await servicio.atender(CTX, 'hola');
       const botones = (envios.botones.mock.calls[0] as unknown[])[2];
-      expect(botones).toEqual([
-        { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
-      ]);
+      expect(botones).toContainEqual({
+        id: 'ck:lomismo:menu',
+        titulo: 'Ver el menú',
+      });
+      expect(botones).not.toContainEqual(
+        expect.objectContaining({ titulo: 'Ver el combo' }),
+      );
+    });
+
+    it('el botón "Pizza para la novena" manda el texto y la pizza de la casa', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-15T23:00:00Z'));
+      const { servicio, envios } = crearServicio([]);
+      await expect(servicio.verNovena(CTX)).resolves.toBe(true);
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('Para la novena'),
+      );
+      expect(envios.tarjeta).toHaveBeenCalled();
+      jest.useRealTimers();
     });
 
     it('con el combo pausado lo dice y ofrece la pizza de la casa', async () => {

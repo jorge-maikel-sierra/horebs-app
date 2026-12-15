@@ -10,7 +10,7 @@ import type { EventoEntrante } from './parseo-webhook';
 import type { CarritoValidado } from './respuesta-bot.service';
 import { RespuestaFijaWhatsappService } from './respuesta-fija-whatsapp.service';
 import { RespuestaSocialService } from './respuesta-social.service';
-import { BOTON_VER_COMBO } from './textos-whatsapp';
+import { BOTONES_FIJOS_SALUDO } from './textos-whatsapp';
 
 /**
  * Todo lo que el bot contesta sin pasar por el modelo: primero el checkout
@@ -63,8 +63,8 @@ export class AtencionDeterministaService {
       mensajeId: evento.mensajeId,
     };
     const { entrada } = evento;
-    if (entrada?.tipo === 'boton' && entrada.id === BOTON_VER_COMBO) {
-      return this.fijaWhatsapp.verCombo(ctx);
+    if (entrada?.tipo === 'boton' && BOTONES_FIJOS_SALUDO.has(entrada.id)) {
+      return this.fijaWhatsapp.botonDelSaludo(ctx, entrada.id);
     }
     if (entrada && entrada.tipo !== 'texto') return false;
     return this.fijaWhatsapp.atender(ctx, evento.texto);
