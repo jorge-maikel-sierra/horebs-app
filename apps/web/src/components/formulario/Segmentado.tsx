@@ -11,6 +11,7 @@ export default function Segmentado<T extends string>({
   opciones,
   onCambiar,
   compacto = false,
+  unaFilaEnMovil = false,
 }: {
   etiqueta: string;
   valor: T;
@@ -18,12 +19,14 @@ export default function Segmentado<T extends string>({
   onCambiar: (v: T) => void;
   /** Botones de 32 px para barras de filtros densas. */
   compacto?: boolean;
+  /** En teléfono: una sola fila con botones que se reparten el ancho (sin envolver). */
+  unaFilaEnMovil?: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={etiqueta}
-      className="flex max-w-full flex-wrap gap-1 rounded-2xl bg-zinc-100 p-1 dark:bg-zinc-800/70"
+      className={`flex max-w-full gap-1 rounded-2xl bg-zinc-100 p-1 dark:bg-zinc-800/70 ${unaFilaEnMovil ? 'overflow-x-auto sm:flex-wrap sm:overflow-visible' : 'flex-wrap'}`}
     >
       {opciones.map((o) => {
         const activo = valor === o.valor;
@@ -34,7 +37,7 @@ export default function Segmentado<T extends string>({
             type="button"
             aria-pressed={activo}
             onClick={() => onCambiar(o.valor)}
-            className={`btn-press flex ${compacto ? 'h-8 px-2.5' : 'h-9 px-3'} shrink-0 items-center gap-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${FOCO} ${
+            className={`btn-press flex ${compacto ? 'h-8 px-2.5' : 'h-9 px-3'} ${unaFilaEnMovil ? 'min-w-0 flex-1 justify-center gap-1 !px-1 text-xs sm:flex-none sm:gap-1.5 sm:!px-2.5 sm:text-sm' : 'shrink-0 gap-1.5 text-sm'} items-center rounded-xl font-semibold whitespace-nowrap transition-colors ${FOCO} ${
               activo
                 ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
                 : vacio
