@@ -160,8 +160,8 @@ export default function MesasPage() {
         </div>
       </section>
       {rol === 'admin' && (
-        <form onSubmit={agregar} className="mt-6 flex flex-wrap items-end gap-3">
-          <label className="text-xs font-semibold text-[color:var(--pos-secundario)]">
+        <form onSubmit={agregar} className="mt-6 flex items-end gap-2 sm:gap-3">
+          <label className="min-w-0 flex-1 text-xs font-semibold text-[color:var(--pos-secundario)] sm:max-w-40">
             Nombre
             <input
               required
@@ -169,22 +169,22 @@ export default function MesasPage() {
               maxLength={40}
               placeholder="Mesa 9"
               onChange={(e) => setNombre(e.target.value)}
-              className="mt-1 block h-11 w-40 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
+              className="mt-1 block h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
             />
           </label>
-          <label className="text-xs font-semibold text-[color:var(--pos-secundario)]">
+          <label className="w-20 shrink-0 text-xs font-semibold text-[color:var(--pos-secundario)] sm:w-24">
             Personas
             <input
               inputMode="numeric"
               value={capacidad}
               onChange={(e) => setCapacidad(e.target.value.replace(/\D/g, ''))}
-              className="mt-1 block h-11 w-24 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
+              className="mt-1 block h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-normal text-[color:var(--pos-texto)]"
             />
           </label>
           <button
             type="submit"
             disabled={guardando}
-            className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white disabled:opacity-60"
+            className="btn-press h-11 shrink-0 rounded-lg bg-[color:var(--pos-primario)] px-3 text-sm sm:px-5 font-bold text-white disabled:opacity-60"
           >
             Agregar mesa
           </button>
