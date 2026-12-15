@@ -203,6 +203,7 @@ export interface FilaPedidoParaEditar {
   id: string;
   costo_domicilio: number | null;
   estado: string;
+  modalidad: string;
   items_pedido:
     | {
         variante_id: string | null;

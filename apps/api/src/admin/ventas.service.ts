@@ -114,6 +114,7 @@ export class VentasService {
       itemsConVariante(itemsCalculados),
       pedido.id,
       registradoPor,
+      input.modalidad,
     );
 
     const puntosGanados = reconocible
