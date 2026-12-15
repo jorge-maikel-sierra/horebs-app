@@ -152,7 +152,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
   }
 
   return (
-    <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+    <div className="rounded-lg border border-zinc-200 p-3 sm:p-4 dark:border-zinc-800">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <p className="font-medium break-words text-zinc-900 dark:text-zinc-50">
@@ -181,13 +181,28 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
         </div>
       </div>
 
+      <div
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100 sm:hidden dark:bg-zinc-800"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={semana.dias_esperados}
+        aria-valuenow={semana.dias_trabajados}
+      >
+        <div
+          className="h-full rounded-full bg-green-500"
+          style={{
+            width: `${Math.min(100, (semana.dias_trabajados / Math.max(1, semana.dias_esperados)) * 100)}%`,
+          }}
+        />
+      </div>
+
       {semana.saldo_pendiente > 0 && (
         <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
           Los adelantos superan lo ganado por {formatPrecio(semana.saldo_pendiente)}.
         </p>
       )}
 
-      <div className="mt-3 grid grid-cols-7 gap-1 sm:gap-1.5">
+      <div className="mt-2.5 grid grid-cols-7 gap-1 sm:mt-3 sm:gap-1.5">
         {dias.map((fecha, i) => {
           const estado = estadoDia(semana, fecha);
           return (
@@ -197,7 +212,7 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
               disabled={bloqueada}
               onClick={() => alternarDia(fecha)}
               title={formatearFechaCorta(fecha)}
-              className={`flex h-12 min-w-0 flex-col items-center justify-center rounded-md text-xs font-semibold transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 sm:w-11 ${
+              className={`flex h-11 min-w-0 flex-col sm:h-12 items-center justify-center rounded-md text-xs font-semibold transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 sm:w-11 ${
                 estado === 'trabajo'
                   ? 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-400'
                   : estado === 'falta'
@@ -212,12 +227,19 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
         })}
       </div>
       {!bloqueada && (
-        <p className="mt-1.5 text-xs text-zinc-400 dark:text-zinc-500">
-          Toca un día para marcarlo: verde = trabajó, rojo = no trabajó, gris = sin marcar.
-        </p>
+        <>
+          <p className="mt-1.5 hidden text-xs text-zinc-400 sm:block dark:text-zinc-500">
+            Toca un día para marcarlo: verde = trabajó, rojo = no trabajó, gris = sin marcar.
+          </p>
+          <p className="mt-2 flex items-center gap-3 text-[11px] text-zinc-400 sm:hidden dark:text-zinc-500">
+            <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-green-500" />Trabajó</span>
+            <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-red-500" />No trabajó</span>
+            <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-zinc-400" />Sin marcar</span>
+          </p>
+        </>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
         {semana.adelantos.map((a) => (
           <span
             key={a.id}
@@ -237,15 +259,6 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
             )}
           </span>
         ))}
-        {!bloqueada && (
-          <button
-            type="button"
-            onClick={() => setFormAdelanto((v) => !v)}
-            className="-my-2 py-2 text-xs font-medium text-accent-ink hover:underline"
-          >
-            {formAdelanto ? 'Cancelar' : '+ Adelanto'}
-          </button>
-        )}
       </div>
 
       {formAdelanto && (
@@ -315,13 +328,22 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmandoLiquidar(true)}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            Liquidar semana
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setFormAdelanto((v) => !v)}
+              className="-my-2 py-2 text-sm font-medium text-accent-ink hover:underline"
+            >
+              {formAdelanto ? 'Cancelar' : '+ Adelanto'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmandoLiquidar(true)}
+              className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              Liquidar semana
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -352,42 +374,71 @@ function TableroAdmin() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Nómina</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Liquidación semanal de trabajadores</p>
+      <div className="flex items-center gap-2 sm:hidden">
+        <h1 className="sr-only">Nómina</h1>
+        <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700">
+          <button
+            type="button"
+            onClick={() => setSemanaAncla((s) => sumarDias(s, -7))}
+            aria-label="Semana anterior"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-lg transition-colors active:bg-zinc-100 dark:active:bg-zinc-800"
+          >
+            ←
+          </button>
+          <span className="min-w-0 flex-1 truncate text-center text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            {rango}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSemanaAncla((s) => sumarDias(s, 7))}
+            aria-label="Semana siguiente"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-lg transition-colors active:bg-zinc-100 dark:active:bg-zinc-800"
+          >
+            →
+          </button>
         </div>
         <Link
           href="/admin/nomina/empleados"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className="flex h-11 shrink-0 items-center rounded-lg border border-zinc-300 px-3 text-sm font-semibold text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"
         >
           Trabajadores
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
-        <button
-          type="button"
-          onClick={() => setSemanaAncla((s) => sumarDias(s, -7))}
-          className="min-h-11 rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition-transform duration-150 ease-out active:scale-[0.97] sm:min-h-0 dark:border-zinc-700"
-        >
-          ← <span className="sm:hidden">Anterior</span>
-          <span className="hidden sm:inline">Semana anterior</span>
-        </button>
-        <span className="order-first col-span-2 text-center text-sm font-medium text-zinc-700 sm:order-none sm:col-span-1 dark:text-zinc-300">
-          {rango}
-        </span>
-        <button
-          type="button"
-          onClick={() => setSemanaAncla((s) => sumarDias(s, 7))}
-          className="min-h-11 rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition-transform duration-150 ease-out active:scale-[0.97] sm:min-h-0 dark:border-zinc-700"
-        >
-          <span className="sm:hidden">Siguiente</span>
-          <span className="hidden sm:inline">Semana siguiente</span> →
-        </button>
+      <div className="hidden sm:block">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Nómina</h1>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Liquidación semanal de trabajadores</p>
+          </div>
+          <Link
+            href="/admin/nomina/empleados"
+            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            Trabajadores
+          </Link>
+        </div>
+
+        <div className="mt-6 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSemanaAncla((s) => sumarDias(s, -7))}
+            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition-transform duration-150 ease-out active:scale-[0.97] dark:border-zinc-700"
+          >
+            ← Semana anterior
+          </button>
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{rango}</span>
+          <button
+            type="button"
+            onClick={() => setSemanaAncla((s) => sumarDias(s, 7))}
+            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm transition-transform duration-150 ease-out active:scale-[0.97] dark:border-zinc-700"
+          >
+            Semana siguiente →
+          </button>
+        </div>
       </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-4 space-y-3 sm:mt-6">
         {cargando ? (
           <CargandoSkeleton filas={3} />
         ) : filas.length === 0 ? (
