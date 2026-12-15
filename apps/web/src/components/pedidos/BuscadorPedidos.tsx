@@ -700,8 +700,10 @@ export default function BuscadorPedidos({
 
       {/* ---- Estado + resumen ---- */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
         <Segmentado
           compacto
+          unaFilaEnMovil
           etiqueta="Estado del pedido"
           valor={filtros.estado}
           onCambiar={(estado) => onCambiar({ estado })}
@@ -724,6 +726,7 @@ export default function BuscadorPedidos({
             },
           ]}
         />
+        </div>
         {hayFiltros && (
           <button
             type="button"
