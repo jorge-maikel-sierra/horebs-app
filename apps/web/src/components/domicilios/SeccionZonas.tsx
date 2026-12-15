@@ -15,7 +15,10 @@ export default function SeccionZonas({
   zonas,
   onCambio,
   onAviso,
+  embebida = false,
 }: {
+  /** true dentro de un plegable: sin tarjeta ni título propios. */
+  embebida?: boolean;
   zonas: ZonaDomicilio[];
   onCambio: () => void;
   onAviso: (texto: string) => void;
@@ -67,25 +70,29 @@ export default function SeccionZonas({
   }
 
   return (
-    <section className={TARJETA} aria-labelledby={`${uid}-t`}>
-      <h2 id={`${uid}-t`} className="text-lg font-semibold">Zonas de domicilio</h2>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
+    <section
+      className={embebida ? '' : TARJETA}
+      aria-labelledby={embebida ? undefined : `${uid}-t`}
+      aria-label={embebida ? 'Zonas de domicilio' : undefined}
+    >
+      {!embebida && <h2 id={`${uid}-t`} className="text-lg font-semibold">Zonas de domicilio</h2>}
+      <p className={`text-sm text-[color:var(--pos-secundario)] ${embebida ? '' : 'mt-1'}`}>
         Agrupa los barrios cercanos. Si la dirección del pedido nombra uno de estos barrios, la zona se pone sola; la
         caja también puede cambiarla en cada pedido.
       </p>
       <ul className="mt-3 divide-y divide-[color:var(--pos-borde)]">
         {zonas.map((z) => (
-          <li key={z.id} className="flex items-center gap-3 py-3">
+          <li key={z.id} className="flex items-center gap-1 py-2">
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{z.nombre}</p>
-              <p className="break-words text-xs text-[color:var(--pos-secundario)]">
+              <p className="line-clamp-2 break-words text-xs text-[color:var(--pos-secundario)]">
                 {z.barrios.length ? z.barrios.join(', ') : 'Sin barrios'}
               </p>
             </div>
-            <button type="button" onClick={() => empezar(z)} className="h-11 rounded-lg px-3 text-sm font-semibold">
+            <button type="button" onClick={() => empezar(z)} className="h-10 rounded-lg px-2 text-sm font-semibold">
               Editar
             </button>
-            <button type="button" onClick={() => setABorrar(z)} className="h-11 rounded-lg px-3 text-sm font-semibold text-red-600 dark:text-red-400">
+            <button type="button" onClick={() => setABorrar(z)} className="h-10 rounded-lg px-2 text-sm font-semibold text-red-600 dark:text-red-400">
               Borrar
             </button>
           </li>
