@@ -7,6 +7,7 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { formatPrecio } from '@/lib/formato';
 import { formatearFechaCorta } from '@/lib/semana';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import ModalBase from '@/components/ModalBase';
 import { leerErrorApi } from '@/lib/error-api';
 
 type Empleado = {
@@ -180,27 +181,27 @@ function CamposPersonalYPago({
   );
 }
 
-function FilaHistorial({ empleadoId }: { empleadoId: string }) {
+function ModalHistorial({ emp, onCerrar }: { emp: Empleado; onCerrar: () => void }) {
   const [semanas, setSemanas] = useState<SemanaHistorico[] | null>(null);
 
   useEffect(() => {
-    adminFetch(`/nomina/empleados/${empleadoId}/historico`)
+    adminFetch(`/nomina/empleados/${emp.id}/historico`)
       .then((res) => (res.ok ? res.json() : []))
       .then(setSemanas);
-  }, [empleadoId]);
+  }, [emp.id]);
 
   const liquidadas = semanas?.filter((s) => s.estado === 'liquidada') ?? [];
 
   return (
-    <div className="border-t border-zinc-100 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+    <ModalBase titulo="Historial de pagos" subtitulo={nombreCompleto(emp)} ancho="sm" onCerrar={onCerrar}>
       {semanas === null ? (
-        <p className="text-xs text-zinc-400">Cargando historial…</p>
+        <p className="text-sm text-zinc-400">Cargando historial…</p>
       ) : liquidadas.length === 0 ? (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">Todavía no hay semanas liquidadas.</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Todavía no hay semanas liquidadas.</p>
       ) : (
-        <ul className="space-y-1">
+        <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
           {liquidadas.map((s) => (
-            <li key={s.id} className="flex items-center justify-between text-xs">
+            <li key={s.id} className="flex items-center justify-between py-2.5 text-sm">
               <span className="text-zinc-600 dark:text-zinc-400">
                 {formatearFechaCorta(s.semana_inicio)} – {formatearFechaCorta(s.semana_fin)}
               </span>
@@ -209,7 +210,63 @@ function FilaHistorial({ empleadoId }: { empleadoId: string }) {
           ))}
         </ul>
       )}
-    </div>
+    </ModalBase>
+  );
+}
+
+function ModalConfirmarDesactivar({
+  emp,
+  onConfirmar,
+  onCerrar,
+}: {
+  emp: Empleado;
+  onConfirmar: () => Promise<void>;
+  onCerrar: () => void;
+}) {
+  const [enviando, setEnviando] = useState(false);
+
+  async function confirmar() {
+    setEnviando(true);
+    try {
+      await onConfirmar();
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <ModalBase
+      titulo="¿Desactivar trabajador?"
+      ancho="sm"
+      bloqueado={enviando}
+      enfocarPrimerCampo={false}
+      onCerrar={onCerrar}
+      pie={
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCerrar}
+            disabled={enviando}
+            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={confirmar}
+            disabled={enviando}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {enviando ? 'Desactivando…' : 'Desactivar'}
+          </button>
+        </div>
+      }
+    >
+      <p className="text-sm text-zinc-600 dark:text-zinc-300">
+        <strong>{nombreCompleto(emp)}</strong> dejará de aparecer en la nómina semanal. Sus semanas
+        liquidadas se conservan y puedes volver a activarlo cuando quieras.
+      </p>
+    </ModalBase>
   );
 }
 
@@ -224,6 +281,7 @@ function FilaEmpleado({
 }) {
   const [editando, setEditando] = useState(false);
   const [historialAbierto, setHistorialAbierto] = useState(false);
+  const [confirmandoDesactivar, setConfirmandoDesactivar] = useState(false);
   const [form, setForm] = useState<FormEmpleado>(() => empleadoAForm(emp));
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -272,6 +330,7 @@ function FilaEmpleado({
       method: 'PATCH',
       body: JSON.stringify({ activo: false }),
     });
+    setConfirmandoDesactivar(false);
     await onCambio();
   }
 
@@ -314,16 +373,16 @@ function FilaEmpleado({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <button
             type="button"
-            onClick={() => setHistorialAbierto((v) => !v)}
+            onClick={() => setHistorialAbierto(true)}
             className="text-zinc-500 hover:underline dark:text-zinc-400"
           >
-            {historialAbierto ? 'Ocultar historial' : 'Historial'}
+            Historial
           </button>
           <button type="button" onClick={abrirEdicion} className="text-zinc-500 hover:underline dark:text-zinc-400">
             Editar
           </button>
           {emp.activo ? (
-            <button type="button" onClick={desactivar} className="text-red-600 hover:underline dark:text-red-400">
+            <button type="button" onClick={() => setConfirmandoDesactivar(true)} className="text-red-600 hover:underline dark:text-red-400">
               Desactivar
             </button>
           ) : (
@@ -335,32 +394,54 @@ function FilaEmpleado({
       </div>
 
       {editando && (
-        <form
-          onSubmit={guardar}
-          className="grid grid-cols-1 gap-3 border-t border-zinc-100 p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800"
+        <ModalBase
+          titulo="Editar trabajador"
+          subtitulo={nombreCompleto(emp)}
+          ancho="lg"
+          cerrarConFondo={false}
+          bloqueado={enviando}
+          onCerrar={() => setEditando(false)}
+          pie={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
+              <button
+                type="button"
+                onClick={() => setEditando(false)}
+                disabled={enviando}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form={`form-editar-${emp.id}`}
+                disabled={enviando}
+                className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {enviando ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+            </div>
+          }
         >
-          <CamposPersonalYPago form={form} onChange={setForm} usuariosVinculables={usuariosVinculables} />
-          <div className="col-span-full flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              disabled={enviando}
-              className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-            >
-              Guardar cambios
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditando(false)}
-              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              Cancelar
-            </button>
-            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-          </div>
-        </form>
+          <form
+            id={`form-editar-${emp.id}`}
+            onSubmit={guardar}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          >
+            <CamposPersonalYPago form={form} onChange={setForm} usuariosVinculables={usuariosVinculables} />
+          </form>
+        </ModalBase>
       )}
 
-      {historialAbierto && <FilaHistorial empleadoId={emp.id} />}
+      {historialAbierto && <ModalHistorial emp={emp} onCerrar={() => setHistorialAbierto(false)} />}
+
+      {confirmandoDesactivar && (
+        <ModalConfirmarDesactivar
+          emp={emp}
+          onConfirmar={desactivar}
+          onCerrar={() => setConfirmandoDesactivar(false)}
+        />
+      )}
     </li>
   );
 }
@@ -444,42 +525,64 @@ function EmpleadosInterno() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <Link href="/admin/nomina" className="text-sm text-accent-ink hover:underline">
-            ← Volver a nómina
-          </Link>
-          <h1 className="mt-1 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Trabajadores</h1>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href="/admin/nomina"
+          className="inline-flex h-10 items-center rounded-lg border border-zinc-300 px-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        >
+          ← Volver a nómina
+        </Link>
         <button
           type="button"
-          onClick={() => setMostrarForm((v) => !v)}
-          className="rounded-lg bg-brand-orange px-4 py-2 font-semibold text-white hover:opacity-90"
+          onClick={() => {
+            setError(null);
+            setMostrarForm(true);
+          }}
+          className="inline-flex h-10 items-center rounded-lg bg-brand-orange px-3 text-sm font-semibold text-white hover:opacity-90"
         >
-          {mostrarForm ? 'Cancelar' : '+ Nuevo trabajador'}
+          + Nuevo trabajador
         </button>
       </div>
+      <h1 className="sr-only mt-4 text-3xl font-semibold text-zinc-900 sm:not-sr-only dark:text-zinc-50">
+        Trabajadores
+      </h1>
 
       {mostrarForm && (
-        <form
-          onSubmit={crear}
-          className="mt-6 grid grid-cols-1 gap-3 rounded-lg border border-zinc-200 p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800"
+        <ModalBase
+          titulo="Nuevo trabajador"
+          ancho="lg"
+          cerrarConFondo={false}
+          bloqueado={enviando}
+          onCerrar={() => setMostrarForm(false)}
+          pie={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
+              <button
+                type="button"
+                onClick={() => setMostrarForm(false)}
+                disabled={enviando}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="form-nuevo-trabajador"
+                disabled={enviando}
+                className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {enviando ? 'Creando…' : 'Crear trabajador'}
+              </button>
+            </div>
+          }
         >
-          <CamposPersonalYPago form={form} onChange={setForm} usuariosVinculables={usuariosVinculables} />
-          <div className="col-span-full flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              disabled={enviando}
-              className="rounded-lg bg-brand-orange px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
-            >
-              Crear trabajador
-            </button>
-            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-          </div>
-        </form>
+          <form id="form-nuevo-trabajador" onSubmit={crear} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <CamposPersonalYPago form={form} onChange={setForm} usuariosVinculables={usuariosVinculables} />
+          </form>
+        </ModalBase>
       )}
 
-      <div className="mt-8 space-y-6">
+      <div className="mt-4 space-y-6 sm:mt-8">
         {cargando ? (
           <CargandoSkeleton filas={4} />
         ) : empleados.length === 0 ? (
