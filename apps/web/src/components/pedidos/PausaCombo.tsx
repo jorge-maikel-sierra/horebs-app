@@ -41,8 +41,8 @@ export default function PausaCombo() {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm text-zinc-600 dark:text-zinc-400">
+    <div className="flex items-center gap-1.5 sm:gap-2">
+      <span className="text-xs text-zinc-600 sm:text-sm dark:text-zinc-400">
         {combo.nombre}:{' '}
         <strong
           className={
@@ -58,7 +58,7 @@ export default function PausaCombo() {
         type="button"
         onClick={cambiar}
         disabled={guardando}
-        className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:border-accent-ink disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300"
+        className="rounded-lg border border-zinc-300 px-2 py-1 text-xs font-semibold sm:px-3 sm:py-1.5 sm:text-sm text-zinc-700 hover:border-accent-ink disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300"
       >
         {combo.activo ? 'Pausar' : 'Reanudar'}
       </button>
