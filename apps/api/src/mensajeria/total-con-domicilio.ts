@@ -7,8 +7,11 @@ import { pesos } from './resumen-pedido';
 // "Cuanto es con el domicilio" a mitad del pedido (9 dic 2026): el bot mandó
 // la lista de tamaños y el carrito volvió a empezar. La respuesta es el total
 // de lo que ya lleva.
+// El 13 y 14 dic 2026 "Cuanto es", "Cuanto es la cuenta" y "qué precio tiene la
+// personal que te acabo de pedir" recibieron la lista de rangos, tres y cinco
+// veces seguidas, y los clientes se fueron.
 const PREGUNTA_TOTAL =
-  /\bcon (el )?(domicilio|envio)\b|\b(en )?total\b|\ben todo\b|\btodo junto\b/;
+  /\bcon (el )?(domicilio|envio)\b|\b(en )?total\b|\ben todo\b|\btodo junto\b|\bcuanto (es|seria|serian|sale|salen|queda|quedan|llevo|pago|pagar|cobran|me cobran|me queda|me sale)\b|\bla cuenta\b|\bacabo de pedir\b|\b(precio|valor) (de )?(mi|el) pedido\b/;
 
 export function pideTotalConDomicilio(texto: string): boolean {
   return PREGUNTA_TOTAL.test(normalizarConsulta(texto));

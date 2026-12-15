@@ -10,6 +10,7 @@ import { esDireccionReal } from './datos-pedido-bot';
 import {
   adicionalesDeCatalogo,
   adicionalesElegidos,
+  esAjenoAlPaso,
   esRetomaDelPaso,
   nombreCortoAdicional,
   pareceEleccion,
@@ -46,6 +47,7 @@ import {
 import {
   AVISO_COMBO_SIN_ADICIONALES,
   BOTONES_ADICIONALES,
+  BOTONES_SEGUIR_ADICIONALES,
   TEXTO_COMBO_SIN_CAMBIOS,
   TEXTO_RETOMA_ADICIONALES,
 } from './textos-whatsapp';
@@ -59,11 +61,6 @@ export const TEXTO_PEDIR_DIRECCION =
  * paso en que quedó el cliente.
  */
 const MAX_FILAS_PIZZAS = 10;
-
-const BOTONES_SEGUIR_ADICIONALES = [
-  { id: BOTON.adicionalesSi, titulo: 'Otro adicional' },
-  { id: BOTON.adicionalesNo, titulo: 'Listo, seguir' },
-];
 
 @Injectable()
 export class CheckoutPreguntasService {
@@ -264,6 +261,7 @@ export class CheckoutPreguntasService {
     if (pizzas.length === 0) return this.rechazarEnCombo(ctx);
     // Con varias pizzas hay que preguntar a cuál: va de a uno.
     const aAgregar = pizzas.length > 1 ? elegidos.slice(0, 1) : elegidos;
+    delete checkout.rechazosAdicional;
     for (const adicional of aAgregar) {
       await this.elegirAdicional(ctx, checkout, adicional.id);
     }
@@ -277,9 +275,10 @@ export class CheckoutPreguntasService {
    */
   private async adicionalNoReconocido(
     ctx: ContextoCheckout,
+    checkout: CheckoutWhatsapp,
     texto: string,
-  ): Promise<'esperando' | 'ignorar'> {
-    if (!pareceEleccion(texto)) return 'ignorar';
+  ): Promise<'esperando' | 'listo' | 'ignorar'> {
+    if (!pareceEleccion(texto) || esAjenoAlPaso(texto)) return 'ignorar';
     if (esRetomaDelPaso(texto)) {
       await this.envios.botones(
         ctx,
@@ -288,6 +287,10 @@ export class CheckoutPreguntasService {
       );
       return 'esperando';
     }
+    // Dos textos cortos seguidos que no son adicionales: el cliente ya siguió
+    // con otra cosa (su nombre, por ejemplo); no se le repite la lista.
+    if (checkout.rechazosAdicional) return 'listo';
+    await this.envios.guardar(ctx, { ...checkout, rechazosAdicional: 1 });
     await this.envios.texto(ctx, TEXTO_ADICIONAL_NO_RECONOCIDO);
     return this.mostrarAdicionales(ctx);
   }
@@ -314,7 +317,7 @@ export class CheckoutPreguntasService {
       if (respuestaEsSi(entrada.texto)) return this.mostrarAdicionales(ctx);
       return (await this.adicionalEscrito(ctx, checkout, entrada.texto, true))
         ? 'esperando'
-        : this.adicionalNoReconocido(ctx, entrada.texto);
+        : this.adicionalNoReconocido(ctx, checkout, entrada.texto);
     }
     if (entrada.tipo !== 'boton') return 'ignorar';
     if (entrada.id === BOTON.adicionalesNo) return 'listo';

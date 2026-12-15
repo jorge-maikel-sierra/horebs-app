@@ -34,6 +34,13 @@ function crearServicio(checkout: CheckoutWhatsapp | null) {
     cliente: jest.fn().mockResolvedValue(null),
     enAtencion: jest.fn().mockResolvedValue(false),
     respuestaTotal: jest.fn().mockResolvedValue(null),
+    productos: jest.fn().mockResolvedValue([]),
+    pasarPedidoATransferencia: jest.fn().mockResolvedValue(true),
+    carritoMitad: jest.fn().mockResolvedValue({
+      disponibles: [],
+      noDisponibles: 1,
+      nota: null,
+    }),
     pidioHacePoco: jest.fn().mockResolvedValue(false),
     carritoDeVariante: jest
       .fn()

@@ -66,6 +66,8 @@ export interface CheckoutWhatsapp {
   ofertaCotizadaEn?: string;
   /** Una persona intervino: solo un botón lo retoma, un texto suelto no lo alimenta. */
   pausado?: boolean;
+  /** Paso `adicionales`: textos cortos seguidos que no eran un adicional; al segundo se sigue sin adicionales. */
+  rechazosAdicional?: number;
   /** Preguntas sobre el pedido ("¿no son 45 mil?") hechas en este paso sin avanzar. */
   dudas?: { paso: PasoCheckout; veces: number };
 }

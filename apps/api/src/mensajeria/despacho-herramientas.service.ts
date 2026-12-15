@@ -122,7 +122,11 @@ export class DespachoHerramientasService {
     if (!mitad.ok) return `${mitad.error} ${SIN_TOTAL_INVENTADO}`;
     await this.resumenes.enviarCotizacionMitad(
       ctx,
-      mitad.texto,
+      {
+        texto: mitad.texto,
+        varianteId: mitad.variante.id,
+        varianteMitadId: mitad.varianteMitad.id,
+      },
       interaccionId,
       llamada.id,
     );

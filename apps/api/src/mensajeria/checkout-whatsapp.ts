@@ -99,6 +99,27 @@ export function varianteDeBoton(id: string): string | null {
   return prefijo ? id.slice(prefijo.length) || null : null;
 }
 
+/** `ck:mitad:<variante cobrada>:<otra mitad>` arma el carrito de una mitad y mitad ya cotizada; `ck:mitad:otro` pide otros sabores. */
+export const PREFIJO_MITAD = 'ck:mitad:';
+export const BOTON_MITAD_OTRO = `${PREFIJO_MITAD}otro`;
+
+export function botonMitad(
+  varianteId: string,
+  varianteMitadId: string,
+): string {
+  return `${PREFIJO_MITAD}${varianteId}:${varianteMitadId}`;
+}
+
+export function mitadDeBoton(
+  id: string,
+): { varianteId: string; varianteMitadId: string } | null {
+  if (!id.startsWith(PREFIJO_MITAD)) return null;
+  const [varianteId, varianteMitadId] = id
+    .slice(PREFIJO_MITAD.length)
+    .split(':');
+  return varianteId && varianteMitadId ? { varianteId, varianteMitadId } : null;
+}
+
 export const BOTONES_MODALIDAD = [
   { id: BOTON.domicilio, titulo: '🛵 Domicilio' },
   { id: BOTON.retiro, titulo: '🏃 Retiro' },
@@ -117,6 +138,22 @@ function normalizar(texto: string): string {
 
 export function esBotonCheckout(id: string): boolean {
   return id.startsWith('ck:');
+}
+
+const MENCIONA_TRANSFERENCIA =
+  /\b(trans?ferencia|transferir\w*|nequi|daviplata|brebe)\b|\bbre ?b\b/;
+// Ya pagó, o pregunta por el titular: eso no es pedir cambiar el método.
+const YA_TRANSFIRIO =
+  /\b(ya (te )?(transferi|hice|pague|envie|mande)\w*|comprobante|a nombre|titular|de quien)\b/;
+
+/**
+ * Con un pedido ya creado, "¿lo puedo pagar por transferencia?" o
+ * "Transferencia" (13 y 14 dic 2026: tarjeta que no pasó, efectivo que se
+ * cambió) pide pasar el pedido a transferencia.
+ */
+export function quierePagarPorTransferencia(texto: string): boolean {
+  const t = normalizar(texto);
+  return MENCIONA_TRANSFERENCIA.test(t) && !YA_TRANSFIRIO.test(t);
 }
 
 export function esCancelar(texto: string): boolean {
@@ -163,8 +200,10 @@ export function metodoPagoDe(entrada: EntradaCheckout): MetodoPagoBot | null {
   return null;
 }
 
+// "Si ya está lista me la puede enviar para pagar al entregar" (13 dic 2026,
+// Messenger) pasó a una persona en vez de tomar "lo antes posible".
 const FRASE_LO_ANTES_POSIBLE =
-  /\b(lo antes posible|lo mas pronto|lo mas rapido|cuanto antes|ya mismo|de una|ahorita|de inmediato)\b/;
+  /\b(lo antes posible|lo mas pronto|lo mas rapido|cuanto antes|ya mismo|de una|ahorita|de inmediato|si ya (esta|este) lista|cuando (este|esta|salga|puedan|pueda)|apenas (este|esta|salga))\b/;
 // "Ya" y "Para ya" a secas cayeron al modelo, que pasó el pedido a una
 // persona en vez de seguir al pago (21 nov 2026, dos pedidos).
 const RESPUESTA_CORTA_YA =
@@ -182,6 +221,33 @@ export function horaDe(entrada: EntradaCheckout): string | null {
   return FRASE_LO_ANTES_POSIBLE.test(t) || RESPUESTA_CORTA_YA.test(t)
     ? 'ya'
     : null;
+}
+
+const MINUTOS_EN_HORA = 60;
+const MEDIODIA = 12;
+const ULTIMA_HORA = 23;
+const DIGITOS_HORA = 2;
+const HORA_ESCRITA =
+  /^(?:(?:para|pa|pal|a) )?(?:las? )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)?(?: en punto)?[\s.!]*$/;
+
+/**
+ * La hora que el cliente escribió en vez de tocar la lista ("6pm", "para la 6",
+ * "7:30 p.m."): 'HH:MM' en 24 h, con la tarde por defecto. null si no es una hora.
+ * El 13 dic 2026 "Para la 6" y "6pm" recibieron tres veces la misma lista.
+ */
+export function horaEscrita(texto: string): string | null {
+  const t = normalizar(texto)
+    .replace(/\b([ap])\.? ?m\.?/g, '$1m')
+    .replace(/\bde la (tarde|noche)\b/g, 'pm');
+  const m = HORA_ESCRITA.exec(t);
+  if (!m) return null;
+  const hora = Number(m[1]);
+  const minutos = Number(m[2] ?? '0');
+  if (hora > ULTIMA_HORA || minutos >= MINUTOS_EN_HORA) return null;
+  const h24 = m[3] === 'am' || hora >= MEDIODIA ? hora : hora + MEDIODIA;
+  if (h24 > ULTIMA_HORA || (m[3] === 'am' && hora < 1)) return null;
+  const dos = (n: number): string => String(n).padStart(DIGITOS_HORA, '0');
+  return `${dos(h24)}:${dos(minutos)}`;
 }
 
 /** "📍 Calle 1 # 2-3 — https://maps.google.com/?q=11.5,-72.9" */
