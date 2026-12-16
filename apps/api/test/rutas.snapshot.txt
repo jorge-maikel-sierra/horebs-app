@@ -3,7 +3,6 @@ DELETE /admin/campanas-mensajeria/:id
 DELETE /admin/clientes/:id
 DELETE /admin/comentarios/:id
 DELETE /admin/correos-domiciliarios/:id
-DELETE /admin/costos/variantes/:id
 DELETE /admin/mesas/:id
 DELETE /admin/pedidos/:id
 DELETE /admin/push/suscripciones
@@ -34,8 +33,6 @@ GET /admin/combo
 GET /admin/comentarios
 GET /admin/configuracion
 GET /admin/correos-domiciliarios
-GET /admin/costos
-GET /admin/costos/rentabilidad
 GET /admin/google-ads
 GET /admin/google-ads/campanas
 GET /admin/marketing/metricas
@@ -96,7 +93,6 @@ PATCH /admin/combo
 PATCH /admin/comentarios/:id
 PATCH /admin/configuracion
 PATCH /admin/correos-domiciliarios/:id
-PATCH /admin/costos/variantes/:id
 PATCH /admin/modulos/:id
 PATCH /admin/pedidos/:id
 PATCH /admin/productos/:id
@@ -150,5 +146,6 @@ PUT /admin/pedidos/:id/domiciliario
 PUT /admin/pedidos/:id/zona
 PUT /admin/push/suscripciones
 PUT /blog/posts/:slug/likes/yo
+PUT /inventario/recetas/costos
 PUT /nomina/semanas/:id/asistencia/:fecha
 PUT /nomina/semanas/:id/liquidacion

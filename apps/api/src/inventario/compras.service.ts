@@ -21,6 +21,7 @@ import {
   type CrearCompraInput,
   type FilaCompra,
 } from './compras.tipos';
+import { CostosRecetasService } from './costos-recetas.service';
 import { InsumosService } from './insumos.service';
 
 const LINEA_NO_PENDIENTE = 'Línea no encontrada o ya no está pendiente.';
@@ -32,6 +33,7 @@ export class ComprasService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly insumos: InsumosService,
+    private readonly costosRecetas: CostosRecetasService,
   ) {}
 
   async listar(): Promise<CompraDto[]> {
@@ -106,6 +108,8 @@ export class ComprasService {
       this.lanzarErrorDeProcesado(detalleId, respuesta.error);
     }
     this.alertarStockBajo((respuesta.data as { id?: string } | null)?.id);
+    // La compra fija el costo vigente del insumo: las recetas lo siguen.
+    this.costosRecetas.recalcularEnSegundoPlano();
   }
 
   async excluirLinea(detalleId: string): Promise<void> {

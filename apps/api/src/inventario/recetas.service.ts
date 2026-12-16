@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { errorDeBase } from '../common/error-de-base';
+import { CostosRecetasService } from './costos-recetas.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
   costoDeReceta,
@@ -36,7 +37,10 @@ interface DestinoComponentes {
 
 @Injectable()
 export class RecetasService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly costosRecetas: CostosRecetasService,
+  ) {}
 
   // ---------- Subrecetas ----------
 
@@ -72,6 +76,7 @@ export class RecetasService {
       filasComponentesSubreceta(subreceta.id, input.componentes),
     );
     await this.recalcularCostoSubreceta(client, subreceta.id);
+    this.costosRecetas.recalcularEnSegundoPlano();
     return this.obtenerSubreceta(client, subreceta.id);
   }
 
@@ -101,6 +106,7 @@ export class RecetasService {
     await this.recalcularCostoSubreceta(client, id);
     // Una subreceta puede estar en varias recetas — su costo cambió.
     await this.recalcularCostosRecetasQueUsan(client, id);
+    this.costosRecetas.recalcularEnSegundoPlano();
     return this.obtenerSubreceta(client, id);
   }
 
@@ -138,6 +144,7 @@ export class RecetasService {
       filasComponentesReceta(receta.id, input.componentes),
     );
     await this.recalcularCostoReceta(client, receta.id);
+    this.costosRecetas.recalcularEnSegundoPlano();
     return this.obtenerReceta(client, receta.id);
   }
 
@@ -158,6 +165,7 @@ export class RecetasService {
       filasComponentesReceta(id, input.componentes),
     );
     await this.recalcularCostoReceta(client, id);
+    this.costosRecetas.recalcularEnSegundoPlano();
     return this.obtenerReceta(client, id);
   }
 
