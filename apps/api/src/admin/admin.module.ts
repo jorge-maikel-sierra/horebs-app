@@ -9,8 +9,6 @@ import { RespuestasRapidasService } from './respuestas-rapidas.service';
 import { CampanasMensajeriaController } from './campanas-mensajeria.controller';
 import { CampanasMensajeriaService } from './campanas-mensajeria.service';
 import { CohortesAdminService } from './cohortes-admin.service';
-import { CostosAdminController } from './costos-admin.controller';
-import { CostosAdminService } from './costos-admin.service';
 import { Module } from '@nestjs/common';
 import { AvisosCambioPedidoService } from './avisos-cambio-pedido.service';
 import { EntregaWebService } from './entrega-web.service';
@@ -77,7 +75,6 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     SeguimientoAdminController,
     MensajeriaAdminController,
     AnunciosAdminController,
-    CostosAdminController,
     AudienciasAdminController,
     CampanasMensajeriaController,
     ComentariosAdminController,
@@ -101,7 +98,6 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     MesasAdminService,
     AnunciosAdminService,
     AnunciosMetaService,
-    CostosAdminService,
     CohortesAdminService,
     AudienciasMetaService,
     CampanasMensajeriaService,

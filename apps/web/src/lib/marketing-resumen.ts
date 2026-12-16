@@ -273,9 +273,9 @@ function hallazgosDeMedicion(f: Fuentes, resenasPendientes: number): Hallazgo[] 
       clave: 'costos',
       severidad: 'baja',
       titulo: 'Faltan costos de productos',
-      detalle: cobertura === null ? 'Sin costos no hay utilidad ni margen.' : `Solo el ${cobertura}% de las ventas tiene costo.`,
-      href: '/admin/costos',
-      accion: 'Cargar costos',
+      detalle: cobertura === null ? 'Sin costos no hay utilidad ni margen: revisa los precios de insumos y las recetas.' : `Solo el ${cobertura}% de las ventas tiene costo: hay insumos sin precio o recetas incompletas.`,
+      href: '/admin/inventario',
+      accion: 'Revisar inventario',
     });
   }
   if (resenasPendientes > 0) {
