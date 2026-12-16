@@ -13,6 +13,7 @@ import { MovimientosService } from './movimientos.service';
 import { ReportesController } from './reportes.controller';
 import { ReportesService } from './reportes.service';
 import { InventarioService } from './inventario.service';
+import { CostosRecetasService } from './costos-recetas.service';
 import { RecordatorioGasService } from './recordatorio-gas.service';
 
 @Module({
@@ -32,6 +33,7 @@ import { RecordatorioGasService } from './recordatorio-gas.service';
     ReportesService,
     InventarioService,
     RecordatorioGasService,
+    CostosRecetasService,
   ],
   exports: [InventarioService],
 })

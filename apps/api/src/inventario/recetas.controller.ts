@@ -4,12 +4,19 @@ import {
   Get,
   Param,
   Patch,
+  HttpCode,
+  HttpStatus,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RecetasService } from './recetas.service';
+import {
+  CostosRecetasService,
+  type ResumenRecalculo,
+} from './costos-recetas.service';
 import type {
   CrearRecetaInput,
   CrearSubrecetaInput,
@@ -23,7 +30,18 @@ import { UuidPipe } from '../common/pipes/uuid.pipe';
 @Controller('inventario')
 @UseGuards(RolesGuard)
 export class RecetasController {
-  constructor(private readonly recetas: RecetasService) {}
+  constructor(
+    private readonly recetas: RecetasService,
+    private readonly costos: CostosRecetasService,
+  ) {}
+
+  /** Idempotente: deja cada receta y cada variante con el costo de los insumos de hoy. */
+  @Put('recetas/costos')
+  @HttpCode(HttpStatus.OK)
+  @Roles('admin')
+  recalcularCostos(): Promise<ResumenRecalculo> {
+    return this.costos.recalcular();
+  }
 
   @Get('subrecetas')
   @Roles('admin', 'empleado')

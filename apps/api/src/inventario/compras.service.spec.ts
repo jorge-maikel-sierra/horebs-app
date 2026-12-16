@@ -8,6 +8,7 @@ import type { SupabaseService } from '../supabase/supabase.service';
 import { ComprasService } from './compras.service';
 import type { CrearCompraInput } from './compras.tipos';
 import type { InsumosService } from './insumos.service';
+import type { CostosRecetasService } from './costos-recetas.service';
 
 interface Escritura {
   tabla: string;
@@ -80,6 +81,7 @@ function crearServicio(config: Configuracion = {}) {
   const servicio = new ComprasService(
     { getClient: () => ({ from, rpc }) } as unknown as SupabaseService,
     { verificarYAlertarStockBajo: verificar } as unknown as InsumosService,
+    { recalcularEnSegundoPlano: jest.fn() } as unknown as CostosRecetasService,
   );
   return { servicio, escrituras, llamadasRpc, consultado, verificar };
 }

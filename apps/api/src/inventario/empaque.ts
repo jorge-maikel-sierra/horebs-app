@@ -31,7 +31,7 @@ export const VARIANTE_EMPAQUE_SELECT =
   'id, nombre, productos(nombre, categorias(nombre))';
 
 /** Nombre del insumo-caja de una variante, o null si no es una pizza. */
-function cajaDeVariante(v: FilaVarianteEmpaque): string | null {
+export function cajaDeVariante(v: FilaVarianteEmpaque): string | null {
   const categoria = v.productos?.categorias?.nombre.trim().toLowerCase();
   if (categoria !== CATEGORIA_PIZZA) return null;
   const esCombo = v.productos?.nombre.trim().toLowerCase() === COMBO_PERSONAL;
