@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { errorDeBase } from '../common/error-de-base';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -74,6 +75,49 @@ export class ArchivosChatService {
       .update({ media_tipo: media.tipo, media_path: path, media_mime: mime })
       .eq('id', mensaje.id);
     if (error) throw errorDeBase(error);
+  }
+
+  /**
+   * Sube lo que manda el equipo y devuelve una URL firmada para que Meta lo
+   * baje. El mensaje aún no existe: la ruta lleva un id propio y después se
+   * liga con `vincularSaliente`.
+   */
+  async subirSaliente(
+    conversacionId: string,
+    datos: Buffer,
+    mime: string,
+  ): Promise<{ path: string; url: string }> {
+    const path = rutaMedia(conversacionId, `saliente-${randomUUID()}`, mime);
+    const almacen = this.supabase.getClient().storage.from(BUCKET_CHAT);
+    const { error } = await almacen.upload(path, datos, { contentType: mime });
+    if (error) throw errorDeBase(error);
+    const firmada = await almacen.createSignedUrl(path, SEGUNDOS_URL_MEDIA);
+    if (firmada.error || !firmada.data) {
+      throw errorDeBase(
+        firmada.error ?? 'Supabase no devolvió la URL firmada.',
+      );
+    }
+    return { path, url: firmada.data.signedUrl };
+  }
+
+  /** Marca el mensaje del historial como foto o documento para que el panel lo muestre. */
+  async vincularSaliente(
+    mensajeId: string,
+    tipo: TipoMedia,
+    path: string,
+    mime: string,
+  ): Promise<void> {
+    const { error } = await this.supabase
+      .getClient()
+      .from('mensajes_conversacion')
+      .update({ media_tipo: tipo, media_path: path, media_mime: mime })
+      .eq('id', mensajeId);
+    if (error) throw errorDeBase(error);
+  }
+
+  /** Quita un archivo subido cuyo envío falló. */
+  async descartarSaliente(path: string): Promise<void> {
+    await this.supabase.getClient().storage.from(BUCKET_CHAT).remove([path]);
   }
 
   /** URL firmada de una hora para ver el archivo de un mensaje. */

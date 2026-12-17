@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
+import { leerBase64 } from './adjuntos';
 import {
   INTERVALO_HILO_MS,
   INTERVALO_LISTA_MS,
@@ -151,6 +152,35 @@ export function useHilo(conversacionId: string) {
     [conversacionId, cargar],
   );
 
+  const enviarArchivo = useCallback(
+    async (archivo: File, leyenda: string): Promise<string | null> => {
+      try {
+        const res = await adminFetch(
+          `/admin/seguimiento/conversaciones/${conversacionId}/archivos`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              nombre: archivo.name,
+              mime: archivo.type,
+              datos_base64: await leerBase64(archivo),
+              ...(leyenda ? { leyenda } : {}),
+            }),
+          },
+        );
+        if (!res.ok) {
+          throw new Error(
+            await leerErrorApi(res, 'No se pudo enviar el archivo.'),
+          );
+        }
+        await cargar();
+        return null;
+      } catch (err) {
+        return mensajeDeError(err, 'No se pudo enviar el archivo.');
+      }
+    },
+    [conversacionId, cargar],
+  );
+
   const enviarCatalogo = useCallback(async (): Promise<string | null> => {
     try {
       const res = await adminFetch(
@@ -167,5 +197,5 @@ export function useHilo(conversacionId: string) {
     }
   }, [conversacionId, cargar]);
 
-  return { mensajes, cargando, error, enviar, enviarCatalogo };
+  return { mensajes, cargando, error, enviar, enviarArchivo, enviarCatalogo };
 }

@@ -1,9 +1,16 @@
 'use client';
 
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
+import { ACEPTAR_ADJUNTO, errorDeAdjunto } from './adjuntos';
 import BotonCatalogo, { type AvisoCatalogo } from './BotonCatalogo';
 import { ANILLO } from './estilos';
-import { IconEnviar, IconPersona } from './iconos';
+import { IconClip, IconEnviar, IconPersona } from './iconos';
 import PanelRespuestas from './RespuestasRapidas';
 import type { Conversacion, EstadoConversacion } from './tipos';
 import {
@@ -19,11 +26,13 @@ const ALTO_MAXIMO_PX = 144;
 export default function Composer({
   conversacion,
   enviar,
+  enviarArchivo,
   enviarCatalogo,
   onCambiarEstado,
 }: {
   conversacion: Conversacion;
   enviar: (texto: string) => Promise<string | null>;
+  enviarArchivo: (archivo: File, leyenda: string) => Promise<string | null>;
   enviarCatalogo: () => Promise<string | null>;
   onCambiarEstado: (
     id: string,
@@ -35,7 +44,9 @@ export default function Composer({
   const [cambiando, setCambiando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<AvisoCatalogo>(null);
+  const [adjunto, setAdjunto] = useState<File | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
   const derivado = conversacion.estado === 'derivado';
 
   function ajustarAlto() {
@@ -54,17 +65,30 @@ export default function Composer({
   async function mandar(e?: FormEvent) {
     e?.preventDefault();
     const limpio = texto.trim();
-    if (!limpio || enviando) return;
+    if ((!limpio && !adjunto) || enviando) return;
     setEnviando(true);
     setError(null);
-    const fallo = await enviar(limpio);
+    // Con un archivo adjunto, el texto va como pie del archivo.
+    const fallo = adjunto
+      ? await enviarArchivo(adjunto, limpio)
+      : await enviar(limpio);
     setEnviando(false);
     if (fallo) {
       setError(fallo);
       return;
     }
     setTexto('');
+    setAdjunto(null);
     requestAnimationFrame(ajustarAlto);
+  }
+
+  function elegirArchivo(e: ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo) return;
+    const motivo = errorDeAdjunto(archivo);
+    setError(motivo);
+    if (!motivo) setAdjunto(archivo);
   }
 
   const rapidas = useRespuestasRapidas();
@@ -176,7 +200,41 @@ export default function Composer({
           {texto.length}/{MAX_CARACTERES}
         </p>
       )}
+      {adjunto && (
+        <p className="mb-1.5 flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-1.5 text-sm text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+          <span aria-hidden="true">
+            {adjunto.type === 'application/pdf' ? '📄' : '🖼️'}
+          </span>
+          <span className="min-w-0 flex-1 truncate">{adjunto.name}</span>
+          <button
+            type="button"
+            onClick={() => setAdjunto(null)}
+            aria-label={`Quitar ${adjunto.name}`}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 ${ANILLO}`}
+          >
+            ✕
+          </button>
+        </p>
+      )}
       <form onSubmit={mandar} className="flex items-end gap-1.5">
+        <input
+          ref={archivoRef}
+          type="file"
+          accept={ACEPTAR_ADJUNTO}
+          onChange={elegirArchivo}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          onClick={() => archivoRef.current?.click()}
+          aria-label="Adjuntar foto o PDF"
+          title="Adjuntar foto (JPG, PNG) o PDF"
+          className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-300 dark:border-zinc-700 ${ANILLO}`}
+        >
+          <IconClip className="h-5 w-5" />
+        </button>
         <button
           type="button"
           onClick={() => setPanelAbierto((v) => !v)}
@@ -210,8 +268,8 @@ export default function Composer({
         </div>
         <button
           type="submit"
-          disabled={enviando || !texto.trim()}
-          aria-label="Enviar mensaje"
+          disabled={enviando || (!texto.trim() && !adjunto)}
+          aria-label={adjunto ? 'Enviar archivo' : 'Enviar mensaje'}
           className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-orange text-zinc-950 transition-opacity disabled:opacity-40 ${ANILLO} focus-visible:ring-offset-2`}
         >
           <IconEnviar className="h-5 w-5" />

@@ -2,6 +2,7 @@ import { validarObjeto } from '../common/validacion';
 import {
   ESQUEMA_ACTIVO_COMBO,
   ESQUEMA_ACTIVO_CORREO_DOMICILIARIO,
+  ESQUEMA_ARCHIVO_CONVERSACION,
   ESQUEMA_CONFIGURACION_CORREOS,
   ESQUEMA_CORREO_DOMICILIARIO,
   ESQUEMA_PERFIL_MENSAJERIA,
@@ -200,5 +201,32 @@ describe('ESQUEMA_PERFIL_MENSAJERIA', () => {
         (e) => e.campo,
       ),
     ).toEqual(['extra']);
+  });
+});
+
+describe('ESQUEMA_ARCHIVO_CONVERSACION', () => {
+  const base = {
+    nombre: 'menu.pdf',
+    mime: 'application/pdf',
+    datos_base64: 'JVBERi0=',
+  };
+  const campos = (cuerpo: object) =>
+    validarObjeto(ESQUEMA_ARCHIVO_CONVERSACION, cuerpo).map((e) => e.campo);
+
+  it('acepta un archivo con o sin pie', () => {
+    expect(campos(base)).toEqual([]);
+    expect(campos({ ...base, leyenda: 'Aquí el menú' })).toEqual([]);
+  });
+
+  it('rechaza un tipo que no es JPG, PNG ni PDF', () => {
+    expect(campos({ ...base, mime: 'text/html' })).toEqual(['mime']);
+  });
+
+  it('rechaza un archivo sin contenido', () => {
+    expect(campos({ ...base, datos_base64: '' })).toEqual(['datos_base64']);
+  });
+
+  it('rechaza un campo desconocido', () => {
+    expect(campos({ ...base, extra: 1 })).toEqual(['extra']);
   });
 });

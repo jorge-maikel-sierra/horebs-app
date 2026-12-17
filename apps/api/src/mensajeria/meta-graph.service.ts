@@ -227,6 +227,18 @@ export class MetaGraphService {
     }
   }
 
+  /** Un cuerpo ya armado (foto o PDF del equipo), con los reintentos de siempre. */
+  enviarCuerpo(
+    canal: CanalMensajeria,
+    cuerpo: Record<string, unknown>,
+  ): Promise<void> {
+    return this.conReintentos(() =>
+      canal === 'whatsapp'
+        ? this.postWhatsapp(cuerpo)
+        : this.postSocial(cuerpo),
+    );
+  }
+
   /**
    * El catálogo nativo de WhatsApp. Nunca se manda el enlace del sitio: la
    * venta se cierra en el mismo chat (decisión del dueño, 3 dic 2026). Si Meta
@@ -262,35 +274,21 @@ export class MetaGraphService {
   ): Promise<'lista' | 'tarjetas'> {
     const recortada = recortarListaProductos(lista);
     const catalogId = this.whatsappCatalogId;
-    if (
-      canal !== 'whatsapp' ||
-      !catalogId ||
-      recortada.secciones.length === 0
-    ) {
-      await this.enviarTarjetasProductos(
-        canal,
-        destinatarioId,
-        tarjetasFallback,
-      );
-      return 'tarjetas';
+    if (canal === 'whatsapp' && catalogId && recortada.secciones.length > 0) {
+      try {
+        await this.enviarInteractivo(
+          destinatarioId,
+          interactivoListaProductos(recortada, catalogId),
+        );
+        return 'lista';
+      } catch (err) {
+        this.logger.warn(
+          `product_list rechazado, se mandan tarjetas: ${(err as Error).message}`,
+        );
+      }
     }
-    try {
-      await this.enviarInteractivo(
-        destinatarioId,
-        interactivoListaProductos(recortada, catalogId),
-      );
-      return 'lista';
-    } catch (err) {
-      this.logger.warn(
-        `product_list rechazado, se mandan tarjetas: ${(err as Error).message}`,
-      );
-      await this.enviarTarjetasProductos(
-        canal,
-        destinatarioId,
-        tarjetasFallback,
-      );
-      return 'tarjetas';
-    }
+    await this.enviarTarjetasProductos(canal, destinatarioId, tarjetasFallback);
+    return 'tarjetas';
   }
 
   async enviarTarjetasProductos(
