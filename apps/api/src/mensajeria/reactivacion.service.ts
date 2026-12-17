@@ -67,8 +67,8 @@ export class ReactivacionService {
     private readonly avisos: AvisoEquipoService,
   ) {}
 
-  /** 5:30 p. m.: el local ya abrió y es hora de pensar en la cena. */
-  @Cron('30 17 * * *', { name: 'reactivacion', timeZone: 'America/Bogota' })
+  /** 6:00 p. m.: la franja de 6 a 7 p. m. es cuando más piden (Jorge, 16 dic 2026). */
+  @Cron('0 18 * * *', { name: 'reactivacion', timeZone: 'America/Bogota' })
   async correr(): Promise<void> {
     try {
       const ahora = new Date();
