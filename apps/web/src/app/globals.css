@@ -1080,3 +1080,17 @@ body {
   --pos-desactivado: #6b3a28;
   --pos-skeleton: #223140;
 }
+
+/*
+ * iOS Safari hace zoom a la página cuando se enfoca un campo con letra menor
+ * a 16 px y después deja todo ampliado. En pantallas táctiles los campos de
+ * texto usan 16 px, sin bloquear el zoom de pellizco del usuario. Va fuera de
+ * `@layer` a propósito: así gana a `text-sm` / `text-xs` de Tailwind.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
