@@ -178,6 +178,205 @@ body {
   scroll-margin-bottom: 96px;
 }
 
+/* ==========================================================================
+   Tokens de la tienda (sistema de diseño nuevo). Conviven con la escala
+   brand-*: los usan el menú y la ficha de producto, dentro de [data-tienda].
+   Se nombran por función y cambian solos con el tema: no llevan `dark:`.
+   accion = #d92000: el rojo del logo (marca-brasa) oscurecido para que el
+   texto blanco dé 5:1.
+   ========================================================================== */
+:root {
+  --marca-brasa: #ff2400;
+  --marca-mar: #1a3a52;
+  --marca-sol: #ffd93d;
+  --sobre-mar: #ffffff;
+  --sobre-sol: #101c27;
+  --fondo: #f2f4f7;
+  --superficie: #ffffff;
+  --superficie-alta: #ffffff;
+  --pastilla: #ffffff;
+  --relleno: #e6eaef;
+  --tinta: #101c27;
+  --tinta-2: #4a5a68;
+  --linea: #d5dce3;
+  --linea-control: #7b8894;
+  --accion: #d92000;
+  --accion-presionada: #b51b00;
+  --sobre-accion: #ffffff;
+  --acento-tinta: #c01c00;
+  --acento-suave: #ffebe6;
+  --exito: #0a6b47;
+  --exito-suave: #dff3ea;
+  --aviso: #6b4800;
+  --aviso-suave: #fff3c4;
+  --peligro: #9b1042;
+  --peligro-suave: #fbe6ee;
+  --foco: #0a5fa8;
+  --material: rgba(255, 255, 255, 0.8);
+  --velo: rgba(8, 18, 28, 0.45);
+  --sombra-flota: 0 1px 2px rgba(16, 28, 39, 0.08), 0 10px 28px rgba(16, 28, 39, 0.14);
+  --sombra-hoja: 0 -8px 40px rgba(16, 28, 39, 0.22);
+  --sombra-pastilla: 0 1px 3px rgba(16, 28, 39, 0.2);
+}
+
+:root.dark {
+  --marca-brasa: #ff2400;
+  --marca-mar: #24506f;
+  --marca-sol: #ffd93d;
+  --sobre-mar: #ffffff;
+  --sobre-sol: #101c27;
+  --fondo: #0a141c;
+  --superficie: #14222d;
+  --superficie-alta: #1a2b37;
+  --pastilla: #46606f;
+  --relleno: #263947;
+  --tinta: #f1f5f8;
+  --tinta-2: #a9b8c4;
+  --linea: #2a3d4b;
+  --linea-control: #7d909f;
+  --accion: #d92000;
+  --accion-presionada: #b51b00;
+  --sobre-accion: #ffffff;
+  --acento-tinta: #ff8a70;
+  --acento-suave: #3d1a14;
+  --exito: #5fd6a0;
+  --exito-suave: #12352a;
+  --aviso: #ffd93d;
+  --aviso-suave: #3a3010;
+  --peligro: #ff9dba;
+  --peligro-suave: #42172a;
+  --foco: #7cc4ff;
+  --material: rgba(20, 34, 45, 0.8);
+  --velo: rgba(0, 0, 0, 0.6);
+  --sombra-flota: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --sombra-hoja: 0 -8px 40px rgba(0, 0, 0, 0.6);
+  --sombra-pastilla: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+@theme inline {
+  --color-marca-brasa: var(--marca-brasa);
+  --color-marca-mar: var(--marca-mar);
+  --color-marca-sol: var(--marca-sol);
+  --color-sobre-mar: var(--sobre-mar);
+  --color-sobre-sol: var(--sobre-sol);
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-alta: var(--superficie-alta);
+  --color-pastilla: var(--pastilla);
+  --color-relleno: var(--relleno);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-linea: var(--linea);
+  --color-linea-control: var(--linea-control);
+  --color-accion: var(--accion);
+  --color-accion-presionada: var(--accion-presionada);
+  --color-sobre-accion: var(--sobre-accion);
+  --color-acento-tinta: var(--acento-tinta);
+  --color-acento-suave: var(--acento-suave);
+  --color-exito: var(--exito);
+  --color-exito-suave: var(--exito-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
+  --color-foco: var(--foco);
+  --color-material: var(--material);
+  --color-velo: var(--velo);
+
+  --shadow-flota: var(--sombra-flota);
+  --shadow-hoja: var(--sombra-hoja);
+
+  --radius-foto: 12px;
+  --radius-control: 14px;
+  --radius-tarjeta: 20px;
+  --radius-hoja: 28px;
+
+  --font-sistema: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --text-titulo-grande: 2.125rem;
+  --text-titulo-grande--line-height: 1.12;
+  --text-titulo-grande--font-weight: 700;
+  --text-titulo-grande--letter-spacing: -0.022em;
+  --text-titulo-hoja: 1.375rem;
+  --text-titulo-hoja--line-height: 1.22;
+  --text-titulo-hoja--font-weight: 700;
+  --text-titulo-hoja--letter-spacing: -0.012em;
+  --text-titular: 1.0625rem;
+  --text-titular--line-height: 1.3;
+  --text-titular--font-weight: 600;
+  --text-titular--letter-spacing: -0.006em;
+  --text-cuerpo: 1.0625rem;
+  --text-cuerpo--line-height: 1.45;
+  --text-cuerpo--font-weight: 400;
+  --text-cuerpo--letter-spacing: 0em;
+  --text-apoyo: 0.9375rem;
+  --text-apoyo--line-height: 1.4;
+  --text-apoyo--font-weight: 400;
+  --text-apoyo--letter-spacing: 0em;
+  --text-nota: 0.8125rem;
+  --text-nota--line-height: 1.4;
+  --text-nota--font-weight: 500;
+  --text-nota--letter-spacing: 0.005em;
+}
+
+/* El fondo con halo naranja del resto del sitio compite con la foto. */
+body:has([data-tienda]) {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+[data-tienda] :focus-visible {
+  outline: 3px solid var(--foco);
+}
+[data-tienda] .sin-foco:focus {
+  outline: none;
+}
+
+/* Responde al bajar el dedo (80 ms) y vuelve suave al soltar. */
+@utility presionable {
+  touch-action: manipulation;
+  transition:
+    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease-out;
+  &:active {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+      opacity: 0.75;
+    }
+  }
+}
+
+/* Capa translúcida para lo que flota sobre el contenido. */
+@utility material {
+  background: var(--material);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--sombra-flota);
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background: var(--superficie);
+    backdrop-filter: none;
+  }
+}
+
+/* El enlace del nombre cubre toda la tarjeta: un solo destino táctil y un
+   nombre corto para lectores de pantalla. */
+.enlace-tarjeta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-tarjeta, 20px);
+}
+[data-tienda] .enlace-tarjeta:focus-visible {
+  outline: none;
+}
+[data-tienda] .enlace-tarjeta:focus-visible::after {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
 /* Enlace "Saltar al contenido": oculto hasta que recibe foco. */
 .skip-link {
   position: absolute;
