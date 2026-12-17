@@ -50,7 +50,7 @@ export default function TituloBarraMovil({ titulo }: { titulo: string }) {
   return (
     <span
       aria-hidden={!visible}
-      className={`truncate text-sm font-bold text-zinc-900 transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:text-zinc-50 ${
+      className={`truncate text-apoyo font-bold text-tinta transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
         visible ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
       }`}
     >

@@ -24,10 +24,8 @@ function Svg({ tamano = 18, children }: PropsIcono & { children: ReactNode }) {
 export function IconPanel(p: PropsIcono = {}) {
   return (
     <Svg {...p}>
-      <rect x="3" y="3" width="7" height="9" rx="1.5" />
-      <rect x="14" y="3" width="7" height="5" rx="1.5" />
-      <rect x="14" y="12" width="7" height="9" rx="1.5" />
-      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      <path d="m4 11.5 8-7 8 7" />
+      <path d="M6 10v9.5h12V10" />
     </Svg>
   );
 }
@@ -35,8 +33,8 @@ export function IconPanel(p: PropsIcono = {}) {
 export function IconPos(p: PropsIcono = {}) {
   return (
     <Svg {...p}>
-      <path d="M6 8V6a3 3 0 0 1 6 0v2" />
-      <path d="M4 8h10l1 12H3L4 8Z" />
+      <path d="M3 5h2.2l2 10.5h10.6L20 8H6" />
+      <path d="M9 19.5h.01M16.5 19.5h.01" />
     </Svg>
   );
 }
@@ -63,8 +61,8 @@ export function IconClientes(p: PropsIcono = {}) {
 export function IconNomina(p: PropsIcono = {}) {
   return (
     <Svg {...p}>
-      <rect x="4" y="3" width="16" height="18" rx="1.5" />
-      <path d="M8 8h8M8 12h8M8 16h5" />
+      <path d="M5 6.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
+      <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0Z" />
     </Svg>
   );
 }
@@ -101,9 +99,8 @@ export function IconConfig(p: PropsIcono = {}) {
 export function IconInventario(p: PropsIcono = {}) {
   return (
     <Svg {...p}>
-      <path d="M3 7l9-4 9 4-9 4-9-4Z" />
-      <path d="M3 7v10l9 4 9-4V7" />
-      <path d="M12 11v10" />
+      <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z" />
+      <path d="m3 7.5 9 4.5 9-4.5M12 12v9" />
     </Svg>
   );
 }
@@ -120,9 +117,8 @@ export function IconInformes(p: PropsIcono = {}) {
 export function IconSeguimiento(p: PropsIcono = {}) {
   return (
     <Svg {...p}>
-      <path d="M21 11.5a8.5 8.5 0 1 1-4.4-7.4" />
-      <path d="M21 3v6h-6" />
-      <path d="M12 8v4l3 2" />
+      <path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.6a8 8 0 1 1 15.1-3.9Z" />
+      <path d="M9 10h6M9 13.5h4" />
     </Svg>
   );
 }
@@ -137,47 +133,89 @@ export function IconAnuncios(p: PropsIcono = {}) {
   );
 }
 
-export function IconGoogleAds(p: PropsIcono = {}) {
-  return (
-    <Svg {...p}>
-      <circle cx="11" cy="11" r="6" />
-      <path d="m20 20-4.5-4.5" />
-      <path d="M11 8v6M8.5 11.5 11 14l2.5-2.5" />
-    </Svg>
-  );
-}
-
-export function IconDifusiones(p: PropsIcono = {}) {
-  return (
-    <Svg {...p}>
-      <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1Z" />
-      <path d="M8 10h8M8 13h5" />
-    </Svg>
-  );
-}
-
-export function IconResenas(p: PropsIcono = {}) {
-  return (
-    <Svg {...p}>
-      <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
-    </Svg>
-  );
-}
-
-export function IconCostos(p: PropsIcono = {}) {
-  return (
-    <Svg {...p}>
-      <path d="M12 3v18" />
-      <path d="M16.5 7.5c-.8-1.2-2.3-2-4.5-2-2.6 0-4 1.2-4 3s1.4 2.5 4 3 4 1.2 4 3-1.4 3-4 3c-2.3 0-3.9-.9-4.7-2.3" />
-    </Svg>
-  );
-}
-
 export function IconCocina(p: PropsIcono = {}) {
   return (
     <Svg {...p}>
       <path d="M7 13.5a4 4 0 1 1 1.2-7.8 4 4 0 0 1 7.6 0A4 4 0 1 1 17 13.5V20H7z" />
       <path d="M7 17h10" />
+    </Svg>
+  );
+}
+
+export function IconDomicilios(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M3.5 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0ZM15.5 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0Z" />
+      <path d="M8.5 17h5l2-6H19M13 7h3l2 7.5M4 13h5l2 4" />
+    </Svg>
+  );
+}
+
+export function IconMesas(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M4 9h16M6 9v10M18 9v10M9 5h6" />
+    </Svg>
+  );
+}
+
+export function IconCaja(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M4 11h16v8.5H4zM6.5 11 8 5h8l1.5 6" />
+      <path d="M12 14v2.5M10 7.5h4" />
+    </Svg>
+  );
+}
+
+export function IconCatalogo(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M3.5 6.5C9 4 15 4 20.5 6.5L12 20.5 3.5 6.5Z" />
+      <path d="M5 9c4.5-2 9.5-2 14 0M11 12.5h.01M13.5 10.5h.01M12 16h.01" />
+    </Svg>
+  );
+}
+
+export function IconMas(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M5 12h.01M12 12h.01M19 12h.01" />
+    </Svg>
+  );
+}
+
+export function IconSalir(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5M21 12H9" />
+    </Svg>
+  );
+}
+
+export function IconSonido(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+    </Svg>
+  );
+}
+
+export function IconSilencio(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+      <path d="m22 9-6 6M16 9l6 6" />
+    </Svg>
+  );
+}
+
+export function IconBarra(p: PropsIcono = {}) {
+  return (
+    <Svg {...p}>
+      <path d="M4 5h16v14H4zM9 5v14" />
     </Svg>
   );
 }

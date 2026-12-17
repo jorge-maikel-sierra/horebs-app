@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BOTON_REDONDO, BOTON_SECUNDARIO } from '@/components/formulario/estilos';
+import Icono from '@/components/tienda/Icono';
 import { estadoPermiso, pedirPermiso } from '@/lib/notificaciones-sistema';
 import { sincronizarPush } from '@/lib/push';
 import { desbloquearSonido, sonar, sonidoDesbloqueado } from '@/lib/sonido-panel';
@@ -77,16 +79,14 @@ export default function AvisosChat() {
   return (
     <div
       role="status"
-      className="mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-600/30 bg-white p-3 shadow-sm print:hidden dark:bg-zinc-900"
+      className="mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-tarjeta bg-superficie py-1.5 pr-1.5 pl-4 sm:mx-6 lg:mx-8 print:hidden"
     >
-      <p className="min-w-0 flex-1 basis-48 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-        🔔 {texto}
-      </p>
+      <p className="min-w-0 flex-1 basis-48 py-1.5 text-apoyo text-tinta">{texto}</p>
       {permiso === 'default' ? (
         <button
           type="button"
           onClick={() => void activar()}
-          className="btn-press min-h-11 rounded-full bg-emerald-700 px-4 text-sm font-bold text-white"
+          className={BOTON_SECUNDARIO}
         >
           Activar avisos
         </button>
@@ -95,9 +95,9 @@ export default function AvisosChat() {
         type="button"
         onClick={() => setDescartado(true)}
         aria-label="Cerrar aviso"
-        className="btn-press flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        className={BOTON_REDONDO}
       >
-        ✕
+        <Icono nombre="cerrar" tamano={20} />
       </button>
     </div>
   );

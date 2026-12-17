@@ -1,5 +1,3 @@
-import { FOCO } from '@/components/formulario/estilos';
-
 /**
  * Control segmentado (un grupo de botones `aria-pressed`) con contador opcional
  * por opción. Los botones envuelven en varias líneas: nunca hace scroll
@@ -17,7 +15,7 @@ export default function Segmentado<T extends string>({
   valor: T;
   opciones: { valor: T; texto: string; conteo?: number }[];
   onCambiar: (v: T) => void;
-  /** Botones de 32 px para barras de filtros densas. */
+  /** Botones más estrechos, y de 36 px en computador, para filtros densos. */
   compacto?: boolean;
   /** En teléfono: una sola fila con botones que se reparten el ancho (sin envolver). */
   unaFilaEnMovil?: boolean;
@@ -26,33 +24,26 @@ export default function Segmentado<T extends string>({
     <div
       role="group"
       aria-label={etiqueta}
-      className={`flex max-w-full gap-1 rounded-2xl bg-zinc-100 p-1 dark:bg-zinc-800/70 ${unaFilaEnMovil ? 'overflow-x-auto sm:flex-wrap sm:overflow-visible' : 'flex-wrap'}`}
+      className={`flex w-fit max-w-full gap-1 rounded-[1.375rem] bg-relleno p-1 ${unaFilaEnMovil ? 'overflow-x-auto max-sm:w-full sm:flex-wrap' : 'flex-wrap'}`}
     >
       {opciones.map((o) => {
         const activo = valor === o.valor;
-        const vacio = o.conteo === 0 && !activo;
         return (
           <button
             key={o.valor}
             type="button"
             aria-pressed={activo}
             onClick={() => onCambiar(o.valor)}
-            className={`btn-press flex ${compacto ? 'h-8 px-2.5' : 'h-9 px-3'} ${unaFilaEnMovil ? 'flex-1 justify-center gap-1 !px-1.5 text-xs sm:flex-none sm:gap-1.5 sm:!px-2.5 sm:text-sm' : 'shrink-0 gap-1.5 text-sm'} items-center rounded-xl font-semibold whitespace-nowrap transition-colors ${FOCO} ${
+            className={`presionable flex items-center gap-1.5 rounded-full text-apoyo whitespace-nowrap ${compacto ? 'h-10 px-3 lg:h-9' : 'h-10 px-4'} ${unaFilaEnMovil ? 'justify-center max-sm:flex-1 max-sm:px-2' : 'shrink-0'} ${
               activo
-                ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
-                : vacio
-                  ? 'text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300'
-                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50'
+                ? 'bg-pastilla font-semibold text-tinta shadow-(--sombra-pastilla)'
+                : 'text-tinta-2 hover:text-tinta'
             }`}
           >
             {o.texto}
             {o.conteo !== undefined && (
               <span
-                className={`text-xs font-bold tabular-nums ${
-                  activo
-                    ? 'text-accent-ink'
-                    : 'text-zinc-500 dark:text-zinc-400'
-                }`}
+                className="text-nota tabular-nums"
               >
                 {o.conteo}
               </span>

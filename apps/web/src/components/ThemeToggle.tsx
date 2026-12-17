@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 const CLASE_PANEL =
-  'btn-press objetivo-tactil flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-zinc-700 transition-colors hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300';
+  'presionable grid size-11 shrink-0 place-items-center rounded-full text-tinta-2 hover:bg-relleno';
 
 export default function ThemeToggle({
   className = CLASE_PANEL,

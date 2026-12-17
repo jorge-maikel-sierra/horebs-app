@@ -25,14 +25,6 @@ function Svg({
   );
 }
 
-export const IconAlerta = () => (
-  <Svg>
-    <path d="M12 3 2 20h20L12 3Z" />
-    <path d="M12 10v4" />
-    <circle cx="12" cy="17" r="0.5" fill="currentColor" />
-  </Svg>
-);
-
 export const IconWhatsapp = () => (
   <Svg>
     <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20l1-5.4A8.5 8.5 0 1 1 21 11.5Z" />
@@ -73,11 +65,5 @@ export const IconCheck = () => (
   <Svg>
     <circle cx="12" cy="12" r="9" />
     <path d="m8 12 3 3 5-6" />
-  </Svg>
-);
-
-export const IconFlechaDerecha = () => (
-  <Svg tamano={16}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
   </Svg>
 );

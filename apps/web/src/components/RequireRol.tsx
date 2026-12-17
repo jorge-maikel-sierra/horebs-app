@@ -21,12 +21,12 @@ export default function RequireRol({
   if (!session) {
     return (
       <div className="mx-auto max-w-md p-8 text-center">
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-tinta-2">
           Necesitas iniciar sesión para ver esta página.
         </p>
         <Link
           href="/cuenta"
-          className="mt-4 inline-block text-accent-ink underline"
+          className="mt-4 inline-block text-acento-tinta underline"
         >
           Ir a iniciar sesión
         </Link>
@@ -37,7 +37,7 @@ export default function RequireRol({
   if (!rol || !roles.includes(rol)) {
     return (
       <div className="mx-auto max-w-md p-8 text-center">
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-tinta-2">
           Tu cuenta no tiene permiso para ver esta página.
         </p>
       </div>

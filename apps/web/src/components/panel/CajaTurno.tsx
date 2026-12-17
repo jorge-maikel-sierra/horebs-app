@@ -37,12 +37,10 @@ export default function CajaTurno({ montos }: { montos: MontosCaja }) {
 
   return (
     <div>
-      <p className="text-3xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+      <p className="text-titulo-grande tabular-nums text-tinta">
         {formatPrecio(total)}
       </p>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        vendido en el turno
-      </p>
+      <p className="text-nota text-tinta-2">cobrado en el turno</p>
 
       {total > 0 ? (
         <div
@@ -59,7 +57,7 @@ export default function CajaTurno({ montos }: { montos: MontosCaja }) {
           ))}
         </div>
       ) : (
-        <p className="mt-4 rounded-xl bg-zinc-100 px-3 py-2 text-xs text-zinc-500 dark:bg-zinc-800/70 dark:text-zinc-400">
+        <p className="mt-4 rounded-control bg-relleno px-3 py-2 text-nota text-tinta-2">
           Todavía no hay ventas en este turno.
         </p>
       )}
@@ -68,18 +66,18 @@ export default function CajaTurno({ montos }: { montos: MontosCaja }) {
         {METODOS.map((m) => {
           const valor = montos[m.clave];
           return (
-            <li key={m.clave} className="flex items-center gap-2 text-sm">
+            <li key={m.clave} className="flex items-center gap-2 text-apoyo">
               <span
                 aria-hidden="true"
                 className={`h-2.5 w-2.5 shrink-0 rounded-sm ${m.color}`}
               />
-              <span className="min-w-0 flex-1 truncate text-zinc-600 dark:text-zinc-300">
+              <span className="min-w-0 flex-1 truncate text-tinta-2">
                 {m.etiqueta}
               </span>
-              <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+              <span className="font-semibold tabular-nums text-tinta">
                 {formatPrecio(valor)}
               </span>
-              <span className="w-10 text-right text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              <span className="w-10 text-right text-nota text-tinta-2 tabular-nums">
                 {total > 0 ? `${PCT.format((valor / total) * 100)} %` : '—'}
               </span>
             </li>

@@ -33,21 +33,21 @@ export default function GuardModulo({ children }: { children: ReactNode }) {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      <div className="card-gradient mx-auto mt-6 flex max-w-lg flex-col items-center rounded-3xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-700">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+      <div className="bg-superficie mx-auto mt-6 flex max-w-lg flex-col items-center rounded-tarjeta px-6 py-12 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-tarjeta bg-relleno text-tinta-2">
           <ModuloIcono id={modulo.id} tamano={26} />
         </span>
-        <h1 className="mt-4 text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Módulo desactivado: {modulo.etiqueta}
+        <h1 className="mt-4 text-titulo-hoja text-tinta">
+          {modulo.etiqueta} está desactivado
         </h1>
-        <p className="mt-1.5 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-1.5 max-w-sm text-apoyo text-tinta-2">
           {rol === 'admin'
             ? 'Puedes volver a activarlo cuando quieras desde Configuración.'
             : 'El administrador lo desactivó por ahora. Si lo necesitas, pídele que lo active.'}
         </p>
         <Link
           href={rol === 'admin' ? '/admin/configuracion' : '/admin'}
-          className="btn-gradient btn-press mt-5 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60"
+          className="presionable mt-5 inline-flex h-11 items-center rounded-control bg-relleno px-5 text-apoyo font-semibold text-tinta"
         >
           {rol === 'admin' ? 'Ir a Configuración' : 'Volver al panel'}
         </Link>

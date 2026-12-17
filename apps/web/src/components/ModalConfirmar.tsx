@@ -2,6 +2,13 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '@/components/formulario/estilos';
+
+/** Borrar o cancelar: el mismo tamaño, con el color de peligro. */
+const BOTON_ROJO = BOTON_PRINCIPAL.replace(
+  'bg-accion text-sobre-accion active:bg-accion-presionada',
+  'bg-peligro text-superficie',
+);
 
 export default function ModalConfirmar({
   titulo,
@@ -71,7 +78,7 @@ export default function ModalConfirmar({
   }, []);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-velo p-4">
       <div
         className="absolute inset-0"
         onClick={() => {
@@ -84,17 +91,17 @@ export default function ModalConfirmar({
         aria-modal="true"
         aria-labelledby={idTitulo}
         aria-describedby={idDescripcion}
-        className="animate-fade-up relative w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+        className="animate-fade-up relative w-full max-w-sm rounded-hoja bg-superficie-alta p-6 font-sistema text-tinta shadow-hoja"
       >
         <h2
           id={idTitulo}
-          className="text-lg font-semibold text-zinc-900 dark:text-zinc-50"
+          className="text-titulo-hoja"
         >
           {titulo}
         </h2>
         <div
           id={idDescripcion}
-          className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400"
+          className="mt-2 text-apoyo text-tinta-2"
         >
           {descripcion}
         </div>
@@ -104,7 +111,7 @@ export default function ModalConfirmar({
             type="button"
             onClick={onCancelar}
             disabled={cargando}
-            className="btn-press h-11 flex-1 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 outline-none transition-colors hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className={`${BOTON_SECUNDARIO} flex-1`}
           >
             {textoCancelar}
           </button>
@@ -112,11 +119,7 @@ export default function ModalConfirmar({
             type="button"
             onClick={onConfirmar}
             disabled={cargando}
-            className={`btn-press h-11 flex-1 rounded-xl text-sm font-semibold text-white outline-none transition focus-visible:ring-2 disabled:opacity-60 ${
-              peligro
-                ? 'bg-red-600 hover:bg-red-700 focus-visible:ring-red-500/60'
-                : 'btn-gradient focus-visible:ring-brand-orange/60'
-            }`}
+            className={`${peligro ? BOTON_ROJO : BOTON_PRINCIPAL} flex-1`}
           >
             {cargando ? 'Procesando…' : textoConfirmar}
           </button>

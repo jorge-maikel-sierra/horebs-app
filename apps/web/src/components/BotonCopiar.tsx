@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BOTON_SECUNDARIO } from '@/components/formulario/estilos';
 
 function IconCopiar() {
   return (
@@ -19,8 +20,7 @@ function IconListo() {
   );
 }
 
-const CLASE_PANEL =
-  'btn-press flex shrink-0 items-center gap-1.5 rounded-md border border-[#820AD1]/30 bg-[#820AD1]/10 px-2.5 py-1.5 text-xs font-semibold text-[#820AD1] transition-colors hover:bg-[#820AD1]/20 dark:border-[#c084fc]/30 dark:bg-[#c084fc]/10 dark:text-[#c084fc] dark:hover:bg-[#c084fc]/20';
+const CLASE_PANEL = `${BOTON_SECUNDARIO} shrink-0 gap-1.5`;
 
 export default function BotonCopiar({
   texto,
