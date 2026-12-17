@@ -24,7 +24,7 @@ export class MesasAdminController {
   constructor(private readonly mesas: MesasAdminService) {}
 
   @Get()
-  @Roles('admin', 'empleado')
+  @Roles('admin', 'empleado', 'mesero')
   listar(): Promise<MesaDto[]> {
     return this.mesas.listar();
   }

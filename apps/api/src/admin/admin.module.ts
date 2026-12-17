@@ -37,6 +37,8 @@ import { MensajesRecientesService } from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import { UsuariosAdminController } from './usuarios-admin.controller';
 import { UsuariosAdminService } from './usuarios-admin.service';
+import { SalonController } from './salon.controller';
+import { SalonService } from './salon.service';
 import { VentasController } from './ventas.controller';
 import { VentasService } from './ventas.service';
 import { AuthModule } from '../auth/auth.module';
@@ -61,6 +63,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
   ],
   controllers: [
     VentasController,
+    SalonController,
     ReactivacionAdminController,
     PedidosAdminController,
     CocinaAdminController,
@@ -83,6 +86,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
   providers: [
     ZonasDomicilioService,
     VentasService,
+    SalonService,
     PedidosAdminService,
     CocinaAdminService,
     AvisosCambioPedidoService,

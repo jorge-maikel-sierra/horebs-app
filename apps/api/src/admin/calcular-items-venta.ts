@@ -27,12 +27,22 @@ function validarLinea(item: ItemVentaInput): void {
   }
 }
 
-/** Línea del catálogo: el precio manual, si viene, pisa el vigente. */
+const precioVigente = (v: VarianteActiva): number =>
+  v.precio_oferta ?? v.precio;
+
+/**
+ * Línea del catálogo: el precio manual, si viene, pisa el vigente. Sin él, una
+ * pizza mitad y mitad cobra el sabor de mayor valor.
+ */
 function itemDeCatalogo(
   item: ItemVentaInput,
   variante: VarianteActiva,
+  mitad: VarianteActiva | undefined,
 ): ItemVentaCalculado {
-  const precioCatalogo = variante.precio_oferta ?? variante.precio;
+  const precioCatalogo = Math.max(
+    precioVigente(variante),
+    mitad ? precioVigente(mitad) : 0,
+  );
   const precioUnitario = item.precio_unitario ?? precioCatalogo;
   return {
     variante_id: variante.id,
@@ -100,10 +110,13 @@ export async function calcularItemsVenta(
     if (!variante) {
       throw new BadRequestException('Uno de los productos no existe.');
     }
-    if (item.variante_mitad_id && !variantePorId.has(item.variante_mitad_id)) {
+    const mitad = item.variante_mitad_id
+      ? variantePorId.get(item.variante_mitad_id)
+      : undefined;
+    if (item.variante_mitad_id && !mitad) {
       throw new BadRequestException('Uno de los productos no existe.');
     }
-    return itemDeCatalogo(item, variante);
+    return itemDeCatalogo(item, variante, mitad);
   });
 
   const total = itemsCalculados.reduce((acc, i) => acc + i.subtotal, 0);
