@@ -14,11 +14,11 @@ import MenuPanel from '@/components/navegacion/MenuPanel';
 import ThemeToggle from '@/components/ThemeToggle';
 import Icono from '@/components/tienda/Icono';
 import TituloBarraMovil from '@/components/TituloBarraMovil';
-import { itemActivo } from '@/lib/admin-navegacion';
+import { inicioDe, itemActivo } from '@/lib/admin-navegacion';
 import { quitarPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useAlertasAdmin } from '@/lib/use-alertas-admin';
-import { useRol } from '@/lib/use-rol';
+import { ETIQUETA_ROL, useRol } from '@/lib/use-rol';
 
 const CLAVE_COLAPSADO = 'horebs-admin-sidebar-colapsado';
 const REDONDO =
@@ -45,7 +45,11 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
   });
 
   const correo = session?.user.email ?? '';
-  const nombreRol = rol === 'admin' ? 'Administrador' : 'Equipo';
+  const nombreRol = rol ? ETIQUETA_ROL[rol] : '';
+
+  // Al mesero no le llegan avisos de pedidos ni de chats: no hay nada que silenciar.
+  const conSonido = rol !== 'mesero';
+  const volver = pathname.startsWith('/admin/mesas/') ? '/admin/mesas' : inicioDe(rol);
 
   function alternarColapsado() {
     const siguiente = !colapsado;
@@ -70,13 +74,17 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
       <div className="sticky top-0 z-20 flex h-[61px] shrink-0 items-center justify-between gap-2 border-b border-linea bg-superficie px-4 lg:hidden print:hidden">
         <div className="flex min-w-0 items-center">
           {sinBarra && (
-            <Link href="/admin" aria-label="Volver a Inicio" className={`${REDONDO} -ml-3`}>
+            <Link
+              href={volver}
+              aria-label={volver === '/admin' ? 'Volver a Inicio' : 'Volver a Mesas'}
+              className={`${REDONDO} -ml-3`}
+            >
               <Icono nombre="atras" />
             </Link>
           )}
           <TituloBarraMovil key={pathname} titulo={itemActivo(pathname)?.label ?? 'Panel'} />
         </div>
-        <BotonSonido className={`${REDONDO} -mr-2`} />
+        {conSonido && <BotonSonido className={`${REDONDO} -mr-2`} />}
       </div>
 
       {!sinBarra && (
@@ -100,7 +108,7 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
           }`}
         >
           <Link
-            href="/admin"
+            href={inicioDe(rol)}
             aria-label="Pizzería Horebs, ir a Inicio"
             className="flex min-w-0 items-center gap-2 rounded-control px-1"
           >
@@ -137,7 +145,7 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
             </div>
           )}
           <div className={`flex ${colapsado ? 'flex-col items-center' : 'justify-between px-1'}`}>
-            <BotonSonido className={REDONDO} />
+            {conSonido && <BotonSonido className={REDONDO} />}
             <ThemeToggle className={REDONDO} />
             <Link href="/" aria-label="Ver el sitio" title="Ver el sitio" className={REDONDO}>
               <Icono nombre="tienda" tamano={20} />

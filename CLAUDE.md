@@ -152,6 +152,13 @@ pregunta; no se supone un valor razonable.
   aprueba o edita en `/admin/resenas`. La publicación automática se enciende
   con `RESENAS_PUBLICAR_AUTOMATICO=true` en Railway; sin las credenciales
   `GOOGLE_BUSINESS_*` el módulo queda apagado.
+- Rol `mesero` (pedido por el dueño, 17 dic 2026): toma los pedidos de las
+  mesas y nada más. Van a cocina a precio de catálogo y quedan por cobrar; la
+  caja cobra. No cobra, no descuenta, no cambia precios ni ve teléfonos o
+  direcciones. Solo cancela un pedido suyo que la cocina no ha empezado, y con
+  la caja cerrada no puede tomar pedidos. Sus rutas son `/admin/salon/pedidos`
+  (`admin/salon.service.ts`); `test/rutas.e2e-spec.ts` fija la lista exacta de
+  lo que puede abrir: una ruta nueva le queda cerrada salvo que se decida.
 - El bot de WhatsApp/Messenger/Instagram nunca inventa precios ni suma
   totales por su cuenta — siempre pasa por una tool que consulta Supabase.
 
@@ -396,7 +403,8 @@ usarlo para medir). Las filas de Supabase se tipan con `.returns<T[]>()`,
   token de la sesión de Supabase). Nunca `fetch()` crudo hacia `/admin/*`.
 - Errores del API: `leerErrorApi(res, 'mensaje por defecto')` (lee `detail`).
 - `app/admin/layout.tsx` ya envuelve TODO el árbol `/admin/*` en
-  `<RequireRol roles={['admin', 'empleado']}>`: cualquier página nueva bajo
+  `<RequireRol roles={['admin', 'empleado', 'mesero']}>`, y `GuardRuta` deja al
+  mesero solo en las páginas marcadas `mesero: true`: cualquier página nueva bajo
   `/admin` hereda ese guard sin hacer nada. Una página solo necesita su
   propio `<RequireRol roles={['admin']}>` cuando exige un nivel más estricto
   que el del layout (ver `configuracion`, `blog`, `usuarios`). Páginas de

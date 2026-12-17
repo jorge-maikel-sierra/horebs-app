@@ -58,6 +58,14 @@ describe('calcularItemsVenta', () => {
       expect(total).toBe(42_000);
     });
 
+    it('sin precio manual cobra la mitad de mayor valor, venga en el orden que venga', async () => {
+      catalogo(EN_OFERTA, { ...HAWAIANA, id: OTRA });
+      const { total } = await calcularItemsVenta(CLIENT, [
+        { variante_id: 'v-2', variante_mitad_id: OTRA, cantidad: 1 },
+      ]);
+      expect(total).toBe(42_000);
+    });
+
     it('rechaza una otra mitad que no es un id válido', async () => {
       await expect(
         calcularItemsVenta(CLIENT, [

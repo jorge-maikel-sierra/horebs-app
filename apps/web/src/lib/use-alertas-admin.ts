@@ -58,13 +58,14 @@ async function leerLista<T>(ruta: string): Promise<T[]> {
  * exponen aparte para poder mostrarlos también en el sidebar (badges por
  * ítem) y en la campana de notificaciones, visibles desde cualquier página.
  *
- * Los tres endpoints admiten admin y empleado (@Roles('admin', 'empleado')
- * en admin.controller.ts) — no hay que filtrar por rol acá. Un módulo
+ * Los endpoints admiten admin y empleado; al mesero no se le consultan. Un módulo
  * apagado en Configuración no se consulta: no tiene badge ni cuenta en la
  * campana.
  */
 export function useAlertasAdmin(): AlertasAdmin {
-  const { session } = useRol();
+  const { session, rol } = useRol();
+  // Ninguno de estos avisos es del mesero, y el API se los niega.
+  const conAvisos = rol !== 'mesero';
   const { cargando, activo } = useModulos();
   const conPedidos = activo('pedidos');
   const conInventario = activo('inventario');
@@ -72,7 +73,7 @@ export function useAlertasAdmin(): AlertasAdmin {
   const [alertas, setAlertas] = useState<AlertasAdmin>(VACIAS);
 
   useEffect(() => {
-    if (!session || cargando) return;
+    if (!session || cargando || !conAvisos) return;
     let vigente = true;
     let previo: number | null = null;
 
@@ -130,7 +131,7 @@ export function useAlertasAdmin(): AlertasAdmin {
       vigente = false;
       clearInterval(id);
     };
-  }, [session, cargando, conPedidos, conInventario, conSeguimiento]);
+  }, [session, cargando, conAvisos, conPedidos, conInventario, conSeguimiento]);
 
   return alertas;
 }

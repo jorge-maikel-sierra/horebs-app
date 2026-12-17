@@ -39,6 +39,8 @@ export type ItemNav = {
   /** Otras rutas que también lo dejan activo (varias pantallas, un solo ítem). */
   tambien?: string[];
   soloAdmin?: boolean;
+  /** true = también lo ve un mesero. Sin esto, ni el menú ni la ruta le abren. */
+  mesero?: boolean;
 };
 
 export type GrupoNav = { titulo: string; items: ItemNav[] };
@@ -68,10 +70,11 @@ export const GRUPOS_NAV: GrupoNav[] = [
         aviso: 'pedidosActivos',
         urgente: true,
         modulo: 'pedidos',
+        mesero: true,
       },
       { href: '/admin/cocina', label: 'Cocina', icono: 'cocina' },
       { href: '/admin/domicilios', label: 'Domicilios', icono: 'domicilios', modulo: 'pedidos' },
-      { href: '/admin/mesas', label: 'Mesas', icono: 'mesas', modulo: 'pos' },
+      { href: '/admin/mesas', label: 'Mesas', icono: 'mesas', modulo: 'pos', mesero: true },
       { href: '/admin/pos/caja', label: 'Caja y cierre', icono: 'caja', modulo: 'pos' },
     ],
   },
@@ -130,6 +133,23 @@ const TODOS = GRUPOS_NAV.flatMap((g) => g.items);
 
 /** Lo del día a día, siempre al alcance del pulgar. El resto vive en "Más". */
 const RUTAS_BARRA = ['/admin', '/admin/pedidos', '/admin/pos', '/admin/seguimiento'];
+const RUTAS_BARRA_MESERO = ['/admin/mesas', '/admin/pedidos'];
+
+/** A dónde llega cada quien al entrar al panel. */
+export function inicioDe(rol: Rol | null): string {
+  return rol === 'mesero' ? '/admin/mesas' : '/admin';
+}
+
+/**
+ * Si el rol puede abrir la ruta escribiéndola a mano. Solo acomoda la
+ * pantalla: lo que de verdad protege los datos es el @Roles del API.
+ */
+export function rutaPermitida(rol: Rol | null, pathname: string): boolean {
+  if (rol !== 'mesero') return true;
+  return TODOS.some(
+    (i) => i.mesero && (pathname === i.href || pathname.startsWith(`${i.href}/`)),
+  );
+}
 
 export function itemsVisibles(
   items: ItemNav[],
@@ -138,6 +158,7 @@ export function itemsVisibles(
 ): ItemNav[] {
   return items.flatMap((item) => {
     if (item.soloAdmin && rol !== 'admin') return [];
+    if (rol === 'mesero' && !item.mesero) return [];
     if (!item.modulo || moduloActivo(item.modulo)) return [item];
     return item.sinModulo ? [{ ...item, href: item.sinModulo }] : [];
   });
@@ -147,7 +168,8 @@ export function itemsBarra(
   rol: Rol | null,
   moduloActivo: (id: ModuloId) => boolean,
 ): ItemNav[] {
-  const barra = RUTAS_BARRA.flatMap((href) => TODOS.filter((i) => i.href === href));
+  const rutas = rol === 'mesero' ? RUTAS_BARRA_MESERO : RUTAS_BARRA;
+  const barra = rutas.flatMap((href) => TODOS.filter((i) => i.href === href));
   return itemsVisibles(barra, rol, moduloActivo);
 }
 

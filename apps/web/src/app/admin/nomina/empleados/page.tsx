@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import RequireRol from '@/components/RequireRol';
 import { adminFetch } from '@/lib/admin-fetch';
+import type { Rol } from '@/lib/use-rol';
 import { formatPrecio } from '@/lib/formato';
 import { formatearFechaCorta } from '@/lib/semana';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
@@ -38,7 +39,7 @@ type Empleado = {
 type UsuarioStaff = {
   id: string;
   email: string;
-  rol: 'admin' | 'empleado';
+  rol: Rol;
 };
 
 type SemanaHistorico = {

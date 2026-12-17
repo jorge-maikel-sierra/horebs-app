@@ -69,7 +69,18 @@ export class UsuariosAdminService {
       .single<UsuarioStaffDto>();
 
     if (error) throw errorDeBase(error);
+    if (rol === 'mesero') await this.quitarAvisos(usuario.id);
     return data;
+  }
+
+  /** Los avisos push traen los chats de los clientes: un mesero no los recibe. */
+  private async quitarAvisos(usuarioId: string): Promise<void> {
+    const { error } = await this.supabase
+      .getClient()
+      .from('push_suscripciones')
+      .delete()
+      .eq('usuario_id', usuarioId);
+    if (error) throw errorDeBase(error);
   }
 
   async quitarRol(id: string): Promise<void> {

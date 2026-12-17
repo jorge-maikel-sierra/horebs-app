@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import ModuloIcono from '@/components/ModuloIcono';
+import { inicioDe } from '@/lib/admin-navegacion';
 import { moduloDeRuta } from '@/lib/modulos';
 import { useModulos } from '@/lib/use-modulos';
 import { useRol } from '@/lib/use-rol';
@@ -46,7 +47,7 @@ export default function GuardModulo({ children }: { children: ReactNode }) {
             : 'El administrador lo desactivó por ahora. Si lo necesitas, pídele que lo active.'}
         </p>
         <Link
-          href={rol === 'admin' ? '/admin/configuracion' : '/admin'}
+          href={rol === 'admin' ? '/admin/configuracion' : inicioDe(rol)}
           className="presionable mt-5 inline-flex h-11 items-center rounded-control bg-relleno px-5 text-apoyo font-semibold text-tinta"
         >
           {rol === 'admin' ? 'Ir a Configuración' : 'Volver al panel'}

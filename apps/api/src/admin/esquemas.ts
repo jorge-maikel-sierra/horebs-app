@@ -1,3 +1,4 @@
+import { ROLES } from '../auth/roles.decorator';
 import { METODOS_PAGO } from '../common/metodos-pago';
 import {
   MAX_BASE64,
@@ -46,6 +47,18 @@ export const ESQUEMA_VENTA: Esquema = {
   por_cobrar: opcional(booleano()),
 };
 
+/** Sin precio, descuento ni cobro: un campo de la caja aquí es 400. */
+export const ESQUEMA_PEDIDO_SALON: Esquema = {
+  mesa: texto({ max: 40 }),
+  cliente_nombre: opcional(texto({ min: 0, max: 80 })),
+  notas: opcional(texto({ min: 0, max: 1000 })),
+  items: lista(),
+};
+
+export const ESQUEMA_CANCELAR_SALON: Esquema = {
+  estado: enumerado(['cancelado']),
+};
+
 const MAX_COSTO_CAMPANA = 100_000_000;
 const NOMBRE_CAMPANA = texto({ max: 120 });
 const CANAL_CAMPANA = enumerado(CANALES_CAMPANA);
@@ -82,7 +95,7 @@ export const ESQUEMA_MODULO: Esquema = {
 
 export const ESQUEMA_ASIGNAR_ROL: Esquema = {
   email: texto({ max: 254 }),
-  rol: enumerado(['admin', 'empleado']),
+  rol: enumerado(ROLES),
   cedula: opcional(texto({ max: 20 })),
 };
 

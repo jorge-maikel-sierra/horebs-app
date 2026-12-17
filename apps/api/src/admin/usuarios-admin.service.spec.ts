@@ -121,6 +121,16 @@ describe('UsuariosAdminService', () => {
     expect(consultadas).toEqual([1, 2]);
   });
 
+  it('al pasar a mesero se borran sus avisos push (traen chats de clientes)', async () => {
+    const { servicio, escrituras } = crearServicio([
+      [usuario(1, 'ana@correo.co')],
+    ]);
+
+    await servicio.asignarRol({ email: 'ana@correo.co', rol: 'mesero' });
+
+    expect(escrituras.map((e) => e.metodo)).toEqual(['upsert', 'delete']);
+  });
+
   it('quitar el rol borra el perfil', async () => {
     const { servicio, escrituras } = crearServicio([]);
 

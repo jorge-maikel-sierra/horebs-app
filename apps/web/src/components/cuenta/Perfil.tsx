@@ -36,7 +36,7 @@ export default function Perfil({ user }: { user: User }) {
   const { rol } = useRol();
   const [passwordLista, setPasswordLista] = useState(false);
   const { nombre, apellido, correo, foto } = datosDeUsuario(user);
-  const esPersonal = rol === 'admin' || rol === 'empleado';
+  const esPersonal = rol !== null;
 
   return (
     <Pagina ancho="lectura">
