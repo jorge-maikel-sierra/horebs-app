@@ -21,6 +21,9 @@ export type IconoNav =
   | 'usuarios'
   | 'configuracion';
 
+/** Roles que solo ven lo suyo: entran únicamente a lo que los nombra. */
+type RolLimitado = Exclude<Rol, 'admin' | 'empleado'>;
+
 export type ItemNav = {
   href: string;
   label: string;
@@ -39,8 +42,10 @@ export type ItemNav = {
   /** Otras rutas que también lo dejan activo (varias pantallas, un solo ítem). */
   tambien?: string[];
   soloAdmin?: boolean;
-  /** true = también lo ve un mesero. Sin esto, ni el menú ni la ruta le abren. */
-  mesero?: boolean;
+  /** Roles limitados que también lo ven. Sin esto, ni el menú ni la ruta les abren. */
+  limitados?: RolLimitado[];
+  /** true = es solo de esos roles; a admin y empleado no les sirve. */
+  soloLimitados?: boolean;
 };
 
 export type GrupoNav = { titulo: string; items: ItemNav[] };
@@ -70,11 +75,18 @@ export const GRUPOS_NAV: GrupoNav[] = [
         aviso: 'pedidosActivos',
         urgente: true,
         modulo: 'pedidos',
-        mesero: true,
+        limitados: ['mesero'],
       },
       { href: '/admin/cocina', label: 'Cocina', icono: 'cocina' },
       { href: '/admin/domicilios', label: 'Domicilios', icono: 'domicilios', modulo: 'pedidos' },
-      { href: '/admin/mesas', label: 'Mesas', icono: 'mesas', modulo: 'pos', mesero: true },
+      {
+        href: '/admin/repartos',
+        label: 'Entregas',
+        icono: 'domicilios',
+        limitados: ['domiciliario'],
+        soloLimitados: true,
+      },
+      { href: '/admin/mesas', label: 'Mesas', icono: 'mesas', modulo: 'pos', limitados: ['mesero'] },
       { href: '/admin/pos/caja', label: 'Caja y cierre', icono: 'caja', modulo: 'pos' },
     ],
   },
@@ -133,11 +145,22 @@ const TODOS = GRUPOS_NAV.flatMap((g) => g.items);
 
 /** Lo del día a día, siempre al alcance del pulgar. El resto vive en "Más". */
 const RUTAS_BARRA = ['/admin', '/admin/pedidos', '/admin/pos', '/admin/seguimiento'];
-const RUTAS_BARRA_MESERO = ['/admin/mesas', '/admin/pedidos'];
+const RUTAS_BARRA_LIMITADOS: Record<RolLimitado, string[]> = {
+  mesero: ['/admin/mesas', '/admin/pedidos'],
+  domiciliario: ['/admin/repartos'],
+};
+
+function esLimitado(rol: Rol | null): rol is RolLimitado {
+  return rol !== null && rol in RUTAS_BARRA_LIMITADOS;
+}
+
+function esPara(item: ItemNav, rol: Rol | null): boolean {
+  return esLimitado(rol) ? (item.limitados ?? []).includes(rol) : !item.soloLimitados;
+}
 
 /** A dónde llega cada quien al entrar al panel. */
 export function inicioDe(rol: Rol | null): string {
-  return rol === 'mesero' ? '/admin/mesas' : '/admin';
+  return esLimitado(rol) ? RUTAS_BARRA_LIMITADOS[rol][0] : '/admin';
 }
 
 /**
@@ -145,10 +168,9 @@ export function inicioDe(rol: Rol | null): string {
  * pantalla: lo que de verdad protege los datos es el @Roles del API.
  */
 export function rutaPermitida(rol: Rol | null, pathname: string): boolean {
-  if (rol !== 'mesero') return true;
-  return TODOS.some(
-    (i) => i.mesero && (pathname === i.href || pathname.startsWith(`${i.href}/`)),
-  );
+  const deLaRuta = (i: ItemNav) => pathname === i.href || pathname.startsWith(`${i.href}/`);
+  if (esLimitado(rol)) return TODOS.some((i) => esPara(i, rol) && deLaRuta(i));
+  return !TODOS.some((i) => i.soloLimitados && deLaRuta(i));
 }
 
 export function itemsVisibles(
@@ -158,7 +180,7 @@ export function itemsVisibles(
 ): ItemNav[] {
   return items.flatMap((item) => {
     if (item.soloAdmin && rol !== 'admin') return [];
-    if (rol === 'mesero' && !item.mesero) return [];
+    if (!esPara(item, rol)) return [];
     if (!item.modulo || moduloActivo(item.modulo)) return [item];
     return item.sinModulo ? [{ ...item, href: item.sinModulo }] : [];
   });
@@ -168,7 +190,7 @@ export function itemsBarra(
   rol: Rol | null,
   moduloActivo: (id: ModuloId) => boolean,
 ): ItemNav[] {
-  const rutas = rol === 'mesero' ? RUTAS_BARRA_MESERO : RUTAS_BARRA;
+  const rutas = esLimitado(rol) ? RUTAS_BARRA_LIMITADOS[rol] : RUTAS_BARRA;
   const barra = rutas.flatMap((href) => TODOS.filter((i) => i.href === href));
   return itemsVisibles(barra, rol, moduloActivo);
 }

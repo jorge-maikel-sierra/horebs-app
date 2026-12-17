@@ -124,9 +124,10 @@ export default function SeccionCorreosDomiciliarios({
         </div>
       )}
       <p className={`text-apoyo text-tinta-2 ${embebida ? '' : 'mt-1'}`}>
-        El correo con el pedido le llega solo al domiciliario que asignas a cada
-        domicilio. Apaga a quien no trabaja hoy: no se borra, no aparece para
-        asignar y lo vuelves a encender cuando quieras.
+        A quien asignas un domicilio le llega el aviso al celular y lo ve en su
+        pantalla de Entregas. Para eso dale el rol Domiciliario en Usuarios, con
+        este mismo correo; mientras no active los avisos, le llega por correo.
+        Apaga a quien no trabaja hoy: no aparece para asignar.
       </p>
 
       {errorCarga && (
@@ -203,7 +204,7 @@ function FilaCorreo({
           className="truncate text-nota text-tinta-2"
         >
           {c.nombre ? `${c.correo} · ` : ''}
-          {c.activo ? 'Recibe los correos' : 'En pausa'}
+          {c.activo ? 'Recibe domicilios' : 'En pausa'}
         </p>
       </div>
       <Interruptor

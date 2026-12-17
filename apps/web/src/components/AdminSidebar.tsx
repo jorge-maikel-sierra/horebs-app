@@ -47,8 +47,8 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
   const correo = session?.user.email ?? '';
   const nombreRol = rol ? ETIQUETA_ROL[rol] : '';
 
-  // Al mesero no le llegan avisos de pedidos ni de chats: no hay nada que silenciar.
-  const conSonido = rol !== 'mesero';
+  // El interruptor es de los avisos de pedidos y chats, que no son de los demás roles.
+  const conSonido = rol === 'admin' || rol === 'empleado';
   const volver = pathname.startsWith('/admin/mesas/') ? '/admin/mesas' : inicioDe(rol);
 
   function alternarColapsado() {

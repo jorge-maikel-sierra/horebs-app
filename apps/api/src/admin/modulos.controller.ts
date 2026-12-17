@@ -14,7 +14,7 @@ export class ModulosController {
   // Lectura para todo el staff (el menú y las pantallas la necesitan);
   // solo el admin puede encender o apagar un módulo.
   @Get()
-  @Roles('admin', 'empleado', 'mesero')
+  @Roles('admin', 'empleado', 'mesero', 'domiciliario')
   listar(): Promise<ModuloEstadoDto[]> {
     return this.modulos.listar();
   }

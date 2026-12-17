@@ -58,14 +58,14 @@ async function leerLista<T>(ruta: string): Promise<T[]> {
  * exponen aparte para poder mostrarlos también en el sidebar (badges por
  * ítem) y en la campana de notificaciones, visibles desde cualquier página.
  *
- * Los endpoints admiten admin y empleado; al mesero no se le consultan. Un módulo
+ * Los endpoints admiten admin y empleado; a los demás roles no se les consultan. Un módulo
  * apagado en Configuración no se consulta: no tiene badge ni cuenta en la
  * campana.
  */
 export function useAlertasAdmin(): AlertasAdmin {
   const { session, rol } = useRol();
-  // Ninguno de estos avisos es del mesero, y el API se los niega.
-  const conAvisos = rol !== 'mesero';
+  // El API les niega estos avisos al mesero y al domiciliario.
+  const conAvisos = rol === 'admin' || rol === 'empleado';
   const { cargando, activo } = useModulos();
   const conPedidos = activo('pedidos');
   const conInventario = activo('inventario');

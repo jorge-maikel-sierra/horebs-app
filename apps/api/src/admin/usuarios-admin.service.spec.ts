@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import type { SupabaseService } from '../supabase/supabase.service';
+import type { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 import { UsuariosAdminService } from './usuarios-admin.service';
 
 interface Escritura {
@@ -9,10 +10,14 @@ interface Escritura {
 
 const POR_PAGINA = 200;
 
-const usuario = (n: number, email: string) => ({ id: `u-${n}`, email });
+const usuario = (n: number, email: string, user_metadata = {}) => ({
+  id: `u-${n}`,
+  email,
+  user_metadata,
+});
 
 /** Una página de usuarios de Auth por llamada, en orden. */
-function crearServicio(paginas: { id: string; email: string }[][]) {
+function crearServicio(paginas: ReturnType<typeof usuario>[][]) {
   const escrituras: Escritura[] = [];
   const consultadas: number[] = [];
   let resultadoPerfil: unknown = { id: 'u-1', rol: 'admin' };
@@ -29,7 +34,10 @@ function crearServicio(paginas: { id: string; email: string }[][]) {
         escrituras.push({ metodo: 'delete', datos: null });
         return b;
       },
-      eq: () => Promise.resolve({ error: null }),
+      // `await` sobre el propio builder termina un delete sin select.
+      eq: () => Object.assign(Promise.resolve({ error: null }), b),
+      maybeSingle: () =>
+        Promise.resolve({ data: resultadoPerfil, error: null }),
       single: () => Promise.resolve({ data: resultadoPerfil, error: null }),
     };
     return b;
@@ -41,13 +49,18 @@ function crearServicio(paginas: { id: string; email: string }[][]) {
       error: null,
     });
   };
-  const servicio = new UsuariosAdminService({
-    getClient: () => ({ from, auth: { admin: { listUsers } } }),
-  } as unknown as SupabaseService);
+  const domiciliarios = { habilitar: jest.fn(), pausar: jest.fn() };
+  const servicio = new UsuariosAdminService(
+    {
+      getClient: () => ({ from, auth: { admin: { listUsers } } }),
+    } as unknown as SupabaseService,
+    domiciliarios as unknown as CorreosDomiciliariosService,
+  );
   return {
     servicio,
     escrituras,
     consultadas,
+    domiciliarios,
     perfil: (p: unknown) => {
       resultadoPerfil = p;
     },
@@ -129,6 +142,29 @@ describe('UsuariosAdminService', () => {
     await servicio.asignarRol({ email: 'ana@correo.co', rol: 'mesero' });
 
     expect(escrituras.map((e) => e.metodo)).toEqual(['upsert', 'delete']);
+  });
+
+  it('un domiciliario nuevo queda en la lista para asignarle domicilios', async () => {
+    const { servicio, domiciliarios, perfil } = crearServicio([
+      [usuario(1, 'luis@correo.co', { full_name: 'Luis Pérez' })],
+    ]);
+    perfil({ id: 'u-1', email: 'luis@correo.co', rol: 'domiciliario' });
+
+    await servicio.asignarRol({ email: 'luis@correo.co', rol: 'domiciliario' });
+
+    expect(domiciliarios.habilitar).toHaveBeenCalledWith(
+      'luis@correo.co',
+      'Luis Pérez',
+    );
+  });
+
+  it('al quitarle el acceso a un domiciliario deja de recibir domicilios', async () => {
+    const { servicio, domiciliarios, perfil } = crearServicio([]);
+    perfil({ email: 'luis@correo.co', rol: 'domiciliario' });
+
+    await servicio.quitarRol('u-1');
+
+    expect(domiciliarios.pausar).toHaveBeenCalledWith('luis@correo.co');
   });
 
   it('quitar el rol borra el perfil', async () => {

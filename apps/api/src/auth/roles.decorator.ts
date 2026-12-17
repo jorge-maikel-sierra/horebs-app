@@ -1,6 +1,6 @@
 import { CustomDecorator, SetMetadata } from '@nestjs/common';
 
-export const ROLES = ['admin', 'empleado', 'mesero'] as const;
+export const ROLES = ['admin', 'empleado', 'mesero', 'domiciliario'] as const;
 export type Rol = (typeof ROLES)[number];
 
 export const ROLES_KEY = 'roles';

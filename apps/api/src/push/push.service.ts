@@ -15,6 +15,8 @@ import type { AvisoPush, ClavesPush, SuscripcionPushInput } from './push.tipos';
 const SUJETO_VAPID = 'https://pizzeriahorebs.shop';
 // Pasados 10 minutos un mensaje ya no es una urgencia que valga la pena avisar.
 const VIGENCIA_SEGUNDOS = 600;
+/** Los avisos generales traen chats de clientes: solo para quien los atiende. */
+const ROLES_AVISOS_GENERALES = ['admin', 'empleado'];
 /** El servicio push responde así cuando el equipo ya no está suscrito. */
 const ESTADOS_BAJA = new Set<number>([HttpStatus.NOT_FOUND, HttpStatus.GONE]);
 
@@ -77,19 +79,42 @@ export class PushService {
     const { data, error } = await this.supabase
       .getClient()
       .from('push_suscripciones')
-      .select('endpoint, p256dh, auth')
+      .select('endpoint, p256dh, auth, perfiles_staff!inner(rol)')
+      .in('perfiles_staff.rol', ROLES_AVISOS_GENERALES)
       .returns<SuscripcionPushInput[]>();
     if (error) throw errorDeBase(error);
-    if (!data?.length) return;
+    await this.enviarA(data ?? [], aviso);
+  }
+
+  /** Aviso a los equipos de una sola persona. Devuelve a cuántos les llegó. */
+  async avisarAUsuario(usuarioId: string, aviso: AvisoPush): Promise<number> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('push_suscripciones')
+      .select('endpoint, p256dh, auth')
+      .eq('usuario_id', usuarioId)
+      .returns<SuscripcionPushInput[]>();
+    if (error) throw errorDeBase(error);
+    return this.enviarA(data ?? [], aviso);
+  }
+
+  private async enviarA(
+    suscripciones: SuscripcionPushInput[],
+    aviso: AvisoPush,
+  ): Promise<number> {
+    if (suscripciones.length === 0) return 0;
     const claves = await this.claves.obtener();
-    await Promise.all(data.map((s) => this.enviar(s, aviso, claves)));
+    const enviados = await Promise.all(
+      suscripciones.map((s) => this.enviar(s, aviso, claves)),
+    );
+    return enviados.filter(Boolean).length;
   }
 
   private async enviar(
     { endpoint, p256dh, auth }: SuscripcionPushInput,
     aviso: AvisoPush,
     claves: ClavesPush,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       await sendNotification(
         { endpoint, keys: { p256dh, auth } },
@@ -104,12 +129,14 @@ export class PushService {
           },
         },
       );
+      return true;
     } catch (err) {
       if (err instanceof WebPushError && ESTADOS_BAJA.has(err.statusCode)) {
         await this.quitar(endpoint);
-        return;
+        return false;
       }
       this.logger.warn(`Aviso push rechazado: ${(err as Error).message}`);
+      return false;
     }
   }
 }

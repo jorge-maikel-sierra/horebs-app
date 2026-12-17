@@ -31,6 +31,16 @@ const RUTAS_MESERO = [
   'PATCH /admin/salon/pedidos/:id',
   'POST /admin/salon/pedidos',
 ];
+/** Lo mismo para un domiciliario: aquí se juegan las direcciones de los clientes. */
+const RUTAS_DOMICILIARIO = [
+  'DELETE /admin/push/suscripciones',
+  'GET /admin/modulos',
+  'GET /admin/perfil',
+  'GET /admin/push/clave',
+  'GET /admin/repartos',
+  'PATCH /admin/repartos/:id',
+  'PUT /admin/push/suscripciones',
+];
 const TIEMPO_DE_ARRANQUE_MS = 30_000;
 
 // `RequestMethod` es un enum numérico: el nombre se busca por valor.
@@ -67,6 +77,7 @@ function rutasDe(clase: { prototype: object }, rol?: string): string[] {
 describe('Tabla de rutas del API', () => {
   let actuales: string[];
   let delMesero: string[];
+  let delDomiciliario: string[];
 
   beforeAll(async () => {
     process.chdir(tmpdir());
@@ -89,6 +100,9 @@ describe('Tabla de rutas del API', () => {
     }
     actuales = [...clases].flatMap((c) => rutasDe(c)).sort();
     delMesero = [...clases].flatMap((c) => rutasDe(c, 'mesero')).sort();
+    delDomiciliario = [...clases]
+      .flatMap((c) => rutasDe(c, 'domiciliario'))
+      .sort();
     await modulo.close();
     // Con la caché de ts-jest fría, compilar AppModule pasa de los 5 s de Jest.
   }, TIEMPO_DE_ARRANQUE_MS);
@@ -103,5 +117,9 @@ describe('Tabla de rutas del API', () => {
 
   it('el mesero solo entra a las mesas y sus pedidos', () => {
     expect(delMesero).toEqual(RUTAS_MESERO);
+  });
+
+  it('el domiciliario solo entra a sus entregas y sus avisos', () => {
+    expect(delDomiciliario).toEqual(RUTAS_DOMICILIARIO);
   });
 });
