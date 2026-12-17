@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { json } from 'express';
+import { json, NextFunction, Request, Response } from 'express';
 import { Reflector } from '@nestjs/core';
 import { CacheControlInterceptor } from './common/cache-control.interceptor';
 import { ContentTypeGuard } from './common/content-type.guard';
@@ -36,7 +36,12 @@ function origenesPermitidos(): (string | RegExp)[] {
 export function configurarApp(app: INestApplication): void {
   // Foto o PDF del chat en base64: solo esa ruta sube del límite de 100 kb.
   // Va antes que el parser por defecto de Nest, que respeta un body ya leído.
-  app.use(RUTA_ARCHIVOS_CHAT, json({ limit: LIMITE_ARCHIVOS_CHAT }));
+  // Middleware de función (no `app.use(regex, ...)`): con la regex como ruta,
+  // Express 5 dejaba el body de TODAS las demás rutas sin leer.
+  const jsonArchivos = json({ limit: LIMITE_ARCHIVOS_CHAT });
+  app.use((req: Request, res: Response, next: NextFunction) =>
+    RUTA_ARCHIVOS_CHAT.test(req.path) ? jsonArchivos(req, res, next) : next(),
+  );
   app.enableCors({
     origin: origenesPermitidos(),
     credentials: true,
