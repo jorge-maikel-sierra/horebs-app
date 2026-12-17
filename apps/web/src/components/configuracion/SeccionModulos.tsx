@@ -16,8 +16,6 @@ export default function SeccionModulos({
   const { cargando, activo, cambiar } = useModulos();
   const [pendiente, setPendiente] = useState<ModuloId | null>(null);
 
-  const activos = MODULOS.filter((m) => activo(m.id)).length;
-
   async function alternar(id: ModuloId, etiqueta: string) {
     if (pendiente) return;
     const nuevo = !activo(id);
@@ -38,37 +36,28 @@ export default function SeccionModulos({
         <div className="min-w-0">
           <h2
             id={`${uid}-titulo`}
-            className="text-lg font-semibold text-[color:var(--pos-texto)]"
+            className="text-titular text-tinta"
           >
             Módulos del panel
           </h2>
-          <p className="mt-1 max-w-xl text-sm text-[color:var(--pos-secundario)]">
-            Activa solo lo que usas. Un módulo desactivado se oculta del menú y
-            del Panel para todo el personal; sus datos no se borran y puedes
-            volver a activarlo cuando quieras.
+          <p className="mt-1 max-w-xl text-apoyo text-tinta-2">
+            Apaga lo que no usas: se oculta del menú para todo el equipo y sus
+            datos se conservan. La página y el bot no cambian.
           </p>
         </div>
-        <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
-          {cargando ? '…' : `${activos} de ${MODULOS.length} activos`}
-        </span>
       </div>
 
-      <p className="mt-3 rounded-lg bg-[color:var(--pos-suave)] px-3 py-2 text-xs text-[color:var(--pos-texto)]">
-        Esta sección solo la ve el administrador. Afecta a lo que se muestra en
-        este panel; no cambia la tienda web ni el bot de WhatsApp.
-      </p>
-
-      <ul className="mt-4 divide-y divide-[color:var(--pos-borde)]">
+      <ul className="mt-4 divide-y divide-linea">
         {MODULOS.map((m) => {
           const encendido = activo(m.id);
           const idBase = `${uid}-${m.id}`;
           return (
             <li key={m.id} className="flex items-center gap-3 py-3 sm:gap-4">
               <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${
                   encendido
-                    ? 'bg-brand-orange/15 text-accent-ink'
-                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                    ? 'bg-relleno text-tinta'
+                    : 'bg-relleno text-tinta-2'
                 }`}
               >
                 <ModuloIcono id={m.id} />
@@ -77,31 +66,14 @@ export default function SeccionModulos({
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span
                     id={`${idBase}-nombre`}
-                    className="font-semibold text-[color:var(--pos-texto)]"
+                    className="text-titular"
                   >
                     {m.etiqueta}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold ${
-                      encendido
-                        ? 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-400'
-                        : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        encendido
-                          ? 'bg-green-600 dark:bg-green-400'
-                          : 'border border-zinc-500 dark:border-zinc-400'
-                      }`}
-                    />
-                    {encendido ? 'Activo' : 'Desactivado'}
                   </span>
                 </p>
                 <p
                   id={`${idBase}-desc`}
-                  className="mt-0.5 text-xs text-[color:var(--pos-secundario)]"
+                  className="mt-0.5 text-nota text-tinta-2"
                 >
                   {m.descripcion}
                 </p>

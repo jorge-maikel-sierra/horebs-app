@@ -63,11 +63,9 @@ export default function SelectorMesa({
   }
 
   return (
-    <div role="group" aria-label="Mesa" className="space-y-1.5">
-      <p className="text-xs font-semibold text-[color:var(--pos-secundario)]">
-        {valor ? `Mesa elegida: ${valor}` : 'Elige la mesa'}
-      </p>
-      <div className="grid max-h-40 grid-cols-3 gap-2 overflow-y-auto">
+    <div role="group" aria-label="Mesa">
+      <p className="mb-1.5 text-nota">Mesa</p>
+      <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
         {mesas.map((m) => {
           const ocupada = m.ocupacion !== null;
           const elegida = m.nombre === valor;
@@ -77,18 +75,16 @@ export default function SelectorMesa({
               type="button"
               aria-pressed={elegida}
               onClick={() => onCambio(elegida ? '' : m.nombre)}
-              className={`min-h-14 min-w-0 rounded-lg border-2 px-1 py-1 text-center text-sm font-bold leading-tight ${
+              className={`presionable min-h-12 shrink-0 rounded-control px-3 text-apoyo ${
                 elegida
-                  ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-marca)]'
+                  ? 'bg-tinta font-semibold text-superficie'
                   : ocupada
-                    ? 'border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100'
+                    ? 'bg-aviso-suave text-aviso'
+                    : 'bg-relleno'
               }`}
             >
-              <span className="block truncate">{m.nombre}</span>
-              <span className="block text-[11px] font-semibold opacity-80">
-                {ocupada ? 'Ocupada' : 'Libre'}
-              </span>
+              {m.nombre}
+              {ocupada && <span className="block text-nota">Ocupada</span>}
             </button>
           );
         })}

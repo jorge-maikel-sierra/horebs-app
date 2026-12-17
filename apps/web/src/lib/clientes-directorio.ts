@@ -58,11 +58,11 @@ export function iniciales(c: Pick<ClienteDirectorio, 'nombre' | 'apellido'>) {
 
 // Tintes de marca con su versión oscura; el mismo cliente siempre tiene el mismo color.
 const AVATARES = [
-  'bg-brand-orange/15 text-accent-ink',
-  'bg-blue-100 text-brand-navy dark:bg-blue-400/15 dark:text-blue-300',
-  'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
-  'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-400',
-  'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+  'bg-acento-suave text-acento-tinta',
+  'bg-relleno text-tinta',
+  'bg-aviso-suave text-aviso',
+  'bg-exito-suave text-exito',
+  'bg-peligro-suave text-peligro',
 ];
 
 export function claseAvatar(id: string) {

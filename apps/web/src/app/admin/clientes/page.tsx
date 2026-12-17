@@ -2,19 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import AvisoFlotante from '@/components/AvisoFlotante';
-import ModalConfirmar from '@/components/ModalConfirmar';
 import FiltrosClientes from '@/components/clientes/FiltrosClientes';
 import Paginacion from '@/components/clientes/Paginacion';
 import ProgramaFidelidad from '@/components/clientes/ProgramaFidelidad';
 import ResumenClientes from '@/components/clientes/ResumenClientes';
-import TarjetaCliente from '@/components/clientes/TarjetaCliente';
-import { IconLupa } from '@/components/clientes/iconos';
+import FilaCliente from '@/components/clientes/FilaCliente';
+import { BOTON_SECUNDARIO, LISTA, PAGINA, TARJETA } from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import { adminFetch } from '@/lib/admin-fetch';
 import {
   POR_PAGINA,
-  nombreCompleto,
   terminosBusqueda,
-  type ClienteDirectorio,
   type Directorio,
   type OrdenClientes,
   type Segmento,
@@ -23,7 +21,6 @@ import { hoyBogota } from '@/lib/semana';
 import { useAviso } from '@/lib/use-aviso';
 import { useDebounced } from '@/lib/use-debounced';
 import { useRol } from '@/lib/use-rol';
-import { leerErrorApi } from '@/lib/error-api';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 
 const NUMERO = new Intl.NumberFormat('es-CO');
@@ -40,8 +37,6 @@ export default function AdminClientesPage() {
   const [pagina, setPagina] = useState(1);
   const [version, setVersion] = useState(0);
   const [valorPunto, setValorPunto] = useState<number | null>(null);
-  const [aEliminar, setAEliminar] = useState<ClienteDirectorio | null>(null);
-  const [eliminando, setEliminando] = useState(false);
   const listaRef = useRef<HTMLDivElement>(null);
 
   // La búsqueda se envía al servidor con un pequeño debounce (también la
@@ -59,7 +54,7 @@ export default function AdminClientesPage() {
     por_pagina: String(POR_PAGINA),
   })}`;
 
-  // `version` sube al eliminar un cliente o reintentar: no viaja en la URL, pero
+  // `version` sube al reintentar: no viaja en la URL, pero
   // sí debe volver a disparar la consulta.
   const clave = `${ruta}|${aplicados.version}`;
 
@@ -118,47 +113,13 @@ export default function AdminClientesPage() {
     setPagina(1);
   }
 
-  async function confirmarEliminar() {
-    const cliente = aEliminar;
-    if (!cliente) return;
-    setEliminando(true);
-    try {
-      const res = await adminFetch(`/admin/clientes/${cliente.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) {
-        throw new Error(
-          await leerErrorApi(res, 'No se pudo eliminar el cliente.'),
-        );
-      }
-      mostrar(`${nombreCompleto(cliente)} eliminado`);
-      setVersion((v) => v + 1);
-    } catch (err) {
-      mostrar(
-        err instanceof Error ? err.message : 'No se pudo eliminar el cliente.',
-        true,
-      );
-    } finally {
-      setEliminando(false);
-      setAEliminar(null);
-    }
-  }
-
   const hayFiltros = q.trim() !== '' || segmento !== 'todos';
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-3 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <header className="animate-fade-up">
-        {/* En teléfono la barra superior ya dice "Clientes". */}
-        <h1 className="sr-only text-2xl font-bold text-[color:var(--pos-texto)] sm:not-sr-only">
-          Clientes
-        </h1>
-        <p className="mt-1 hidden text-sm text-[color:var(--pos-secundario)] sm:block">
-          Historial de compras y saldo de puntos de fidelidad.
-        </p>
-      </header>
+    <div className={PAGINA}>
+      <EncabezadoPagina titulo="Clientes" />
 
-      <div className="sm:mt-6">
+      <div className="mt-5">
         <ResumenClientes
           resumen={datos?.resumen ?? null}
           valorPunto={valorPunto}
@@ -166,7 +127,7 @@ export default function AdminClientesPage() {
       </div>
 
       {esAdmin && (
-        <div className="mt-2 sm:mt-4">
+        <div className="mt-3">
           <ProgramaFidelidad
             onConfig={(c) => setValorPunto(c.valorPuntoPesos)}
             onAviso={mostrar}
@@ -174,7 +135,7 @@ export default function AdminClientesPage() {
         </div>
       )}
 
-      <div className="mt-2 sm:mt-6">
+      <div className="mt-6">
         <FiltrosClientes
           q={q}
           onQ={cambiarQ}
@@ -190,11 +151,11 @@ export default function AdminClientesPage() {
         <p
           role="status"
           aria-live="polite"
-          className="mt-3 min-h-5 text-sm text-zinc-500 sm:mt-5 tabular-nums dark:text-zinc-400"
+          className="mt-3 min-h-5 text-apoyo text-tinta-2 sm:mt-5 tabular-nums"
         >
           {datos && (
             <>
-              <span className="font-bold text-[color:var(--pos-texto)]">
+              <span className="font-bold text-tinta">
                 {NUMERO.format(datos.total)}
               </span>{' '}
               cliente{datos.total === 1 ? '' : 's'}
@@ -206,14 +167,14 @@ export default function AdminClientesPage() {
         {primeraCarga && <CargandoSkeleton filas={6} />}
 
         {fallo && !datos && (
-          <div className="mt-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+          <div className="mt-3 rounded-tarjeta bg-peligro-suave p-5 text-apoyo text-peligro">
             <p className="font-semibold">
               No se pudo cargar la lista de clientes.
             </p>
             <button
               type="button"
               onClick={() => setVersion((v) => v + 1)}
-              className="btn-press mt-3 h-10 rounded-xl border border-red-300 px-4 font-semibold outline-none hover:bg-red-100 focus-visible:ring-2 focus-visible:ring-red-500/60 dark:border-red-800 dark:hover:bg-red-950"
+              className={`${BOTON_SECUNDARIO} mt-3`}
             >
               Reintentar
             </button>
@@ -221,26 +182,17 @@ export default function AdminClientesPage() {
         )}
 
         {datos && datos.items.length === 0 && (
-          <div className="animate-fade-up card-gradient mt-3 flex flex-col items-center rounded-3xl border border-dashed border-zinc-300 px-6 py-14 text-center dark:border-zinc-700">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-orange/15 text-accent-ink">
-              <IconLupa />
-            </span>
-            <p className="mt-4 text-lg font-semibold text-[color:var(--pos-texto)]">
-              {hayFiltros
-                ? 'Ningún cliente coincide'
-                : 'Todavía no hay clientes'}
+          <div className={`${TARJETA} mt-3 flex flex-col items-center py-12 text-center`}>
+            <p className="text-titular">
+              {hayFiltros ? 'Ningún cliente coincide' : 'Todavía no hay clientes'}
             </p>
-            <p className="mt-1 max-w-sm text-sm text-[color:var(--pos-secundario)]">
+            <p className="mt-1 max-w-sm text-apoyo text-tinta-2">
               {hayFiltros
-                ? 'Revisa la ortografía, prueba con menos palabras o cambia el tipo de cliente.'
+                ? 'Prueba con menos palabras o cambia el tipo de cliente.'
                 : 'Los clientes aparecen aquí cuando hacen su primer pedido.'}
             </p>
             {hayFiltros && (
-              <button
-                type="button"
-                onClick={limpiar}
-                className="btn-gradient btn-press mt-5 h-11 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60"
-              >
+              <button type="button" onClick={limpiar} className={`${BOTON_SECUNDARIO} mt-4`}>
                 Limpiar filtros
               </button>
             )}
@@ -250,21 +202,13 @@ export default function AdminClientesPage() {
         {datos && datos.items.length > 0 && (
           <div
             key={resultado?.ruta}
-            className={`mt-2 grid grid-cols-1 gap-2.5 transition-opacity sm:mt-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 ${
-              actualizando ? 'opacity-60' : ''
-            }`}
+            className={`mt-2 transition-opacity ${actualizando ? 'opacity-60' : ''}`}
           >
-            {datos.items.map((c, i) => (
-              <TarjetaCliente
-                key={c.id}
-                cliente={c}
-                hoy={hoy}
-                terminos={terminos}
-                indice={i}
-                puedeEliminar={esAdmin}
-                onEliminar={setAEliminar}
-              />
-            ))}
+            <ul className={LISTA}>
+              {datos.items.map((c) => (
+                <FilaCliente key={c.id} cliente={c} hoy={hoy} terminos={terminos} />
+              ))}
+            </ul>
           </div>
         )}
       </div>
@@ -276,32 +220,6 @@ export default function AdminClientesPage() {
           total={datos.total}
           porPagina={datos.por_pagina}
           onCambiar={irAPagina}
-        />
-      )}
-
-      {aEliminar && (
-        <ModalConfirmar
-          titulo="¿Eliminar este cliente?"
-          descripcion={
-            <>
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                {nombreCompleto(aEliminar)}
-              </span>{' '}
-              saldrá de la lista de clientes.
-              {aEliminar.total_pedidos > 0 &&
-                (aEliminar.total_pedidos === 1
-                  ? ' Su pedido se conserva en los informes, pero sin vínculo al cliente.'
-                  : ` Sus ${aEliminar.total_pedidos} pedidos se conservan en los informes, pero sin vínculo al cliente.`)}
-              {aEliminar.puntos_actuales > 0 &&
-                ` Perderá sus ${NUMERO.format(aEliminar.puntos_actuales)} puntos.`}{' '}
-              Esta acción no se puede deshacer.
-            </>
-          }
-          textoConfirmar="Eliminar"
-          peligro
-          cargando={eliminando}
-          onConfirmar={confirmarEliminar}
-          onCancelar={() => setAEliminar(null)}
         />
       )}
 

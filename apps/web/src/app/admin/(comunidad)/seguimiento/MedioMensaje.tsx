@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import ModalBase from '@/components/ModalBase';
-import { ANILLO } from './estilos';
 import type { Mensaje, TipoMedia } from './tipos';
 
 type Medio = { url: string; mime: string };
@@ -58,22 +57,22 @@ function Imagen({
         type="button"
         onClick={() => setAmpliada(true)}
         aria-label="Ampliar imagen"
-        className={`block cursor-zoom-in rounded-xl ${ANILLO}`}
+        className="block cursor-zoom-in rounded-control"
       >
         <img
           src={url}
           alt={alt}
-          className="max-h-80 w-auto max-w-full rounded-xl object-contain"
+          className="max-h-80 w-auto max-w-full rounded-control object-contain"
         />
       </button>
       {ampliada && (
         <ModalBase titulo="Imagen" ancho="lg" onCerrar={() => setAmpliada(false)}>
-          <img src={url} alt={alt} className="mx-auto max-w-full rounded-xl" />
+          <img src={url} alt={alt} className="mx-auto max-w-full rounded-control" />
           <a
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-block text-sm font-semibold underline"
+            className="mt-3 inline-block text-apoyo font-semibold underline"
           >
             Abrir en otra pestaña
           </a>
@@ -112,7 +111,7 @@ function Contenido({
         controls
         preload="metadata"
         src={medio.url}
-        className="max-h-80 max-w-full rounded-xl"
+        className="max-h-80 max-w-full rounded-control"
       />
     );
   }
@@ -121,9 +120,9 @@ function Contenido({
       href={medio.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-black/5 px-3 text-sm font-semibold underline dark:bg-white/10 ${ANILLO}`}
+      className="inline-flex min-h-11 items-center gap-2 rounded-control bg-velo/10 px-3 text-apoyo font-semibold underline"
     >
-      📄 Abrir documento{medio.mime === 'application/pdf' ? ' (PDF)' : ''}
+      Abrir documento{medio.mime === 'application/pdf' ? ' (PDF)' : ''}
     </a>
   );
 }
@@ -140,7 +139,7 @@ function MedioDisponible({
   const { medio, error, cargar } = useMedio(id);
   if (error) {
     return (
-      <p role="alert" className="text-sm">
+      <p role="alert" className="text-apoyo">
         {error}{' '}
         <button type="button" onClick={cargar} className="font-semibold underline">
           Reintentar
@@ -149,7 +148,7 @@ function MedioDisponible({
     );
   }
   if (!medio) {
-    return <div aria-label="Cargando archivo" className="skeleton h-24 w-56 rounded-xl" />;
+    return <div aria-label="Cargando archivo" className="esqueleto h-24 w-56 rounded-control" />;
   }
   return <Contenido tipo={tipo} medio={medio} propio={propio} />;
 }
@@ -165,7 +164,7 @@ export default function MedioMensaje({ mensaje }: { mensaje: Mensaje }) {
           propio={mensaje.direccion !== 'entrante'}
         />
       ) : (
-        <p className="text-sm italic opacity-80">
+        <p className="text-apoyo italic opacity-80">
           Este archivo ya no está disponible.
         </p>
       )}

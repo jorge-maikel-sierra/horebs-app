@@ -2,11 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import ModalBase from '@/components/ModalBase';
-import { ANILLO } from './estilos';
+import { BOTON_PRINCIPAL, BOTON_TEXTO, CAMPO } from '@/components/formulario/estilos';
 import type { RespuestaRapida } from './tipos';
 import type { Rapidas } from './use-respuestas-rapidas';
 
-const CAMPO = `w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[15px] text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`;
 const VACIA = { id: null as string | null, atajo: '', texto: '' };
 
 export default function GestorRespuestas({
@@ -42,7 +41,7 @@ export default function GestorRespuestas({
   return (
     <ModalBase titulo="Respuestas rápidas" cerrarConFondo={false} onCerrar={onCerrar}>
       <form onSubmit={guardar} className="space-y-3">
-        <label className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+        <label className="block text-nota text-tinta">
           Atajo
           <input
             value={borrador.atajo}
@@ -50,10 +49,10 @@ export default function GestorRespuestas({
             required
             onChange={(e) => setBorrador({ ...borrador, atajo: e.target.value })}
             placeholder="horario"
-            className={`mt-1 font-normal ${CAMPO}`}
+            className={`mt-1.5 ${CAMPO}`}
           />
         </label>
-        <label className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+        <label className="block text-nota text-tinta">
           Mensaje
           <textarea
             value={borrador.texto}
@@ -61,11 +60,11 @@ export default function GestorRespuestas({
             required
             rows={3}
             onChange={(e) => setBorrador({ ...borrador, texto: e.target.value })}
-            className={`mt-1 font-normal ${CAMPO}`}
+            className={`mt-1.5 ${CAMPO}`}
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className="text-apoyo text-peligro">
             {error}
           </p>
         )}
@@ -73,7 +72,7 @@ export default function GestorRespuestas({
           <button
             type="submit"
             disabled={guardando}
-            className={`btn-gradient btn-press min-h-11 rounded-xl px-5 text-sm font-semibold text-white disabled:opacity-60 ${ANILLO}`}
+            className={BOTON_PRINCIPAL}
           >
             {guardando ? 'Guardando…' : borrador.id ? 'Guardar cambios' : 'Agregar'}
           </button>
@@ -81,35 +80,35 @@ export default function GestorRespuestas({
             <button
               type="button"
               onClick={() => setBorrador(VACIA)}
-              className={`min-h-11 rounded-xl px-3 text-sm font-semibold text-zinc-700 underline dark:text-zinc-300 ${ANILLO}`}
+              className={BOTON_TEXTO}
             >
               Cancelar edición
             </button>
           )}
         </div>
       </form>
-      <ul className="mt-5 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className="mt-5 divide-y divide-linea">
         {rapidas.respuestas.map((r) => (
-          <li key={r.id} className="flex items-start gap-3 py-3">
+          <li key={r.id} className="flex items-start gap-1 py-3">
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-sm font-semibold text-[var(--accent-ink)]">
+              <p className="text-apoyo font-semibold text-acento-tinta">
                 /{r.atajo}
               </p>
-              <p className="text-sm break-words whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">
+              <p className="text-apoyo break-words whitespace-pre-wrap text-tinta">
                 {r.texto}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setBorrador(r)}
-              className={`min-h-10 px-2 text-sm font-semibold text-zinc-700 underline dark:text-zinc-300 ${ANILLO}`}
+              className={BOTON_TEXTO}
             >
               Editar
             </button>
             <button
               type="button"
               onClick={() => borrar(r)}
-              className={`min-h-10 px-2 text-sm font-semibold text-red-700 underline dark:text-red-400 ${ANILLO}`}
+              className={`${BOTON_TEXTO} !text-peligro`}
             >
               Borrar
             </button>

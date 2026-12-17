@@ -22,8 +22,8 @@ const FORM_VACIO = {
 };
 
 const CAMPO =
-  'h-10 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm';
-const ETIQUETA = 'mb-1 block text-xs font-semibold text-[color:var(--pos-secundario)]';
+  'h-11 w-full rounded-control bg-superficie px-3 text-base ring-1 ring-linea-control ring-inset sm:text-apoyo';
+const ETIQUETA = 'mb-1 block text-nota font-semibold text-tinta-2';
 
 export default function NuevoInsumoModal({
   categorias,
@@ -78,7 +78,7 @@ export default function NuevoInsumoModal({
             type="button"
             onClick={onCerrar}
             disabled={guardando}
-            className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold"
+            className="presionable min-h-11 rounded-control px-4 text-apoyo font-semibold bg-relleno"
           >
             Cancelar
           </button>
@@ -86,7 +86,7 @@ export default function NuevoInsumoModal({
             type="button"
             disabled={guardando}
             onClick={crear}
-            className="btn-press min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:opacity-50"
+            className="presionable min-h-11 rounded-control bg-accion px-4 text-apoyo font-semibold text-sobre-accion disabled:opacity-50"
           >
             {guardando ? 'Guardando…' : 'Crear insumo'}
           </button>
@@ -164,7 +164,7 @@ export default function NuevoInsumoModal({
           />
         </div>
         {error && (
-          <p role="alert" className="text-xs text-[color:var(--pos-error)]">
+          <p role="alert" className="text-nota text-peligro">
             {error}
           </p>
         )}

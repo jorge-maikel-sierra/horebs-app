@@ -4,6 +4,16 @@ import { useEffect, useState, type FormEvent } from 'react';
 import RequireRol from '@/components/RequireRol';
 import { adminFetch } from '@/lib/admin-fetch';
 import type { Rol } from '@/lib/use-rol';
+import ModalConfirmar from '@/components/ModalConfirmar';
+import {
+  BOTON_PRINCIPAL,
+  BOTON_TEXTO,
+  LISTA,
+  PAGINA,
+  TARJETA,
+  claseCampo,
+} from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatFecha } from '@/lib/formato';
@@ -24,6 +34,8 @@ function UsuariosInterno() {
   const [rolNuevo, setRolNuevo] = useState<Rol>('empleado');
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [aQuitar, setAQuitar] = useState<UsuarioStaff | null>(null);
+  const [quitando, setQuitando] = useState(false);
 
   async function cargarUsuarios() {
     setCargando(true);
@@ -61,122 +73,110 @@ function UsuariosInterno() {
   }
 
   async function quitar(id: string) {
-    await adminFetch(`/admin/usuarios/${id}`, { method: 'DELETE' });
+    setQuitando(true);
+    setError(null);
+    const res = await adminFetch(`/admin/usuarios/${id}`, { method: 'DELETE' }).catch(() => null);
+    if (!res?.ok) {
+      setError(res ? await leerErrorApi(res, 'No se pudo quitar el acceso.') : 'Sin conexión. Inténtalo de nuevo.');
+    }
+    setQuitando(false);
+    setAQuitar(null);
     await cargarUsuarios();
   }
 
-  const CAMPO =
-    'mt-1 h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm text-[color:var(--pos-texto)]';
-  const COLUMNAS =
-    'md:grid md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center md:gap-4';
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <h1 className="text-2xl font-bold">Usuarios</h1>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Quién puede entrar al panel y con qué rol.
-      </p>
+    <div className={PAGINA}>
+      <EncabezadoPagina titulo="Usuarios" detalle="Quién puede entrar al panel y qué puede hacer." />
 
-      <form
-        onSubmit={asignar}
-        className="mt-4 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4"
-      >
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[14rem] flex-[2]">
-            <label className="block text-sm font-semibold">Email</label>
+      <section className="mt-5">
+        {cargando ? (
+          <CargandoSkeleton filas={4} />
+        ) : usuarios.length === 0 ? (
+          <p className="text-apoyo text-tinta-2">Todavía nadie más puede entrar al panel.</p>
+        ) : (
+          <ul className={LISTA}>
+            {usuarios.map((u) => (
+              <li key={u.id} className="flex items-center gap-3 py-3 pr-2 pl-4 sm:pl-5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-titular">{u.email}</p>
+                  <p className="text-nota text-tinta-2">
+                    {u.rol === 'admin' ? 'Administrador' : 'Empleado'}
+                    {u.cedula && ` · C.C. ${u.cedula}`}
+                    {` · desde el ${formatFecha(u.created_at)}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAQuitar(u)}
+                  aria-label={`Quitar acceso a ${u.email}`}
+                  className={`${BOTON_TEXTO} shrink-0 !text-peligro`}
+                >
+                  Quitar
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <form onSubmit={asignar} className={`${TARJETA} mt-6`}>
+        <h2 className="text-titular">Dar acceso</h2>
+        <p className="mt-1 text-apoyo text-tinta-2">
+          La persona primero crea su cuenta en la página, en Mi cuenta. Después le das acceso aquí con
+          el mismo correo.
+        </p>
+        <div className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+          <label className="text-nota">
+            Correo
             <input
               required
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={CAMPO}
+              className={claseCampo(false)}
             />
-          </div>
-          <div className="min-w-[10rem] flex-1">
-            <label className="block text-sm font-semibold">Cédula (opcional)</label>
-            <input value={cedula} onChange={(e) => setCedula(e.target.value)} className={CAMPO} />
-          </div>
-          <div className="min-w-[9rem]">
-            <label className="block text-sm font-semibold">Rol</label>
+          </label>
+          <label className="text-nota">
+            Cédula (opcional)
+            <input
+              value={cedula}
+              onChange={(e) => setCedula(e.target.value)}
+              className={claseCampo(false)}
+            />
+          </label>
+          <label className="text-nota">
+            Rol
             <select
               value={rolNuevo}
               onChange={(e) => setRolNuevo(e.target.value as Rol)}
-              className={CAMPO}
+              className={claseCampo(false)}
             >
               <option value="empleado">Empleado</option>
-              <option value="admin">Admin</option>
+              <option value="admin">Administrador</option>
             </select>
-          </div>
-          <button
-            type="submit"
-            disabled={enviando}
-            className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:opacity-50"
-          >
-            Asignar
+          </label>
+          <button type="submit" disabled={enviando} className={BOTON_PRINCIPAL}>
+            Dar acceso
           </button>
         </div>
-        {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
-        <p className="mt-2 text-xs text-[color:var(--pos-secundario)]">
-          La persona tiene que haberse registrado antes en /cuenta — recién ahí
-          se le puede asignar un rol.
-        </p>
+        {error && (
+          <p role="alert" className="mt-3 text-apoyo text-peligro">
+            {error}
+          </p>
+        )}
       </form>
 
-      <div className="mt-4">
-        {cargando ? (
-          <CargandoSkeleton filas={4} />
-        ) : usuarios.length === 0 ? (
-          <p className="text-sm text-[color:var(--pos-secundario)]">
-            Todavía no hay usuarios con rol asignado.
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
-            <div
-              aria-hidden="true"
-              className={`hidden border-b border-[color:var(--pos-borde)] px-4 py-3 text-sm font-bold text-[color:var(--pos-secundario)] md:grid ${COLUMNAS}`}
-            >
-              <span>Usuario</span>
-              <span>Rol</span>
-              <span>Cédula</span>
-              <span>Alta</span>
-              <span>Acciones</span>
-            </div>
-            <ul>
-              {usuarios.map((u) => (
-                <li
-                  key={u.id}
-                  className={`flex flex-col gap-2 border-t border-[color:var(--pos-borde)] px-4 py-3.5 first:border-t-0 ${COLUMNAS}`}
-                >
-                  <p className="min-w-0 truncate font-bold">{u.email}</p>
-                  <span
-                    className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold capitalize ${
-                      u.rol === 'admin'
-                        ? 'bg-[color:var(--pos-suave)] text-[color:var(--pos-primario)]'
-                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                    }`}
-                  >
-                    {u.rol}
-                  </span>
-                  <p className="text-sm text-[color:var(--pos-secundario)]">
-                    {u.cedula ? `C.C. ${u.cedula}` : '—'}
-                  </p>
-                  <p className="text-sm text-[color:var(--pos-secundario)]">
-                    {formatFecha(u.created_at)}
-                  </p>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => quitar(u.id)}
-                      className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-sm font-semibold text-red-600 hover:bg-[color:var(--pos-suave)] dark:text-red-400"
-                    >
-                      Quitar
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      {aQuitar && (
+        <ModalConfirmar
+          titulo="¿Quitar el acceso?"
+          descripcion={`${aQuitar.email} ya no podrá entrar al panel. Su cuenta de cliente se conserva.`}
+          textoConfirmar="Quitar acceso"
+          peligro
+          cargando={quitando}
+          onConfirmar={() => void quitar(aQuitar.id)}
+          onCancelar={() => setAQuitar(null)}
+        />
+      )}
     </div>
   );
 }

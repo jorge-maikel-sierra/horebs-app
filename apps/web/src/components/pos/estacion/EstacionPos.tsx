@@ -11,6 +11,8 @@ import { usePedidoPos } from '@/lib/pos/use-pedido';
 import { camposCampana } from '@/components/pos/SelectorCampana';
 import type { TurnoDto } from '@/lib/pos/turno';
 import ModalBase from '@/components/ModalBase';
+import { BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '@/components/formulario/estilos';
+import Icono from '@/components/tienda/Icono';
 import EstacionShell from '@/components/pos/estacion/EstacionShell';
 import CatalogoPos from '@/components/pos/estacion/CatalogoPos';
 import ConfiguradorPizza, { ElegirVariante } from '@/components/pos/estacion/ConfiguradorPizza';
@@ -174,19 +176,19 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
   return (
     <EstacionShell embebido={embebido} titulo={demo ? 'Punto de venta · DEMOSTRACIÓN' : 'Punto de venta'} turno={turno}>
       {demo && (
-        <div role="note" className="shrink-0 bg-[color:var(--pos-aviso-suave)] px-4 py-2 text-sm font-semibold text-[color:var(--pos-aviso)]">
+        <div role="note" className="shrink-0 bg-aviso-suave px-4 py-2 text-apoyo font-semibold text-aviso">
           Modo demostración: el catálogo es una copia y nada se guarda ni se cobra.
         </div>
       )}
       {!cobrando && errorCobro && (
-        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--pos-error-suave)] px-4 py-2 text-sm font-semibold text-[color:var(--pos-error)]">
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 bg-peligro-suave px-4 py-2 text-apoyo font-semibold text-peligro">
           <span>{errorCobro}</span>
-          <button type="button" onClick={() => setErrorCobro(null)} className="min-h-9 rounded-lg px-3 hover:bg-white/60">Cerrar</button>
+          <button type="button" onClick={() => setErrorCobro(null)} className="min-h-11 rounded-control px-3 hover:bg-superficie">Cerrar</button>
         </div>
       )}
       {pedido.recuperado && <AvisoRecuperado onCerrar={pedido.descartarAviso} />}
       <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
-        <CatalogoPos productos={productos} categorias={categorias} cargando={cargando} error={errorCatalogo} onElegir={elegirProducto} onNuevoPedido={() => (lineas.length ? setConfirmarVaciar(true) : pedido.vaciar())} />
+        <CatalogoPos productos={productos} categorias={categorias} cargando={cargando} error={errorCatalogo} onElegir={elegirProducto} />
         <div className="hidden h-full min-h-0 md:block">
           <CarritoPos
             lineas={lineas} catalogo={productos} politica={politica} datos={datos}
@@ -241,36 +243,36 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
 
       {confirmarVaciar && (
         <ModalBase titulo="¿Descartar el pedido?" ancho="sm" onCerrar={() => setConfirmarVaciar(false)}
-          pie={<div className="flex w-full gap-2"><button type="button" onClick={() => setConfirmarVaciar(false)} className="min-h-12 flex-1 rounded-lg border border-[color:var(--pos-borde)] font-semibold">Seguir editando</button><button type="button" onClick={() => { pedido.vaciar(); setSaldo(null); setConfirmarVaciar(false); }} className="min-h-12 flex-1 rounded-lg bg-[color:var(--pos-error)] font-bold text-white">Descartar</button></div>}>
-          <p className="text-sm text-[color:var(--pos-secundario)]">Se borran los productos y los datos del cliente de este pedido. No se puede deshacer.</p>
+          pie={<div className="flex w-full gap-2"><button type="button" onClick={() => setConfirmarVaciar(false)} className={`${BOTON_SECUNDARIO} flex-1`}>Seguir editando</button><button type="button" onClick={() => { pedido.vaciar(); setSaldo(null); setConfirmarVaciar(false); }} className={`${BOTON_PELIGRO} flex-1`}>Descartar</button></div>}>
+          <p className="text-apoyo text-tinta-2">Se borran los productos y los datos del cliente de este pedido. No se puede deshacer.</p>
         </ModalBase>
       )}
 
       {resultado && (
         <ModalBase titulo={resultado.demo ? 'Venta simulada (demostración)' : resultado.porCobrar ? 'Enviada a cocina' : 'Venta registrada'} ancho="sm" onCerrar={() => setResultado(null)}
-          pie={<button type="button" onClick={() => setResultado(null)} className="min-h-12 w-full rounded-xl bg-[color:var(--pos-primario)] font-bold text-white">Nueva venta</button>}>
+          pie={<button type="button" onClick={() => setResultado(null)} className={`${BOTON_PRINCIPAL} w-full`}>Nueva venta</button>}>
           <div className="space-y-1 text-center">
-            <p className="text-4xl font-bold tabular-nums">{formatPrecio(resultado.total)}</p>
+            <p className="text-titulo-grande tabular-nums">{formatPrecio(resultado.total)}</p>
             {resultado.porCobrar ? (
-              <p className="text-sm font-semibold text-[color:var(--pos-aviso)]">Por cobrar: la caja la cuenta cuando la cobres desde Pedidos.</p>
+              <p className="text-apoyo font-semibold text-aviso">Por cobrar: la caja la cuenta cuando la cobres desde Pedidos.</p>
             ) : (
-              <p className="text-sm text-[color:var(--pos-secundario)]">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
+              <p className="text-apoyo text-tinta-2">{ETIQUETA_MEDIO[resultado.medio]}{resultado.aCocina ? ' · enviada a cocina' : ''}</p>
             )}
-            {resultado.medio === 'efectivo' && !resultado.porCobrar && <p className="text-lg font-bold text-success-700">Cambio: {formatPrecio(resultado.cambio)}</p>}
-            {resultado.sinCocina && <p role="alert" className="text-sm font-semibold text-[color:var(--pos-error)]">La venta quedó registrada, pero NO se envió a cocina: el API todavía no está actualizado. Avisa a cocina de palabra.</p>}
-            {resultado.puntos_ganados ? <p className="text-sm">El cliente ganó {resultado.puntos_ganados} puntos.</p> : null}
+            {resultado.medio === 'efectivo' && !resultado.porCobrar && <p className="text-titular text-exito">Cambio: {formatPrecio(resultado.cambio)}</p>}
+            {resultado.sinCocina && <p role="alert" className="text-apoyo font-semibold text-peligro">La venta quedó registrada, pero NO se envió a cocina: el API todavía no está actualizado. Avisa a cocina de palabra.</p>}
+            {resultado.puntos_ganados ? <p className="text-apoyo">El cliente ganó {resultado.puntos_ganados} puntos.</p> : null}
           </div>
         </ModalBase>
       )}
 
       {!cargandoTurno && !turno && (
-        <ModalBase titulo="Abrir caja" subtitulo="Registra la base inicial para empezar a vender." ancho="sm" cerrarConFondo={false} onCerrar={() => undefined}
-          pie={<button form="abrir-caja" type="submit" className="min-h-12 w-full rounded-xl bg-[color:var(--pos-primario)] font-bold text-white">Abrir caja</button>}>
+        <ModalBase titulo="Abre la caja para vender" subtitulo="Cuenta el efectivo que hay al empezar." ancho="sm" cerrarConFondo={false} onCerrar={() => undefined}
+          pie={<button form="abrir-caja" type="submit" className={`${BOTON_PRINCIPAL} w-full`}>Abrir caja</button>}>
           <form id="abrir-caja" onSubmit={abrirCaja} className="space-y-2">
-            <label className="block text-sm font-semibold">Base inicial en efectivo
-              <input inputMode="numeric" autoFocus value={montoInicial} onChange={(e) => setMontoInicial(e.target.value.replace(/\D/g, ''))} className="mt-1 h-12 w-full rounded-lg border border-[color:var(--pos-borde)] px-3 text-lg font-bold" placeholder="0" />
+            <label className="block text-nota">Base inicial en efectivo
+              <input inputMode="numeric" autoFocus value={montoInicial} onChange={(e) => setMontoInicial(e.target.value.replace(/\D/g, ''))} className="mt-1 h-12 w-full rounded-control px-3 text-titular bg-superficie ring-1 ring-linea-control ring-inset" placeholder="0" />
             </label>
-            {errorTurno && <p role="alert" className="text-sm text-[color:var(--pos-error)]">{errorTurno}</p>}
+            {errorTurno && <p role="alert" className="text-apoyo text-peligro">{errorTurno}</p>}
           </form>
         </ModalBase>
       )}
@@ -282,12 +284,23 @@ function MovilCarrito({ total, cantidad, children }: { total: number; cantidad: 
   const [abierto, setAbierto] = useState(false);
   return (
     <div className="md:hidden">
-      <button type="button" onClick={() => setAbierto(true)} className="fixed inset-x-3 bottom-3 z-30 flex min-h-14 items-center justify-between rounded-xl bg-[color:var(--pos-primario)] px-4 font-bold text-white shadow-lg">
-        <span>Pedido ({cantidad})</span><span className="tabular-nums">{formatPrecio(total)}</span>
-      </button>
+      {cantidad > 0 && !abierto && (
+        <button
+          type="button"
+          onClick={() => setAbierto(true)}
+          className="presionable fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex min-h-14 items-center justify-between rounded-control bg-accion px-5 text-titular text-sobre-accion shadow-flota"
+        >
+          <span>
+            Ver pedido · {cantidad} {cantidad === 1 ? 'producto' : 'productos'}
+          </span>
+          <span className="tabular-nums">{formatPrecio(total)}</span>
+        </button>
+      )}
       {abierto && (
-        <div role="dialog" aria-modal="true" aria-label="Pedido activo" className="fixed inset-0 z-50 flex flex-col bg-[color:var(--pos-superficie)]">
-          <button type="button" onClick={() => setAbierto(false)} className="min-h-12 bg-[color:var(--pos-lateral)] text-sm font-semibold text-white">← Volver al menú</button>
+        <div role="dialog" aria-modal="true" aria-label="Pedido activo" className="fixed inset-0 z-50 flex flex-col bg-superficie">
+          <button type="button" onClick={() => setAbierto(false)} className="flex min-h-[61px] items-center gap-2 px-4 text-titular">
+            <Icono nombre="atras" tamano={22} /> Seguir agregando
+          </button>
           <div className="relative min-h-0 flex-1"><div className="absolute inset-0">{children}</div></div>
         </div>
       )}

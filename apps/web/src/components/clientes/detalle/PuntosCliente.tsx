@@ -2,13 +2,12 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import Campo from '@/components/formulario/Campo';
-import { FOCO, TARJETA, claseCampo } from '@/components/formulario/estilos';
+import { BOTON_SECUNDARIO, TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { formatFecha } from '@/lib/formato';
 import type {
   ClienteDetalle,
   MovimientoPuntos,
 } from '@/lib/clientes-directorio';
-import { IconEstrella } from '../iconos';
 
 const NUMERO = new Intl.NumberFormat('es-CO');
 const POR_LOTE = 6;
@@ -18,20 +17,20 @@ const TIPO: Record<MovimientoPuntos['tipo'], { texto: string; clase: string }> =
     ganado: {
       texto: 'Ganado',
       clase:
-        'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-400',
+        'bg-exito-suave text-exito',
     },
     canjeado: {
       texto: 'Canjeado',
-      clase: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+      clase: 'bg-relleno text-tinta-2',
     },
     vencido: {
       texto: 'Vencido',
-      clase: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400',
+      clase: 'bg-peligro-suave text-peligro',
     },
     ajuste: {
       texto: 'Ajuste manual',
       clase:
-        'bg-blue-100 text-brand-navy dark:bg-blue-400/15 dark:text-blue-300',
+        'bg-relleno text-tinta',
     },
   };
 
@@ -89,38 +88,26 @@ export default function PuntosCliente({
 
   return (
     <section className={TARJETA} aria-labelledby={`${uid}-titulo`}>
-      <h2 id={`${uid}-titulo`} className="sr-only">
+      <h2 id={`${uid}-titulo`} className="text-titular">
         Puntos de fidelidad
       </h2>
-
-      <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-yellow/30 text-amber-700 dark:bg-brand-yellow/15 dark:text-brand-yellow">
-          <IconEstrella tamano={22} />
-        </span>
-        <div>
-          <p className="text-2xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
-            {NUMERO.format(cliente.puntos_actuales)}{' '}
-            <span className="text-base font-semibold text-zinc-500 dark:text-zinc-400">
-              puntos
-            </span>
-          </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {cliente.puntos_ultima_actividad
-              ? `Última actividad: ${formatFecha(cliente.puntos_ultima_actividad)}`
-              : 'Sin actividad todavía'}
-          </p>
-        </div>
-      </div>
+      <p className="mt-1 text-titulo-grande tabular-nums">{NUMERO.format(cliente.puntos_actuales)}</p>
+      <p className="text-nota text-tinta-2">
+        {cliente.puntos_ultima_actividad
+          ? `Última actividad: ${formatFecha(cliente.puntos_ultima_actividad)}`
+          : 'Sin actividad todavía'}
+      </p>
 
       {esAdmin && (
+        <details className="mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-apoyo font-semibold text-acento-tinta">
+            Ajustar puntos
+          </summary>
         <form
           onSubmit={enviar}
           noValidate
-          className="mt-4 space-y-3 rounded-2xl border border-zinc-200 p-3.5 dark:border-zinc-800"
+          className="space-y-3 pt-1 pb-2"
         >
-          <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-            Ajuste manual
-          </p>
           <Campo
             id={`${uid}-puntos`}
             etiqueta="Puntos (+ suma, − resta)"
@@ -157,7 +144,7 @@ export default function PuntosCliente({
           {errores.general && (
             <p
               role="alert"
-              className="text-sm font-medium text-red-600 dark:text-red-400"
+              className="text-apoyo font-medium text-peligro"
             >
               {errores.general}
             </p>
@@ -165,23 +152,24 @@ export default function PuntosCliente({
           <button
             type="submit"
             disabled={enviando}
-            className={`btn-press h-11 w-full rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 transition-colors hover:border-accent-ink disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
+            className={`${BOTON_SECUNDARIO} w-full`}
           >
             {enviando ? 'Guardando…' : 'Aplicar ajuste'}
           </button>
         </form>
+        </details>
       )}
 
-      <h3 className="mt-5 text-xs font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+      <h3 className="mt-5 text-apoyo font-semibold">
         Historial de puntos
       </h3>
       {movimientos.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-2 text-apoyo text-tinta-2">
           Sin movimientos todavía.
         </p>
       ) : (
         <>
-          <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800/70">
+          <ul className="mt-2 divide-y divide-linea">
             {movimientos.slice(0, visibles).map((m) => {
               const tipo = TIPO[m.tipo] ?? {
                 texto: m.tipo,
@@ -191,23 +179,24 @@ export default function PuntosCliente({
                 <li key={m.id} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tipo.clase}`}
+                      className={`rounded-full px-2 py-0.5 text-nota ${tipo.clase}`}
                     >
                       {tipo.texto}
                     </span>
-                    <p className="mt-1 text-xs [overflow-wrap:anywhere] text-zinc-600 dark:text-zinc-300">
-                      {m.motivo ??
-                        (m.referencia_tipo === 'pedido' ? 'Pedido' : '—')}
-                    </p>
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {(m.motivo || m.referencia_tipo === 'pedido') && (
+                      <p className="mt-1 text-nota [overflow-wrap:anywhere] text-tinta-2">
+                        {m.motivo ?? 'Pedido'}
+                      </p>
+                    )}
+                    <p className="text-nota text-tinta-2">
                       {FECHA_HORA.format(new Date(m.created_at))}
                     </p>
                   </div>
                   <p
-                    className={`shrink-0 text-base font-bold tabular-nums ${
+                    className={`shrink-0 text-titular tabular-nums ${
                       m.puntos >= 0
-                        ? 'text-green-700 dark:text-green-500'
-                        : 'text-red-600 dark:text-red-400'
+                        ? 'text-exito'
+                        : 'text-peligro'
                     }`}
                   >
                     {m.puntos >= 0 ? '+' : '−'}
@@ -221,7 +210,7 @@ export default function PuntosCliente({
             <button
               type="button"
               onClick={() => setVisibles((v) => v + POR_LOTE)}
-              className={`btn-press mt-2 h-10 w-full rounded-xl text-sm font-semibold text-accent-ink hover:bg-brand-orange/10 ${FOCO}`}
+              className="presionable mt-2 h-11 w-full rounded-control text-apoyo font-semibold text-acento-tinta hover:bg-acento-suave"
             >
               Ver más ({movimientos.length - visibles})
             </button>

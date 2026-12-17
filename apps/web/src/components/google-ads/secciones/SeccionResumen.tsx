@@ -1,9 +1,9 @@
 'use client';
 
+import { formatoEjePesos } from '@/lib/informes-rango';
 import GraficoColumnas, { type PuntoColumna } from '@/components/informes/GraficoColumnas';
 import Panel from '@/components/informes/Panel';
 import { TarjetaKpi } from '@/components/informes/TarjetasResumen';
-import { IconChat, IconMoneda, IconPedidos, IconPorcentaje, IconTendencia, IconTicket } from '@/components/informes/iconos';
 import PanelAlertas from '@/components/google-ads/PanelAlertas';
 import {
   etiqueta,
@@ -43,25 +43,21 @@ function Kpis({ t }: { t: TableroAds }) {
   const insuficiente = 'Muestra insuficiente';
   return (
     <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @6xl:grid-cols-6">
-      <TarjetaKpi
-        icono={<IconMoneda />}
+      <TarjetaKpi 
         label="Gasto Google"
         valor={formatPrecio(r.gasto)}
         detalle={`Antes: ${formatPrecio(a.gasto)}`}
         serie={serie((p) => p.gasto)}
       />
-      <TarjetaKpi
-        icono={<IconPedidos />}
+      <TarjetaKpi 
         label="Conversiones Ads"
         valor={numero(r.conversiones)}
         detalle={`${r.clics} clics · ${r.llamadas} llamadas`}
         delta={delta(r.conversiones, a.conversiones)}
         vs={VS}
         serie={serie((p) => p.conversiones)}
-        tono="azul"
       />
-      <TarjetaKpi
-        icono={<IconTicket />}
+      <TarjetaKpi 
         label="Costo por conversión"
         valor={pesos(r.cpa)}
         detalle={r.muestra.cpa ? 'Según Google' : `${insuficiente} (< ${t.muestra_minima.conversiones_cpa} conv.)`}
@@ -69,30 +65,24 @@ function Kpis({ t }: { t: TableroAds }) {
         vs={VS}
         sentido="menos_es_mejor"
       />
-      <TarjetaKpi
-        icono={<IconTendencia />}
+      <TarjetaKpi 
         label="Retorno combinado"
         valor={veces(n.roas_combinado)}
         detalle="Ventas ÷ gasto Google + Meta"
         delta={delta(n.roas_combinado, t.negocio_anterior.roas_combinado)}
         vs={VS}
-        tono="verde"
       />
-      <TarjetaKpi
-        icono={<IconPorcentaje />}
+      <TarjetaKpi 
         label="Cuota de impresiones"
         valor={`${r.cuota.acotada_inferior ? '< ' : ''}${pct(r.cuota.busqueda)}`}
         detalle={`Perdida: ${pct(r.cuota.perdida_presupuesto)} presupuesto · ${pct(r.cuota.perdida_ranking)} ranking`}
         delta={delta(r.cuota.busqueda, a.cuota.busqueda)}
         vs={VS}
-        tono="amarillo"
       />
-      <TarjetaKpi
-        icono={<IconChat />}
+      <TarjetaKpi 
         label="Pedidos con origen"
         valor={pct(n.cobertura)}
         detalle={`${n.pedidos_google} de ${n.pedidos} pedidos vinieron de Google`}
-        tono="azul"
       />
     </div>
   );
@@ -104,23 +94,23 @@ function Ritmo({ t }: { t: TableroAds }) {
   const pasa = (r.ritmo ?? 0) > 1.05;
   return (
     <Panel titulo="Ritmo del mes" subtitulo={`${r.dias_transcurridos} de ${r.dias_mes} días · presupuesto ${formatPrecio(r.presupuesto_diario)}/día`}>
-      <p className="text-2xl font-extrabold text-zinc-900 tabular-nums dark:text-zinc-50">
+      <p className="text-titulo-hoja text-tinta tabular-nums">
         {formatPrecio(r.gasto_mes)}
-        <span className="ml-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
+        <span className="ml-2 text-apoyo font-medium text-tinta-2">
           de {formatPrecio(r.presupuesto_mes)} (30,4 × diario)
         </span>
       </p>
       <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
+        className="mt-3 h-2 overflow-hidden rounded-full bg-relleno"
         role="progressbar"
         aria-valuenow={Math.round(ancho)}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label="Proyección del gasto del mes frente al presupuesto"
       >
-        <div className={`h-full rounded-full ${pasa ? 'bg-red-600' : 'btn-gradient'}`} style={{ width: `${ancho}%` }} />
+        <div className={`h-full rounded-full ${pasa ? 'bg-peligro' : 'bg-accion'}`} style={{ width: `${ancho}%` }} />
       </div>
-      <p className={`mt-2 text-sm ${pasa ? 'text-red-600 dark:text-red-400' : 'text-zinc-600 dark:text-zinc-400'}`}>
+      <p className={`mt-2 text-apoyo ${pasa ? 'text-peligro' : 'text-tinta-2'}`}>
         A este ritmo el mes cierra en {pesos(r.proyeccion)} ({pct(r.ritmo)} del presupuesto).
       </p>
     </Panel>
@@ -144,14 +134,14 @@ function Negocio({ t }: { t: TableroAds }) {
   ];
   return (
     <Panel titulo="Negocio real" subtitulo="Pedidos de la base cruzados con el gasto en anuncios">
-      <dl className="divide-y divide-zinc-100 dark:divide-zinc-800">
+      <dl className="divide-y divide-linea">
         {filas.map(([k, v, nota]) => (
           <div key={k} className="flex items-baseline justify-between gap-3 py-2">
-            <dt className="text-sm text-zinc-600 dark:text-zinc-400">
+            <dt className="text-apoyo text-tinta-2">
               {k}
-              {nota && <span className="block text-xs text-zinc-500 dark:text-zinc-500">{nota}</span>}
+              {nota && <span className="block text-nota text-tinta-2">{nota}</span>}
             </dt>
-            <dd className="text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">{v}</dd>
+            <dd className="text-right font-semibold text-tinta tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -163,15 +153,15 @@ function Conversiones({ t }: { t: TableroAds }) {
   return (
     <Panel titulo="Conversiones por acción" subtitulo="Nunca se suman: un clic a WhatsApp no es una venta">
       {t.conversiones.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin conversiones en este período.</p>
+        <p className="text-apoyo text-tinta-2">Sin conversiones en este período.</p>
       ) : (
         <ul className="space-y-2">
           {t.conversiones.map((c) => (
             <li key={c.accion} className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 text-sm text-zinc-700 dark:text-zinc-300">{c.accion}</span>
-              <span className="shrink-0 text-right text-sm tabular-nums">
-                <strong className="text-zinc-900 dark:text-zinc-50">{numero(c.conversiones)}</strong>
-                <span className="ml-2 text-zinc-500 dark:text-zinc-400">antes {numero(c.conversiones_anterior)}</span>
+              <span className="min-w-0 text-apoyo text-tinta">{c.accion}</span>
+              <span className="shrink-0 text-right text-apoyo tabular-nums">
+                <strong className="text-tinta">{numero(c.conversiones)}</strong>
+                <span className="ml-2 text-tinta-2">antes {numero(c.conversiones_anterior)}</span>
               </span>
             </li>
           ))}
@@ -185,19 +175,19 @@ function Cambios({ t }: { t: TableroAds }) {
   return (
     <Panel titulo="Cambios en la cuenta" subtitulo="Qué se tocó en Google Ads en el período: explica saltos en la tendencia">
       {t.cambios.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin cambios registrados en este período.</p>
+        <p className="text-apoyo text-tinta-2">Sin cambios registrados en este período.</p>
       ) : (
         <ul className="space-y-2">
           {t.cambios.map((c) => (
-            <li key={c.recurso_cambio} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="shrink-0 font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+            <li key={c.recurso_cambio} className="flex flex-wrap items-baseline gap-x-2 text-apoyo">
+              <span className="shrink-0 font-semibold text-tinta tabular-nums">
                 {fechaCorta(c.fecha)} {c.momento.slice(11, 16)}
               </span>
-              <span className="text-zinc-700 dark:text-zinc-300">
+              <span className="text-tinta">
                 {etiqueta(c.operacion)} · {etiqueta(c.tipo_recurso)}
               </span>
               {c.campos.length > 0 && (
-                <span className="[overflow-wrap:anywhere] text-xs text-zinc-500 dark:text-zinc-400">{c.campos.join(', ')}</span>
+                <span className="[overflow-wrap:anywhere] text-nota text-tinta-2">{c.campos.join(', ')}</span>
               )}
             </li>
           ))}
@@ -213,8 +203,8 @@ function Campanas({ t }: { t: TableroAds }) {
       <ul className="space-y-3">
         {t.campanas.map((c) => (
           <li key={c.campana_id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span className="font-semibold text-zinc-900 dark:text-zinc-50">{c.nombre}</span>
-            <span className="text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="font-semibold text-tinta">{c.nombre}</span>
+            <span className="text-apoyo text-tinta-2">
               {etiqueta(c.estado_principal)} · {etiqueta(c.estrategia_puja)}
               {c.estado_puja ? ` (${etiqueta(c.estado_puja)})` : ''} · {formatPrecio(c.gasto)} · CPC {pesos(c.cpc)}
             </span>
@@ -236,7 +226,7 @@ export default function SeccionResumen({ t }: { t: TableroAds }) {
     <div className="mt-6 space-y-6">
       <Kpis t={t} />
       <section aria-labelledby="titulo-alertas">
-        <h2 id="titulo-alertas" className="mb-3 text-base font-bold text-zinc-900 dark:text-zinc-50">
+        <h2 id="titulo-alertas" className="mb-3 text-titular text-tinta">
           Alertas
         </h2>
         <PanelAlertas alertas={t.alertas} />
@@ -248,7 +238,7 @@ export default function SeccionResumen({ t }: { t: TableroAds }) {
             tono="naranja"
             nombreValor="Gasto"
             formatoValor={formatPrecio}
-            formatoEje={(v) => `$${Math.round(v / 1000)}k`}
+            formatoEje={formatoEjePesos}
           />
         </Panel>
         <Panel titulo="Conversiones por día" subtitulo="Todas las acciones de Google Ads">
@@ -272,8 +262,8 @@ export default function SeccionResumen({ t }: { t: TableroAds }) {
           <Cambios t={t} />
         </div>
       </div>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        ⓘ Google ajusta las conversiones de los últimos días (el script reenvía 7 días cada mañana) y algunas son
+      <p className="text-nota text-tinta-2">
+        Google ajusta las conversiones de los últimos días (el script reenvía 7 días cada mañana) y algunas son
         modeladas. La mayoría de los pedidos se cierran por WhatsApp sin origen: el costo por conversión de Google
         exagera el costo real. Solo se compara contra el período anterior, nunca contra promedios de la industria.
       </p>

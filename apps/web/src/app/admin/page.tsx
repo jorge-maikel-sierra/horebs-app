@@ -1,28 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { IconPedidos } from '@/components/admin-iconos';
+import { IconInventario, IconPedidos, IconSeguimiento } from '@/components/admin-iconos';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import { LISTA, PAGINA } from '@/components/formulario/estilos';
 import GraficoColumnas from '@/components/informes/GraficoColumnas';
-import AccesosModulos from '@/components/panel/AccesosModulos';
 import EncabezadoPanel from '@/components/panel/EncabezadoPanel';
-import EtiquetaPanel from '@/components/panel/EtiquetaPanel';
-import { IconAlerta, IconWhatsapp } from '@/components/panel/iconos';
 import PanelCaja from '@/components/panel/PanelCaja';
-import PanelNomina, {
-  type FilaTableroNomina,
-} from '@/components/panel/PanelNomina';
-import SeccionHoy, {
-  type InformeResumen,
-} from '@/components/panel/SeccionHoy';
+import PanelNomina, { type FilaTableroNomina } from '@/components/panel/PanelNomina';
+import SeccionHoy, { type InformeResumen } from '@/components/panel/SeccionHoy';
 import SeccionPanel from '@/components/panel/SeccionPanel';
 import TarjetaAtencion from '@/components/panel/TarjetaAtencion';
 import { formatPrecio, type UnidadMedida } from '@/lib/formato';
-import {
-  etiquetaCorta,
-  etiquetaLarga,
-  formatoEjePesos,
-} from '@/lib/informes-rango';
+import { etiquetaCorta, etiquetaLarga, formatoEjePesos } from '@/lib/informes-rango';
 import type { ModuloId } from '@/lib/modulos';
 import { hoyBogota, sumarDias } from '@/lib/semana';
 import { useCarga } from '@/lib/use-carga';
@@ -57,16 +47,10 @@ type InsumoBajo = {
 type ConversacionBot = { id: string; estado: 'bot' | 'derivado' };
 
 const ESTADO_PEDIDO_LABEL: Record<string, string> = {
-  pendiente: 'pendiente',
-  confirmado: 'confirmado',
-  en_preparacion: 'en preparación',
+  pendiente: 'por confirmar',
+  confirmado: 'en espera',
+  en_preparacion: 'en cocina',
   en_camino: 'en camino',
-};
-
-const COLUMNAS_ATENCION: Record<number, string> = {
-  1: 'sm:grid-cols-1',
-  2: 'sm:grid-cols-2',
-  3: 'sm:grid-cols-3',
 };
 
 export default function AdminPage() {
@@ -134,187 +118,132 @@ export default function AdminPage() {
   const esperando = conversaciones.datos?.filter(
     (c) => c.estado === 'derivado',
   );
-  const tarjetasAtencion = [
-    ver('pedidos') && (
-      <TarjetaAtencion
-        key="pedidos"
-        icono={<IconPedidos tamano={22} />}
-        etiqueta="Pedidos activos"
-        valor={activos?.length ?? null}
-        detalle={detallePedidos}
-        href="/admin/pedidos"
-        urgente={(activos?.length ?? 0) > 0}
-        cargando={pedidos.cargando}
-      />
-    ),
-    ver('inventario') && (
-      <TarjetaAtencion
-        key="stock"
-        icono={<IconAlerta />}
-        etiqueta="Stock bajo"
-        valor={bajos?.length ?? null}
-        detalle={detalleStock}
-        href="/admin/inventario"
-        urgente={(bajos?.length ?? 0) > 0}
-        cargando={insumos.cargando}
-      />
-    ),
-    ver('seguimiento') && (
-      <TarjetaAtencion
-        key="whatsapp"
-        icono={<IconWhatsapp />}
-        etiqueta="WhatsApp esperando"
-        valor={esperando?.length ?? null}
-        detalle={
-          conversaciones.fallo
-            ? 'No se pudo cargar'
-            : 'Conversaciones derivadas a una persona'
-        }
-        href="/admin/seguimiento"
-        urgente={(esperando?.length ?? 0) > 0}
-        cargando={conversaciones.cargando}
-      />
-    ),
-  ].filter(Boolean);
-
-  // ---- Hoy ----
-  const serie7 = ventas7.datos?.serie_diaria ?? [];
   const turnoAbierto = turno.datos?.turno ?? null;
   const resumenTurno = turno.datos?.resumen;
-
-  const hayVentas = verInformes;
-  const hayDerecha = verCaja || verNomina;
-
-  const panelCaja = verCaja && (
-    <PanelCaja
-      cargando={turno.cargando}
-      fallo={turno.fallo}
-      abierto={turnoAbierto !== null}
-      montos={{
-        efectivo: resumenTurno?.total_efectivo ?? 0,
-        transferencia: resumenTurno?.total_transferencia ?? 0,
-        tarjeta: resumenTurno?.total_tarjeta ?? 0,
-      }}
-    />
-  );
-
-  const panelNomina = verNomina && (
-    <PanelNomina
-      cargando={nomina.cargando}
-      fallo={nomina.fallo}
-      filas={nomina.datos}
-    />
-  );
+  const serie7 = ventas7.datos?.serie_diaria ?? [];
+  const hayPendientes = ver('pedidos') || ver('inventario') || ver('seguimiento');
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <EncabezadoPanel rol={rol} />
+    <div className={PAGINA}>
+      <EncabezadoPanel
+        conCaja={verCaja}
+        turnoAbierto={turno.cargando || turno.fallo ? null : turnoAbierto !== null}
+      />
 
       {cargandoModulos ? (
         <CargandoSkeleton filas={4} />
       ) : (
-        <div className="mt-4 space-y-5">
-          {tarjetasAtencion.length > 0 && (
-            <section
-              aria-labelledby="panel-atencion"
-              className="animate-fade-up delay-1"
-            >
-              <EtiquetaPanel id="panel-atencion">Atención requerida</EtiquetaPanel>
-              <div
-                className={`mt-2 grid gap-2 ${COLUMNAS_ATENCION[tarjetasAtencion.length]}`}
-              >
-                {tarjetasAtencion}
-              </div>
+        <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {hayPendientes && (
+            <section aria-labelledby="panel-atencion" className="lg:row-span-2 xl:row-span-1">
+              <h2 id="panel-atencion" className="sr-only">
+                Por atender
+              </h2>
+              <ul className={LISTA}>
+                {ver('pedidos') && (
+                  <TarjetaAtencion
+                    icono={<IconPedidos tamano={22} />}
+                    etiqueta="Pedidos activos"
+                    valor={activos?.length ?? null}
+                    detalle={detallePedidos}
+                    href="/admin/pedidos"
+                    urgente
+                    cargando={pedidos.cargando}
+                  />
+                )}
+                {ver('seguimiento') && (
+                  <TarjetaAtencion
+                    icono={<IconSeguimiento tamano={22} />}
+                    etiqueta="Chats que esperan"
+                    valor={esperando?.length ?? null}
+                    detalle={
+                      conversaciones.fallo
+                        ? 'No se pudo cargar'
+                        : esperando?.length
+                          ? 'El bot los pasó a una persona'
+                          : 'Nadie espera respuesta'
+                    }
+                    href="/admin/seguimiento"
+                    urgente
+                    cargando={conversaciones.cargando}
+                  />
+                )}
+                {ver('inventario') && (
+                  <TarjetaAtencion
+                    icono={<IconInventario tamano={22} />}
+                    etiqueta="Insumos por acabarse"
+                    valor={bajos?.length ?? null}
+                    detalle={detalleStock}
+                    href="/admin/inventario"
+                    cargando={insumos.cargando}
+                  />
+                )}
+              </ul>
             </section>
           )}
 
-          {(verInformes || verCaja) && (
+          {verInformes && (
             <SeccionHoy
-              verInformes={verInformes}
-              verCaja={verCaja}
-              cargandoHoy={ventasHoy.cargando}
-              informeHoy={ventasHoy.datos}
-              informeAyer={ventasAyer.datos}
-              informe7={ventas7.datos}
-              turno={{
-                cargando: turno.cargando,
-                fallo: turno.fallo,
-                abiertoEn: turnoAbierto?.abierto_en ?? null,
-                totalVentas: resumenTurno?.total_ventas ?? 0,
+              cargando={ventasHoy.cargando}
+              hoy={ventasHoy.datos}
+              ayer={ventasAyer.datos}
+              serie={serie7.map((d) => d.total)}
+            />
+          )}
+
+          {verCaja && (
+            <PanelCaja
+              cargando={turno.cargando}
+              fallo={turno.fallo}
+              abiertoEn={turnoAbierto?.abierto_en ?? null}
+              montos={{
+                efectivo: resumenTurno?.total_efectivo ?? 0,
+                transferencia: resumenTurno?.total_transferencia ?? 0,
+                tarjeta: resumenTurno?.total_tarjeta ?? 0,
               }}
             />
           )}
 
-          {(hayVentas || hayDerecha) && (
-            <div
-              className={`animate-fade-up delay-3 grid gap-4 ${
-                hayVentas && hayDerecha ? 'lg:grid-cols-3' : ''
-              }`}
+          {verInformes && (
+            <SeccionPanel
+              titulo="Últimos 7 días"
+              subtitulo={
+                ventas7.datos
+                  ? `${formatPrecio(ventas7.datos.resumen.ventas_brutas)} en ${ventas7.datos.resumen.pedidos} pedidos`
+                  : undefined
+              }
+              enlace={{ href: '/admin/marketing/informes', texto: 'Informes' }}
+              className={verNomina ? 'lg:col-span-2' : 'lg:col-span-2 xl:col-span-3'}
             >
-              {hayVentas && (
-                <SeccionPanel
-                  titulo="Ventas de los últimos 7 días"
-                  subtitulo={
-                    ventas7.datos
-                      ? `${formatPrecio(ventas7.datos.resumen.ventas_brutas)} · ${ventas7.datos.resumen.pedidos} pedidos`
-                      : undefined
-                  }
-                  enlace={{
-                    href: '/admin/marketing/informes',
-                    texto: 'Informes completos',
-                  }}
-                  className={hayDerecha ? 'lg:col-span-2' : ''}
-                >
-                  {ventas7.cargando ? (
-                    <CargandoSkeleton filas={3} />
-                  ) : !ventas7.datos ? (
-                    <p
-                      role="alert"
-                      className="text-sm text-red-600 dark:text-red-400"
-                    >
-                      No se pudieron cargar las ventas de la semana.
-                    </p>
-                  ) : (
-                    <GraficoColumnas
-                      tono="naranja"
-                      nombreValor="Ventas"
-                      nombreDetalle="Pedidos"
-                      puntos={serie7.map((d) => ({
-                        clave: d.fecha,
-                        etiqueta: etiquetaCorta(d.fecha),
-                        etiquetaLarga: etiquetaLarga(d.fecha),
-                        valor: d.total,
-                        detalle: `${d.pedidos} pedido${d.pedidos === 1 ? '' : 's'}`,
-                        valorDetalle: String(d.pedidos),
-                      }))}
-                      formatoValor={formatPrecio}
-                      formatoEje={formatoEjePesos}
-                    />
-                  )}
-                </SeccionPanel>
+              {ventas7.cargando ? (
+                <CargandoSkeleton filas={3} />
+              ) : !ventas7.datos ? (
+                <p role="alert" className="text-apoyo text-peligro">
+                  No se pudieron cargar las ventas de la semana.
+                </p>
+              ) : (
+                <GraficoColumnas
+                  tono="naranja"
+                  nombreValor="Ventas"
+                  nombreDetalle="Pedidos"
+                  puntos={serie7.map((d) => ({
+                    clave: d.fecha,
+                    etiqueta: etiquetaCorta(d.fecha),
+                    etiquetaLarga: etiquetaLarga(d.fecha),
+                    valor: d.total,
+                    detalle: `${d.pedidos} pedido${d.pedidos === 1 ? '' : 's'}`,
+                    valorDetalle: String(d.pedidos),
+                  }))}
+                  formatoValor={formatPrecio}
+                  formatoEje={formatoEjePesos}
+                />
               )}
-              {hayDerecha && (
-                <div
-                  className={
-                    hayVentas ? 'space-y-4' : 'grid gap-4 md:grid-cols-2'
-                  }
-                >
-                  {panelCaja}
-                  {panelNomina}
-                </div>
-              )}
-            </div>
+            </SeccionPanel>
           )}
 
-          <section
-            aria-labelledby="panel-accesos"
-            className="animate-fade-up delay-4"
-          >
-            <EtiquetaPanel id="panel-accesos">Ir a</EtiquetaPanel>
-            <div className="mt-3">
-              <AccesosModulos rol={rol} />
-            </div>
-          </section>
+          {verNomina && (
+            <PanelNomina cargando={nomina.cargando} fallo={nomina.fallo} filas={nomina.datos} />
+          )}
         </div>
       )}
     </div>

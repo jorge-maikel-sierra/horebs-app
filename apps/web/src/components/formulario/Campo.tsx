@@ -10,10 +10,10 @@ export function Contador({
   const excedido = actual > limite;
   return (
     <span
-      className={`text-xs tabular-nums ${
+      className={`text-nota tabular-nums ${
         excedido
-          ? 'font-semibold text-amber-700 dark:text-amber-400'
-          : 'text-zinc-500 dark:text-zinc-400'
+          ? 'font-semibold text-aviso'
+          : 'text-tinta-2'
       }`}
     >
       {actual}/{limite}
@@ -47,7 +47,7 @@ export default function Campo({
       <div className="flex items-baseline justify-between gap-3">
         <label
           htmlFor={id}
-          className="text-sm font-semibold text-zinc-800 dark:text-zinc-200"
+          className="text-nota text-tinta"
         >
           {etiqueta}
         </label>
@@ -57,7 +57,7 @@ export default function Campo({
       {ayuda && (
         <p
           id={`${id}-ayuda`}
-          className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400"
+          className="mt-1.5 text-nota text-tinta-2"
         >
           {ayuda}
         </p>
@@ -65,7 +65,7 @@ export default function Campo({
       {error && (
         <p
           id={`${id}-error`}
-          className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+          className="mt-1.5 text-nota font-medium text-peligro"
         >
           {error}
         </p>

@@ -5,6 +5,16 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatPrecio } from '@/lib/formato';
 import type { TurnoDto } from '@/lib/pos/turno';
+import CargandoSkeleton from '@/components/CargandoSkeleton';
+import {
+  BOTON_PRINCIPAL,
+  BOTON_SECUNDARIO,
+  CAMPO,
+  LISTA,
+  PAGINA,
+  TARJETA,
+} from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import ModalBase from '@/components/ModalBase';
 import type { PedidoAdmin } from '@/components/pedidos/tipos';
 
@@ -27,72 +37,81 @@ type PagoTurno = { id: string; metodo: string; total: number; hora: string };
 type Actual = { turno: TurnoDto | null; resumen: Resumen | null; monto_esperado_efectivo?: number | null; dias_abierto?: number };
 type Cierre = { resumen: Resumen; monto_esperado_efectivo: number; diferencia_caja: number | null };
 
-const CAMPO = 'min-h-12 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-fondo)] px-3 text-base';
-const BOTON = 'min-h-12 rounded-xl bg-[color:var(--pos-primario)] px-6 font-bold text-white disabled:bg-[color:var(--pos-desactivado)]';
-
-function Fila({ etiqueta, valor }: { etiqueta: string; valor: number }) {
-  return (
-    <div className="flex justify-between border-b border-[color:var(--pos-borde)] py-2 text-sm">
-      <dt className="text-[color:var(--pos-secundario)]">{etiqueta}</dt>
-      <dd className="font-semibold tabular-nums">{formatPrecio(valor)}</dd>
-    </div>
-  );
-}
-
-function ResumenVentas({ r }: { r: Resumen }) {
-  return (
-    <dl>
-      <Fila etiqueta={`Ventas (${r.cantidad_ventas})`} valor={r.total_ventas} />
-      <Fila etiqueta="Efectivo" valor={r.total_efectivo} />
-      <Fila etiqueta="Transferencia" valor={r.total_transferencia} />
-      <Fila etiqueta="Tarjeta" valor={r.total_tarjeta} />
-    </dl>
-  );
-}
-
 const hora = (iso: string) =>
   new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bogota' }).format(new Date(iso));
 
-function Tarjeta({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
+const METODO: Record<string, string> = {
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+  tarjeta: 'Tarjeta',
+};
+
+/** Una cifra grande y las partes que la explican. */
+function Cuenta({
+  titulo,
+  valor,
+  nota,
+  partes,
+}: {
+  titulo: string;
+  valor: number;
+  nota?: string;
+  partes: [string, number][];
+}) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-      <p className="text-sm text-[color:var(--pos-secundario)]">{titulo}</p>
-      <p className="mt-2 truncate text-2xl font-extrabold tabular-nums">{valor}</p>
-      <p className="mt-1 min-h-4 text-xs text-[color:var(--pos-secundario)]">{nota}</p>
-    </div>
+    <section className={TARJETA}>
+      <h2 className="text-apoyo text-tinta-2">{titulo}</h2>
+      <p className="text-titulo-grande tabular-nums">{formatPrecio(valor)}</p>
+      {nota && <p className="text-nota text-tinta-2">{nota}</p>}
+      <dl className="mt-4 space-y-2 border-t border-linea pt-4">
+        {partes.map(([etiqueta, v]) => (
+          <div key={etiqueta} className="flex justify-between gap-3 text-apoyo">
+            <dt className="text-tinta-2">{etiqueta}</dt>
+            <dd className="font-semibold tabular-nums">{formatPrecio(v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
-function Tabla({ titulo, columnas, filas }: { titulo: string; columnas: string[]; filas: string[][] }) {
+const partesVentas = (r: Resumen): [string, number][] => [
+  ['Efectivo', r.total_efectivo],
+  ['Transferencia', r.total_transferencia],
+  ['Tarjeta', r.total_tarjeta],
+];
+
+type FilaLista = { clave: string; texto: string; nota: string; valor: string; tono?: string };
+
+function Lista({ titulo, vacio, filas }: { titulo: string; vacio: string; filas: FilaLista[] }) {
   return (
-    <section className="rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-      <h3 className="text-lg font-bold">{titulo}</h3>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[28rem] text-left text-sm">
-          <thead>
-            <tr className="border-b border-[color:var(--pos-borde)] text-[color:var(--pos-secundario)]">
-              {columnas.map((c) => (
-                <th key={c} className="py-2 pr-3 font-semibold">{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.length === 0 ? (
-              <tr><td colSpan={columnas.length} className="py-3 text-[color:var(--pos-secundario)]">No hay registros.</td></tr>
-            ) : (
-              filas.map((f, i) => (
-                <tr key={i} className="border-b border-[color:var(--pos-borde)] last:border-0">
-                  {f.map((c, j) => (
-                    <td key={j} className="py-2 pr-3 tabular-nums">{c}</td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+    <section className="min-w-0">
+      <h2 className="mb-2 text-titular">{titulo}</h2>
+      {filas.length === 0 ? (
+        <p className={`${TARJETA} text-apoyo text-tinta-2`}>{vacio}</p>
+      ) : (
+        <ul className={LISTA}>
+          {filas.map((f) => (
+            <li key={f.clave} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="block text-apoyo">{f.texto}</span>
+                <span className="block text-nota text-tinta-2 tabular-nums">{f.nota}</span>
+              </span>
+              <span className={`shrink-0 text-titular tabular-nums ${f.tono ?? ''}`}>{f.valor}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
+}
+
+function diferencia(d: number | null): { valor: string; tono?: string } {
+  if (d === null) return { valor: 'Sin contar' };
+  if (d === 0) return { valor: 'Cuadró', tono: 'text-exito' };
+  return d < 0
+    ? { valor: `Faltó ${formatPrecio(-d)}`, tono: 'text-peligro' }
+    : { valor: `Sobró ${formatPrecio(d)}`, tono: 'text-aviso' };
 }
 
 function Contenido() {
@@ -173,61 +192,101 @@ function Contenido() {
   }
 
   const turno = actual?.turno ?? null;
+  const historial = (
+    <Lista
+      titulo="Cierres anteriores"
+      vacio="Todavía no hay cierres."
+      filas={cierres.map((c) => ({
+        clave: c.id,
+        texto: hora(c.cerrado_en),
+        nota:
+          c.monto_final_contado === null
+            ? `Esperado ${formatPrecio(c.monto_esperado_efectivo)}`
+            : `Contado ${formatPrecio(c.monto_final_contado)} de ${formatPrecio(c.monto_esperado_efectivo)}`,
+        ...diferencia(c.diferencia_caja),
+      }))}
+    />
+  );
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">Caja y arqueo</h2>
-          <p className="text-sm text-[color:var(--pos-secundario)]">Control de efectivo y pagos del turno</p>
-        </div>
-        {turno && (
-          <button type="button" onClick={() => { setError(null); setCerrando(true); }} className={BOTON}>Cerrar caja</button>
-        )}
-      </div>
-      {error && !cerrando && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
+    <div className={PAGINA}>
+      <EncabezadoPagina
+        titulo="Caja y cierre"
+        detalle={
+          turno
+            ? `Abierta desde ${hora(turno.abierto_en)}`
+            : actual
+              ? 'La caja está cerrada'
+              : undefined
+        }
+        accion={
+          turno ? (
+            <button type="button" onClick={() => { setError(null); setCerrando(true); }} className={BOTON_PRINCIPAL}>
+              Cerrar caja
+            </button>
+          ) : undefined
+        }
+      />
+      {error && !cerrando && (
+        <p role="alert" className="mt-4 rounded-control bg-peligro-suave p-3 text-apoyo text-peligro">{error}</p>
+      )}
 
+      <div className="mt-5 space-y-8">
       {cierre && (
-        <section className="rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-          <h3 className="mb-2 font-bold">Caja cerrada</h3>
-          <ResumenVentas r={cierre.resumen} />
-          <p className="mt-3 text-sm">Efectivo esperado en caja: <b>{formatPrecio(cierre.monto_esperado_efectivo)}</b></p>
-          {cierre.diferencia_caja !== null && (
-            <p className="text-sm">Diferencia contra lo contado: <b>{formatPrecio(cierre.diferencia_caja)}</b></p>
-          )}
-        </section>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Cuenta
+            titulo="Vendido en el turno que cerraste"
+            valor={cierre.resumen.total_ventas}
+            nota={`${cierre.resumen.cantidad_ventas} ventas`}
+            partes={partesVentas(cierre.resumen)}
+          />
+          <section className={TARJETA}>
+            <h2 className="text-apoyo text-tinta-2">Arqueo</h2>
+            <p className={`text-titulo-grande ${diferencia(cierre.diferencia_caja).tono ?? ''}`}>
+              {diferencia(cierre.diferencia_caja).valor}
+            </p>
+            <p className="text-nota text-tinta-2">
+              Debía haber {formatPrecio(cierre.monto_esperado_efectivo)} en efectivo
+            </p>
+          </section>
+        </div>
       )}
 
       {!actual ? (
-        <p className="text-sm text-[color:var(--pos-secundario)]">Cargando…</p>
+        error ? null : <CargandoSkeleton filas={3} />
       ) : turno ? (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Tarjeta titulo="Base inicial" valor={formatPrecio(turno.monto_inicial)} nota={`Apertura ${hora(turno.abierto_en)}`} />
-            <Tarjeta titulo="Pagos registrados" valor={formatPrecio(actual.resumen?.total_ventas ?? 0)} nota={`${actual.resumen?.cantidad_ventas ?? 0} ventas`} />
-            <Tarjeta titulo="Efectivo esperado" valor={formatPrecio(actual.monto_esperado_efectivo ?? turno.monto_inicial)} nota="Incluye movimientos" />
-            <Tarjeta titulo="Movimientos de caja" valor={formatPrecio(-(actual.resumen?.pago_domiciliarios ?? 0))} nota="Pago a domiciliarios" />
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Cuenta
+              titulo="Efectivo que debe haber"
+              valor={actual.monto_esperado_efectivo ?? turno.monto_inicial}
+              partes={[
+                ['Base inicial', turno.monto_inicial],
+                ['Ventas en efectivo', actual.resumen?.total_efectivo ?? 0],
+                ['Pago a domiciliarios', -(actual.resumen?.pago_domiciliarios ?? 0)],
+              ]}
+            />
+            {actual.resumen && (
+              <Cuenta
+                titulo="Vendido en el turno"
+                valor={actual.resumen.total_ventas}
+                nota={`${actual.resumen.cantidad_ventas} ventas`}
+                partes={partesVentas(actual.resumen)}
+              />
+            )}
           </div>
-          {actual.resumen && (
-            <section className="rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-              <h3 className="mb-1 text-lg font-bold">Ventas por método</h3>
-              <ResumenVentas r={actual.resumen} />
-            </section>
-          )}
-          <Tabla
-            titulo="Movimientos"
-            columnas={['Concepto', 'Tipo', 'Valor', 'Hora']}
-            filas={(actual.resumen?.pago_domiciliarios ?? 0) > 0 ? [['Pago a domiciliarios', 'Egreso', formatPrecio(-(actual.resumen?.pago_domiciliarios ?? 0)), 'Automático']] : []}
-          />
-          <Tabla
-            titulo="Pagos del turno"
-            columnas={['Pedido', 'Método', 'Valor', 'Hora']}
-            filas={pagos.map((p) => [`#${p.id}`, p.metodo, formatPrecio(p.total), hora(p.hora)])}
-          />
-          <Tabla
-            titulo="Cierres de caja"
-            columnas={['Fecha', 'Contado', 'Esperado', 'Diferencia']}
-            filas={cierres.map((c) => [hora(c.cerrado_en), c.monto_final_contado === null ? '—' : formatPrecio(c.monto_final_contado), formatPrecio(c.monto_esperado_efectivo), c.diferencia_caja === null ? '—' : formatPrecio(c.diferencia_caja)])}
-          />
+          <div className="grid items-start gap-x-4 gap-y-8 lg:grid-cols-2">
+            <Lista
+              titulo="Pagos del turno"
+              vacio="Todavía no hay pagos en este turno."
+              filas={pagos.map((p) => ({
+                clave: p.id,
+                texto: METODO[p.metodo] ?? p.metodo,
+                nota: `${hora(p.hora)} · #${p.id}`,
+                valor: formatPrecio(p.total),
+              }))}
+            />
+            {historial}
+          </div>
           {cerrando && (
             <ModalBase
               titulo="Cerrar caja"
@@ -238,32 +297,36 @@ function Contenido() {
               onCerrar={() => setCerrando(false)}
               pie={
                 <div className="flex justify-end gap-2">
-                  <button type="button" disabled={ocupado} onClick={() => setCerrando(false)} className="min-h-12 rounded-xl border border-[color:var(--pos-borde)] px-5 font-semibold">Cancelar</button>
-                  <button type="submit" form="form-cerrar-caja" disabled={ocupado} className={BOTON}>{ocupado ? 'Cerrando…' : 'Confirmar cierre'}</button>
+                  <button type="button" disabled={ocupado} onClick={() => setCerrando(false)} className={BOTON_SECUNDARIO}>Cancelar</button>
+                  <button type="submit" form="form-cerrar-caja" disabled={ocupado} className={BOTON_PRINCIPAL}>{ocupado ? 'Cerrando…' : 'Confirmar cierre'}</button>
                 </div>
               }
             >
               <form id="form-cerrar-caja" onSubmit={cerrar} className="space-y-3">
-                <label className="block text-sm font-semibold">Efectivo contado (opcional)
-                  <input className={`${CAMPO} mt-1`} inputMode="numeric" value={contado} onChange={(e) => setContado(e.target.value.replace(/\D/g, ''))} />
+                <label className="block text-nota">Efectivo contado (opcional)
+                  <input className={`mt-1.5 ${CAMPO}`} inputMode="numeric" value={contado} onChange={(e) => setContado(e.target.value.replace(/\D/g, ''))} />
                 </label>
-                <label className="block text-sm font-semibold">Notas del cierre
-                  <textarea className={`${CAMPO} mt-1 py-2`} rows={2} maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} />
+                <label className="block text-nota">Notas del cierre
+                  <textarea className={`mt-1.5 ${CAMPO} py-2`} rows={2} maxLength={500} value={notas} onChange={(e) => setNotas(e.target.value)} />
                 </label>
-                {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
+                {error && <p role="alert" className="rounded-control bg-peligro-suave p-3 text-apoyo text-peligro">{error}</p>}
               </form>
             </ModalBase>
           )}
         </>
       ) : (
-        <form onSubmit={abrir} className="space-y-3 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-          <p className="text-sm text-[color:var(--pos-secundario)]">La caja está cerrada. Ábrela con la base en efectivo para vender.</p>
-          <label className="block text-sm font-semibold">Base inicial
-            <input className={`${CAMPO} mt-1`} inputMode="numeric" value={base} onChange={(e) => setBase(e.target.value.replace(/\D/g, ''))} />
+        <>
+        <form onSubmit={abrir} className={`${TARJETA} max-w-md space-y-4`}>
+          <p className="text-apoyo">Cuenta el efectivo que hay al empezar y abre la caja para vender.</p>
+          <label className="block text-nota">Base inicial
+            <input className={`mt-1.5 ${CAMPO}`} inputMode="numeric" value={base} onChange={(e) => setBase(e.target.value.replace(/\D/g, ''))} />
           </label>
-          <button type="submit" disabled={ocupado} className={BOTON}>{ocupado ? 'Abriendo…' : 'Abrir caja'}</button>
+          <button type="submit" disabled={ocupado} className={BOTON_PRINCIPAL}>{ocupado ? 'Abriendo…' : 'Abrir caja'}</button>
         </form>
+        {historial}
+        </>
       )}
+      </div>
     </div>
   );
 }

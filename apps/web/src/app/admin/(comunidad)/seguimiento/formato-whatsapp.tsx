@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ANILLO } from './estilos';
 
 const ENLACE = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]*_~])/g;
 /** *negrita*, _cursiva_ y ~tachado~, como los escribe WhatsApp. */
@@ -44,12 +43,12 @@ function TarjetaEnlace({ url }: { url: URL }) {
       href={url.href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`mb-1.5 block rounded-xl border-l-4 border-brand-orange bg-black/5 px-3 py-2 dark:bg-white/10 ${ANILLO}`}
+      className="mb-1.5 block rounded-control bg-velo/10 px-3 py-2"
     >
-      <span className="block text-sm font-semibold">
-        {esCatalogo ? 'Catálogo · Pizzería Horebs 🍕' : 'Pizzería Horebs 🍕'}
+      <span className="block text-apoyo font-semibold">
+        {esCatalogo ? 'Catálogo · Pizzería Horebs' : 'Pizzería Horebs'}
       </span>
-      <span className="block truncate text-xs opacity-80">
+      <span className="block truncate text-nota opacity-80">
         {url.hostname}
         {url.pathname === '/' ? '' : url.pathname}
       </span>
@@ -64,7 +63,7 @@ export function TextoWhatsapp({ texto }: { texto: string }) {
   return (
     <>
       {propio && <TarjetaEnlace url={propio} />}
-      <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
+      <p className="text-apoyo leading-relaxed break-words whitespace-pre-wrap">
         {trozos.map((trozo, i) =>
           i % 2 === 1 ? (
             <a
@@ -72,7 +71,7 @@ export function TextoWhatsapp({ texto }: { texto: string }) {
               href={trozo}
               target="_blank"
               rel="noopener noreferrer"
-              className={`break-all underline underline-offset-2 ${ANILLO}`}
+              className="break-all underline underline-offset-2"
             >
               {trozo}
             </a>

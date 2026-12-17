@@ -1,4 +1,5 @@
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import { formatHora } from '@/lib/formato';
 import CajaTurno, { type MontosCaja } from './CajaTurno';
 import SeccionPanel from './SeccionPanel';
 
@@ -6,30 +7,29 @@ import SeccionPanel from './SeccionPanel';
 export default function PanelCaja({
   cargando,
   fallo,
-  abierto,
+  abiertoEn,
   montos,
 }: {
   cargando: boolean;
   fallo: boolean;
-  abierto: boolean;
+  abiertoEn: string | null;
   montos: MontosCaja;
 }) {
   return (
     <SeccionPanel
       titulo="Caja del turno"
-      subtitulo="Reparto por método de pago"
-      enlace={{ href: '/admin/pos', texto: 'Punto de venta' }}
+      subtitulo={abiertoEn ? `Abierta desde las ${formatHora(abiertoEn)}` : undefined}
+      enlace={{ href: '/admin/pos/caja', texto: 'Caja y cierre' }}
     >
       {cargando ? (
         <CargandoSkeleton filas={2} />
       ) : fallo ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-apoyo text-peligro">
           No se pudo cargar el turno.
         </p>
-      ) : !abierto ? (
-        <p className="rounded-xl bg-zinc-100 px-3 py-3 text-sm text-zinc-600 dark:bg-zinc-800/70 dark:text-zinc-300">
-          No hay un turno abierto. Al abrirlo desde el punto de venta verás aquí
-          cómo se reparte lo cobrado.
+      ) : !abiertoEn ? (
+        <p className="text-apoyo text-tinta-2">
+          La caja está cerrada. Al abrirla verás aquí lo cobrado por método de pago.
         </p>
       ) : (
         <CajaTurno montos={montos} />

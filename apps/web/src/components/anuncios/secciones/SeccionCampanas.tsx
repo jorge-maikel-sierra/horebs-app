@@ -95,15 +95,15 @@ function Tarjeta({ c }: { c: Campana }) {
   const principales = COLUMNAS.filter((col) => CLAVE_TARJETA.includes(col.clave));
   const resto = COLUMNAS.filter((col) => !CLAVE_TARJETA.includes(col.clave));
   return (
-    <li className="vidrio rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
-      <p className="font-semibold text-zinc-900 dark:text-zinc-50">{c.nombre}</p>
+    <li className="bg-superficie rounded-tarjeta p-4">
+      <p className="font-semibold text-tinta">{c.nombre}</p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         {principales.map((col) => (
           <div key={col.clave} className="flex flex-col-reverse">
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{col.etiqueta}</dt>
+            <dt className="text-nota text-tinta-2">{col.etiqueta}</dt>
             <dd
-              className={`font-extrabold tabular-nums ${
-                col.clave === 'roas' ? 'text-xl text-accent-ink' : 'text-lg text-zinc-900 dark:text-zinc-50'
+              className={`font-semibold tabular-nums ${
+                col.clave === 'roas' ? 'text-xl text-acento-tinta' : 'text-lg text-tinta'
               }`}
             >
               {col.texto(c)}
@@ -111,8 +111,8 @@ function Tarjeta({ c }: { c: Campana }) {
           </div>
         ))}
       </dl>
-      <details className="group mt-3 border-t border-zinc-100 pt-2 dark:border-zinc-800">
-        <summary className="flex h-10 cursor-pointer list-none items-center justify-between text-sm font-semibold text-zinc-600 dark:text-zinc-300 [&::-webkit-details-marker]:hidden">
+      <details className="group mt-3 border-t border-linea pt-2">
+        <summary className="flex h-11 cursor-pointer list-none items-center justify-between text-apoyo font-semibold text-tinta-2 [&::-webkit-details-marker]:hidden">
           Ver detalle
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180">
             <path d="m6 9 6 6 6-6" />
@@ -121,8 +121,8 @@ function Tarjeta({ c }: { c: Campana }) {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 pb-1">
           {resto.map((col) => (
             <div key={col.clave} className="flex flex-col-reverse">
-              <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">{col.etiqueta}</dt>
-              <dd className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">{col.texto(c)}</dd>
+              <dt className="text-nota text-tinta-2">{col.etiqueta}</dt>
+              <dd className="text-apoyo font-semibold text-tinta tabular-nums">{col.texto(c)}</dd>
             </div>
           ))}
         </dl>
@@ -149,11 +149,11 @@ function Tabla({ filas, orden, onOrden }: { filas: Campana[]; orden: Orden; onOr
     clientes_nuevos: String(total((c) => c.clientes_nuevos)),
   };
   return (
-    <div className="overflow-x-auto vidrio rounded-2xl border border-zinc-200 dark:border-zinc-800">
-      <table className="w-full min-w-[64rem] border-collapse text-sm">
+    <div className="overflow-x-auto bg-superficie rounded-tarjeta">
+      <table className="w-full min-w-[64rem] border-collapse text-apoyo">
         <thead>
-          <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-            <th scope="col" className="sticky left-0 z-10 bg-zinc-50 px-4 py-2 text-left font-semibold dark:bg-zinc-900">
+          <tr className="border-b border-linea bg-fondo text-nota text-tinta-2">
+            <th scope="col" className="sticky left-0 z-10 bg-fondo px-4 py-2 text-left font-semibold">
               Campaña
             </th>
             {COLUMNAS.map((col) => {
@@ -168,8 +168,8 @@ function Tabla({ filas, orden, onOrden }: { filas: Campana[]; orden: Orden; onOr
                   <button
                     type="button"
                     onClick={() => onOrden(col.clave)}
-                    className={`inline-flex min-h-9 items-center justify-end gap-1 rounded-md px-2 text-right leading-tight transition-colors hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-brand-orange/60 focus-visible:outline-none dark:hover:text-zinc-100 ${
-                      activa ? 'text-zinc-900 dark:text-zinc-50' : ''
+                    className={`inline-flex min-h-11 items-center justify-end gap-1 rounded-md px-2 text-right leading-tight transition-colors hover:text-tinta ${
+                      activa ? 'text-tinta' : ''
                     }`}
                   >
                     {activa && <Flecha asc={orden.asc} />}
@@ -182,10 +182,10 @@ function Tabla({ filas, orden, onOrden }: { filas: Campana[]; orden: Orden; onOr
         </thead>
         <tbody>
           {filas.map((c) => (
-            <tr key={c.campana_id} className="group border-b border-zinc-100 last:border-0 dark:border-zinc-800/70">
+            <tr key={c.campana_id} className="group border-b border-linea last:border-0">
               <th
                 scope="row"
-                className="sticky left-0 z-10 bg-white px-4 py-3 text-left font-semibold text-zinc-900 shadow-[1px_0_0_var(--color-zinc-200)] transition-colors group-hover:bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-50 dark:shadow-[1px_0_0_var(--color-zinc-800)] dark:group-hover:bg-zinc-900"
+                className="sticky left-0 z-10 bg-superficie px-4 py-3 text-left font-semibold text-tinta shadow-[1px_0_0_var(--linea)] transition-colors group-hover:bg-relleno"
                 title={c.nombre}
               >
                 {/* truncate en un div: una celda de tabla ignora max-width y se desborda. */}
@@ -194,10 +194,10 @@ function Tabla({ filas, orden, onOrden }: { filas: Campana[]; orden: Orden; onOr
               {COLUMNAS.map((col) => (
                 <td
                   key={col.clave}
-                  className={`px-3 py-3 text-right tabular-nums transition-colors group-hover:bg-zinc-50 dark:group-hover:bg-zinc-900 ${
+                  className={`px-3 py-3 text-right tabular-nums transition-colors group-hover:bg-relleno ${
                     orden.clave === col.clave
-                      ? 'font-bold text-zinc-900 dark:text-zinc-50'
-                      : 'text-zinc-700 dark:text-zinc-300'
+                      ? 'font-semibold text-tinta'
+                      : 'text-tinta'
                   }`}
                 >
                   {col.texto(c)}
@@ -208,12 +208,12 @@ function Tabla({ filas, orden, onOrden }: { filas: Campana[]; orden: Orden; onOr
         </tbody>
         {filas.length > 1 && (
           <tfoot>
-            <tr className="border-t border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50">
-              <th scope="row" className="sticky left-0 z-10 bg-zinc-50 px-4 py-2.5 text-left font-semibold dark:bg-zinc-900">
+            <tr className="border-t border-linea bg-fondo text-tinta">
+              <th scope="row" className="sticky left-0 z-10 bg-fondo px-4 py-2.5 text-left font-semibold">
                 Total
               </th>
               {COLUMNAS.map((col) => (
-                <td key={col.clave} className="px-3 py-2.5 text-right font-bold tabular-nums">
+                <td key={col.clave} className="px-3 py-2.5 text-right font-semibold tabular-nums">
                   {totales[col.clave] ?? ''}
                 </td>
               ))}
@@ -238,9 +238,9 @@ export default function SeccionCampanas({ campanas }: { campanas: Campana[] }) {
 
   if (campanas.length === 0) {
     return (
-      <div className="mt-5 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700">
-        <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Sin campañas con gasto en este rango</p>
-        <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="mt-5 rounded-tarjeta bg-superficie p-10 text-center">
+        <p className="text-titular text-tinta">Sin campañas con gasto en este rango</p>
+        <p className="mx-auto mt-2 max-w-md text-apoyo text-tinta-2">
           Sincroniza con Meta para traer el gasto de cada campaña.
         </p>
       </div>
@@ -249,9 +249,9 @@ export default function SeccionCampanas({ campanas }: { campanas: Campana[] }) {
 
   return (
     <div className="mt-5">
-      <div className="mb-3 flex items-center justify-between gap-3 @3xl:hidden">
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{campanas.length} campañas</p>
-        <div role="radiogroup" aria-label="Ordenar campañas por" className="flex rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800/70">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 @3xl:hidden">
+        <p className="text-apoyo text-tinta-2">{campanas.length} campañas</p>
+        <div role="radiogroup" aria-label="Ordenar campañas por" className="flex rounded-full bg-relleno p-1">
           {COLUMNAS.filter((c) => ORDEN_TELEFONO.includes(c.clave)).map((col) => {
             const { clave } = col;
             const sel = orden.clave === clave;
@@ -262,10 +262,10 @@ export default function SeccionCampanas({ campanas }: { campanas: Campana[] }) {
                 role="radio"
                 aria-checked={sel}
                 onClick={() => setOrden({ clave, asc: false })}
-                className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors ${
+                className={`h-10 rounded-full px-4 text-apoyo whitespace-nowrap transition-colors ${
                   sel
-                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
-                    : 'text-zinc-500 dark:text-zinc-400'
+                    ? 'bg-pastilla font-semibold text-tinta shadow-(--sombra-pastilla)'
+                    : 'text-tinta-2 hover:text-tinta'
                 }`}
               >
                 {col.etiqueta}
@@ -285,7 +285,7 @@ export default function SeccionCampanas({ campanas }: { campanas: Campana[] }) {
         <Tabla filas={filas} orden={orden} onOrden={cambiarOrden} />
       </div>
 
-      <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="mt-3 text-nota text-tinta-2">
         El retorno de cada campaña solo cuenta los pedidos que se le pudieron atribuir. La utilidad sale de los
         costos cargados en Costos y margen.
       </p>

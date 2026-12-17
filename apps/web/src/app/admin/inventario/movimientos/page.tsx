@@ -31,11 +31,11 @@ const TIPO_LABEL: Record<TipoMovimiento, string> = {
 };
 
 const TIPO_COLOR: Record<TipoMovimiento, string> = {
-  compra: 'bg-[color:var(--success-100)] text-[color:var(--success-800)] dark:bg-[color:var(--success-900)] dark:text-[color:var(--success-200)]',
-  venta: 'bg-[color:var(--pos-skeleton)] text-[color:var(--pos-secundario)]',
-  ajuste: 'bg-[color:var(--pos-suave)] text-[color:var(--accent-ink)]',
-  reversion: 'bg-[color:var(--pos-aviso-suave)] text-[color:var(--pos-aviso)]',
-  merma: 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]',
+  compra: 'bg-exito-suave text-exito',
+  venta: 'bg-relleno text-tinta-2',
+  ajuste: 'bg-acento-suave text-acento-tinta',
+  reversion: 'bg-aviso-suave text-aviso',
+  merma: 'bg-peligro-suave text-peligro',
 };
 
 const ZONA = 'America/Bogota';
@@ -143,7 +143,7 @@ export default function InventarioMovimientosPage() {
       </div>
 
       {cargando && <CargandoSkeleton />}
-      {error && <p role="alert" className="mt-6 text-sm text-[color:var(--pos-error)]">{error}</p>}
+      {error && <p role="alert" className="mt-6 text-apoyo text-peligro">{error}</p>}
       {!cargando && !error && dias.length === 0 && (
         <EstadoVacio>
           {busqueda || filtroTipo
@@ -155,15 +155,15 @@ export default function InventarioMovimientosPage() {
       {!cargando &&
         dias.map(([dia, filas]) => (
           <section key={dia} className="mt-5" aria-label={tituloDia(dia, hoy, ayer)}>
-            <h2 className="mb-2 px-1 text-sm font-bold text-[color:var(--pos-secundario)] first-letter:uppercase">
+            <h2 className="mb-2 px-1 text-apoyo font-semibold text-tinta-2">
               {tituloDia(dia, hoy, ayer)}
             </h2>
             <ul className={LISTA}>
               {filas.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{m.insumo_nombre}</p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[color:var(--pos-secundario)]">
+                    <p className="truncate font-semibold">{m.insumo_nombre}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-nota text-tinta-2">
                       <span className={`rounded-full px-2 py-0.5 font-semibold ${TIPO_COLOR[m.tipo]}`}>
                         {TIPO_LABEL[m.tipo]}
                       </span>
@@ -172,10 +172,10 @@ export default function InventarioMovimientosPage() {
                     </p>
                   </div>
                   <p
-                    className={`shrink-0 text-base font-bold tabular-nums ${
+                    className={`shrink-0 text-titular tabular-nums ${
                       m.cantidad_g >= 0
-                        ? 'text-[color:var(--success-700)] dark:text-[color:var(--success-400)]'
-                        : 'text-[color:var(--pos-error)]'
+                        ? 'text-exito'
+                        : 'text-peligro'
                     }`}
                   >
                     {m.cantidad_g >= 0 ? '+' : ''}

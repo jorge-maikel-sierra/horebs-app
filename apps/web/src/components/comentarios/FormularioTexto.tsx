@@ -30,7 +30,7 @@ export default function FormularioTexto({ etiqueta, boton, onEnviar, onCancelar 
   return (
     <div className="mt-2">
       <label className="block">
-        <span className="text-xs font-semibold tracking-wide text-zinc-600 uppercase dark:text-zinc-400">
+        <span className="text-nota">
           {etiqueta}
         </span>
         <textarea
@@ -38,7 +38,7 @@ export default function FormularioTexto({ etiqueta, boton, onEnviar, onCancelar 
           onChange={(e) => setTexto(e.target.value)}
           rows={2}
           maxLength={MAX_COMENTARIO}
-          className={`mt-1 ${CAJA_TEXTO}`}
+          className={`mt-1.5 ${CAJA_TEXTO}`}
         />
       </label>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -57,7 +57,7 @@ export default function FormularioTexto({ etiqueta, boton, onEnviar, onCancelar 
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-2 text-nota text-peligro">
           {error}
         </p>
       )}

@@ -8,6 +8,17 @@ import { formatPrecio } from '@/lib/formato';
 import { formatearFechaCorta } from '@/lib/semana';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import ModalBase from '@/components/ModalBase';
+import {
+  BOTON_PELIGRO,
+  BOTON_PRINCIPAL,
+  BOTON_SECUNDARIO,
+  BOTON_TEXTO,
+  LISTA,
+  PAGINA,
+  claseCampo,
+} from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
+import Icono from '@/components/tienda/Icono';
 import { leerErrorApi } from '@/lib/error-api';
 
 type Empleado = {
@@ -78,80 +89,95 @@ function CamposPersonalYPago({
   return (
     <>
       <div className="col-span-full">
-        <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
+        <p className="text-titular">
           Datos personales
         </p>
       </div>
       <div>
-        <label className="block text-sm font-medium">Nombre</label>
+        <label className="block text-nota">
+        Nombre
         <input
           required
           value={form.nombre}
           onChange={(e) => onChange({ ...form, nombre: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Apellido</label>
+        <label className="block text-nota">
+        Apellido
         <input
           value={form.apellido}
           onChange={(e) => onChange({ ...form, apellido: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Cédula</label>
+        <label className="block text-nota">
+        Cédula
         <input
           value={form.cedula}
           onChange={(e) => onChange({ ...form, cedula: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Teléfono</label>
+        <label className="block text-nota">
+        Teléfono
         <input
           type="tel"
           value={form.telefono}
           onChange={(e) => onChange({ ...form, telefono: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Correo electrónico</label>
+        <label className="block text-nota">
+        Correo electrónico
         <input
           type="email"
           value={form.correo}
           onChange={(e) => onChange({ ...form, correo: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Cargo</label>
+        <label className="block text-nota">
+        Cargo
         <input
           value={form.cargo}
           onChange={(e) => onChange({ ...form, cargo: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
 
       <div className="col-span-full mt-2">
-        <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
+        <p className="text-titular">
           Datos de pago
         </p>
       </div>
       <div>
-        <label className="block text-sm font-medium">Monto semanal</label>
+        <label className="block text-nota">
+        Monto semanal
         <input
           required
           type="number"
           min="1"
           value={form.monto_semanal}
           onChange={(e) => onChange({ ...form, monto_semanal: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Días esperados por semana</label>
+        <label className="block text-nota">
+        Días esperados por semana
         <input
           required
           type="number"
@@ -159,15 +185,17 @@ function CamposPersonalYPago({
           max="7"
           value={form.dias_esperados_semana}
           onChange={(e) => onChange({ ...form, dias_esperados_semana: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         />
+        </label>
       </div>
       <div>
-        <label className="block text-sm font-medium">Cuenta del sistema</label>
+        <label className="block text-nota">
+        Cuenta del sistema
         <select
           value={form.usuario_id}
           onChange={(e) => onChange({ ...form, usuario_id: e.target.value })}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className={claseCampo(false)}
         >
           <option value="">Sin cuenta (no inicia sesión)</option>
           {usuariosVinculables.map((u) => (
@@ -176,6 +204,7 @@ function CamposPersonalYPago({
             </option>
           ))}
         </select>
+        </label>
       </div>
     </>
   );
@@ -195,17 +224,17 @@ function ModalHistorial({ emp, onCerrar }: { emp: Empleado; onCerrar: () => void
   return (
     <ModalBase titulo="Historial de pagos" subtitulo={nombreCompleto(emp)} ancho="sm" onCerrar={onCerrar}>
       {semanas === null ? (
-        <p className="text-sm text-zinc-400">Cargando historial…</p>
+        <CargandoSkeleton filas={3} />
       ) : liquidadas.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Todavía no hay semanas liquidadas.</p>
+        <p className="text-apoyo text-tinta-2">Todavía no hay semanas liquidadas.</p>
       ) : (
-        <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+        <ul className="divide-y divide-linea">
           {liquidadas.map((s) => (
-            <li key={s.id} className="flex items-center justify-between py-2.5 text-sm">
-              <span className="text-zinc-600 dark:text-zinc-400">
+            <li key={s.id} className="flex items-center justify-between py-2.5 text-apoyo">
+              <span className="text-tinta-2">
                 {formatearFechaCorta(s.semana_inicio)} – {formatearFechaCorta(s.semana_fin)}
               </span>
-              <span className="font-medium text-zinc-900 dark:text-zinc-50">{formatPrecio(s.neto_pagar)}</span>
+              <span className="font-medium text-tinta">{formatPrecio(s.neto_pagar)}</span>
             </li>
           ))}
         </ul>
@@ -247,7 +276,7 @@ function ModalConfirmarDesactivar({
             type="button"
             onClick={onCerrar}
             disabled={enviando}
-            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className={BOTON_SECUNDARIO}
           >
             Cancelar
           </button>
@@ -255,14 +284,14 @@ function ModalConfirmarDesactivar({
             type="button"
             onClick={confirmar}
             disabled={enviando}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className={BOTON_PELIGRO}
           >
             {enviando ? 'Desactivando…' : 'Desactivar'}
           </button>
         </div>
       }
     >
-      <p className="text-sm text-zinc-600 dark:text-zinc-300">
+      <p className="text-apoyo text-tinta-2">
         <strong>{nombreCompleto(emp)}</strong> dejará de aparecer en la nómina semanal. Sus semanas
         liquidadas se conservan y puedes volver a activarlo cuando quieras.
       </p>
@@ -343,50 +372,50 @@ function FilaEmpleado({
   }
 
   return (
-    <li className={`rounded-lg border border-zinc-200 dark:border-zinc-800 ${emp.activo ? '' : 'opacity-60'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+    <li>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 py-3 sm:px-5">
         <div className="min-w-0">
-          <p className="font-medium text-zinc-900 dark:text-zinc-50">
+          <p className="text-titular">
             {nombreCompleto(emp)}
             {!emp.activo && ' (inactivo)'}
           </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-nota text-tinta-2">
             {emp.cargo && `${emp.cargo} · `}
             {formatPrecio(emp.monto_semanal)}/semana · {emp.dias_esperados_semana} días esperados
             {emp.usuario_id && ' · con cuenta en el sistema'}
           </p>
           {(emp.telefono || emp.correo) && (
-            <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-accent-ink">
+            <p className="flex flex-wrap gap-x-4 text-nota text-acento-tinta">
               {emp.telefono && (
-                <a href={`tel:${emp.telefono}`} className="hover:underline">
+                <a href={`tel:${emp.telefono}`} className="inline-flex min-h-11 items-center">
                   {emp.telefono}
                 </a>
               )}
               {emp.correo && (
-                <a href={`mailto:${emp.correo}`} className="hover:underline">
+                <a href={`mailto:${emp.correo}`} className="inline-flex min-h-11 items-center">
                   {emp.correo}
                 </a>
               )}
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <div className="-ml-3 flex flex-wrap items-center sm:ml-0">
           <button
             type="button"
             onClick={() => setHistorialAbierto(true)}
-            className="text-zinc-500 hover:underline dark:text-zinc-400"
+            className={`${BOTON_TEXTO} !text-tinta`}
           >
             Historial
           </button>
-          <button type="button" onClick={abrirEdicion} className="text-zinc-500 hover:underline dark:text-zinc-400">
+          <button type="button" onClick={abrirEdicion} className={`${BOTON_TEXTO} !text-tinta`}>
             Editar
           </button>
           {emp.activo ? (
-            <button type="button" onClick={() => setConfirmandoDesactivar(true)} className="text-red-600 hover:underline dark:text-red-400">
+            <button type="button" onClick={() => setConfirmandoDesactivar(true)} className={`${BOTON_TEXTO} !text-peligro`}>
               Desactivar
             </button>
           ) : (
-            <button type="button" onClick={activar} className="text-accent-ink hover:underline">
+            <button type="button" onClick={activar} className={BOTON_TEXTO}>
               Activar
             </button>
           )}
@@ -403,12 +432,12 @@ function FilaEmpleado({
           onCerrar={() => setEditando(false)}
           pie={
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
+              {error && <p className="mr-auto text-apoyo text-peligro">{error}</p>}
               <button
                 type="button"
                 onClick={() => setEditando(false)}
                 disabled={enviando}
-                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className={BOTON_SECUNDARIO}
               >
                 Cancelar
               </button>
@@ -416,7 +445,7 @@ function FilaEmpleado({
                 type="submit"
                 form={`form-editar-${emp.id}`}
                 disabled={enviando}
-                className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className={BOTON_PRINCIPAL}
               >
                 {enviando ? 'Guardando…' : 'Guardar cambios'}
               </button>
@@ -524,28 +553,25 @@ function EmpleadosInterno() {
   const inactivos = empleados.filter((e) => !e.activo);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          href="/admin/nomina"
-          className="inline-flex h-10 items-center rounded-lg border border-zinc-300 px-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          ← Volver a nómina
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            setError(null);
-            setMostrarForm(true);
-          }}
-          className="inline-flex h-10 items-center rounded-lg bg-brand-orange px-3 text-sm font-semibold text-white hover:opacity-90"
-        >
-          + Nuevo trabajador
-        </button>
-      </div>
-      <h1 className="sr-only mt-4 text-3xl font-semibold text-zinc-900 sm:not-sr-only dark:text-zinc-50">
-        Trabajadores
-      </h1>
+    <div className={PAGINA}>
+      <Link href="/admin/nomina" className={`${BOTON_TEXTO} -ml-3`}>
+        <Icono nombre="atras" tamano={20} /> Nómina
+      </Link>
+      <EncabezadoPagina
+        titulo="Trabajadores"
+        accion={
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setMostrarForm(true);
+            }}
+            className={BOTON_PRINCIPAL}
+          >
+            Nuevo trabajador
+          </button>
+        }
+      />
 
       {mostrarForm && (
         <ModalBase
@@ -556,12 +582,12 @@ function EmpleadosInterno() {
           onCerrar={() => setMostrarForm(false)}
           pie={
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {error && <p className="mr-auto text-sm text-red-600 dark:text-red-400">{error}</p>}
+              {error && <p className="mr-auto text-apoyo text-peligro">{error}</p>}
               <button
                 type="button"
                 onClick={() => setMostrarForm(false)}
                 disabled={enviando}
-                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className={BOTON_SECUNDARIO}
               >
                 Cancelar
               </button>
@@ -569,7 +595,7 @@ function EmpleadosInterno() {
                 type="submit"
                 form="form-nuevo-trabajador"
                 disabled={enviando}
-                className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className={BOTON_PRINCIPAL}
               >
                 {enviando ? 'Creando…' : 'Crear trabajador'}
               </button>
@@ -582,24 +608,22 @@ function EmpleadosInterno() {
         </ModalBase>
       )}
 
-      <div className="mt-4 space-y-6 sm:mt-8">
+      <div className="mt-5 space-y-6">
         {cargando ? (
           <CargandoSkeleton filas={4} />
         ) : empleados.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Todavía no hay trabajadores registrados.</p>
+          <p className="text-apoyo text-tinta-2">Todavía no hay trabajadores registrados.</p>
         ) : (
           <>
-            <ul className="space-y-2">
+            <ul className={LISTA}>
               {activos.map((emp) => (
                 <FilaEmpleado key={emp.id} emp={emp} usuariosVinculables={usuariosVinculables} onCambio={cargar} />
               ))}
             </ul>
             {inactivos.length > 0 && (
               <div>
-                <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
-                  Inactivos
-                </p>
-                <ul className="mt-2 space-y-2">
+                <h2 className="text-titular">Inactivos</h2>
+                <ul className={`${LISTA} mt-2`}>
                   {inactivos.map((emp) => (
                     <FilaEmpleado
                       key={emp.id}

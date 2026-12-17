@@ -118,8 +118,8 @@ export default function FacturaModal({
       onCerrar={onCerrar}
       pie={
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 text-sm text-[color:var(--pos-secundario)]">
-            Total <strong className="tabular-nums text-[color:var(--pos-texto)]">{formatPrecio(total)}</strong>
+          <p className="min-w-0 text-apoyo text-tinta-2">
+            Total <strong className="tabular-nums text-tinta">{formatPrecio(total)}</strong>
           </p>
           <div className="flex shrink-0 gap-2">
             <button type="button" disabled={guardando} onClick={onCerrar} className={BOTON_SECUNDARIO}>
@@ -197,17 +197,17 @@ export default function FacturaModal({
           </div>
         </div>
 
-        <div role="group" aria-label="Método de pago" className="grid grid-cols-3 gap-1 rounded-xl bg-[color:var(--pos-skeleton)] p-1">
+        <div role="group" aria-label="Método de pago" className="grid grid-cols-3 gap-1 rounded-full bg-relleno p-1">
           {METODOS_PAGO.map(([valor, etiqueta]) => (
             <button
               key={valor}
               type="button"
               aria-pressed={metodoPago === valor}
               onClick={() => setMetodoPago(valor)}
-              className={`min-h-9 rounded-lg px-2 text-sm font-semibold transition-colors ${
+              className={`presionable min-h-10 rounded-full px-2 text-apoyo ${
                 metodoPago === valor
-                  ? 'bg-[color:var(--pos-superficie)] text-[color:var(--pos-texto)] shadow-sm'
-                  : 'text-[color:var(--pos-secundario)]'
+                  ? 'bg-pastilla font-semibold shadow-(--sombra-pastilla)'
+                  : 'text-tinta-2'
               }`}
             >
               {etiqueta}
@@ -216,10 +216,10 @@ export default function FacturaModal({
         </div>
 
         <div>
-          <h3 className="text-sm font-bold">Líneas de la factura</h3>
+          <h3 className="text-apoyo font-semibold">Líneas de la factura</h3>
           <ul className="mt-2 space-y-3">
             {lineas.map((l, idx) => (
-              <li key={idx} className="space-y-2 rounded-xl border border-[color:var(--pos-borde)] p-3">
+              <li key={idx} className="space-y-2 rounded-control bg-fondo p-3">
                 <input
                   value={l.producto_comprado}
                   onChange={(e) => cambiarLinea(idx, { producto_comprado: e.target.value })}
@@ -274,13 +274,13 @@ export default function FacturaModal({
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="tabular-nums text-[color:var(--pos-secundario)]">{formatPrecio(totalLinea(l))}</span>
+                <div className="flex items-center justify-between text-apoyo">
+                  <span className="tabular-nums text-tinta-2">{formatPrecio(totalLinea(l))}</span>
                   {lineas.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setLineas((prev) => prev.filter((_, i) => i !== idx))}
-                      className="min-h-8 px-1 font-semibold text-[color:var(--pos-error)]"
+                      className="min-h-8 px-1 font-semibold text-peligro"
                     >
                       Quitar línea
                     </button>
@@ -292,14 +292,14 @@ export default function FacturaModal({
           <button
             type="button"
             onClick={() => setLineas((prev) => [...prev, { ...LINEA_VACIA }])}
-            className="mt-3 min-h-9 text-sm font-semibold text-accent-ink underline"
+            className="mt-2 min-h-11 text-apoyo font-semibold text-acento-tinta underline"
           >
             Agregar línea
           </button>
         </div>
 
         {error && (
-          <p role="alert" className="text-xs text-[color:var(--pos-error)]">
+          <p role="alert" className="text-nota text-peligro">
             {error}
           </p>
         )}

@@ -115,7 +115,7 @@ export default function SubrecetaModal({
           </div>
         </div>
         <div>
-          <h3 className="text-sm font-bold">Insumos del lote</h3>
+          <h3 className="text-apoyo font-semibold">Insumos del lote</h3>
           <ul className="mt-2 space-y-2">
             {componentes.map((c, idx) => (
               <li key={idx} className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-2">
@@ -146,7 +146,7 @@ export default function SubrecetaModal({
                   type="button"
                   onClick={() => setComponentes((prev) => prev.filter((_, i) => i !== idx))}
                   aria-label={`Quitar insumo ${idx + 1}`}
-                  className="h-10 w-10 rounded-lg text-lg text-[color:var(--pos-error)]"
+                  className="h-10 w-10 rounded-control text-lg text-peligro"
                 >
                   ×
                 </button>
@@ -156,13 +156,13 @@ export default function SubrecetaModal({
           <button
             type="button"
             onClick={() => setComponentes((prev) => [...prev, { ...VACIO }])}
-            className="mt-2 min-h-9 text-sm font-semibold text-accent-ink underline"
+            className="mt-2 min-h-9 text-apoyo font-semibold text-acento-tinta underline"
           >
             Agregar insumo
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-xs text-[color:var(--pos-error)]">
+          <p role="alert" className="text-nota text-peligro">
             {error}
           </p>
         )}

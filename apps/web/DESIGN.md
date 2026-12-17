@@ -112,6 +112,8 @@ components:
     padding: "8px 12px"
 ---
 
+> **Histórico (dic 2026).** Describe el sistema naranja anterior. El vigente son los tokens de `src/app/globals.css`, con las reglas en `docs/handoff-home.md` (sitio) y `docs/handoff-panel.md` (panel).
+
 # Design System: Pizzería Horebs
 
 ## Overview

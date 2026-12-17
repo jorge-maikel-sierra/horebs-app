@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { IconPedidos } from '@/components/admin-iconos';
 import AvisoFlotante from '@/components/AvisoFlotante';
 import ModalConfirmar from '@/components/ModalConfirmar';
 import DatosContacto, {
@@ -13,8 +12,8 @@ import DatosContacto, {
 import EncabezadoCliente from '@/components/clientes/detalle/EncabezadoCliente';
 import HistorialPedidos from '@/components/clientes/detalle/HistorialPedidos';
 import PuntosCliente from '@/components/clientes/detalle/PuntosCliente';
-import { TarjetaKpi } from '@/components/informes/TarjetasResumen';
-import { IconMoneda, IconReloj, IconTicket } from '@/components/panel/iconos';
+import { BOTON_SECUNDARIO, PAGINA } from '@/components/formulario/estilos';
+import Cifras from '@/components/panel/Cifras';
 import { adminFetch } from '@/lib/admin-fetch';
 import {
   nombreCompleto,
@@ -209,7 +208,7 @@ export default function DetalleClientePage() {
 
   if (!listo) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8" aria-busy="true">
+      <div className={PAGINA} aria-busy="true">
         <CargandoSkeleton filas={5} />
       </div>
     );
@@ -217,17 +216,17 @@ export default function DetalleClientePage() {
 
   if (!cliente) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8">
-        <div className="card-gradient mx-auto mt-6 flex max-w-lg flex-col items-center rounded-3xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-700">
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+      <div className={PAGINA}>
+        <div className="mx-auto mt-6 flex max-w-lg flex-col items-center rounded-tarjeta bg-superficie px-6 py-12 text-center">
+          <h1 className="text-titulo-hoja text-tinta">
             No encontramos este cliente
           </h1>
-          <p className="mt-1.5 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1.5 max-w-sm text-apoyo text-tinta-2">
             Puede que lo hayan eliminado o que el enlace esté incompleto.
           </p>
           <Link
             href="/admin/clientes"
-            className="btn-gradient btn-press mt-5 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60"
+            className={`${BOTON_SECUNDARIO} mt-5`}
           >
             Volver a clientes
           </Link>
@@ -242,7 +241,7 @@ export default function DetalleClientePage() {
       : null;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
+    <div className={PAGINA}>
       <EncabezadoCliente
         cliente={cliente}
         hoy={hoy}
@@ -252,49 +251,26 @@ export default function DetalleClientePage() {
         onEliminar={() => setConfirmarEliminar(true)}
       />
 
-      <div className="animate-fade-up delay-1 mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <TarjetaKpi
-          icono={<IconPedidos tamano={20} />}
-          label="Pedidos"
-          valor={String(cliente.total_pedidos)}
-          detalle={
-            cliente.total_pedidos === 0
-              ? 'Todavía no compra'
-              : 'Desde que es cliente'
-          }
-          tono="azul"
-        />
-        <TarjetaKpi
-          icono={<IconMoneda />}
-          label="Total gastado"
-          valor={formatPrecio(cliente.total_gastado)}
-          tono="naranja"
-        />
-        <TarjetaKpi
-          icono={<IconTicket />}
-          label="Ticket promedio"
-          valor={ticketPromedio === null ? '—' : formatPrecio(ticketPromedio)}
-          detalle="Gasto por pedido"
-          tono="amarillo"
-        />
-        <TarjetaKpi
-          icono={<IconReloj />}
-          label="Último pedido"
-          valor={
-            cliente.ultimo_pedido
-              ? tiempoRelativo(cliente.ultimo_pedido, hoy)
-              : '—'
-          }
-          detalle={
-            cliente.ultimo_pedido
-              ? formatFecha(cliente.ultimo_pedido)
-              : 'Sin pedidos'
-          }
-          tono="verde"
+      <div className="mt-5">
+        <Cifras
+          etiqueta="Resumen de compras"
+          items={[
+            { etiqueta: 'Pedidos', valor: cliente.total_pedidos },
+            { etiqueta: 'Total gastado', valor: formatPrecio(cliente.total_gastado) },
+            {
+              etiqueta: 'Gasto por pedido',
+              valor: ticketPromedio === null ? 'Sin datos' : formatPrecio(ticketPromedio),
+            },
+            {
+              etiqueta: 'Último pedido',
+              valor: cliente.ultimo_pedido ? tiempoRelativo(cliente.ultimo_pedido, hoy) : 'Ninguno',
+              nota: cliente.ultimo_pedido ? formatFecha(cliente.ultimo_pedido) : undefined,
+            },
+          ]}
         />
       </div>
 
-      <div className="animate-fade-up delay-2 mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <HistorialPedidos
           pedidos={resultado.pedidos}
           totalPedidos={cliente.total_pedidos}
@@ -328,7 +304,7 @@ export default function DetalleClientePage() {
           titulo="¿Eliminar este cliente?"
           descripcion={
             <>
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              <span className="font-medium text-tinta">
                 {nombreCompleto(cliente)}
               </span>{' '}
               saldrá de la lista de clientes.

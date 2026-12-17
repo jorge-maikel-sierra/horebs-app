@@ -7,10 +7,10 @@ import type { Hallazgo } from '@/lib/marketing-resumen';
 const DIA = new Intl.DateTimeFormat('es-CO', { weekday: 'short', timeZone: 'UTC' });
 const DIAS_TIRA = 7;
 const PUNTO: Record<Hallazgo['severidad'], [string, string]> = {
-  critica: ['Crítica', 'bg-danger-700'],
-  alta: ['Alta', 'bg-danger-500'],
-  media: ['Media', 'bg-amber-500'],
-  baja: ['Baja', 'bg-zinc-400'],
+  critica: ['Crítica', 'bg-peligro'],
+  alta: ['Alta', 'bg-peligro'],
+  media: ['Media', 'bg-aviso'],
+  baja: ['Baja', 'bg-linea-control'],
 };
 
 function Semana({ serie }: { serie: InformeDia[] }) {
@@ -24,11 +24,11 @@ function Semana({ serie }: { serie: InformeDia[] }) {
         return (
           <li
             key={d.fecha}
-            className={`flex flex-col items-center rounded-2xl py-2 ${hoy ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950' : 'bg-white/80 text-zinc-900 dark:bg-white/5 dark:text-zinc-100'}`}
+            className={`flex flex-col items-center rounded-control py-2 ${hoy ? 'bg-tinta text-superficie' : 'text-tinta'}`}
           >
-            <span className="text-[11px] capitalize opacity-75">{DIA.format(new Date(`${d.fecha}T00:00:00Z`)).replace('.', '')}</span>
-            <span className="text-base font-bold tabular-nums">{Number(d.fecha.slice(8))}</span>
-            <span className="text-[11px] tabular-nums opacity-75">
+            <span className="text-nota capitalize opacity-75">{DIA.format(new Date(`${d.fecha}T00:00:00Z`)).replace('.', '')}</span>
+            <span className="text-titular tabular-nums">{Number(d.fecha.slice(8))}</span>
+            <span className="text-nota tabular-nums opacity-75">
               {d.pedidos}
               <span className="sr-only"> pedidos</span>
             </span>
@@ -43,11 +43,11 @@ function Anillo({ r }: { r: RecompraDto }) {
   return (
     <li className="flex flex-col items-center gap-1">
       <svg viewBox="0 0 36 36" className="h-16 w-16 -rotate-90" aria-hidden="true">
-        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-zinc-900/10 dark:stroke-white/12" />
-        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray={`${r.pct ?? 0} 100`} className="stroke-accent-ink" />
+        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-linea" />
+        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray={`${r.pct ?? 0} 100`} className="stroke-acento-tinta" />
       </svg>
-      <span className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">{porcentajeO(r.pct)}</span>
-      <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{r.dias} días</span>
+      <span className="text-apoyo font-semibold text-tinta tabular-nums">{porcentajeO(r.pct)}</span>
+      <span className="text-nota text-tinta-2">{r.dias} días</span>
     </li>
   );
 }
@@ -65,23 +65,23 @@ export default function Agenda({
   calculando: boolean;
 }) {
   return (
-    <section className="vidrio flex h-full flex-col rounded-3xl border border-zinc-200 p-5 dark:border-zinc-800">
-      <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Qué atender</h2>
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">Últimos días y pendientes por urgencia</p>
+    <section className="bg-superficie flex h-full flex-col rounded-tarjeta p-5">
+      <h2 className="text-titular text-tinta">Qué atender</h2>
+      <p className="text-nota text-tinta-2">Últimos días y pendientes por urgencia</p>
       <Semana serie={serie} />
       {hallazgos.length === 0 ? (
-        <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">Nada pide acción con los datos de este período.</p>
+        <p className="mt-4 text-apoyo text-tinta-2">Nada pide acción con los datos de este período.</p>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-3 divide-y divide-linea">
           {hallazgos.map((h) => (
             <li key={h.clave}>
-              <Link href={h.href} className="flex gap-3 rounded-2xl bg-white/80 p-3 transition-colors hover:bg-white dark:bg-white/5 dark:hover:bg-white/10">
+              <Link href={h.href} className="flex gap-3 rounded-control py-3 active:bg-relleno">
                 <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${PUNTO[h.severidad][1]}`} />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50">{h.titulo}</span>
-                  <span className="block text-xs [overflow-wrap:anywhere] text-zinc-600 dark:text-zinc-400">{h.detalle}</span>
-                  <span className="mt-1 block text-xs font-semibold text-accent-ink">
-                    {PUNTO[h.severidad][0]} · {h.accion} →
+                  <span className="block text-apoyo font-semibold text-tinta">{h.titulo}</span>
+                  <span className="block text-nota [overflow-wrap:anywhere] text-tinta-2">{h.detalle}</span>
+                  <span className="mt-1 block text-nota font-semibold text-acento-tinta">
+                    {PUNTO[h.severidad][0]} · {h.accion}
                   </span>
                 </span>
               </Link>
@@ -91,17 +91,17 @@ export default function Agenda({
       )}
       {calculando && (
         <div className="mt-auto pt-5" aria-hidden="true">
-          <div className="skeleton h-4 w-40 rounded-full!" />
+          <div className="esqueleto h-4 w-40 rounded-full!" />
           <div className="mt-3 grid grid-cols-3 justify-items-center">
             {[30, 60, 90].map((d) => (
-              <div key={d} className="skeleton h-16 w-16 rounded-full!" />
+              <div key={d} className="esqueleto h-16 w-16 rounded-full!" />
             ))}
           </div>
         </div>
       )}
       {recompra && (
         <div className="mt-auto pt-5">
-          <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Clientes nuevos que vuelven</h3>
+          <h3 className="text-apoyo font-semibold text-tinta">Clientes nuevos que vuelven</h3>
           <ul className="mt-3 grid grid-cols-3">
             {recompra.map((r) => (
               <Anillo key={r.dias} r={r} />

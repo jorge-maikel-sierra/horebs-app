@@ -3,7 +3,7 @@ import { IconFlechaDer, IconFlechaIzq } from './iconos';
 const NUMERO = new Intl.NumberFormat('es-CO');
 
 const BASE =
-  'btn-press flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60';
+  'presionable flex h-11 min-w-11 items-center justify-center gap-1 rounded-control px-3 text-apoyo font-semibold transition-colors';
 
 /** Páginas visibles: primera, última y la actual con sus vecinas; el resto, "…". */
 function ventana(pagina: number, paginas: number): (number | null)[] {
@@ -43,7 +43,7 @@ export default function Paginacion({
       aria-label="Paginación de clientes"
       className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-between"
     >
-      <p className="text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+      <p className="text-apoyo text-tinta-2 tabular-nums">
         {NUMERO.format(desde)}–{NUMERO.format(hasta)} de {NUMERO.format(total)}
       </p>
       <ul className="flex flex-wrap items-center justify-center gap-1">
@@ -52,7 +52,7 @@ export default function Paginacion({
             type="button"
             disabled={pagina <= 1}
             onClick={() => onCambiar(pagina - 1)}
-            className={`${BASE} text-zinc-600 hover:bg-zinc-100 disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800`}
+            className={`${BASE} text-tinta-2 hover:bg-relleno disabled:opacity-40`}
           >
             <IconFlechaIzq />
             <span className="max-sm:sr-only">Anterior</span>
@@ -63,7 +63,7 @@ export default function Paginacion({
             <li
               key={`e${i}`}
               aria-hidden="true"
-              className="px-1 text-zinc-400 dark:text-zinc-500"
+              className="px-1 text-tinta-2"
             >
               …
             </li>
@@ -76,8 +76,8 @@ export default function Paginacion({
                 onClick={() => onCambiar(p)}
                 className={`${BASE} tabular-nums ${
                   p === pagina
-                    ? 'btn-gradient text-white shadow-md shadow-brand-orange/25'
-                    : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                    ? 'bg-tinta text-superficie'
+                    : 'text-tinta-2 hover:bg-relleno'
                 }`}
               >
                 {p}
@@ -90,7 +90,7 @@ export default function Paginacion({
             type="button"
             disabled={pagina >= paginas}
             onClick={() => onCambiar(pagina + 1)}
-            className={`${BASE} text-zinc-600 hover:bg-zinc-100 disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800`}
+            className={`${BASE} text-tinta-2 hover:bg-relleno disabled:opacity-40`}
           >
             <span className="max-sm:sr-only">Siguiente</span>
             <IconFlechaDer />

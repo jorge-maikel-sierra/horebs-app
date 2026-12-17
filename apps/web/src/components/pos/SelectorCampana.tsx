@@ -135,13 +135,13 @@ export default function SelectorCampana({
 
   return (
     <label className="block">
-      <span className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+      <span className="text-apoyo font-bold text-tinta">
         ¿Por qué campaña llegó?
       </span>
       <select
         value={valor ?? ''}
         onChange={(e) => onCambio(e.target.value)}
-        className="mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
+        className="mt-2 min-h-11 w-full rounded-control px-3 text-apoyo text-tinta bg-superficie ring-1 ring-linea-control ring-inset"
       >
         <option value="">Ninguna / no sé</option>
         {propias.length > 0 && (

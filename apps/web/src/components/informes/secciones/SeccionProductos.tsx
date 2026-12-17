@@ -57,7 +57,7 @@ export default function SeccionProductos({ informe }: ContextoSeccion) {
   );
 
   const selector = (
-    <div role="radiogroup" aria-label="Ordenar productos por" className="flex rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800/70">
+    <div role="radiogroup" aria-label="Ordenar productos por" className="flex rounded-full bg-relleno p-1">
       {ORDENES.map((o) => (
         <button
           key={o.key}
@@ -65,10 +65,10 @@ export default function SeccionProductos({ informe }: ContextoSeccion) {
           role="radio"
           aria-checked={orden === o.key}
           onClick={() => setOrden(o.key)}
-          className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors ${
+          className={`h-10 rounded-full px-4 text-apoyo whitespace-nowrap transition-colors ${
             orden === o.key
-              ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
-              : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+              ? 'bg-pastilla font-semibold text-tinta shadow-(--sombra-pastilla)'
+              : 'text-tinta-2 hover:text-tinta'
           }`}
         >
           {o.label}

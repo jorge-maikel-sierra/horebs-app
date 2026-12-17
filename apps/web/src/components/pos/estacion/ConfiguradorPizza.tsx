@@ -26,7 +26,7 @@ import {
 } from '@/lib/pos/pedido';
 
 const campo =
-  'h-11 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm outline-none focus:border-[color:var(--pos-primario)] focus:ring-2 focus:ring-[color:var(--pos-suave)]';
+  'h-11 w-full rounded-control px-3 text-apoyo bg-superficie ring-1 ring-linea-control ring-inset';
 
 /** Pizza dividida: cada mitad muestra su sabor. Solo SVG, sin imágenes. */
 function PizzaPreview({ a, b }: { a: string; b: string | null }) {
@@ -104,24 +104,25 @@ export default function ConfiguradorPizza({
       titulo={inicial ? 'Editar pizza' : 'Personalizar pizza'}
       ancho="md"
       cerrarConFondo={false}
+      enfocarPrimerCampo={false}
       onCerrar={onCancelar}
       pie={
         <div className="flex w-full items-center justify-between gap-3">
           <div>
-            <p className="text-xs text-[color:var(--pos-secundario)]">Total</p>
-            <p className="text-3xl font-bold tabular-nums">{formatPrecio(total)}</p>
+            <p className="text-nota text-tinta-2">Total</p>
+            <p className="text-titulo-grande tabular-nums">{formatPrecio(total)}</p>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={onCancelar} className="min-h-12 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold hover:bg-[color:var(--pos-fondo)]">
+            <button type="button" onClick={onCancelar} className="max-sm:hidden min-h-12 rounded-control px-4 text-apoyo font-semibold hover:bg-relleno bg-relleno">
               Cancelar
             </button>
             <button
               type="button"
               disabled={manualFalta}
               onClick={guardar}
-              className="min-h-12 rounded-lg bg-[color:var(--pos-primario)] px-6 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)]"
+              className="min-h-12 rounded-control bg-accion px-6 text-apoyo font-semibold text-sobre-accion disabled:opacity-50"
             >
-              {inicial ? 'Guardar cambios' : 'Agregar al pedido'}
+              {inicial ? 'Guardar cambios' : 'Agregar'}
             </button>
           </div>
         </div>
@@ -132,18 +133,18 @@ export default function ConfiguradorPizza({
           {sabor2 ? (
             <PizzaPreview a={nombreCorto(pizza)} b={nombreCorto(sabor2)} />
           ) : pizza.imagen_url ? (
-            <Image src={pizza.imagen_url} alt={pizza.nombre} width={96} height={96} className="h-24 w-24 shrink-0 rounded-xl object-cover" />
+            <Image src={pizza.imagen_url} alt={pizza.nombre} width={96} height={96} className="h-24 w-24 shrink-0 rounded-control object-cover" />
           ) : (
             <PizzaPreview a={nombreCorto(pizza)} b={null} />
           )}
           <div className="min-w-0">
-            <p className="text-lg font-bold">{sabor2 ? `½ ${nombreCorto(pizza)} / ½ ${nombreCorto(sabor2)}` : nombreCorto(pizza)}</p>
-            {pizza.descripcion && <p className="line-clamp-3 text-sm text-[color:var(--pos-secundario)]">{pizza.descripcion}</p>}
+            <p className="text-titular">{sabor2 ? `½ ${nombreCorto(pizza)} / ½ ${nombreCorto(sabor2)}` : nombreCorto(pizza)}</p>
+            {pizza.descripcion && <p className="line-clamp-3 text-apoyo text-tinta-2">{pizza.descripcion}</p>}
           </div>
         </div>
 
         <fieldset>
-          <legend className="mb-1 text-sm font-semibold">Tamaño</legend>
+          <legend className="mb-1.5 text-nota">Tamaño</legend>
           <div className="grid grid-cols-3 gap-2">
             {TAMANOS.map((t) => {
               const v = varianteDeTamano(pizza, t);
@@ -154,31 +155,25 @@ export default function ConfiguradorPizza({
                   disabled={!v}
                   aria-pressed={tamano === t}
                   onClick={() => setTamano(t)}
-                  className={`min-h-14 rounded-lg border px-2 text-sm font-semibold disabled:opacity-40 ${tamano === t ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-marca)]' : 'border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]'}`}
+                  className={`min-h-14 rounded-control border px-2 text-apoyo font-semibold disabled:opacity-40 ${tamano === t ? 'border-acento-tinta bg-acento-suave text-tinta' : 'border-transparent bg-relleno'}`}
                 >
                   {t}
-                  {v && <span className="block text-xs font-normal text-[color:var(--pos-secundario)]">{formatPrecio(precioVariante(v))}</span>}
+                  {v && <span className="block text-nota font-normal text-tinta-2">{formatPrecio(precioVariante(v))}</span>}
                 </button>
               );
             })}
           </div>
         </fieldset>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold">
-            Primer sabor
-            <select className={`${campo} mt-1 font-normal`} value={pizza.id} disabled>
-              <option>{nombreCorto(pizza)}</option>
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">
-            Segundo sabor
+        <div>
+          <label className="block text-nota">
+            ¿Mitad y mitad?
             <select
               className={`${campo} mt-1 font-normal`}
               value={sabor2Id ?? ''}
               onChange={(e) => setSabor2Id(e.target.value || null)}
             >
-              <option value="">Un solo sabor</option>
+              <option value="">No, un solo sabor</option>
               {sabores
                 .filter((s) => s.id !== pizza.id && !sinTamano(s))
                 .map((s) => (
@@ -189,7 +184,7 @@ export default function ConfiguradorPizza({
         </div>
 
         {sabor2 && (
-          <div className="rounded-lg bg-[color:var(--pos-aviso-suave)] p-3 text-sm text-[color:var(--pos-aviso)]">
+          <div className="rounded-control bg-aviso-suave p-3 text-apoyo text-aviso">
             {politica === 'mayor' && 'Mitad y mitad: se cobra el sabor de mayor precio.'}
             {politica === 'promedio' && 'Mitad y mitad: se cobra el promedio de los dos sabores.'}
             {politica === 'personalizado' && (
@@ -202,12 +197,12 @@ export default function ConfiguradorPizza({
         )}
 
         <fieldset>
-          <legend className="mb-1 flex w-full items-center justify-between text-sm font-semibold">
+          <legend className="mb-1 flex w-full items-center justify-between text-nota">
             Adiciones
             {sabor2 && (
               <select
                 aria-label="Aplicar adiciones a"
-                className="h-9 rounded-md border border-[color:var(--pos-borde)] px-2 text-xs font-normal"
+                className="h-9 rounded-md px-2 text-nota font-normal bg-superficie ring-1 ring-linea-control ring-inset"
                 value={aplicaA}
                 onChange={(e) => setAplicaA(e.target.value as AdicionalElegido['aplicaA'])}
               >
@@ -223,30 +218,30 @@ export default function ConfiguradorPizza({
               const marcado = elegidos.some((x) => x.productoId === a.id && x.aplicaA === aplicaA);
               return (
                 <li key={a.id}>
-                  <label className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 text-sm ${marcado ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)]' : 'border-[color:var(--pos-borde)]'} ${!v ? 'opacity-40' : ''}`}>
+                  <label className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-control border px-3 text-apoyo ${marcado ? 'border-acento-tinta bg-acento-suave' : 'border-transparent bg-relleno'} ${!v ? 'opacity-40' : ''}`}>
                     <span className="flex items-center gap-2">
-                      <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={marcado} disabled={!v} onChange={() => alternar(a)} />
+                      <input type="checkbox" className="h-5 w-5 accent-accion" checked={marcado} disabled={!v} onChange={() => alternar(a)} />
                       {nombreAdicional(a)}
                     </span>
-                    {v && <span className="tabular-nums text-[color:var(--pos-secundario)]">{formatPrecio(precioVariante(v))}</span>}
+                    {v && <span className="tabular-nums text-tinta-2">{formatPrecio(precioVariante(v))}</span>}
                   </label>
                 </li>
               );
             })}
           </ul>
           {elegidos.length > 0 && (
-            <p className="mt-2 text-xs text-[color:var(--pos-secundario)]">
+            <p className="mt-2 text-nota text-tinta-2">
               Elegidas: {elegidos.map((e) => `${e.nombre}${e.aplicaA === 'toda' ? '' : e.aplicaA === 'mitad1' ? ' (½ 1)' : ' (½ 2)'}`).join(', ')}
             </p>
           )}
         </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-semibold sm:col-span-2">
+          <label className="block text-nota sm:col-span-2">
             Quitar / sustituir ingredientes
             <input className={`${campo} mt-1 font-normal`} value={quitar} onChange={(e) => setQuitar(e.target.value)} placeholder="Ej. sin cebolla, cambiar jamón por pollo" maxLength={120} />
           </label>
-          <label className="block text-sm font-semibold">
+          <label className="block text-nota">
             Cocción
             <select className={`${campo} mt-1 font-normal`} value={coccion} onChange={(e) => setCoccion(e.target.value as Coccion)}>
               {(Object.keys(ETIQUETA_COCCION) as Coccion[]).map((c) => (
@@ -254,9 +249,9 @@ export default function ConfiguradorPizza({
               ))}
             </select>
           </label>
-          <label className="block text-sm font-semibold sm:col-span-2">
+          <label className="block text-nota sm:col-span-2">
             Observaciones
-            <textarea className="mt-1 min-h-20 w-full rounded-lg border border-[color:var(--pos-borde)] p-3 text-sm font-normal outline-none focus:border-[color:var(--pos-primario)]" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Indicaciones para cocina" maxLength={160} />
+            <textarea className="mt-1 min-h-20 w-full rounded-control p-3 text-apoyo font-normal bg-superficie ring-1 ring-linea-control ring-inset" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Indicaciones para cocina" maxLength={160} />
           </label>
         </div>
       </div>
@@ -282,10 +277,10 @@ export function ElegirVariante({
             <button
               type="button"
               onClick={() => onElegir(v.id, v.nombre, precioVariante(v))}
-              className="flex min-h-12 w-full items-center justify-between rounded-lg border border-[color:var(--pos-borde)] px-4 text-left text-sm font-semibold hover:border-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)] focus-visible:outline-2 focus-visible:outline-[color:var(--pos-primario)]"
+              className="flex min-h-12 w-full items-center justify-between rounded-control px-4 text-left text-apoyo font-semibold hover:border-acento-tinta hover:bg-relleno bg-relleno"
             >
               {v.nombre}
-              <span className="tabular-nums text-[color:var(--pos-secundario)]">{formatPrecio(precioVariante(v))}</span>
+              <span className="tabular-nums text-tinta-2">{formatPrecio(precioVariante(v))}</span>
             </button>
           </li>
         ))}

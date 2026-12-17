@@ -1,6 +1,6 @@
 # Handoff: sitio del cliente
 
-Todo lo que ve el cliente (inicio, menú, carrito, checkout, pedido, cuenta, blog, contacto y legales) usa un solo sistema. El panel (`/admin`) sigue con las clases `brand-*`.
+Todo lo que ve el cliente (inicio, menú, carrito, checkout, pedido, cuenta, blog, contacto y legales) usa un solo sistema. El panel (`/admin`) usa los mismos tokens; sus reglas están en `handoff-panel.md`.
 
 ## Reglas
 

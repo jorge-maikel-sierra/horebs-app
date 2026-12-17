@@ -8,6 +8,14 @@ function altoVisible(): number {
   return window.visualViewport?.height ?? window.innerHeight;
 }
 
+const ALTO_MIN_TECLADO = 120;
+
+/** La barra de pestañas tapa el final, salvo que el teclado ya la esconda. */
+function altoBarra(): number {
+  if (window.innerHeight - altoVisible() > ALTO_MIN_TECLADO) return 0;
+  return document.querySelector<HTMLElement>('[data-barra-inferior]')?.offsetHeight ?? 0;
+}
+
 /**
  * Deja la pantalla quieta como una app: la página no hace scroll (solo la
  * lista y el hilo por dentro) y el contenedor mide exactamente lo que queda
@@ -35,7 +43,7 @@ export function usePantallaFija<T extends HTMLElement>(): {
       const el = ref.current;
       if (!el) return;
       const arriba = el.getBoundingClientRect().top + window.scrollY;
-      setAlto(Math.max(0, Math.floor(altoVisible() - arriba)));
+      setAlto(Math.max(0, Math.floor(altoVisible() - arriba - altoBarra())));
     }
 
     // Safari ignora user-scalable=no: el pellizco se frena con sus eventos.

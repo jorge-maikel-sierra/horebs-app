@@ -18,10 +18,10 @@ export default function Bandeja({
   return (
     <section
       aria-label={etiqueta}
-      className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] shadow-sm"
+      className="flex min-h-0 flex-1 overflow-hidden rounded-tarjeta bg-superficie"
     >
       <div
-        className={`min-h-0 w-full flex-col border-[color:var(--pos-borde)] lg:flex lg:w-[24rem] lg:shrink-0 lg:border-r overflow-y-auto ${
+        className={`min-h-0 w-full flex-col border-linea lg:flex lg:w-[24rem] lg:shrink-0 lg:border-r overflow-y-auto ${
           hayDetalle ? 'hidden' : 'flex'
         }`}
       >

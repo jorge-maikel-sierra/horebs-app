@@ -27,15 +27,6 @@ export function IconMoneda() {
   );
 }
 
-export function IconTendencia() {
-  return (
-    <Icono>
-      <path d="M3 17l6-6 4 4 8-8" />
-      <path d="M15 7h6v6" />
-    </Icono>
-  );
-}
-
 export function IconPedidos() {
   return (
     <Icono>
@@ -81,44 +72,6 @@ export function IconClienteNuevo() {
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
       <path d="M18 8v6M15 11h6" />
-    </Icono>
-  );
-}
-
-export function IconClienteRecurrente() {
-  return (
-    <Icono>
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
-      <path d="M17 8a3 3 0 1 1-1 5.8" />
-      <path d="M20 8v3h-3" />
-    </Icono>
-  );
-}
-
-export function IconChat() {
-  return (
-    <Icono tamano={20}>
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </Icono>
-  );
-}
-
-export function IconMegafono() {
-  return (
-    <Icono>
-      <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-    </Icono>
-  );
-}
-
-export function IconPorcentaje() {
-  return (
-    <Icono>
-      <path d="M19 5 5 19" />
-      <circle cx="7" cy="7" r="2.5" />
-      <circle cx="17" cy="17" r="2.5" />
     </Icono>
   );
 }

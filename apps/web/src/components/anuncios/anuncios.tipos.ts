@@ -184,7 +184,7 @@ export function porcentaje(valor: number | null): string {
 
 export function nombreOrigen(o: Origen): string {
   if (o.tipo === 'anuncio') return o.titulo ?? `Anuncio ${o.anuncio_id}`;
-  if (o.tipo === 'enlace') return `Enlace «${o.ref}»`;
+  if (o.tipo === 'enlace') return `Enlace ${o.ref}`;
   return o.fuente === 'desconocida' ? 'Sin dato' : o.fuente;
 }
 

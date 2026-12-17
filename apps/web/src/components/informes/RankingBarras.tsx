@@ -36,7 +36,7 @@ export default function RankingBarras({
 }) {
   const [expandido, setExpandido] = useState(false);
   if (filas.length === 0) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">{vacio}</p>;
+    return <p className="text-apoyo text-tinta-2">{vacio}</p>;
   }
   const max = Math.max(1, ...filas.map((f) => f.valor));
   const Lista = numerado ? 'ol' : 'ul';
@@ -53,37 +53,37 @@ export default function RankingBarras({
             }`}
           >
             {numerado && (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-orange/15 text-xs font-bold text-accent-ink">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-acento-suave text-nota font-semibold text-acento-tinta">
                 {idx + 1}
               </span>
             )}
             <div className="min-w-0 flex-1">
               {/* Hasta dos líneas: los nombres de anuncios y campañas de Meta
                   son largos y en una sola línea se perdía lo que los distingue. */}
-              <div className="flex items-start justify-between gap-2 text-sm">
+              <div className="flex items-start justify-between gap-2 text-apoyo">
                 <span
-                  className={`line-clamp-2 [overflow-wrap:anywhere] font-medium ${numerado ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-700 dark:text-zinc-300'}`}
+                  className={`line-clamp-2 [overflow-wrap:anywhere] font-medium ${numerado ? 'text-tinta' : 'text-tinta'}`}
                 >
                   {f.etiqueta}
                   {f.extra && (
-                    <span className="ml-1.5 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                    <span className="ml-1.5 text-nota font-normal text-tinta-2">
                       {f.extra}
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                <span className="shrink-0 font-semibold text-tinta tabular-nums">
                   {formato(f.valor)}
                 </span>
               </div>
               <div
-                className={`mt-1 w-full overflow-hidden rounded-r-[4px] bg-zinc-100 dark:bg-zinc-800 ${numerado ? 'h-1.5' : 'h-2'}`}
+                className={`mt-1 w-full overflow-hidden rounded-r-[4px] bg-relleno ${numerado ? 'h-1.5' : 'h-2'}`}
               >
                 <div
                   className={`h-full origin-left rounded-r-[4px] transition-[width,scale] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] starting:scale-x-0 motion-reduce:transition-none ${COLOR_MARCA[tono]}`}
                   style={{ width: `${(f.valor / max) * 100}%` }}
                 />
               </div>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{f.detalle}</span>
+              <span className="text-nota text-tinta-2">{f.detalle}</span>
             </div>
           </li>
         ))}
@@ -93,7 +93,7 @@ export default function RankingBarras({
           type="button"
           onClick={() => setExpandido((e) => !e)}
           aria-expanded={expandido}
-          className="mt-3 h-10 w-full rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-600 transition-colors hover:border-accent-ink hover:text-accent-ink @2xl:hidden dark:border-zinc-800 dark:text-zinc-300"
+          className="mt-3 h-11 w-full rounded-control text-apoyo font-semibold text-tinta-2 transition-colors hover:border-acento-tinta hover:text-acento-tinta @2xl:hidden bg-relleno"
         >
           {expandido ? 'Ver menos' : `Ver los ${filas.length}`}
         </button>

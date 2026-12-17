@@ -78,7 +78,7 @@ export default function PestanasInforme<T extends string = VistaInforme>({
       role="tablist"
       aria-label={etiqueta}
       onKeyDown={onKeyDown}
-      className={`pestanas flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${className}`}
+      className={`flex ${compacta ? 'rounded-full bg-relleno p-1' : 'gap-1'} ${className}`}
     >
       {vistas.map((v) => {
         const sel = v.key === activa;
@@ -96,19 +96,23 @@ export default function PestanasInforme<T extends string = VistaInforme>({
             tabIndex={sel ? 0 : -1}
             onClick={() => elegir(v.key)}
             data-pestana
-            className={`relative h-9 flex-1 rounded-lg font-semibold whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 ${
-              compacta ? 'px-1.5 text-[13px]' : 'px-3 text-sm @xl:flex-none @xl:px-4'
+            className={`relative whitespace-nowrap ${
+              compacta ? 'h-10 flex-1 rounded-full px-1.5 text-nota' : 'h-11 rounded-foto px-3 text-apoyo'
             } ${
               sel
-                ? 'text-zinc-900 dark:text-zinc-50'
-                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                ? 'font-semibold text-tinta'
+                : 'text-tinta-2 hover:text-tinta'
             }`}
           >
             {sel && (
               <motion.span
                 layoutId={`pestana-${grupo}-activa`}
                 transition={reducir ? { duration: 0 } : { type: 'spring', bounce: 0.18, duration: 0.4 }}
-                className="pestana-pildora absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-zinc-700"
+                className={
+                  compacta
+                    ? 'absolute inset-0 rounded-full bg-pastilla shadow-(--sombra-pastilla)'
+                    : 'absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-acento-tinta'
+                }
               />
             )}
             <span className="relative">{v.label}</span>

@@ -1,13 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  BOTON_PRINCIPAL,
+  BOTON_SECUNDARIO,
+  BOTON_TEXTO,
+  claseCampo,
+} from '@/components/formulario/estilos';
+import Icono from '@/components/tienda/Icono';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatFecha } from '@/lib/formato';
 import { ETIQUETA_ESTADO, type Resena } from './tipos';
-
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
 
 export default function DetalleResena({
   r,
@@ -50,27 +54,27 @@ export default function DetalleResena({
       <button
         type="button"
         onClick={onVolver}
-        className={`mb-3 inline-flex min-h-11 items-center gap-1 self-start rounded-lg text-sm font-semibold text-[color:var(--pos-primario)] lg:hidden ${ANILLO}`}
+        className={`${BOTON_TEXTO} mb-2 -ml-3 self-start lg:hidden`}
       >
-        <span aria-hidden="true">←</span> Reseñas
+        <Icono nombre="atras" tamano={20} /> Reseñas
       </button>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span aria-label={`${r.estrellas} de 5 estrellas`} className="text-lg text-brand-orange">
+        <span aria-label={`${r.estrellas} de 5 estrellas`} className="text-lg text-acento-tinta">
           {'★'.repeat(r.estrellas)}
-          <span className="text-zinc-300 dark:text-zinc-700">{'★'.repeat(5 - r.estrellas)}</span>
+          <span className="text-linea-control">{'★'.repeat(5 - r.estrellas)}</span>
         </span>
-        <h2 className="text-base font-semibold">{r.autor ?? 'Anónimo'}</h2>
-        <p className="text-xs text-[color:var(--pos-secundario)]">{formatFecha(r.creada_en)}</p>
-        <span className="ml-auto rounded-full bg-[color:var(--pos-skeleton)] px-2 py-0.5 text-xs font-medium text-[color:var(--pos-secundario)]">
+        <h2 className="text-titular">{r.autor ?? 'Anónimo'}</h2>
+        <p className="text-nota text-tinta-2">{formatFecha(r.creada_en)}</p>
+        <span className="ml-auto rounded-full bg-relleno px-2 py-0.5 text-nota font-medium text-tinta-2">
           {ETIQUETA_ESTADO[r.estado]}
         </span>
       </div>
-      <p className="mt-3 rounded-xl bg-[color:var(--pos-fondo)] p-3 text-sm leading-relaxed">
-        {r.comentario ?? <em className="text-[color:var(--pos-secundario)]">Sin comentario</em>}
+      <p className="mt-3 text-cuerpo">
+        {r.comentario ?? <em className="text-tinta-2">Sin comentario</em>}
       </p>
       {editable && (
         <label className="mt-4 block">
-          <span className="text-xs font-semibold tracking-wide text-[color:var(--pos-secundario)] uppercase">
+          <span className="text-nota">
             Respuesta pública
           </span>
           <textarea
@@ -78,12 +82,12 @@ export default function DetalleResena({
             onChange={(e) => setTexto(e.target.value)}
             rows={5}
             maxLength={3000}
-            className={`mt-1 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-3 text-sm ${ANILLO}`}
+            className={claseCampo(false)}
           />
         </label>
       )}
       {r.error && r.estado === 'error' && (
-        <p className="mt-1 text-xs text-[color:var(--pos-error)]">{r.error}</p>
+        <p className="mt-1 text-nota text-peligro">{r.error}</p>
       )}
       {editable && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -91,7 +95,7 @@ export default function DetalleResena({
             type="button"
             onClick={() => void enviar('respondida')}
             disabled={enviando || !texto.trim()}
-            className={`min-h-11 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:bg-[color:var(--pos-desactivado)] ${ANILLO}`}
+            className={BOTON_PRINCIPAL}
           >
             {enviando ? 'Publicando…' : r.estado === 'respondida' ? 'Actualizar en Google' : 'Publicar en Google'}
           </button>
@@ -100,7 +104,7 @@ export default function DetalleResena({
               type="button"
               onClick={() => void enviar('descartada')}
               disabled={enviando}
-              className={`min-h-11 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-medium text-[color:var(--pos-secundario)] disabled:opacity-40 ${ANILLO}`}
+              className={BOTON_SECUNDARIO}
             >
               No responder
             </button>
@@ -108,7 +112,7 @@ export default function DetalleResena({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-[color:var(--pos-error)]">
+        <p role="alert" className="mt-2 text-nota text-peligro">
           {error}
         </p>
       )}

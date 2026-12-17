@@ -17,13 +17,13 @@ export default function TarjetaPublicacion({
       <div className="flex gap-3">
         {publicacion.imagen && (
           // eslint-disable-next-line @next/next/no-img-element -- la URL viene de la CDN de Instagram
-          <img src={publicacion.imagen} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
+          <img src={publicacion.imagen} alt="" className="size-16 shrink-0 rounded-control object-cover" />
         )}
         <div className="min-w-0">
-          <p className="line-clamp-2 text-sm font-medium text-zinc-900 dark:text-zinc-50">
+          <p className="line-clamp-2 text-apoyo font-medium text-tinta">
             {publicacion.descripcion ?? 'Publicación sin texto'}
           </p>
-          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-nota text-tinta-2">
             {publicacion.fecha && `${formatFecha(publicacion.fecha)} · `}
             {publicacion.comentarios.length} comentarios
             {publicacion.enlace && (
@@ -33,7 +33,7 @@ export default function TarjetaPublicacion({
                   href={publicacion.enlace}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-brand-orange underline"
+                  className="font-medium text-acento-tinta underline"
                 >
                   Ver en Instagram
                 </a>
@@ -43,12 +43,12 @@ export default function TarjetaPublicacion({
         </div>
       </div>
 
-      <ul className="mt-3 space-y-4 border-l-2 border-zinc-200 pl-3 dark:border-zinc-800">
+      <ul className="mt-4 mb-4 space-y-3">
         {publicacion.comentarios.map((c) => (
           <li key={c.id}>
             <FilaComentario comentario={c} puedeResponder onCambio={onCambio} />
             {c.respuestas.length > 0 && (
-              <ul className="mt-3 space-y-3 border-l-2 border-zinc-200 pl-3 dark:border-zinc-800">
+              <ul className="mt-2 space-y-3 border-l-2 border-linea pl-4">
                 {c.respuestas.map((r) => (
                   <li key={r.id}>
                     <FilaComentario comentario={r} puedeResponder={false} onCambio={onCambio} />

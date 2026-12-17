@@ -8,7 +8,6 @@ import MezclaVentas from '@/components/informes/MezclaVentas';
 import NumeroAnimado from '@/components/informes/NumeroAnimado';
 import Panel from '@/components/informes/Panel';
 import { HeroVentas, TarjetaKpi } from '@/components/informes/TarjetasResumen';
-import { IconArticulos, IconMoneda, IconPedidos, IconTendencia, IconTicket } from '@/components/informes/iconos';
 import { plural, type ContextoSeccion, type InformeDia } from '@/components/informes/informes.tipos';
 
 function formatDiaCorto(fechaISO: string) {
@@ -57,8 +56,7 @@ export default function SeccionResumen({ informe, anterior, vs, etiqueta }: Cont
           Escritorio: hero a la izquierda (5/12) y KPIs 2×2 a la derecha. */}
       <div className="mt-5 grid gap-3 @2xl:gap-4 @4xl:grid-cols-12">
         <div className="@4xl:col-span-5">
-          <HeroVentas
-            icono={<IconMoneda />}
+          <HeroVentas 
             valor={<NumeroAnimado valor={r.ventas_brutas} formato={formatPrecio} />}
             periodo={etiqueta}
             delta={calcularDelta(r.ventas_brutas, ra?.ventas_brutas)}
@@ -72,35 +70,27 @@ export default function SeccionResumen({ informe, anterior, vs, etiqueta }: Cont
           />
         </div>
         <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4 @2xl:gap-4 @4xl:col-span-7 @4xl:grid-cols-2">
-          <TarjetaKpi
-            tono="azul"
-            icono={<IconPedidos />}
+          <TarjetaKpi 
             label="Pedidos"
             valor={String(r.pedidos)}
             delta={calcularDelta(r.pedidos, ra?.pedidos)}
             vs={vs}
             serie={informe.serie_diaria.map((d) => d.pedidos)}
           />
-          <TarjetaKpi
-            tono="amarillo"
-            icono={<IconTicket />}
+          <TarjetaKpi 
             label="Ticket promedio"
             valor={formatPrecio(r.ticket_promedio)}
             delta={calcularDelta(r.ticket_promedio, ra?.ticket_promedio)}
             vs={vs}
             serie={informe.serie_diaria.map((d) => (d.pedidos ? d.total / d.pedidos : 0))}
           />
-          <TarjetaKpi
-            tono="verde"
-            icono={<IconArticulos />}
+          <TarjetaKpi 
             label="Artículos vendidos"
             valor={String(r.articulos_vendidos)}
             delta={calcularDelta(r.articulos_vendidos, ra?.articulos_vendidos)}
             vs={vs}
           />
-          <TarjetaKpi
-            tono="naranja"
-            icono={<IconTendencia />}
+          <TarjetaKpi 
             label="Promedio diario"
             valor={formatPrecio(r.promedio_diario)}
             delta={calcularDelta(r.promedio_diario, ra?.promedio_diario)}

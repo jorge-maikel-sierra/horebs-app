@@ -409,23 +409,21 @@ usarlo para medir). Las filas de Supabase se tipan con `.returns<T[]>()`,
   duplicar esa lógica a mano.
 - Loading state: `<CargandoSkeleton filas={N} />`, no spinners ni skeletons
   hechos a mano.
-- Estilos del panel: clases de marca ya definidas (`brand-orange`, `brand-navy`,
-  `btn-gradient`, `card-gradient`). Constantes de negocio compartidas con el
-  API (como el costo de domicilio) se leen de `NEGOCIO`, no se duplican.
-- Sitio del cliente (todo lo que no es `/admin`): cada página va dentro de
-  `<Pagina>` (`components/tienda`), con tokens por función (`bg-superficie`,
-  `text-tinta`, `bg-accion`, `text-titular`…, en `globals.css`) y los botones
-  de `tienda/estilos.ts`. Cambian solos con el tema, sin `dark:`, y ahí no se
-  usa `brand-*`. Una sola acción roja por pantalla. Reglas y secciones en
-  `apps/web/docs/handoff-home.md`. Lo que sigue aplica al panel.
-- `dark:` solo hace falta en texto, borde o fondo que se apoya directamente en
-  el fondo de la página (grises `zinc-*`, y estados como `text-red-600` que
-  se aclaran a `dark:text-red-400` / `dark:text-green-500` para mantener
-  contraste). `brand-orange` es un valor fijo (`--brand-orange` en
-  `globals.css`, no cambia entre temas) y ya se usa sin `dark:` en todo el
-  sitio a propósito. Badges y botones con fondo sólido y texto blanco
-  (`bg-brand-orange` / `bg-brand-navy` / `bg-red-600` + `text-white`)
-  tampoco necesitan `dark:`: el contraste depende del propio fondo del chip.
+- Constantes de negocio compartidas con el API (como el costo de domicilio) se
+  leen de `NEGOCIO`, no se duplican.
+- Estilos (sitio y panel): tokens por función (`bg-superficie`, `text-tinta`,
+  `bg-accion`, `text-titular`…, en `globals.css`). Cambian solos con el tema:
+  sin `dark:` (salvo los colores fijos de las gráficas) y sin `brand-*`,
+  `zinc-*` ni `red-*`. Una sola acción roja por pantalla, texto mínimo de
+  13 px y controles de 44 px (40 px dentro de un control segmentado).
+- Sitio del cliente: cada página va dentro de `<Pagina>`
+  (`components/tienda`), con los botones de `tienda/estilos.ts`. Reglas y
+  secciones en `apps/web/docs/handoff-home.md`.
+- Panel: `<EncabezadoPagina>`, los botones y campos de
+  `components/formulario/estilos.ts`, `<Cifras>` para grupos de números y
+  `<Segmentado>` para filtros. El menú (orden, permisos, módulos y avisos)
+  sale de `lib/admin-navegacion.ts`: una página nueva se agrega ahí. Reglas
+  en `apps/web/docs/handoff-panel.md`.
 
 ## 10. Deploy y verificación
 

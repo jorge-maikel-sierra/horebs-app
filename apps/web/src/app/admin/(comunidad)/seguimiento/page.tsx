@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Bricolage_Grotesque } from 'next/font/google';
 import { useRol } from '@/lib/use-rol';
 import DialogoTiempos from './DialogoTiempos';
 import DivisorLista, { useAnchoLista } from './DivisorLista';
@@ -10,47 +9,6 @@ import { useAhora, useConversaciones } from './hooks';
 import { IconAjustes, IconBandeja } from './iconos';
 import ListaConversaciones from './ListaConversaciones';
 import { resumir, tiempoRelativo } from './utilidades';
-
-// Solo para el título y las cifras de esta página: les da carácter sin
-// cambiar la tipografía del resto del admin.
-const display = Bricolage_Grotesque({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
-
-function Cifra({
-  valor,
-  etiqueta,
-  titulo,
-  destacada = false,
-}: {
-  valor: number;
-  etiqueta: string;
-  titulo: string;
-  destacada?: boolean;
-}) {
-  return (
-    <div
-      title={titulo}
-      className="flex flex-row-reverse items-baseline justify-end gap-1 whitespace-nowrap"
-    >
-      <dt className="text-xs text-zinc-600 dark:text-zinc-400">{etiqueta}</dt>
-      <dd
-        className={`text-sm font-semibold tabular-nums [font-family:var(--font-display)] ${
-          destacada && valor > 0
-            ? 'text-[var(--accent-ink)]'
-            : 'text-zinc-900 dark:text-zinc-50'
-        }`}
-      >
-        {valor}
-      </dd>
-    </div>
-  );
-}
 
 export default function SeguimientoPage() {
   const { session } = useRol();
@@ -69,7 +27,7 @@ export default function SeguimientoPage() {
 
   return (
     <div
-      className={`${display.variable} flex min-h-0 w-full min-w-0 flex-1 flex-col`}
+      className="flex min-h-0 w-full min-w-0 flex-1 flex-col"
     >
       <header
         className={`flex-wrap items-center gap-x-4 gap-y-2 pb-3 ${
@@ -77,24 +35,9 @@ export default function SeguimientoPage() {
         }`}
       >
         <h1 className="sr-only">Seguimiento del bot</h1>
-        <dl className="flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-none">
-          <Cifra
-            valor={resumen.porAtender}
-            etiqueta="esperan"
-            titulo="Esperan al equipo"
-            destacada
-          />
-          <Cifra valor={resumen.conBot} etiqueta="con el bot" titulo="Atiende el bot" />
-          <Cifra
-            valor={resumen.recordatorios}
-            etiqueta="recordatorios"
-            titulo="Recordatorios enviados"
-          />
-          <Cifra valor={resumen.ofertas} etiqueta="ofertas" titulo="Ofertas enviadas" />
-        </dl>
-        <div className="ml-auto flex shrink-0 items-center gap-3">
+        <div className="flex w-full items-center justify-between gap-3 md:w-auto md:ml-auto">
           <p
-            className="hidden items-center gap-2 font-mono text-[11px] text-zinc-600 sm:flex dark:text-zinc-400"
+            className="flex items-center gap-2 text-nota text-tinta-2"
             aria-live="off"
             title={
               'Si un cliente deja el pedido a medias, el bot le manda un ' +
@@ -105,8 +48,8 @@ export default function SeguimientoPage() {
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${
                 error
-                  ? 'bg-red-500'
-                  : 'animate-pulse bg-emerald-500 motion-reduce:animate-none'
+                  ? 'bg-peligro'
+                  : 'bg-exito'
               }`}
             />
             {error
@@ -120,7 +63,7 @@ export default function SeguimientoPage() {
             onClick={() => setTiemposAbiertos(true)}
             aria-label="Configurar tiempos"
             title="Configurar tiempos"
-            className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900 ${ANILLO}`}
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-control bg-relleno px-3 text-apoyo font-semibold"
           >
             <IconAjustes className="h-4 w-4" />
             <span className="hidden xl:inline">Configurar tiempos</span>
@@ -131,22 +74,22 @@ export default function SeguimientoPage() {
       <section
         aria-label="Conversaciones"
         style={{ '--ancho-lista': `${anchoLista}px` } as CSSProperties}
-        className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+        className="flex min-h-0 flex-1 overflow-hidden rounded-tarjeta bg-superficie"
       >
         <div
-          className={`min-h-0 w-full flex-col border-zinc-200 md:flex md:w-[min(var(--ancho-lista),calc(100%-22.5rem))] md:shrink-0 dark:border-zinc-800 ${
+          className={`min-h-0 w-full flex-col border-linea md:flex md:w-[min(var(--ancho-lista),calc(100%-22.5rem))] md:shrink-0 ${
             hayHiloAbierto ? 'hidden' : 'flex'
           }`}
         >
           {error && conversaciones.length === 0 && !cargando ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-              <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              <p role="alert" className="text-apoyo text-peligro">
                 {error}
               </p>
               <button
                 type="button"
                 onClick={() => void refrescar()}
-                className={`min-h-11 rounded-xl border border-zinc-300 px-4 text-sm font-semibold dark:border-zinc-700 ${ANILLO}`}
+                className="min-h-11 rounded-control px-4 text-apoyo font-semibold bg-relleno"
               >
                 Reintentar
               </button>
@@ -179,16 +122,18 @@ export default function SeguimientoPage() {
               onCambiarEstado={cambiarEstado}
             />
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-zinc-50 p-10 text-center dark:bg-zinc-950/60">
-              <IconBandeja className="h-12 w-12 text-zinc-400" />
-              <p className="text-xl font-semibold text-zinc-900 [font-family:var(--font-display)] dark:text-zinc-50">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-fondo p-10 text-center">
+              <IconBandeja className="h-12 w-12 text-tinta-2" />
+              <p className="text-titulo-hoja text-tinta">
                 {resumen.porAtender > 0
                   ? `${resumen.porAtender} ${resumen.porAtender === 1 ? 'cliente espera' : 'clientes esperan'} al equipo`
                   : 'Nadie espera al equipo'}
               </p>
-              <p className="max-w-sm text-sm text-zinc-600 dark:text-zinc-400">
-                Elige una conversación de la lista para leer el hilo completo.
-                Las que esperan al equipo aparecen primero.
+              <p className="max-w-sm text-apoyo text-tinta-2">
+                Elige una conversación para leerla. Hasta ahora el bot envió{' '}
+                {resumen.recordatorios}{' '}
+                {resumen.recordatorios === 1 ? 'recordatorio' : 'recordatorios'} y{' '}
+                {resumen.ofertas} {resumen.ofertas === 1 ? 'oferta' : 'ofertas'}.
               </p>
             </div>
           )}

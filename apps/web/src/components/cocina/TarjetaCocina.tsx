@@ -11,40 +11,22 @@ import {
   type Urgencia,
 } from '@/lib/cocina';
 
-const FRANJA: Record<Urgencia, string> = {
-  tranquilo: 'bg-emerald-500',
-  atento: 'bg-amber-400',
-  urgente: 'bg-red-500',
-};
-
+/** El tiempo pesa más con la espera: se lee de lejos sin depender solo del color. */
 const TIEMPO: Record<Urgencia, string> = {
-  tranquilo: 'text-emerald-300',
-  atento: 'text-amber-300',
-  urgente: 'text-red-300 motion-safe:animate-pulse',
+  tranquilo: 'bg-exito-suave text-exito',
+  atento: 'bg-marca-sol text-sobre-sol',
+  urgente: 'bg-peligro text-superficie',
 };
 
 function Pizza({ item }: { item: ItemCocina }) {
   return (
     <li>
-      <p className="text-lg font-bold leading-tight">
+      <p className="text-titulo-hoja">
         {item.cantidad} × {item.producto}
-        {item.variante && (
-          <span className="ml-2 inline-block rounded-md bg-white/15 px-2 py-0.5 align-middle text-sm font-bold">
-            {item.variante}
-          </span>
-        )}
       </p>
+      {item.variante && <p className="text-titular">{item.variante}</p>}
       {item.ingredientes.length > 0 && (
-        <ul className="mt-1.5 flex flex-wrap gap-1.5">
-          {item.ingredientes.map((ing) => (
-            <li
-              key={ing}
-              className="rounded-full border border-white/20 px-2.5 py-0.5 text-sm font-medium capitalize text-white/85"
-            >
-              {ing}
-            </li>
-          ))}
-        </ul>
+        <p className="text-apoyo text-tinta-2">{item.ingredientes.join(', ')}</p>
       )}
     </li>
   );
@@ -52,27 +34,15 @@ function Pizza({ item }: { item: ItemCocina }) {
 
 function Extras({ extras }: { extras: ItemCocina[] }) {
   return (
-    <div className="rounded-xl border-2 border-dashed border-white/30 p-3">
-      <p className="text-xs font-bold uppercase tracking-wide text-white/60">
-        Extras
-      </p>
-      <ul className="mt-1.5 space-y-1">
-        {extras.map((e, i) => (
-          <li
-            key={`${e.producto}-${e.variante}-${i}`}
-            className="text-base font-bold"
-          >
-            + {e.cantidad > 1 && `${e.cantidad}× `}
-            {e.producto}
-            {e.variante && (
-              <span className="ml-1.5 text-sm font-semibold text-white/70">
-                ({e.variante})
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul aria-label="Extras" className="mt-3 space-y-1 border-t border-linea pt-3">
+      {extras.map((e, i) => (
+        <li key={`${e.producto}-${e.variante}-${i}`} className="text-titular">
+          + {e.cantidad > 1 && `${e.cantidad} × `}
+          {e.producto}
+          {e.variante && <span className="text-apoyo text-tinta-2"> ({e.variante})</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -89,10 +59,10 @@ function Boton({
 }) {
   const nuevo = esNuevo(pedido);
   const color = nuevo
-    ? 'bg-[color:var(--pos-primario)] text-white hover:bg-[color:var(--pos-primario-hover)]'
+    ? 'bg-tinta text-superficie'
     : confirmando
-      ? 'bg-amber-300 text-zinc-900'
-      : 'bg-emerald-500 text-white hover:bg-emerald-400';
+      ? 'bg-marca-sol text-sobre-sol'
+      : 'bg-exito text-superficie';
   const texto = nuevo
     ? 'Iniciar preparación'
     : confirmando
@@ -103,7 +73,7 @@ function Boton({
       type="button"
       onClick={onAccion}
       disabled={ocupado}
-      className={`min-h-14 w-full rounded-xl px-4 py-3 text-base font-extrabold transition-transform active:scale-[0.98] disabled:opacity-60 ${color}`}
+      className={`presionable min-h-14 w-full rounded-control px-4 py-3 text-titular disabled:opacity-60 ${color}`}
     >
       {ocupado ? 'Un momento…' : texto}
     </button>
@@ -130,67 +100,40 @@ export default function TarjetaCocina({
   const nuevo = esNuevo(pedido);
 
   return (
-    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-4 pt-5 text-white">
-      <span
-        aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-1.5 ${FRANJA[urgencia]}`}
-      />
+    <article className="flex min-w-0 flex-col rounded-tarjeta bg-superficie p-4">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xl font-extrabold">#{pedido.numero}</p>
-          <p className="text-sm font-semibold text-white/65">
-            {MODALIDAD_COCINA[pedido.modalidad] ?? pedido.modalidad}
+          <h2 className="text-titulo-hoja tabular-nums">#{pedido.numero}</h2>
+          <p className="truncate text-apoyo text-tinta-2">
+            {MODALIDAD_COCINA[pedido.modalidad] ?? pedido.modalidad} ·{' '}
+            {pedido.cliente || 'Sin nombre'}
           </p>
         </div>
         <p
-          className={`shrink-0 text-xl font-black tabular-nums ${TIEMPO[urgencia]}`}
+          className={`shrink-0 rounded-full px-3 py-1 text-titular tabular-nums ${TIEMPO[urgencia]}`}
           aria-label={`Lleva esperando ${espera}`}
         >
           {espera}
         </p>
       </header>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span
-          className={`rounded-full px-3 py-0.5 text-sm font-bold ${
-            nuevo ? 'bg-white/15 text-white' : 'bg-amber-300 text-zinc-900'
-          }`}
-        >
-          {nuevo ? 'Pendiente' : 'Preparando'}
-        </span>
+      <p className="mt-2 text-apoyo font-semibold">
+        {nuevo ? (pedido.estado === 'pendiente' ? 'Sin confirmar' : 'Por empezar') : 'Preparando'}
         {pedido.programado_para && (
-          <span className="rounded-full bg-sky-200 px-3 py-0.5 text-sm font-bold text-sky-950">
-            Reserva · {horaBogota(pedido.programado_para)}
-          </span>
+          <span className="text-aviso"> · Reserva {horaBogota(pedido.programado_para)}</span>
         )}
-        {pedido.estado === 'pendiente' && (
-          <span className="rounded-full bg-amber-200 px-3 py-0.5 text-sm font-bold text-amber-950">
-            Sin confirmar
-          </span>
-        )}
-      </div>
-
-      <p className="mt-2 truncate text-base font-semibold text-white/80">
-        {pedido.cliente || 'Sin nombre'}
       </p>
 
-      <ul className="mt-3 space-y-3">
+      <ul className="mt-3 space-y-3 border-t border-linea pt-3">
         {pizzas.map((item, i) => (
           <Pizza key={`${item.producto}-${item.variante}-${i}`} item={item} />
         ))}
       </ul>
 
-      {extras.length > 0 && (
-        <div className="mt-3">
-          <Extras extras={extras} />
-        </div>
-      )}
+      {extras.length > 0 && <Extras extras={extras} />}
 
       {pedido.notas && (
-        <p className="mt-3 whitespace-pre-line rounded-xl border-2 border-amber-300 bg-amber-300/15 p-3 text-base font-semibold text-amber-100">
-          <span className="mr-1.5" aria-hidden="true">
-            ⚠
-          </span>
+        <p className="mt-3 rounded-foto bg-aviso-suave p-3 text-titular whitespace-pre-line text-aviso">
           {pedido.notas}
         </p>
       )}

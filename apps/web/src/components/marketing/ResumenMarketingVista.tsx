@@ -1,5 +1,6 @@
 'use client';
 
+import { BOTON_SECUNDARIO } from '@/components/formulario/estilos';
 import { useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRecurso } from '@/components/anuncios/use-recurso';
@@ -100,9 +101,6 @@ function useFuentes(dias: Dias) {
   };
 }
 
-const BOTON =
-  'btn-press inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold disabled:opacity-50';
-
 export default function ResumenMarketingVista() {
   const sp = useSearchParams();
   const router = useRouter();
@@ -118,7 +116,7 @@ export default function ResumenMarketingVista() {
   const economia = economiaPublicidad(t.actual, porCanal, d.metricas);
   const m = d.metricas;
   const noDisponible = (
-    <p className="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+    <p className="mt-5 rounded-tarjeta bg-superficie p-6 text-apoyo text-tinta-2">
       Las métricas del negocio no están disponibles.
     </p>
   );
@@ -198,12 +196,12 @@ export default function ResumenMarketingVista() {
 
   return (
     <div className="@container p-4 sm:p-6 lg:p-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+          <h1 data-titulo-pagina className="text-titulo-grande text-tinta">
             Marketing
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+          <p className="mt-1 text-apoyo text-tinta-2 tabular-nums">
             {etiquetaRango(rango.desde, rango.hasta)} · incluye hoy, que va incompleto
           </p>
         </div>
@@ -212,11 +210,11 @@ export default function ResumenMarketingVista() {
             type="button"
             onClick={exportar}
             disabled={!listo}
-            className={`${BOTON} border border-zinc-300 text-zinc-800 hover:border-accent-ink dark:border-zinc-700 dark:text-zinc-100`}
+            className={BOTON_SECUNDARIO}
           >
             Exportar CSV
           </button>
-          <button type="button" onClick={() => window.print()} disabled={!listo} className={`${BOTON} bg-zinc-950 text-white dark:bg-white dark:text-zinc-950`}>
+          <button type="button" onClick={() => window.print()} disabled={!listo} className={BOTON_SECUNDARIO}>
             Imprimir o PDF
           </button>
         </div>
@@ -225,7 +223,7 @@ export default function ResumenMarketingVista() {
       <div className="mt-4 @5xl:hidden print:hidden">{selector(true)}</div>
       <div
         ref={barraRef}
-        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-linea bg-fondo px-4 py-2.5 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden"
       >
         <div className="flex items-center gap-3">
           <div
@@ -244,8 +242,8 @@ export default function ResumenMarketingVista() {
           <div className="ml-auto hidden @5xl:block">{selector()}</div>
         </div>
         {d.cargando && f.informe && (
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15">
-            <span className="btn-gradient animate-barra-carga absolute inset-y-0 w-1/3" />
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-acento-suave">
+            <span className="bg-accion animate-barra-carga absolute inset-y-0 w-1/3" />
           </span>
         )}
       </div>
@@ -254,7 +252,7 @@ export default function ResumenMarketingVista() {
       {d.fallidas.map((r) => (
         <ErrorInforme
           key={r.error}
-          titulo="Una fuente no respondió: sus cifras y los totales que la usan quedan en —"
+          titulo="Una fuente no respondió: sus cifras y los totales que la usan quedan sin dato"
           mensaje={r.error ?? ''}
           onReintentar={r.recargar}
         />
@@ -270,9 +268,9 @@ export default function ResumenMarketingVista() {
             <div
               key={v.key}
               {...propsPanel(v.key, GRUPO)}
-              className={`outline-none print:block ${v.key === vista ? 'animate-entrada-seccion' : 'hidden'}`}
+              className={`outline-none print:block ${v.key === vista ? '' : 'hidden'}`}
             >
-              <h2 className="mt-8 hidden text-xl font-bold print:block">{v.label}</h2>
+              <h2 className="mt-8 hidden text-titulo-hoja print:block">{v.label}</h2>
               {secciones[v.key]}
             </div>
           ))}

@@ -1,6 +1,6 @@
-'use client';
-
-import type { Rol } from '@/lib/use-rol';
+import Link from 'next/link';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
+import { BOTON_PRINCIPAL } from '@/components/formulario/estilos';
 
 const HORA_BOGOTA = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
@@ -22,29 +22,27 @@ function saludo(ahora: Date) {
   return 'Buenas noches';
 }
 
-export default function EncabezadoPanel({ rol }: { rol: Rol | null }) {
+/** Saludo y la acción del momento: abrir la caja o, si ya está abierta, vender. */
+export default function EncabezadoPanel({
+  conCaja,
+  turnoAbierto,
+}: {
+  conCaja: boolean;
+  turnoAbierto: boolean | null;
+}) {
   const ahora = new Date();
+  const fecha = FECHA_LARGA.format(ahora);
   return (
-    <header className="animate-fade-up">
-      <p className="text-xs font-semibold text-accent-ink first-letter:uppercase">
-        {FECHA_LARGA.format(ahora)}
-      </p>
-      <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
-        {saludo(ahora)}
-      </h1>
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Así va Pizzería Horebs
-        {rol && (
-          <>
-            {' '}
-            · sesión de{' '}
-            <span className="font-medium text-zinc-700 dark:text-zinc-300">
-              {rol === 'admin' ? 'administrador' : 'empleado'}
-            </span>
-          </>
-        )}
-        .
-      </p>
-    </header>
+    <EncabezadoPagina
+      titulo={saludo(ahora)}
+      detalle={fecha.charAt(0).toUpperCase() + fecha.slice(1)}
+      accion={
+        conCaja && turnoAbierto !== null ? (
+          <Link href="/admin/pos" className={BOTON_PRINCIPAL}>
+            {turnoAbierto ? 'Nueva venta' : 'Abrir caja'}
+          </Link>
+        ) : undefined
+      }
+    />
   );
 }

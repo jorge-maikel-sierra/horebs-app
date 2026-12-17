@@ -1,7 +1,8 @@
 'use client';
 
 import { formatFecha, formatPrecio } from '@/lib/formato';
-import { BOTON_PRIMARIO, CAMPO } from './estilos';
+import Icono from '@/components/tienda/Icono';
+import { BOTON_AVANZAR, BOTON_TEXTO, CAMPO } from './estilos';
 import type { Compra, DetalleCompra, InsumoBasico } from './compras-tipos';
 
 const ESTADO_TEXTO = {
@@ -11,9 +12,9 @@ const ESTADO_TEXTO = {
 } as const;
 
 const ESTADO_COLOR = {
-  pendiente: 'text-[color:var(--pos-aviso)]',
-  procesado: 'text-[color:var(--success-700)] dark:text-[color:var(--success-400)]',
-  excluido: 'text-[color:var(--pos-secundario)]',
+  pendiente: 'text-aviso',
+  procesado: 'text-exito',
+  excluido: 'text-tinta-2',
 } as const;
 
 function Linea({
@@ -37,7 +38,7 @@ function Linea({
         <p className="min-w-0 truncate font-semibold">{d.producto_comprado}</p>
         <p className="shrink-0 font-semibold tabular-nums">{formatPrecio(d.total_linea)}</p>
       </div>
-      <p className="mt-0.5 text-xs text-[color:var(--pos-secundario)]">
+      <p className="mt-0.5 text-nota text-tinta-2">
         <span className="tabular-nums">
           {d.cantidad} {d.unidad_medida_compra} × {formatPrecio(d.valor_unitario)}
         </span>
@@ -68,14 +69,14 @@ function Linea({
             type="button"
             disabled={!d.insumo_id || procesando}
             onClick={onProcesar}
-            className={`${BOTON_PRIMARIO} min-h-9 px-3`}
+            className={BOTON_AVANZAR}
           >
             {procesando ? 'Procesando…' : 'Procesar'}
           </button>
           <button
             type="button"
             onClick={onExcluir}
-            className="min-h-9 px-2 text-sm font-semibold text-[color:var(--pos-secundario)] underline"
+            className={`${BOTON_TEXTO} !text-tinta-2`}
           >
             Excluir
           </button>
@@ -104,10 +105,10 @@ export default function CompraItem({
   return (
     <li className="px-4 py-3.5">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate font-bold">{c.proveedor}</p>
-        <p className="shrink-0 text-lg font-bold tabular-nums">{formatPrecio(c.subtotal + c.otros_cargos)}</p>
+        <p className="min-w-0 truncate font-semibold">{c.proveedor}</p>
+        <p className="shrink-0 text-titular tabular-nums">{formatPrecio(c.subtotal + c.otros_cargos)}</p>
       </div>
-      <p className="mt-0.5 text-xs text-[color:var(--pos-secundario)]">
+      <p className="mt-0.5 text-nota text-tinta-2">
         {formatFecha(c.fecha)}
         {c.numero_factura && ` · Fact. ${c.numero_factura}`}
         <span className="capitalize"> · {c.metodo_pago}</span>
@@ -115,18 +116,20 @@ export default function CompraItem({
         {c.otros_cargos > 0 && ` · incluye ${formatPrecio(c.otros_cargos)} de otros cargos`}
       </p>
       <details className="group mt-2" open={pendientes > 0}>
-        <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-accent-ink">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-apoyo font-semibold text-acento-tinta">
           <span>
             {c.detalle.length} {c.detalle.length === 1 ? 'línea' : 'líneas'}
             {pendientes > 0 && (
-              <span className="ml-2 rounded-full bg-[color:var(--pos-aviso-suave)] px-2 py-0.5 text-xs text-[color:var(--pos-aviso)]">
+              <span className="ml-2 rounded-full bg-aviso-suave px-2 py-0.5 text-nota text-aviso">
                 {pendientes} por procesar
               </span>
             )}
           </span>
-          <span aria-hidden="true" className="text-xs transition-transform group-open:rotate-180">▾</span>
+          <span className="transition-transform group-open:rotate-180">
+            <Icono nombre="abajo" tamano={18} />
+          </span>
         </summary>
-        <ul className="divide-y divide-[color:var(--pos-borde)] text-sm">
+        <ul className="divide-y divide-linea text-apoyo">
           {c.detalle.map((d) => (
             <Linea
               key={d.id}

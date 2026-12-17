@@ -7,10 +7,10 @@ import { formatPrecio } from '@/lib/formato';
 
 function Comparativo({ titulo, m }: { titulo: string; m: Metricas }) {
   return (
-    <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
-      <p className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">{titulo}</p>
-      <p className="mt-1 text-lg font-extrabold text-zinc-900 tabular-nums dark:text-zinc-50">{formatPrecio(m.gasto)}</p>
-      <p className="text-xs text-zinc-600 tabular-nums dark:text-zinc-400">
+    <div className="rounded-control bg-fondo p-3">
+      <p className="text-nota font-semibold text-tinta-2">{titulo}</p>
+      <p className="mt-1 text-titular text-tinta tabular-nums">{formatPrecio(m.gasto)}</p>
+      <p className="text-nota text-tinta-2 tabular-nums">
         {m.clics} clics · CTR {pct(m.ctr)} · {numero(m.conversiones)} conv. · CPA {pesos(m.cpa)}
       </p>
     </div>
@@ -27,7 +27,7 @@ export default function SeccionTerminos({ t }: { t: TableroAds }) {
         <Comparativo titulo="Búsquedas de marca (Horebs)" m={x.marca} />
         <Comparativo titulo="Búsquedas genéricas" m={x.generico} />
       </div>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="text-nota text-tinta-2">
         La marca convierte mejor porque esa gente ya iba a comprar: juzga la campaña por las genéricas.
         {x.gasto_sin_termino !== null &&
           ` Google no muestra el término de ${pct(x.gasto_sin_termino)} del gasto (búsquedas de poco volumen).`}
@@ -39,29 +39,29 @@ export default function SeccionTerminos({ t }: { t: TableroAds }) {
         accion={negativas ? <BotonCopiar texto={negativas} /> : undefined}
       >
         {x.candidatas_negativas.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Nada por excluir con los datos de este período.</p>
+          <p className="text-apoyo text-tinta-2">Nada por excluir con los datos de este período.</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {x.candidatas_negativas.map((n) => (
-              <li key={n} className="rounded-full bg-red-50 px-3 py-1 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-400">
+              <li key={n} className="rounded-full bg-peligro-suave px-3 py-1 text-apoyo text-peligro">
                 {n}
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="mt-3 text-nota text-tinta-2">
           Antes de excluir, revisa que no sea alguien buscando pizza a domicilio con otras palabras.
         </p>
       </Panel>
 
       <Panel titulo="Búsquedas que activaron los anuncios" subtitulo="Las 50 de más gasto">
         {x.lista.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin búsquedas con datos en este período.</p>
+          <p className="text-apoyo text-tinta-2">Sin búsquedas con datos en este período.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm tabular-nums">
+            <table className="w-full min-w-[520px] text-apoyo tabular-nums">
               <thead>
-                <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <tr className="border-b border-linea text-left text-nota text-tinta-2">
                   <th scope="col" className="py-2 pr-3 font-semibold">Búsqueda</th>
                   <th scope="col" className="py-2 pr-3 text-right font-semibold">Gasto</th>
                   <th scope="col" className="py-2 pr-3 text-right font-semibold">Clics</th>
@@ -69,14 +69,14 @@ export default function SeccionTerminos({ t }: { t: TableroAds }) {
                   <th scope="col" className="py-2 text-right font-semibold">Conv.</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <tbody className="divide-y divide-linea">
                 {x.lista.map((b) => (
-                  <tr key={b.termino} className="text-zinc-800 dark:text-zinc-200">
+                  <tr key={b.termino} className="text-tinta">
                     <td className="py-2 pr-3">
                       {b.termino}
-                      {b.marca && <span className="ml-2 rounded bg-blue-100 px-1.5 text-[11px] font-semibold text-brand-navy dark:bg-blue-400/15 dark:text-blue-300">marca</span>}
-                      {b.candidata_negativa && <span className="ml-2 rounded bg-red-100 px-1.5 text-[11px] font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-400">negativa</span>}
-                      {b.estado === 'EXCLUDED' && <span className="ml-2 text-[11px] text-zinc-500">ya excluida</span>}
+                      {b.marca && <span className="ml-2 rounded bg-relleno px-1.5 text-nota font-semibold text-tinta">marca</span>}
+                      {b.candidata_negativa && <span className="ml-2 rounded bg-peligro-suave px-1.5 text-nota font-semibold text-peligro">negativa</span>}
+                      {b.estado === 'EXCLUDED' && <span className="ml-2 text-nota text-tinta-2">ya excluida</span>}
                     </td>
                     <td className="py-2 pr-3 text-right">{formatPrecio(b.gasto)}</td>
                     <td className="py-2 pr-3 text-right">{b.clics}</td>
@@ -85,7 +85,7 @@ export default function SeccionTerminos({ t }: { t: TableroAds }) {
                   </tr>
                 ))}
                 {x.resto.terminos > 0 && (
-                  <tr className="text-zinc-500 dark:text-zinc-400">
+                  <tr className="text-tinta-2">
                     <td className="py-2 pr-3">Otras {x.resto.terminos} búsquedas</td>
                     <td className="py-2 pr-3 text-right">{formatPrecio(x.resto.gasto)}</td>
                     <td className="py-2 pr-3 text-right">{x.resto.clics}</td>

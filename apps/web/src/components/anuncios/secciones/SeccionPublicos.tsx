@@ -26,18 +26,18 @@ export default function SeccionPublicos({
 }) {
   return (
     <div className="mt-5">
-      <div className="flex flex-col gap-4 vidrio rounded-2xl border border-zinc-200 p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between dark:border-zinc-800">
+      <div className="flex flex-col gap-4 bg-superficie rounded-tarjeta p-5 @2xl:flex-row @2xl:items-center @2xl:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${panel.encendido ? 'bg-green-500' : 'bg-zinc-400'}`}
+              className={`h-2 w-2 rounded-full ${panel.encendido ? 'bg-exito' : 'bg-linea-control'}`}
             />
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+            <p className="text-apoyo font-semibold text-tinta">
               {panel.encendido ? 'Envío a Meta encendido' : 'Envío a Meta apagado'}
             </p>
           </div>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 max-w-2xl text-apoyo text-tinta-2">
             Listas de tus clientes, con los datos cifrados, para elegirlas en el Administrador de anuncios.
             {!panel.encendido && ' Se enciende cuando el aviso de privacidad esté publicado.'}
           </p>
@@ -46,14 +46,14 @@ export default function SeccionPublicos({
           type="button"
           onClick={onActualizar}
           disabled={enviando || !panel.encendido}
-          className="btn-press inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand-navy px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand-orange/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="presionable inline-flex h-11 shrink-0 items-center justify-center rounded-control bg-marca-mar px-5 text-apoyo font-semibold text-sobre-mar transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {enviando ? 'Enviando…' : 'Actualizar en Meta'}
         </button>
       </div>
 
       {aviso && (
-        <p role="status" className="mt-3 rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        <p role="status" className="mt-3 rounded-control bg-fondo px-4 py-3 text-apoyo text-tinta">
           {aviso}
         </p>
       )}
@@ -62,25 +62,25 @@ export default function SeccionPublicos({
         {panel.segmentos.map((s, i) => (
           <li
             key={s.clave}
-            className="card-gradient flex flex-col justify-between vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800"
+            className="bg-superficie flex flex-col justify-between rounded-tarjeta p-5"
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <div>
-              <p className="font-semibold text-zinc-900 dark:text-zinc-50">{s.nombre}</p>
-              <p className="mt-1 text-sm leading-snug text-zinc-500 dark:text-zinc-400">{s.descripcion}</p>
+              <p className="font-semibold text-tinta">{s.nombre}</p>
+              <p className="mt-1 text-apoyo leading-snug text-tinta-2">{s.descripcion}</p>
             </div>
-            <div className="mt-5 flex items-end justify-between gap-3">
-              <p className="text-3xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+              <p className="text-titulo-grande text-tinta tabular-nums">
                 {PERSONAS.format(s.personas)}
-                <span className="ml-1.5 text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                <span className="ml-1.5 text-apoyo font-medium text-tinta-2">
                   {s.personas === 1 ? 'persona' : 'personas'}
                 </span>
               </p>
               <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-nota font-semibold ${
                   s.audiencia_id
-                    ? 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-400'
-                    : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                    ? 'bg-exito-suave text-exito'
+                    : 'bg-relleno text-tinta-2'
                 }`}
               >
                 {s.audiencia_id ? `En Meta · ${fecha(s.sincronizado_en)}` : 'Aún no está en Meta'}
