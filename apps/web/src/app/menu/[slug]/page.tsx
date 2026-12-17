@@ -2,52 +2,18 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import AgregarAlCarritoBoton from '@/components/AgregarAlCarritoBoton';
-import ScrollReveal from '@/components/ScrollReveal';
+import BarraPedido from '@/components/tienda/BarraPedido';
+import ComprarProducto from '@/components/tienda/ComprarProducto';
+import Icono from '@/components/tienda/Icono';
 import TrackViewItem from '@/components/TrackViewItem';
-import { formatPrecio } from '@/lib/formato';
+import { masVendidosPrimero, type ProductoTienda } from '@/lib/menu-tienda';
 import { NEGOCIO } from '@/lib/negocio';
 import { openGraphPagina } from '@/lib/seo';
 import { breadcrumbJsonLd, jsonLdScript } from '@/lib/json-ld';
 
-function IconFlechaIzquierda() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M19 12H5" />
-      <path d="M11 18l-6-6 6-6" />
-    </svg>
-  );
-}
-
-type Variante = {
-  id: string;
-  nombre: string;
-  precio: number;
-  precio_oferta: number | null;
-};
-
-type Producto = {
-  id: string;
-  nombre: string;
-  descripcion: string | null;
-  imagen_url: string | null;
-  slug: string | null;
-  ventas_historicas: number | null;
-  variantes: Variante[];
-};
-
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
-async function getProducto(slug: string): Promise<Producto | null> {
+async function getProducto(slug: string): Promise<ProductoTienda | null> {
   const res = await fetch(`${API_URL}/catalogo/productos/${slug}`, {
     cache: 'no-store',
   });
@@ -55,15 +21,12 @@ async function getProducto(slug: string): Promise<Producto | null> {
   return res.json();
 }
 
-async function getOtrasPizzasPopulares(slugActual: string): Promise<Producto[]> {
+async function getOtrasPizzasPopulares(slugActual: string): Promise<ProductoTienda[]> {
   const res = await fetch(`${API_URL}/catalogo/productos`, { cache: 'no-store' });
   if (!res.ok) return [];
-  const productos: Producto[] = await res.json();
+  const productos: ProductoTienda[] = await res.json();
 
-  return productos
-    .filter((p) => p.slug && p.slug !== slugActual)
-    .sort((a, b) => (b.ventas_historicas ?? 0) - (a.ventas_historicas ?? 0))
-    .slice(0, 4);
+  return masVendidosPrimero(productos.filter((p) => p.slug && p.slug !== slugActual)).slice(0, 4);
 }
 
 export async function generateMetadata({
@@ -139,7 +102,7 @@ export default async function ProductoPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-3xl p-8">
+    <div data-tienda className="mx-auto max-w-3xl px-4 pt-6 pb-8 font-sistema text-tinta sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
@@ -152,93 +115,54 @@ export default async function ProductoPage({
 
       <Link
         href="/catalogo"
-        className="btn-press inline-flex items-center gap-1.5 rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300"
+        className="presionable -ml-2 inline-flex min-h-11 items-center gap-1 rounded-control pr-3 pl-1 text-apoyo text-acento-tinta"
       >
-        <IconFlechaIzquierda />
-        Volver al catálogo
+        <Icono nombre="atras" tamano={20} />
+        Volver al menú
       </Link>
 
-      <h1 className="animate-fade-up mt-4 text-3xl font-bold text-zinc-900 sm:text-4xl dark:text-zinc-50">
-        {producto.nombre} a domicilio en Riohacha
-      </h1>
+      <h1 className="mt-2 text-titulo-grande">{producto.nombre} a domicilio en Riohacha</h1>
+      {producto.descripcion && (
+        <p className="mt-2 text-cuerpo text-tinta-2">{producto.descripcion}</p>
+      )}
 
       {producto.imagen_url && (
-        <div className="animate-fade-up delay-1 group relative mt-6 h-72 w-full overflow-hidden rounded-xl sm:h-96">
+        <div className="relative mt-5 aspect-4/3 w-full overflow-hidden rounded-tarjeta bg-relleno sm:aspect-video">
           <Image
             src={producto.imagen_url}
             alt={altDescriptivo}
             fill
             sizes="(min-width: 768px) 720px, 100vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
-            priority
+            className="object-cover"
+            preload
           />
         </div>
       )}
 
-      {producto.descripcion && (
-        <p className="animate-fade-up delay-2 mt-6 text-lg text-zinc-600 dark:text-zinc-400">
-          {producto.descripcion}
-        </p>
-      )}
-
       {producto.variantes.length > 0 && (
-        <ul className="animate-fade-up delay-3 mt-6 space-y-1 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-          {producto.variantes.map((v) => (
-            <li
-              key={v.id}
-              className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-zinc-100/70 dark:hover:bg-zinc-800/40"
-            >
-              <span className="text-zinc-700 dark:text-zinc-300">
-                {v.nombre}
-              </span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="font-medium">
-                  {v.precio_oferta ? (
-                    <>
-                      <span className="mr-1.5 text-zinc-500 line-through dark:text-zinc-400">
-                        {formatPrecio(v.precio)}
-                      </span>
-                      <span className="text-accent-ink">
-                        {formatPrecio(v.precio_oferta)}
-                      </span>
-                    </>
-                  ) : (
-                    formatPrecio(v.precio)
-                  )}
-                </span>
-                <AgregarAlCarritoBoton
-                  varianteId={v.id}
-                  productoNombre={producto.nombre}
-                  varianteNombre={v.nombre}
-                  precio={v.precio_oferta ?? v.precio}
-                  imagenUrl={producto.imagen_url ?? undefined}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3">
+          <ComprarProducto key={producto.id} producto={producto} />
+        </div>
       )}
 
       {otrasPizzas.length > 0 && (
-        <ScrollReveal className="mt-12">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
-            Otras pizzas populares
-          </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <section className="mt-8">
+          <h2 className="text-titulo-hoja">También piden</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {otrasPizzas.map((p) => (
               <Link
                 key={p.id}
                 href={`/menu/${p.slug}`}
-                className="card-interactive rounded-lg border border-zinc-200 p-4 hover:border-accent-ink dark:border-zinc-800"
+                className="presionable flex min-h-14 items-center rounded-tarjeta bg-superficie px-4 text-titular"
               >
-                <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                  {p.nombre}
-                </p>
+                {p.nombre}
               </Link>
             ))}
           </div>
-        </ScrollReveal>
+        </section>
       )}
+
+      <BarraPedido />
     </div>
   );
 }
