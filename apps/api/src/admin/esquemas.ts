@@ -59,6 +59,11 @@ export const ESQUEMA_CANCELAR_SALON: Esquema = {
   estado: enumerado(['cancelado']),
 };
 
+/** Lo único que un domiciliario cambia de un pedido. */
+export const ESQUEMA_ESTADO_REPARTO: Esquema = {
+  estado: enumerado(['en_camino', 'entregado']),
+};
+
 const MAX_COSTO_CAMPANA = 100_000_000;
 const NOMBRE_CAMPANA = texto({ max: 120 });
 const CANAL_CAMPANA = enumerado(CANALES_CAMPANA);

@@ -46,6 +46,7 @@ GET /admin/productos
 GET /admin/puntos/configuracion
 GET /admin/push/clave
 GET /admin/reactivacion-historico
+GET /admin/repartos
 GET /admin/resenas
 GET /admin/respuestas-rapidas
 GET /admin/salon/pedidos
@@ -99,6 +100,7 @@ PATCH /admin/pedidos/:id
 PATCH /admin/productos/:id
 PATCH /admin/productos/:id/variantes/:varianteId
 PATCH /admin/puntos/configuracion
+PATCH /admin/repartos/:id
 PATCH /admin/resenas/:id
 PATCH /admin/respuestas-rapidas/:id
 PATCH /admin/salon/pedidos/:id

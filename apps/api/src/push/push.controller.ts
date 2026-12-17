@@ -23,14 +23,14 @@ export class PushController {
   constructor(private readonly push: PushService) {}
 
   @Get('clave')
-  @Roles('admin', 'empleado')
+  @Roles('admin', 'empleado', 'domiciliario')
   clavePublica(): Promise<{ publica: string }> {
     return this.push.clavePublica();
   }
 
   @Put('suscripciones')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Roles('admin', 'empleado')
+  @Roles('admin', 'empleado', 'domiciliario')
   suscribir(
     @Body(new ValidarBodyPipe(ESQUEMA_SUSCRIPCION_PUSH))
     body: SuscripcionPushInput,
@@ -41,7 +41,7 @@ export class PushController {
 
   @Delete('suscripciones')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Roles('admin', 'empleado')
+  @Roles('admin', 'empleado', 'domiciliario')
   quitar(
     @Body(new ValidarBodyPipe(ESQUEMA_BAJA_PUSH)) body: { endpoint: string },
   ): Promise<void> {

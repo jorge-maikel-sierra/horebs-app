@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { SupabaseService } from '../supabase/supabase.service';
 import { errorDeBase } from '../common/error-de-base';
 import type { Rol } from '../auth/roles.decorator';
+import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 
 const MAX_PAGINAS_USUARIOS = 5;
 const USUARIOS_POR_PAGINA = 200;
@@ -21,10 +22,24 @@ export interface AsignarRolInput {
   cedula?: string;
 }
 
+const MAX_NOMBRE = 80;
+
+/** El nombre que la persona dejó en su cuenta (formulario o Google). */
+function nombreDeCuenta(usuario: User): string | null {
+  const { nombre, apellido, full_name } = usuario.user_metadata as Partial<
+    Record<string, string>
+  >;
+  const propio = [nombre, apellido].filter(Boolean).join(' ');
+  return (propio || full_name || '').trim().slice(0, MAX_NOMBRE) || null;
+}
+
 /** Personal con acceso al panel: quién tiene qué rol. */
 @Injectable()
 export class UsuariosAdminService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly domiciliarios: CorreosDomiciliariosService,
+  ) {}
 
   async listarUsuarios(): Promise<UsuarioStaffDto[]> {
     const { data, error } = await this.supabase
@@ -70,6 +85,9 @@ export class UsuariosAdminService {
 
     if (error) throw errorDeBase(error);
     if (rol === 'mesero') await this.quitarAvisos(usuario.id);
+    if (rol === 'domiciliario') {
+      await this.domiciliarios.habilitar(data.email, nombreDeCuenta(usuario));
+    }
     return data;
   }
 
@@ -84,12 +102,18 @@ export class UsuariosAdminService {
   }
 
   async quitarRol(id: string): Promise<void> {
-    const { error } = await this.supabase
+    const { data, error } = await this.supabase
       .getClient()
       .from('perfiles_staff')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .select('email, rol')
+      .maybeSingle<{ email: string; rol: Rol }>();
     if (error) throw errorDeBase(error);
+    // Sin esto le seguirían llegando por correo las direcciones de los clientes.
+    if (data?.rol === 'domiciliario') {
+      await this.domiciliarios.pausar(data.email);
+    }
   }
 
   private async buscarUsuarioPorEmail(email: string): Promise<User | null> {

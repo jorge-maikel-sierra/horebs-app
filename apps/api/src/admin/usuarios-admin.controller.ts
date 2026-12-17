@@ -28,7 +28,7 @@ export class UsuariosAdminController {
   constructor(private readonly usuarios: UsuariosAdminService) {}
 
   @Get('perfil')
-  @Roles('admin', 'empleado', 'mesero')
+  @Roles('admin', 'empleado', 'mesero', 'domiciliario')
   obtenerPerfil(
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): UsuarioAutenticado {
