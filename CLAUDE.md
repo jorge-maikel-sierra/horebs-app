@@ -159,6 +159,14 @@ pregunta; no se supone un valor razonable.
   la caja cerrada no puede tomar pedidos. Sus rutas son `/admin/salon/pedidos`
   (`admin/salon.service.ts`); `test/rutas.e2e-spec.ts` fija la lista exacta de
   lo que puede abrir: una ruta nueva le queda cerrada salvo que se decida.
+- Rol `domiciliario` (pedido por el dueño, 17 dic 2026): ve solo los
+  domicilios que le asignaron (`/admin/repartos`, por `pedidos.domiciliario_id`)
+  y marca "en camino" y "entregado". No toca el pago: la plata la recibe la
+  caja. Se entera por una notificación en el celular; el correo queda solo para
+  quien no tiene el rol o no ha activado los avisos
+  (`admin/aviso-domicilio.service.ts`). Su cuenta y su fila en
+  `correos_domiciliarios` se unen por el correo. Los avisos push generales
+  (chats) van solo a admin y empleado.
 - El bot de WhatsApp/Messenger/Instagram nunca inventa precios ni suma
   totales por su cuenta — siempre pasa por una tool que consulta Supabase.
 
@@ -403,8 +411,9 @@ usarlo para medir). Las filas de Supabase se tipan con `.returns<T[]>()`,
   token de la sesión de Supabase). Nunca `fetch()` crudo hacia `/admin/*`.
 - Errores del API: `leerErrorApi(res, 'mensaje por defecto')` (lee `detail`).
 - `app/admin/layout.tsx` ya envuelve TODO el árbol `/admin/*` en
-  `<RequireRol roles={['admin', 'empleado', 'mesero']}>`, y `GuardRuta` deja al
-  mesero solo en las páginas marcadas `mesero: true`: cualquier página nueva bajo
+  `<RequireRol roles={['admin', 'empleado', 'mesero', 'domiciliario']}>`, y `GuardRuta`
+  deja al mesero y al domiciliario solo en las páginas que los nombran en
+  `limitados`: cualquier página nueva bajo
   `/admin` hereda ese guard sin hacer nada. Una página solo necesita su
   propio `<RequireRol roles={['admin']}>` cuando exige un nivel más estricto
   que el del layout (ver `configuracion`, `blog`, `usuarios`). Páginas de
