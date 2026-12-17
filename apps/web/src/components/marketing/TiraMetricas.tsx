@@ -1,8 +1,8 @@
 import type { Indicador } from '@/lib/marketing-indicadores';
 
 const ESTADO = {
-  bien: ['✓ Bien', 'bg-success-100 text-success-700 dark:bg-success-900/50 dark:text-success-400'],
-  atencion: ['! Atención', 'bg-danger-100 text-danger-700 dark:bg-danger-900/50 dark:text-danger-300'],
+  bien: ['Bien', 'bg-exito-suave text-exito'],
+  atencion: ['Atención', 'bg-peligro-suave text-peligro'],
 } as const;
 
 /**
@@ -20,25 +20,25 @@ export default function TiraMetricas({
 }) {
   return (
     <section className="@container min-w-0">
-      <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">{titulo}</h2>
-      {descripcion && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{descripcion}</p>}
-      <dl className="mt-3 grid grid-cols-2 gap-3 @3xl:grid-cols-3">
+      <h2 className="text-titular text-tinta">{titulo}</h2>
+      {descripcion && <p className="mt-0.5 text-nota text-tinta-2">{descripcion}</p>}
+      <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-6 rounded-tarjeta bg-superficie p-5 @3xl:grid-cols-3">
         {metricas.map((m) => (
-          <div key={m.clave} className="vidrio flex min-w-0 flex-col rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
-            <dt className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+          <div key={m.clave} className="min-w-0">
+            <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 text-nota text-tinta-2">
               {m.etiqueta}
               {m.estado && (
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${ESTADO[m.estado][1]}`}>
+                <span className={`rounded-full px-2 py-0.5 text-nota ${ESTADO[m.estado][1]}`}>
                   {ESTADO[m.estado][0]}
                 </span>
               )}
             </dt>
             <dd className="mt-1">
-              <span className="text-xl font-extrabold tracking-tight [overflow-wrap:anywhere] text-zinc-900 tabular-nums dark:text-zinc-50">
+              <span className="text-titulo-hoja [overflow-wrap:anywhere] text-tinta tabular-nums">
                 {m.valor}
               </span>
-              {m.lectura && <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">{m.lectura}</span>}
-              <span className="mt-1 block text-[11px] leading-snug text-zinc-500 dark:text-zinc-500">{m.formula}</span>
+              {m.lectura && <span className="mt-1 block text-nota text-tinta-2">{m.lectura}</span>}
+              <span className="mt-1 block text-nota leading-snug text-tinta-2">{m.formula}</span>
             </dd>
           </div>
         ))}

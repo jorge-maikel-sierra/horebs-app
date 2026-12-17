@@ -12,14 +12,14 @@ export default function VistaPreviaMarkdown({
 }) {
   if (!contenido.trim()) {
     return (
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="text-apoyo text-tinta-2">
         Aún no hay nada que previsualizar. Escribe algo en la pestaña
         “Escribir”.
       </p>
     );
   }
   return (
-    <div className="blog-content text-zinc-700 dark:text-zinc-300">
+    <div className="blog-content text-tinta">
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{contenido}</ReactMarkdown>
     </div>
   );

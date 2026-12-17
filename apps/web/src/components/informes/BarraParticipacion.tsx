@@ -17,7 +17,7 @@ const SERIES = [
 
 // "Sin dato" no es una categoría: gris con rayas para que no se lea como
 // una serie más, ni siquiera sin color.
-const SIN_DATO = 'bg-zinc-400 dark:bg-zinc-600';
+const SIN_DATO = 'bg-linea-control';
 const RAYAS = {
   backgroundImage:
     'repeating-linear-gradient(45deg, rgb(255 255 255 / 0.28) 0 2px, transparent 2px 6px)',
@@ -49,7 +49,7 @@ export default function BarraParticipacion({
   const total = conValor.reduce((s, x) => s + x.valor, 0);
 
   if (total === 0) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">{vacio}</p>;
+    return <p className="text-apoyo text-tinta-2">{vacio}</p>;
   }
 
   const color = (s: SegmentoParticipacion) =>
@@ -84,7 +84,7 @@ export default function BarraParticipacion({
             onPointerEnter={() => setActivo(s.clave)}
             onFocus={() => setActivo(s.clave)}
             onBlur={() => setActivo(null)}
-            className={`-mx-2 flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-brand-orange/50 ${atenuar(s.clave)} ${activo === s.clave ? 'bg-zinc-100 dark:bg-zinc-800/60' : ''}`}
+            className={`-mx-2 flex items-start gap-2.5 rounded-control px-2 py-1.5 text-apoyo transition-opacity ${atenuar(s.clave)} ${activo === s.clave ? 'bg-relleno' : ''}`}
           >
             <span
               className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-[3px] ${color(s)}`}
@@ -95,12 +95,12 @@ export default function BarraParticipacion({
                 antes iban en una sola fila con anchos fijos y el monto se
                 salía de la tarjeta en columnas angostas. */}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-zinc-700 dark:text-zinc-300">{s.etiqueta}</span>
-              <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{s.detalle}</span>
+              <span className="block truncate text-tinta">{s.etiqueta}</span>
+              <span className="block truncate text-nota text-tinta-2">{s.detalle}</span>
             </span>
             <span className="shrink-0 text-right tabular-nums">
-              <span className="block font-semibold text-zinc-900 dark:text-zinc-50">{formatPrecio(s.valor)}</span>
-              <span className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+              <span className="block font-semibold text-tinta">{formatPrecio(s.valor)}</span>
+              <span className="block text-nota font-semibold text-tinta-2">
                 {PCT.format((s.valor / total) * 100)}%
               </span>
             </span>
@@ -109,7 +109,7 @@ export default function BarraParticipacion({
       </ul>
 
       {enCero.length > 0 && (
-        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="mt-2 text-nota text-tinta-2">
           Sin ventas: {enCero.map((s) => s.etiqueta).join(', ')}
         </p>
       )}

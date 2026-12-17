@@ -43,22 +43,22 @@ export default function SeccionCampanasTodas({ campanas }: { campanas: CampanaUn
                 type="button"
                 aria-pressed={canal === c}
                 onClick={() => setCanal(c)}
-                className={`btn-press h-11 rounded-full px-4 text-sm font-semibold ${
+                className={`presionable h-11 rounded-full px-4 text-apoyo font-semibold ${
                   canal === c
-                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'border border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300'
+                    ? 'bg-tinta text-superficie'
+                    : 'border border-linea-control text-tinta'
                 }`}
               >
                 {c === 'Propia' ? 'Propias' : c}
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <label className="flex items-center gap-2 text-apoyo text-tinta-2">
             Ordenar
             <select
               value={orden}
               onChange={(e) => setOrden(e.target.value as Orden)}
-              className="h-11 rounded-xl border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+              className="h-11 rounded-control px-3 text-apoyo font-semibold text-tinta bg-superficie ring-1 ring-linea-control ring-inset"
             >
               {Object.entries(ORDENES).map(([k, o]) => (
                 <option key={k} value={k}>{o.etiqueta}</option>
@@ -67,13 +67,13 @@ export default function SeccionCampanasTodas({ campanas }: { campanas: CampanaUn
           </label>
         </div>
         {filas.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">No hay campañas de este canal en el período.</p>
+          <p className="text-apoyo text-tinta-2">No hay campañas de este canal en el período.</p>
         ) : (
           <div className="overflow-x-auto">
             {/* En teléfono cada fila se apila como ficha: sin scroll lateral. */}
-            <table className="w-full text-sm">
+            <table className="w-full text-apoyo">
               <thead className="hidden @3xl:table-header-group">
-                <tr className="border-b border-zinc-200 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <tr className="border-b border-linea text-nota text-tinta-2">
                   <th scope="col" className="py-2 pr-3 text-left font-semibold">Campaña</th>
                   {COLUMNAS.map(([n]) => (
                     <th key={n} scope="col" className="px-3 py-2 text-right font-semibold">{n}</th>
@@ -82,14 +82,14 @@ export default function SeccionCampanasTodas({ campanas }: { campanas: CampanaUn
               </thead>
               <tbody>
                 {filas.map((c) => (
-                  <tr key={c.clave} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-zinc-100 py-3 last:border-0 @3xl:table-row dark:border-zinc-800/70">
+                  <tr key={c.clave} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-linea py-3 last:border-0 @3xl:table-row">
                     <th scope="row" className="col-span-2 text-left @3xl:py-3 @3xl:pr-3">
-                      <span className="font-semibold [overflow-wrap:anywhere] text-zinc-900 dark:text-zinc-50">{c.nombre}</span>
-                      <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">{c.canal} · {c.nota}</span>
+                      <span className="font-semibold [overflow-wrap:anywhere] text-tinta">{c.nombre}</span>
+                      <span className="block text-nota font-normal text-tinta-2">{c.canal} · {c.nota}</span>
                     </th>
                     {COLUMNAS.map(([n, texto]) => (
-                      <td key={n} className="font-semibold text-zinc-900 tabular-nums @3xl:px-3 @3xl:py-3 @3xl:text-right dark:text-zinc-50">
-                        <span className="block text-xs font-normal text-zinc-500 @3xl:hidden dark:text-zinc-400">{n}</span>
+                      <td key={n} className="font-semibold text-tinta tabular-nums @3xl:px-3 @3xl:py-3 @3xl:text-right">
+                        <span className="block text-nota font-normal text-tinta-2 @3xl:hidden">{n}</span>
                         {texto(c)}
                       </td>
                     ))}
@@ -99,7 +99,7 @@ export default function SeccionCampanasTodas({ campanas }: { campanas: CampanaUn
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="mt-3 text-nota text-tinta-2">
           Google aún no atribuye pedidos campaña por campaña, por eso sus ventas salen en —. Las propias aparecen si
           se enviaron dentro del período y suman todo lo que trajeron.
         </p>

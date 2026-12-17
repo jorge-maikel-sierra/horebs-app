@@ -41,8 +41,8 @@ function EstadoChip({ estado }: { estado: string | null }) {
   const e = estado ? ESTADOS[estado] : undefined;
   if (!e) return null;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-sm backdrop-blur-sm dark:bg-zinc-900/85 dark:text-zinc-100">
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${e.activo ? 'bg-green-500' : 'bg-zinc-400'}`} />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-superficie px-2 py-0.5 text-nota font-semibold text-tinta">
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${e.activo ? 'bg-exito' : 'bg-linea-control'}`} />
       {e.texto}
     </span>
   );
@@ -50,7 +50,7 @@ function EstadoChip({ estado }: { estado: string | null }) {
 
 function Miniatura({ a }: { a: AnuncioRendimiento }) {
   return (
-    <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-xl bg-zinc-100 @xl:w-full @xl:rounded-none dark:bg-zinc-800">
+    <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-control bg-relleno @xl:w-full @xl:rounded-none">
       {a.miniatura_url ? (
         // eslint-disable-next-line @next/next/no-img-element -- la miniatura viene del CDN de Meta, con su propia firma.
         <img
@@ -60,7 +60,7 @@ function Miniatura({ a }: { a: AnuncioRendimiento }) {
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : (
-        <div aria-hidden="true" className="flex h-full items-center justify-center text-zinc-300 dark:text-zinc-600">
+        <div aria-hidden="true" className="flex h-full items-center justify-center text-linea-control">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
             <rect x="3" y="4" width="18" height="16" rx="2" />
             <circle cx="9" cy="10" r="2" />
@@ -78,10 +78,10 @@ function Miniatura({ a }: { a: AnuncioRendimiento }) {
 function Titulos({ a }: { a: AnuncioRendimiento }) {
   return (
     <>
-      <p className="line-clamp-2 leading-snug font-semibold text-zinc-900 dark:text-zinc-50" title={a.nombre}>
+      <p className="line-clamp-2 leading-snug font-semibold text-tinta" title={a.nombre}>
         {a.nombre}
       </p>
-      <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="truncate text-nota text-tinta-2">
         {a.campana}
         {a.titulo ? ` · ${a.titulo}` : ''}
       </p>
@@ -97,7 +97,7 @@ function TarjetaAnuncio({ a, puesto }: { a: AnuncioRendimiento; puesto: number }
   ];
   return (
     <li
-      className="group flex flex-col overflow-hidden vidrio rounded-2xl border border-zinc-200 p-3 transition-shadow hover:shadow-md @xl:p-0 dark:border-zinc-800"
+      className="group flex flex-col overflow-hidden bg-superficie rounded-tarjeta p-3 transition-shadow @xl:p-0"
       style={{ animationDelay: `${Math.min(puesto, 8) * 40}ms` }}
     >
       {/* Teléfono: miniatura y nombre lado a lado. Desde tablet: la imagen arriba, a todo el ancho. */}
@@ -116,32 +116,32 @@ function TarjetaAnuncio({ a, puesto }: { a: AnuncioRendimiento; puesto: number }
         </div>
         <div className="flex items-end justify-between gap-2 @xl:mt-3">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="text-nota font-semibold text-tinta-2">
               Costo por conversación
             </p>
-            <p className="text-2xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
+            <p className="text-titulo-hoja text-tinta tabular-nums">
               {pesos(a.costo_por_conversacion)}
             </p>
           </div>
           {poco(a) && (
             <span
               title={`Con menos de ${formatPrecio(GASTO_MINIMO_ORDEN)} de gasto el costo todavía no es confiable`}
-              className="mb-1 shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+              className="mb-1 shrink-0 rounded-full bg-relleno px-2 py-0.5 text-nota font-semibold text-tinta-2"
             >
               Poco gasto
             </span>
           )}
         </div>
 
-        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-linea pt-3">
           {secundarias.map(([e, v]) => (
             <div key={e} className="flex min-w-0 flex-col-reverse">
-              <dt className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">{e}</dt>
-              <dd className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">{v}</dd>
+              <dt className="truncate text-nota text-tinta-2">{e}</dt>
+              <dd className="text-apoyo font-semibold text-tinta tabular-nums">{v}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-2 text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+        <p className="mt-2 text-nota text-tinta-2 tabular-nums">
           CTR {a.ctr === null ? '—' : `${a.ctr}%`} · Frecuencia {a.frecuencia ?? '—'}
         </p>
       </div>
@@ -158,9 +158,9 @@ export default function SeccionAnuncios({ anuncios }: { anuncios: AnuncioRendimi
 
   if (anuncios.length === 0) {
     return (
-      <div className="mt-5 rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700">
-        <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Sin anuncios con gasto en este rango</p>
-        <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="mt-5 rounded-tarjeta bg-superficie p-10 text-center">
+        <p className="text-titular text-tinta">Sin anuncios con gasto en este rango</p>
+        <p className="mx-auto mt-2 max-w-md text-apoyo text-tinta-2">
           Sincroniza con Meta para traer el rendimiento de cada anuncio.
         </p>
       </div>
@@ -170,7 +170,7 @@ export default function SeccionAnuncios({ anuncios }: { anuncios: AnuncioRendimi
   return (
     <div className="mt-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label="Ordenar anuncios por" className="flex rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800/70">
+        <div role="radiogroup" aria-label="Ordenar anuncios por" className="flex rounded-full bg-relleno p-1">
           {ORDENES.map((o) => (
             <button
               key={o.key}
@@ -178,10 +178,10 @@ export default function SeccionAnuncios({ anuncios }: { anuncios: AnuncioRendimi
               role="radio"
               aria-checked={orden === o.key}
               onClick={() => setOrden(o.key)}
-              className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors ${
+              className={`h-10 rounded-full px-4 text-apoyo whitespace-nowrap transition-colors ${
                 orden === o.key
-                  ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
-                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  ? 'bg-pastilla font-semibold text-tinta shadow-(--sombra-pastilla)'
+                  : 'text-tinta-2 hover:text-tinta'
               }`}
             >
               {o.label}
@@ -193,13 +193,13 @@ export default function SeccionAnuncios({ anuncios }: { anuncios: AnuncioRendimi
             type="button"
             aria-pressed={soloActivos}
             onClick={() => setSoloActivos((v) => !v)}
-            className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-apoyo font-semibold transition-colors ${
               soloActivos
-                ? 'border-green-600/40 bg-green-50 text-green-700 dark:border-green-500/40 dark:bg-green-950/40 dark:text-green-400'
-                : 'border-zinc-200 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:text-zinc-300'
+                ? 'border-exito bg-exito-suave text-exito'
+                : 'border-linea text-tinta-2 hover:border-linea-control'
             }`}
           >
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${soloActivos ? 'bg-green-500' : 'bg-zinc-400'}`} />
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${soloActivos ? 'bg-exito' : 'bg-linea-control'}`} />
             Solo activos
           </button>
         )}
@@ -212,7 +212,7 @@ export default function SeccionAnuncios({ anuncios }: { anuncios: AnuncioRendimi
         ))}
       </ul>
 
-      <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="mt-4 text-nota text-tinta-2">
         Las conversaciones las cuenta Meta e incluyen las que llegan al WhatsApp del local. Al ordenar por costo, los
         anuncios con menos de {formatPrecio(GASTO_MINIMO_ORDEN)} de gasto van al final.
       </p>

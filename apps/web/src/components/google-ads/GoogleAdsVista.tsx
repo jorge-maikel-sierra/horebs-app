@@ -31,10 +31,10 @@ import { etiquetaRango } from '@/lib/informes-rango';
 const DIAS_DEFECTO: DiasAds = 28;
 
 const PUNTO: Record<EstadoSync, string> = {
-  al_dia: 'bg-green-500',
-  viejo: 'bg-amber-500',
-  muy_viejo: 'bg-red-600',
-  sin_datos: 'bg-zinc-400',
+  al_dia: 'bg-exito',
+  viejo: 'bg-aviso',
+  muy_viejo: 'bg-peligro',
+  sin_datos: 'bg-linea-control',
 };
 
 function leerUrl(sp: URLSearchParams): { vista: VistaAds; dias: DiasAds } {
@@ -58,15 +58,15 @@ function EstadoSincronizacion({ t }: { t: TableroAds | null }) {
     <span className="inline-flex items-center gap-1.5">
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${PUNTO[estado]}`} />
       {texto}
-      {(estado === 'viejo' || estado === 'muy_viejo') && <strong className="text-red-600 dark:text-red-400">(datos viejos)</strong>}
+      {(estado === 'viejo' || estado === 'muy_viejo') && <strong className="text-peligro">(datos viejos)</strong>}
     </span>
   );
 }
 
 function SinConexion() {
   return (
-    <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-700 dark:border-zinc-700 dark:text-zinc-300">
-      <p className="font-semibold text-zinc-900 dark:text-zinc-50">El script de Google Ads aún no ha enviado datos.</p>
+    <div className="mt-6 rounded-tarjeta bg-superficie p-6 text-apoyo text-tinta">
+      <p className="font-semibold text-tinta">El script de Google Ads aún no ha enviado datos.</p>
       <p className="mt-2">
         Se instala una vez en Google Ads → Herramientas → Secuencias de comandos, con el secreto de Railway, y se programa
         a diario a las 6:00 a.m. Los pasos están en <code>apps/api/docs/google-ads/README.md</code>.
@@ -107,23 +107,23 @@ export default function GoogleAdsVista() {
   return (
     <div className="@container p-4 sm:p-6 lg:p-8">
       <header className="min-w-0">
-        <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Google Ads</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+        <h1 data-titulo-pagina className="text-titulo-grande text-tinta">Google Ads</h1>
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-apoyo text-tinta-2">
           <span>{etiquetaRango(desde, hasta)}</span>
           <EstadoSincronizacion t={t} />
         </p>
       </header>
 
-      <div className="mt-4 @2xl:hidden">
+      <div className="mt-4 @4xl:hidden">
         <SelectorRango opciones={RANGOS_ADS} dias={dias} onCambiar={cambiarDias} ancho />
       </div>
 
       <div
         ref={barraRef}
-        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-linea bg-fondo px-4 py-2.5 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8"
       >
         <div className="flex items-center gap-3">
-          <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @2xl:mx-0 @2xl:flex-none @2xl:overflow-visible @2xl:px-0 [&::-webkit-scrollbar]:hidden">
+          <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] @4xl:mx-0 @4xl:flex-none @4xl:overflow-visible @4xl:px-0 [&::-webkit-scrollbar]:hidden">
             <PestanasInforme
               vistas={VISTAS_ADS}
               activa={vista}
@@ -133,13 +133,13 @@ export default function GoogleAdsVista() {
               className="w-max min-w-full"
             />
           </div>
-          <div className="ml-auto hidden @2xl:block">
+          <div className="ml-auto hidden @4xl:block">
             <SelectorRango opciones={RANGOS_ADS} dias={dias} onCambiar={cambiarDias} />
           </div>
         </div>
         {tablero.cargando && t && (
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15">
-            <span className="btn-gradient animate-barra-carga absolute inset-y-0 w-1/3" />
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-acento-suave">
+            <span className="bg-accion animate-barra-carga absolute inset-y-0 w-1/3" />
           </span>
         )}
       </div>

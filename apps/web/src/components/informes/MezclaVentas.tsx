@@ -46,7 +46,7 @@ function AvisoSinOrigen({ items }: { items: InformeDesglose[] }) {
   const sin = items.find((i) => i.clave === SIN_ORIGEN)?.total ?? 0;
   if (!total || !sin) return null;
   return (
-    <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-400/10 dark:text-amber-300">
+    <p className="mt-3 rounded-control bg-aviso-suave px-3 py-2 text-nota text-aviso">
       <strong className="font-semibold">{PCT.format((sin / total) * 100)}% sin origen registrado.</strong>{' '}
       La caja pregunta de dónde llegó el pedido desde el 17 nov; los anteriores quedan así.
     </p>
@@ -63,11 +63,11 @@ export default function MezclaVentas({ informe }: { informe: InformeDto }) {
   const [activa, setActiva] = useState('pago');
 
   return (
-    <section className="min-w-0 vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+    <section className="min-w-0 bg-superficie rounded-tarjeta p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Mezcla de ventas</h2>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <h2 className="text-titular text-tinta">Mezcla de ventas</h2>
+          <p className="mt-0.5 text-nota text-tinta-2">
             Cómo se reparten las ventas del período
           </p>
         </div>
@@ -89,9 +89,9 @@ export default function MezclaVentas({ informe }: { informe: InformeDto }) {
           <div
             key={d.clave}
             {...propsPanel(d.clave, 'mezcla')}
-            className={`outline-none ${activa === d.clave ? 'animate-entrada-seccion @2xl:animate-none' : 'hidden @2xl:block'}`}
+            className={`outline-none ${activa === d.clave ? '@2xl:animate-none' : 'hidden @2xl:block'}`}
           >
-            <h3 className="mb-2.5 hidden text-xs font-semibold tracking-wider text-zinc-500 uppercase @2xl:block dark:text-zinc-400">
+            <h3 className="mb-2.5 hidden text-nota font-semibold text-tinta-2 @2xl:block">
               {d.titulo}
             </h3>
             <BarraParticipacion segmentos={segmentos(d)} />

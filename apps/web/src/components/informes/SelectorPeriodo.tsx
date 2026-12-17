@@ -38,7 +38,7 @@ function useEsEscritorio() {
 // width: 100% y desborda la caja: appearance-none + min-w-0 lo deja ceñirse.
 // El valor se alinea a la izquierda y conserva su alto aunque esté vacío.
 const INPUT_FECHA =
-  '[color-scheme:light] dark:[color-scheme:dark] block w-full min-w-0 appearance-none bg-transparent text-sm font-semibold text-zinc-900 tabular-nums outline-none dark:text-zinc-50 [&::-webkit-date-and-time-value]:min-h-5 [&::-webkit-date-and-time-value]:text-left';
+  '[color-scheme:light] dark:[color-scheme:dark] block w-full min-w-0 appearance-none bg-transparent text-apoyo font-semibold text-tinta tabular-nums outline-none [&::-webkit-date-and-time-value]:min-h-5 [&::-webkit-date-and-time-value]:text-left';
 
 const CERRAR_TRAS_ELEGIR_MS = 180;
 const UMBRAL_ARRASTRE_PX = 90;
@@ -107,7 +107,7 @@ export default function SelectorPeriodo({
       botonRef.current?.focus();
     }
     // Clic afuera: un listener y no una capa fija, porque dentro de la barra
-    // con backdrop-blur un `fixed` queda atrapado en la barra.
+    // con un `fixed` queda atrapado en la barra.
     function onFuera(e: PointerEvent) {
       if (!contenedorRef.current?.contains(e.target as Node)) setAbierto(false);
     }
@@ -170,22 +170,22 @@ export default function SelectorPeriodo({
         onClick={alternar}
         aria-haspopup="dialog"
         aria-expanded={abierto}
-        className="btn-press flex h-11 max-w-full items-center gap-2 rounded-xl border border-zinc-300 bg-white/80 px-3 text-left text-sm transition-colors hover:border-accent-ink dark:border-zinc-700 dark:bg-zinc-900/70"
+        className="presionable flex h-11 max-w-full items-center gap-2 rounded-control px-3 text-left text-apoyo transition-colors hover:border-acento-tinta bg-relleno"
       >
-        <span className="text-accent-ink">
+        <span className="text-acento-tinta">
           <IconCalendario />
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+          <span className="block truncate font-semibold text-tinta tabular-nums">
             {etiquetaBoton}
           </span>
           {!compacto && (
-            <span className="block truncate text-[11px] leading-tight text-zinc-500 tabular-nums dark:text-zinc-400">
+            <span className="block truncate text-nota leading-tight text-tinta-2 tabular-nums">
               {etiquetaRango(desde, hasta)}
             </span>
           )}
         </span>
-        <IconChevron className={`shrink-0 text-zinc-500 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`} />
+        <IconChevron className={`shrink-0 text-tinta-2 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>
@@ -193,7 +193,7 @@ export default function SelectorPeriodo({
           <motion.div
             key="fondo"
             aria-hidden="true"
-            className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px]"
+            className="fixed inset-0 z-40 bg-velo backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -220,8 +220,8 @@ export default function SelectorPeriodo({
             }}
             className={
               escritorio
-                ? 'absolute top-full right-0 z-50 mt-2 w-[22rem] origin-top-right rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900'
-                : 'fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-zinc-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-zinc-800 dark:bg-zinc-900'
+                ? 'absolute top-full right-0 z-50 mt-2 w-[22rem] origin-top-right rounded-tarjeta bg-superficie p-4 shadow-flota'
+                : 'fixed inset-x-0 bottom-0 z-50 rounded-t-hoja border-t border-linea bg-superficie px-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-flota'
             }
           >
             {!escritorio && (
@@ -231,7 +231,7 @@ export default function SelectorPeriodo({
                 onPointerDown={(e) => arrastre.start(e)}
                 className="-mx-4 flex cursor-grab touch-none justify-center pt-2.5 pb-3 active:cursor-grabbing"
               >
-                <span className="h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                <span className="h-1 w-10 rounded-full bg-linea-control" />
               </div>
             )}
 
@@ -239,13 +239,13 @@ export default function SelectorPeriodo({
               onPointerDown={escritorio ? undefined : (e) => arrastre.start(e)}
               className={escritorio ? '' : 'touch-none'}
             >
-              <p className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+              <p className="text-nota font-semibold text-tinta-2">
                 Período
               </p>
-              <p className="mt-0.5 text-lg font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
+              <p className="mt-0.5 text-titular text-tinta tabular-nums">
                 {etiquetaRango(desde, hasta)}
               </p>
-              <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              <p className="text-nota text-tinta-2 tabular-nums">
                 {dias > 0 && plural(dias, 'día')}
               </p>
             </div>
@@ -253,7 +253,7 @@ export default function SelectorPeriodo({
             <div
               role="radiogroup"
               aria-label="Atajos de período"
-              className="mt-4 grid grid-cols-5 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800/70"
+              className="mt-4 grid grid-cols-5 rounded-control bg-relleno p-1"
             >
               {SEGMENTOS.map((s) => {
                 const sel = elegido === s.key;
@@ -265,15 +265,15 @@ export default function SelectorPeriodo({
                     aria-checked={sel}
                     aria-label={s.largo}
                     onClick={() => elegir(s.key)}
-                    className={`relative h-10 rounded-lg text-[13px] font-semibold whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 ${
-                      sel ? 'text-white' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50'
+                    className={`relative h-10 rounded-control text-nota font-semibold whitespace-nowrap transition-colors ${
+                      sel ? 'text-sobre-accion' : 'text-tinta-2 hover:text-tinta'
                     }`}
                   >
                     {sel && (
                       <motion.span
                         layoutId={`pildora-periodo-${idPill}`}
                         transition={reducir ? { duration: 0 } : { type: 'spring', bounce: 0.2, duration: 0.35 }}
-                        className="btn-gradient absolute inset-0 rounded-lg shadow-sm"
+                        className="bg-accion absolute inset-0 rounded-control"
                       />
                     )}
                     <span className="relative">{s.corto}</span>
@@ -286,10 +286,10 @@ export default function SelectorPeriodo({
               type="button"
               onClick={() => setFechasAbiertas((f) => !f)}
               aria-expanded={fechasAbiertas}
-              className={`mt-3 flex h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold transition-colors ${
+              className={`mt-3 flex h-11 w-full items-center justify-between rounded-control px-3 text-apoyo font-semibold transition-colors ${
                 elegido === 'personalizado'
-                  ? 'bg-brand-orange/12 text-accent-ink'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                  ? 'bg-acento-suave text-acento-tinta'
+                  : 'text-tinta hover:bg-relleno'
               }`}
             >
               <span className="flex items-center gap-2">
@@ -312,9 +312,9 @@ export default function SelectorPeriodo({
                   <div className="pt-2">
                     {/* Desde y Hasta en una sola caja partida: no hay dos
                         controles que puedan empujarse entre sí. */}
-                    <div className="flex rounded-xl border border-zinc-300 transition-colors focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/20 dark:border-zinc-700">
+                    <div className="flex rounded-control transition-colors focus-within:ring-2 bg-superficie">
                       <label className="min-w-0 flex-1 px-3 py-2">
-                        <span className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Desde</span>
+                        <span className="block text-nota font-medium text-tinta-2">Desde</span>
                         <input
                           type="date"
                           value={borradorDesde}
@@ -323,9 +323,9 @@ export default function SelectorPeriodo({
                           className={INPUT_FECHA}
                         />
                       </label>
-                      <span aria-hidden="true" className="my-2 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" />
+                      <span aria-hidden="true" className="my-2 w-px shrink-0 bg-relleno" />
                       <label className="min-w-0 flex-1 px-3 py-2">
-                        <span className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Hasta</span>
+                        <span className="block text-nota font-medium text-tinta-2">Hasta</span>
                         <input
                           type="date"
                           value={borradorHasta}
@@ -338,7 +338,7 @@ export default function SelectorPeriodo({
                     </div>
                     <p
                       role={invertido ? 'alert' : undefined}
-                      className={`mt-2 min-h-4 text-xs ${invertido ? 'text-red-600 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'}`}
+                      className={`mt-2 min-h-4 text-nota ${invertido ? 'text-peligro' : 'text-tinta-2'}`}
                     >
                       {invertido
                         ? 'La fecha final no puede ser anterior a la inicial.'
@@ -354,7 +354,7 @@ export default function SelectorPeriodo({
                         setElegido('personalizado');
                         cerrar();
                       }}
-                      className="btn-gradient btn-press mt-2 h-11 w-full rounded-xl text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+                      className="bg-accion presionable mt-2 h-11 w-full rounded-control text-apoyo font-semibold text-sobre-accion transition disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Aplicar fechas
                     </button>
