@@ -39,9 +39,18 @@ function useMedio(mensajeId: string) {
   return { medio, error, cargar };
 }
 
-function Imagen({ url, sticker }: { url: string; sticker: boolean }) {
+function Imagen({
+  url,
+  sticker,
+  propio,
+}: {
+  url: string;
+  sticker: boolean;
+  propio: boolean;
+}) {
   const [ampliada, setAmpliada] = useState(false);
-  const alt = sticker ? 'Sticker del cliente' : 'Imagen enviada por el cliente';
+  const quien = propio ? 'del equipo' : 'del cliente';
+  const alt = sticker ? `Sticker ${quien}` : `Imagen enviada por el ${propio ? 'equipo' : 'cliente'}`;
   if (sticker) return <img src={url} alt={alt} className="h-32 w-32" />;
   return (
     <>
@@ -74,9 +83,17 @@ function Imagen({ url, sticker }: { url: string; sticker: boolean }) {
   );
 }
 
-function Contenido({ tipo, medio }: { tipo: TipoMedia; medio: Medio }) {
+function Contenido({
+  tipo,
+  medio,
+  propio,
+}: {
+  tipo: TipoMedia;
+  medio: Medio;
+  propio: boolean;
+}) {
   if (tipo === 'imagen' || tipo === 'sticker') {
-    return <Imagen url={medio.url} sticker={tipo === 'sticker'} />;
+    return <Imagen url={medio.url} sticker={tipo === 'sticker'} propio={propio} />;
   }
   if (tipo === 'audio') {
     return (
@@ -111,7 +128,15 @@ function Contenido({ tipo, medio }: { tipo: TipoMedia; medio: Medio }) {
   );
 }
 
-function MedioDisponible({ id, tipo }: { id: string; tipo: TipoMedia }) {
+function MedioDisponible({
+  id,
+  tipo,
+  propio,
+}: {
+  id: string;
+  tipo: TipoMedia;
+  propio: boolean;
+}) {
   const { medio, error, cargar } = useMedio(id);
   if (error) {
     return (
@@ -126,7 +151,7 @@ function MedioDisponible({ id, tipo }: { id: string; tipo: TipoMedia }) {
   if (!medio) {
     return <div aria-label="Cargando archivo" className="skeleton h-24 w-56 rounded-xl" />;
   }
-  return <Contenido tipo={tipo} medio={medio} />;
+  return <Contenido tipo={tipo} medio={medio} propio={propio} />;
 }
 
 export default function MedioMensaje({ mensaje }: { mensaje: Mensaje }) {
@@ -134,7 +159,11 @@ export default function MedioMensaje({ mensaje }: { mensaje: Mensaje }) {
   return (
     <div className="mb-1">
       {mensaje.media_path ? (
-        <MedioDisponible id={mensaje.id} tipo={mensaje.media_tipo} />
+        <MedioDisponible
+          id={mensaje.id}
+          tipo={mensaje.media_tipo}
+          propio={mensaje.direccion !== 'entrante'}
+        />
       ) : (
         <p className="text-sm italic opacity-80">
           Este archivo ya no está disponible.

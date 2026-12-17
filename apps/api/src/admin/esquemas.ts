@@ -1,5 +1,10 @@
 import { METODOS_PAGO } from '../common/metodos-pago';
 import {
+  MAX_BASE64,
+  MAX_LEYENDA,
+  MIME_ARCHIVO_SALIENTE,
+} from '../mensajeria/archivo-saliente';
+import {
   Esquema,
   booleano,
   enumerado,
@@ -106,6 +111,14 @@ export const ESQUEMA_ESTADO_CONVERSACION: Esquema = {
 
 export const ESQUEMA_MENSAJE_CONVERSACION: Esquema = {
   texto: texto({ max: 4000 }),
+};
+
+/** La foto o el PDF viajan en base64: el tamaño real lo comprueba el service. */
+export const ESQUEMA_ARCHIVO_CONVERSACION: Esquema = {
+  nombre: texto({ max: 255 }),
+  mime: enumerado(MIME_ARCHIVO_SALIENTE),
+  datos_base64: texto({ max: MAX_BASE64 }),
+  leyenda: opcional(texto({ min: 0, max: MAX_LEYENDA })),
 };
 
 /** `items` trae líneas anidadas: el service las valida una por una. */

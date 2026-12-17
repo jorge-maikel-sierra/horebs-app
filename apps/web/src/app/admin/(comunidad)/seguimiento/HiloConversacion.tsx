@@ -52,9 +52,8 @@ export default function HiloConversacion({
   onVolver,
   onCambiarEstado,
 }: Props) {
-  const { mensajes, cargando, error, enviar, enviarCatalogo } = useHilo(
-    conversacion.id,
-  );
+  const { mensajes, cargando, error, enviar, enviarArchivo, enviarCatalogo } =
+    useHilo(conversacion.id);
   const grupos = useMemo(() => agruparMensajes(mensajes), [mensajes]);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const hiloRef = useRef<HTMLDivElement>(null);
@@ -102,6 +101,11 @@ export default function HiloConversacion({
   async function enviarYBajar(texto: string) {
     cercaDelFinal.current = true;
     return enviar(texto);
+  }
+
+  async function archivoYBajar(archivo: File, leyenda: string) {
+    cercaDelFinal.current = true;
+    return enviarArchivo(archivo, leyenda);
   }
 
   async function catalogoYBajar() {
@@ -243,6 +247,7 @@ export default function HiloConversacion({
         key={conversacion.id}
         conversacion={conversacion}
         enviar={enviarYBajar}
+        enviarArchivo={archivoYBajar}
         enviarCatalogo={catalogoYBajar}
         onCambiarEstado={onCambiarEstado}
       />

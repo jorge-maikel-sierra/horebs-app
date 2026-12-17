@@ -16,6 +16,14 @@ import type {
   EstadoConversacion,
   MensajeConversacion,
 } from '../mensajeria/conversaciones.tipos';
+import {
+  cuerpoArchivo,
+  exigirCanalAdmiteArchivo,
+  leerArchivoSaliente,
+  textoHistorialArchivo,
+  MAX_LEYENDA,
+  type EntradaArchivo,
+} from '../mensajeria/archivo-saliente';
 import { dentroDeLaVentana } from '../mensajeria/avisos-pedido';
 import { MetaGraphService } from '../mensajeria/meta-graph.service';
 
@@ -156,6 +164,62 @@ export class SeguimientoAdminService {
       );
       return textoLimpio;
     });
+  }
+
+  /**
+   * Foto (JPG/PNG) o PDF del equipo, con pie opcional. Primero se guarda en
+   * Storage (Meta lo baja desde una URL firmada); el mensaje del historial
+   * queda ligado al archivo para verlo en el hilo.
+   */
+  async enviarArchivo(
+    id: string,
+    entrada: EntradaArchivo & { leyenda?: string },
+    usuarioId: string,
+  ): Promise<MensajeConversacion> {
+    const archivo = leerArchivoSaliente(entrada);
+    const leyenda = entrada.leyenda?.trim() ?? '';
+    if (leyenda.length > MAX_LEYENDA) {
+      throw new BadRequestException(
+        `El mensaje que acompaña al archivo no puede superar los ${MAX_LEYENDA} caracteres.`,
+      );
+    }
+    let path = '';
+    const mensaje = await this.enviarComoPersona(id, usuarioId, async (c) => {
+      exigirCanalAdmiteArchivo(c.canal, archivo.tipo);
+      const subido = await this.archivos.subirSaliente(
+        c.id,
+        archivo.datos,
+        archivo.mime,
+      );
+      path = subido.path;
+      const envio = { ...archivo, url: subido.url, leyenda };
+      await this.metaGraph.enviarCuerpo(
+        c.canal,
+        cuerpoArchivo(c.canal, c.identificador_externo, envio),
+      );
+      // Messenger e Instagram no tienen pie de foto: va como texto aparte.
+      if (leyenda && c.canal !== 'whatsapp') {
+        await this.metaGraph.enviarMensajeSesion(
+          c.canal,
+          c.identificador_externo,
+          leyenda,
+        );
+      }
+      return textoHistorialArchivo(archivo.tipo, leyenda);
+    }).catch(async (err: unknown) => {
+      if (path) await this.archivos.descartarSaliente(path);
+      throw err;
+    });
+    // El cliente ya lo recibió: si el vínculo falla, no se le dice al equipo
+    // que el envío falló (lo reenviarían).
+    await this.archivos
+      .vincularSaliente(mensaje.id, archivo.tipo, path, archivo.mime)
+      .catch((err: Error) =>
+        this.logger.error(
+          `No se pudo ligar el archivo al mensaje: ${err.message}`,
+        ),
+      );
+    return { ...mensaje, media_tipo: archivo.tipo, media_path: path };
   }
 
   /** El equipo manda el menú a mano, siempre dentro del chat del cliente. */
