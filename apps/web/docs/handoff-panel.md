@@ -13,6 +13,10 @@ Sale de `src/lib/admin-navegacion.ts` y sigue el trabajo, no los módulos del c�
 
 En computador es una barra lateral. En teléfono y tableta, cuatro pestañas abajo y el resto en "Más". Un número rojo significa que alguien espera; uno gris solo informa. `soloAdmin` y `modulo` deciden quién ve cada entrada.
 
+## Mesero
+
+Un mesero solo ve las entradas con `mesero: true` (Mesas y Pedidos). Cualquier otra ruta lo devuelve a `/admin/mesas` (`GuardRuta`), así que una página nueva le queda cerrada mientras nadie la marque. Sus pantallas están en `components/salon` y solo usan `/admin/salon/pedidos`, `/admin/mesas` y `/admin/modulos`.
+
 ## Reglas
 
 - Cada página empieza con `<EncabezadoPagina>`: un `h1` y, si hace falta, una acción principal.
@@ -27,4 +31,4 @@ En computador es una barra lateral. En teléfono y tableta, cuatro pestañas aba
 
 ## Qué revisar antes de subir un cambio
 
-320, 390, 768 y 1280 px, claro y oscuro, rol empleado y el módulo apagado.
+320, 390, 768 y 1280 px, claro y oscuro, roles empleado y mesero, y el módulo apagado.

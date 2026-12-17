@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
-export type Rol = 'admin' | 'empleado';
+export type Rol = 'admin' | 'empleado' | 'mesero';
+
+export const ETIQUETA_ROL: Record<Rol, string> = {
+  admin: 'Administrador',
+  empleado: 'Empleado',
+  mesero: 'Mesero',
+};
 
 type EstadoRol = {
   cargando: boolean;

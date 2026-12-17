@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import RequireRol from '@/components/RequireRol';
 import { adminFetch } from '@/lib/admin-fetch';
-import type { Rol } from '@/lib/use-rol';
+import { ETIQUETA_ROL, type Rol } from '@/lib/use-rol';
 import ModalConfirmar from '@/components/ModalConfirmar';
 import {
   BOTON_PRINCIPAL,
@@ -17,6 +17,12 @@ import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatFecha } from '@/lib/formato';
+
+const ALCANCE_ROL: Record<Rol, string> = {
+  admin: 'Entra a todo el panel, incluidos precios, informes y usuarios.',
+  empleado: 'Caja, pedidos, cocina, domicilios, mensajes y clientes.',
+  mesero: 'Solo las mesas: toma pedidos, los manda a cocina y ve cómo van. No cobra ni cambia precios.',
+};
 
 type UsuarioStaff = {
   id: string;
@@ -100,7 +106,7 @@ function UsuariosInterno() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-titular">{u.email}</p>
                   <p className="text-nota text-tinta-2">
-                    {u.rol === 'admin' ? 'Administrador' : 'Empleado'}
+                    {ETIQUETA_ROL[u.rol] ?? u.rol}
                     {u.cedula && ` · C.C. ${u.cedula}`}
                     {` · desde el ${formatFecha(u.created_at)}`}
                   </p>
@@ -151,14 +157,21 @@ function UsuariosInterno() {
               onChange={(e) => setRolNuevo(e.target.value as Rol)}
               className={claseCampo(false)}
             >
-              <option value="empleado">Empleado</option>
-              <option value="admin">Administrador</option>
+              {(['mesero', 'empleado', 'admin'] as const).map((r) => (
+                <option key={r} value={r}>
+                  {ETIQUETA_ROL[r]}
+                </option>
+              ))}
             </select>
           </label>
           <button type="submit" disabled={enviando} className={BOTON_PRINCIPAL}>
             Dar acceso
           </button>
         </div>
+        <p aria-live="polite" className="mt-3 text-nota text-tinta-2">
+          {ETIQUETA_ROL[rolNuevo]}: {ALCANCE_ROL[rolNuevo]} Para cambiarle el rol a alguien, escribe su
+          correo de nuevo.
+        </p>
         {error && (
           <p role="alert" className="mt-3 text-apoyo text-peligro">
             {error}

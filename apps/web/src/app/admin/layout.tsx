@@ -6,12 +6,13 @@ import RequireRol from '@/components/RequireRol';
 import AvisosChat from '@/components/AvisosChat';
 import AdminSidebar from '@/components/AdminSidebar';
 import GuardModulo from '@/components/GuardModulo';
+import GuardRuta from '@/components/GuardRuta';
 import { ModulosProvider } from '@/lib/use-modulos';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // El POS ocupa la pantalla entera: sin scroll de página, el cobro siempre a la vista.
-  const pantallaCompleta = pathname === '/admin/pos';
+  const pantallaCompleta = pathname === '/admin/pos' || pathname === '/admin/mesas/pedido';
   // Vender es una tarea seguida: en teléfono la barra inferior es del carrito.
   const sinBarra = pantallaCompleta || pathname === '/admin/pos/clasico';
   return (
@@ -22,7 +23,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     >
       {/* Solo en el panel: permite instalarlo en la pantalla de inicio (iOS lo exige para push). */}
       <link rel="manifest" href="/admin.webmanifest" />
-      <RequireRol roles={['admin', 'empleado']}>
+      <RequireRol roles={['admin', 'empleado', 'mesero']}>
         <ModulosProvider>
           <div className="flex min-h-dvh flex-col lg:flex-row">
             <AdminSidebar sinBarra={sinBarra} />
@@ -41,7 +42,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     : 'flex flex-1 flex-col'
                 }
               >
-                <GuardModulo>{children}</GuardModulo>
+                <GuardRuta>
+                  <GuardModulo>{children}</GuardModulo>
+                </GuardRuta>
               </div>
             </div>
           </div>

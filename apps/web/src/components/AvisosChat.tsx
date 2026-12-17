@@ -9,6 +9,7 @@ import { desbloquearSonido, sonar, sonidoDesbloqueado } from '@/lib/sonido-panel
 import { sonidoPedidosActivo } from '@/lib/use-alertas-admin';
 import { useAvisosChat } from '@/lib/use-avisos-chat';
 import { useModulos } from '@/lib/use-modulos';
+import { useRol } from '@/lib/use-rol';
 
 // Los que el navegador cuenta como gesto: en pantallas táctiles `pointerdown` no sirve.
 const GESTOS = ['click', 'touchend', 'keydown'] as const;
@@ -38,12 +39,12 @@ function useSonidoDelPanel() {
 }
 
 /** Permiso de notificaciones: se pide una sola vez y el navegador lo recuerda. */
-function usePermisoAvisos() {
+function usePermisoAvisos(conChats: boolean) {
   const [permiso, setPermiso] = useState(estadoPermiso);
 
   useEffect(() => {
-    if (permiso === 'granted') void sincronizarPush();
-  }, [permiso]);
+    if (conChats && permiso === 'granted') void sincronizarPush();
+  }, [conChats, permiso]);
 
   async function activar() {
     // Las dos llamadas salen dentro del mismo toque: Safari lo exige.
@@ -68,10 +69,12 @@ function textoPendiente(permiso: string): string | null {
 /** Sonido y notificaciones de los chats del bot, con el pedido de permiso. */
 export default function AvisosChat() {
   const { cargando, activo } = useModulos();
-  const conChats = !cargando && activo('seguimiento');
+  const { rol } = useRol();
+  // Los chats son de quien atiende clientes en línea: el API se los niega al mesero.
+  const conChats = !cargando && rol !== null && rol !== 'mesero' && activo('seguimiento');
   useAvisosChat(conChats);
   useSonidoDelPanel();
-  const { permiso, activar } = usePermisoAvisos();
+  const { permiso, activar } = usePermisoAvisos(conChats);
   const [descartado, setDescartado] = useState(false);
   const texto = textoPendiente(permiso);
   if (!conChats || descartado || !texto) return null;

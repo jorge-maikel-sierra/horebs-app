@@ -18,6 +18,7 @@ import {
   TARJETA,
 } from '@/components/formulario/estilos';
 import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
+import MesasSalon from '@/components/salon/MesasSalon';
 import Icono from '@/components/tienda/Icono';
 
 type Mesa = {
@@ -66,7 +67,7 @@ function TarjetaMesa({ m, onQuitar }: { m: Mesa; onQuitar?: () => void }) {
   );
 }
 
-export default function MesasPage() {
+function MesasCaja() {
   const { aviso, mostrar } = useAviso();
   const { rol } = useRol();
   const [mesas, setMesas] = useState<Mesa[] | null>(null);
@@ -197,4 +198,11 @@ export default function MesasPage() {
       <AvisoFlotante aviso={aviso} />
     </div>
   );
+}
+
+export default function MesasPage() {
+  const { rol, cargando } = useRol();
+  // Sin el rol resuelto, al mesero se le montaría un instante la vista de la caja.
+  if (cargando) return null;
+  return rol === 'mesero' ? <MesasSalon /> : <MesasCaja />;
 }

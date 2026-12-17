@@ -18,6 +18,7 @@ import ModalCobrarPedido from '@/components/pedidos/ModalCobrarPedido';
 import TarjetaPedido, { esPorCobrar, formatFecha } from '@/components/pedidos/TarjetaPedido';
 import ModalEditarPedido from '@/components/pedidos/ModalEditarPedido';
 import PausaCombo from '@/components/pedidos/PausaCombo';
+import PedidosSalon from '@/components/salon/PedidosSalon';
 import {
   etiquetaItem,
   nombreDelCliente,
@@ -497,5 +498,8 @@ function PedidosInterno() {
 }
 
 export default function PedidosPage() {
-  return <PedidosInterno />;
+  const { rol, cargando } = useRol();
+  // La vista completa pide datos que el API le niega al mesero: no se monta antes de saber el rol.
+  if (cargando) return null;
+  return rol === 'mesero' ? <PedidosSalon /> : <PedidosInterno />;
 }
