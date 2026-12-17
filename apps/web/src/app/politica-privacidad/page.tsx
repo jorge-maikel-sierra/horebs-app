@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Pagina from '@/components/tienda/Pagina';
+import { ENLACE } from '@/components/tienda/estilos';
 import { NEGOCIO } from '@/lib/negocio';
 import { openGraphPagina } from '@/lib/seo';
 
@@ -10,23 +12,23 @@ export const metadata: Metadata = {
   openGraph: openGraphPagina('/politica-privacidad'),
 };
 
-const TITULO = 'text-xl font-semibold text-zinc-900 dark:text-zinc-50';
+const TITULO = 'text-titulo-hoja';
 const CORREO_CONTACTO = 'jorgemaikelsierraamaya@gmail.com';
 
 export default function PoliticaPrivacidadPage() {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
-      <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+    <Pagina ancho="lectura">
+      <h1 className="text-titulo-grande">
         Política de privacidad y tratamiento de datos personales
       </h1>
-      <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-2 text-nota text-tinta-2">
         Última actualización: noviembre de 2026
       </p>
 
-      <div className="mt-10 space-y-8 text-zinc-700 dark:text-zinc-300">
+      <div className="mt-8 space-y-8">
         <section>
           <h2 className={TITULO}>Quién es el responsable</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             {NEGOCIO.nombre} es el responsable del tratamiento de tus datos
             personales. Estamos ubicados en {NEGOCIO.direccion}. Esta política
             aplica a los datos de quienes hacen pedidos o nos contactan por
@@ -39,7 +41,7 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Qué datos recopilamos</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>
               <strong>Datos de contacto:</strong> nombre, apellido, teléfono,
               correo electrónico y cédula (solo si nos la das), y la
@@ -79,7 +81,7 @@ export default function PoliticaPrivacidadPage() {
               tus datos de contacto se ocultan.
             </li>
           </ul>
-          <p className="mt-3">
+          <p className="mt-2">
             No recopilamos datos sensibles (salud, origen étnico, orientación
             política o religiosa, datos biométricos, entre otros) y nuestros
             servicios no están dirigidos a menores de edad.
@@ -88,7 +90,7 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Para qué usamos tus datos</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>Tomar, preparar, entregar y confirmar tus pedidos.</li>
             <li>
               Responder tus mensajes, incluida la respuesta automática de
@@ -116,7 +118,7 @@ export default function PoliticaPrivacidadPage() {
               Cumplir obligaciones contables y legales.
             </li>
           </ul>
-          <p className="mt-3">
+          <p className="mt-2">
             No vendemos tus datos. No te enviamos mensajes promocionales por
             WhatsApp fuera de una conversación que tú iniciaste, salvo que lo
             autorices expresamente.
@@ -125,12 +127,12 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Publicidad y medición con Meta</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Anunciamos en Facebook e Instagram. Para saber qué anuncios
             funcionan y para mostrar nuestros anuncios a las personas
             adecuadas, hacemos lo siguiente con Meta Platforms:
           </p>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>
               <strong>Medición de compras:</strong> cuando haces un pedido le
               informamos a Meta que hubo una compra y su valor, junto con tu
@@ -152,7 +154,7 @@ export default function PoliticaPrivacidadPage() {
               y Google Tag Manager para medir visitas y compras.
             </li>
           </ul>
-          <p className="mt-3">
+          <p className="mt-2">
             Meta trata esos datos según sus propias políticas. Puedes limitar
             la publicidad personalizada desde la configuración de anuncios de
             tu cuenta de Facebook o Instagram, bloquear las cookies en tu
@@ -164,12 +166,12 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Con quién compartimos datos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Para operar usamos proveedores que tratan datos en nuestro nombre
             (encargados del tratamiento), cada uno con acceso limitado a lo
             necesario para su función:
           </p>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>
               <strong>Meta</strong> (WhatsApp, Messenger, Instagram y su
               plataforma de anuncios) — mensajes y medición publicitaria.
@@ -199,7 +201,7 @@ export default function PoliticaPrivacidadPage() {
               navegación con los datos personales ocultos.
             </li>
           </ul>
-          <p className="mt-3">
+          <p className="mt-2">
             Algunos de estos proveedores almacenan o procesan datos en
             servidores fuera de Colombia. Al darnos tus datos autorizas esa
             transmisión y transferencia internacional, que hacemos solo para
@@ -210,7 +212,7 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Tu autorización</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Al hacer un pedido, escribirnos o darnos tus datos en el local
             autorizas de manera previa, expresa e informada el tratamiento
             descrito en esta política. Puedes revocar esa autorización o
@@ -221,7 +223,7 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Cuánto tiempo guardamos tus datos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Mientras tengas una relación activa con nosotros (pedidos
             recientes o puntos vigentes) y el tiempo adicional que exijan las
             obligaciones contables y legales. Los puntos del programa de
@@ -231,7 +233,7 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Tus derechos como titular</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5">
+          <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>Conocer, actualizar y rectificar tus datos personales.</li>
             <li>Pedir prueba de la autorización que nos diste.</li>
             <li>Saber cómo usamos tus datos.</li>
@@ -250,11 +252,11 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Cómo ejercer tus derechos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Escríbenos por WhatsApp al {NEGOCIO.whatsapp} o al correo{' '}
             <a
               href={`mailto:${CORREO_CONTACTO}`}
-              className="text-accent-ink hover:underline"
+              className={ENLACE}
             >
               {CORREO_CONTACTO}
             </a>
@@ -268,7 +270,7 @@ export default function PoliticaPrivacidadPage() {
 
         <section>
           <h2 className={TITULO}>Cambios a esta política</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Podemos actualizar esta política cuando cambien nuestras prácticas
             o los requisitos legales. La fecha de la última actualización
             figura al inicio de esta página y, si el cambio es importante, te
@@ -276,6 +278,6 @@ export default function PoliticaPrivacidadPage() {
           </p>
         </section>
       </div>
-    </div>
+    </Pagina>
   );
 }

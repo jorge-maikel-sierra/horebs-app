@@ -2,6 +2,9 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import Pagina from '@/components/tienda/Pagina';
+import Vacio from '@/components/tienda/Vacio';
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '@/components/tienda/estilos';
 
 export default function ErrorBoundary({
   error,
@@ -16,29 +19,23 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
-      <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-        Algo salió mal
-      </h1>
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Tuvimos un problema para cargar esta página. Puedes intentar de nuevo o
-        volver al inicio.
-      </p>
-      <div className="mt-2 flex gap-3">
-        <button
-          type="button"
-          onClick={reset}
-          className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          Reintentar
-        </button>
-        <Link
-          href="/"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300"
-        >
-          Volver al inicio
-        </Link>
-      </div>
-    </div>
+    <Pagina ancho="lectura">
+      <Vacio
+        icono="alerta"
+        titulo="Algo salió mal"
+        accion={
+          <>
+            <button type="button" onClick={reset} className={BOTON_PRINCIPAL}>
+              Intentar de nuevo
+            </button>
+            <Link href="/" className={BOTON_SECUNDARIO}>
+              Ir al inicio
+            </Link>
+          </>
+        }
+      >
+        No pudimos cargar esta página. Lo que tienes en tu pedido sigue guardado.
+      </Vacio>
+    </Pagina>
   );
 }
