@@ -8,7 +8,6 @@ import {
 } from 'react';
 import Burbuja from './Burbuja';
 import Composer from './Composer';
-import { ANILLO } from './estilos';
 import { useHilo } from './hooks';
 import {
   IconBot,
@@ -126,12 +125,12 @@ export default function HiloConversacion({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-2.5 border-b border-zinc-200 px-2 py-2 sm:px-3 dark:border-zinc-800">
+      <header className="flex items-center gap-2.5 border-b border-linea px-2 py-2 sm:px-3">
         <button
           type="button"
           onClick={onVolver}
           aria-label="Volver a la lista de conversaciones"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 md:hidden dark:text-zinc-300 dark:hover:bg-zinc-800 ${ANILLO}`}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-tinta hover:bg-relleno md:hidden"
         >
           <IconVolver className="h-5 w-5" />
         </button>
@@ -140,11 +139,11 @@ export default function HiloConversacion({
           <h2
             ref={tituloRef}
             tabIndex={-1}
-            className="truncate text-base font-semibold text-zinc-900 focus:outline-none dark:text-zinc-50"
+            className="truncate text-titular text-tinta focus:outline-none"
           >
             {nombreCliente(conversacion)}
           </h2>
-          <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="truncate text-nota text-tinta-2">
             {ETIQUETA_CANAL[conversacion.canal]} · activo{' '}
             {tiempoRelativo(conversacion.ultima_interaccion, ahora)} ·{' '}
             {derivado
@@ -158,7 +157,7 @@ export default function HiloConversacion({
             disabled={devolviendo}
             onClick={devolverAlBot}
             title="No hace falta: la conversación vuelve sola al bot tras 30 minutos sin mensajes"
-            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-zinc-300 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 ${ANILLO}`}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-relleno px-4 text-apoyo font-semibold disabled:opacity-60"
           >
             <IconBot className="h-3.5 w-3.5" />
             {devolviendo ? (
@@ -171,7 +170,7 @@ export default function HiloConversacion({
             )}
           </button>
         ) : (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-navy/10 px-3 py-1 text-xs font-semibold text-brand-navy dark:bg-sky-950 dark:text-sky-200">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-relleno px-3 py-1 text-nota font-semibold text-tinta">
             <IconBot className="h-3.5 w-3.5" />
             <span className="sm:hidden">Bot</span>
             <span className="hidden sm:inline">Atiende el bot</span>
@@ -181,7 +180,7 @@ export default function HiloConversacion({
       {errorEstado && (
         <p
           role="alert"
-          className="border-b border-zinc-200 px-3 py-1.5 text-sm text-red-700 dark:border-zinc-800 dark:text-red-400"
+          className="border-b border-linea px-3 py-1.5 text-apoyo text-peligro"
         >
           {errorEstado}
         </p>
@@ -195,27 +194,27 @@ export default function HiloConversacion({
           aria-live="polite"
           aria-relevant="additions"
           aria-label="Mensajes de la conversación"
-          className="h-full overflow-y-auto overscroll-contain bg-zinc-50 px-3 py-2 sm:px-5 dark:bg-zinc-950/60"
+          className="h-full overflow-y-auto overscroll-contain bg-fondo px-3 py-2 sm:px-5"
         >
           {cargando ? (
             <div className="space-y-3" aria-hidden="true">
-              <div className="skeleton h-12 w-2/3 rounded-2xl" />
-              <div className="skeleton ml-auto h-16 w-3/5 rounded-2xl" />
-              <div className="skeleton h-10 w-1/2 rounded-2xl" />
+              <div className="esqueleto h-12 w-2/3 rounded-tarjeta" />
+              <div className="esqueleto ml-auto h-16 w-3/5 rounded-tarjeta" />
+              <div className="esqueleto h-10 w-1/2 rounded-tarjeta" />
             </div>
           ) : error ? (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p role="alert" className="text-apoyo text-peligro">
               {error}
             </p>
           ) : grupos.length === 0 ? (
-            <p className="py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="py-10 text-center text-apoyo text-tinta-2">
               Todavía no hay mensajes en esta conversación.
             </p>
           ) : (
             grupos.map((g) => (
               <section key={g.dia} aria-label={tituloDia(g.dia, ahora)}>
                 <h3 className="sticky top-0 z-10 my-2 flex justify-center">
-                  <span className="rounded-full border border-zinc-200 bg-white/95 px-3 py-0.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-zinc-600 uppercase backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-400">
+                  <span className="rounded-full bg-superficie px-3 py-0.5 text-nota text-tinta-2">
                     {tituloDia(g.dia, ahora)}
                   </span>
                 </h3>
@@ -235,7 +234,7 @@ export default function HiloConversacion({
           <button
             type="button"
             onClick={irAlFinal}
-            className={`animate-pop-in absolute bottom-3 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-zinc-900 px-4 text-sm font-semibold text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900 ${ANILLO} focus-visible:ring-offset-2`}
+            className="animate-pop-in absolute bottom-3 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-tinta px-4 text-apoyo font-semibold text-superficie shadow-flota"
           >
             <IconFlechaAbajo className="h-4 w-4" />
             {nuevos === 1 ? '1 mensaje nuevo' : `${nuevos} mensajes nuevos`}

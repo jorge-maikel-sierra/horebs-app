@@ -5,7 +5,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { ANILLO } from './estilos';
 
 const CLAVE = 'horebs-seguimiento-ancho-lista';
 export const ANCHO_LISTA_INICIAL = 384;
@@ -110,19 +109,19 @@ export default function DivisorLista({
       }
       onKeyDown={alTeclear}
       // Zona de agarre de 12 px centrada sobre el borde; la línea visible es de 1 px.
-      className={`group relative z-10 -mx-1.5 hidden w-3 shrink-0 cursor-col-resize touch-none select-none md:block ${ANILLO}`}
+      className="group relative z-10 -mx-1.5 hidden w-3 shrink-0 cursor-col-resize touch-none select-none md:block"
     >
       <span
         aria-hidden="true"
         className={`absolute inset-y-0 left-1/2 -translate-x-1/2 transition-[width,background-color] ${
           arrastrando
-            ? 'w-1 bg-[var(--accent-ink)]'
-            : 'w-px bg-zinc-200 group-hover:w-1 group-hover:bg-[var(--accent-ink)]/60 dark:bg-zinc-800'
+            ? 'w-1 bg-tinta-2'
+            : 'w-px bg-relleno group-hover:w-1 group-hover:bg-tinta-2'
         }`}
       />
       <span
         aria-hidden="true"
-        className="absolute top-1/2 left-1/2 h-8 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-300 opacity-70 transition-opacity group-hover:opacity-100 dark:bg-zinc-600"
+        className="absolute top-1/2 left-1/2 h-8 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-linea-control opacity-70 transition-opacity group-hover:opacity-100"
       />
     </div>
   );

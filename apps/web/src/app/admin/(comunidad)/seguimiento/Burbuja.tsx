@@ -14,11 +14,11 @@ const ETIQUETA_AUTOR = { bot: 'Bot', tu: 'Tú', equipo: 'Equipo' } as const;
 
 const ESTILO_BURBUJA = {
   cliente:
-    'rounded-bl-md border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50',
-  bot: 'rounded-br-md border border-brand-navy/15 bg-brand-navy/[0.07] text-zinc-900 dark:border-sky-900/70 dark:bg-sky-950/70 dark:text-zinc-50',
+    'rounded-bl-md text-tinta bg-superficie',
+  bot: 'rounded-br-md bg-relleno text-tinta',
   equipo:
-    'rounded-br-md border border-brand-orange/30 bg-brand-orange/20 text-zinc-900 dark:text-zinc-50',
-  tu: 'rounded-br-md bg-brand-orange text-zinc-950',
+    'rounded-br-md bg-acento-suave text-tinta',
+  tu: 'rounded-br-md bg-marca-mar text-sobre-mar',
 } as const;
 
 export default function Burbuja({
@@ -39,7 +39,7 @@ export default function Burbuja({
       }`}
     >
       {inicioDeRacha && propio && (
-        <span className="mb-1 inline-flex items-center gap-1 px-1 font-mono text-[10px] font-semibold tracking-[0.12em] text-zinc-600 uppercase dark:text-zinc-400">
+        <span className="mb-1 inline-flex items-center gap-1 px-1 text-nota text-tinta-2">
           {quien === 'bot' ? (
             <IconBot className="h-3 w-3" />
           ) : (
@@ -49,13 +49,13 @@ export default function Burbuja({
         </span>
       )}
       <div
-        className={`max-w-[85%] rounded-2xl px-3.5 py-2 sm:max-w-[75%] ${ESTILO_BURBUJA[quien]}`}
+        className={`max-w-[85%] rounded-tarjeta px-3.5 py-2 sm:max-w-[75%] ${ESTILO_BURBUJA[quien]}`}
       >
         <MedioMensaje mensaje={m} />
         {textoVisible(m) && <TextoWhatsapp texto={textoVisible(m)} />}
         <time
           dateTime={m.created_at}
-          className="mt-0.5 block text-right font-mono text-[10px] opacity-70"
+          className="mt-0.5 block text-right text-nota opacity-80"
         >
           {formatearHora(m.created_at)}
         </time>

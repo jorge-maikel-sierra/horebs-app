@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { accionComentarios, type RespuestaComentario } from '@/lib/comentarios';
 import { formatFecha } from '@/lib/formato';
 import FormularioTexto from './FormularioTexto';
-import { BOTON_SECUNDARIO } from './estilos';
+import { BOTON_PELIGRO, BOTON_SECUNDARIO, BOTON_TEXTO } from '@/components/formulario/estilos';
 
 type Props = {
   comentario: RespuestaComentario;
@@ -33,30 +33,30 @@ export default function FilaComentario({ comentario, puedeResponder, onCambio }:
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+        <p className="text-apoyo font-semibold text-tinta">
           @{comentario.usuario ?? 'desconocido'}
         </p>
         {comentario.fecha && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">{formatFecha(comentario.fecha)}</p>
+          <p className="text-nota text-tinta-2">{formatFecha(comentario.fecha)}</p>
         )}
         {comentario.oculto && (
-          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+          <span className="rounded-full bg-relleno px-2 py-0.5 text-nota font-medium text-tinta">
             Oculto
           </span>
         )}
       </div>
-      <p className="mt-1 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">{comentario.texto}</p>
+      <p className="mt-1 text-apoyo leading-relaxed text-tinta">{comentario.texto}</p>
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="-ml-3 flex flex-wrap items-center">
         {puedeResponder && (
-          <button type="button" onClick={() => setRespondiendo(true)} disabled={ocupado} className={BOTON_SECUNDARIO}>
+          <button type="button" onClick={() => setRespondiendo(true)} disabled={ocupado} className={BOTON_TEXTO}>
             Responder
           </button>
         )}
         <button
           type="button"
           disabled={ocupado}
-          className={BOTON_SECUNDARIO}
+          className={`${BOTON_TEXTO} !text-tinta-2`}
           onClick={() =>
             void ejecutar(() =>
               accionComentarios(
@@ -74,7 +74,7 @@ export default function FilaComentario({ comentario, puedeResponder, onCambio }:
             <button
               type="button"
               disabled={ocupado}
-              className={`${BOTON_SECUNDARIO} !border-red-600 !text-red-600 dark:!border-red-400 dark:!text-red-400`}
+              className={BOTON_PELIGRO}
               onClick={() =>
                 void ejecutar(() =>
                   accionComentarios(ruta, { method: 'DELETE' }, 'No se pudo eliminar el comentario.'),
@@ -88,7 +88,7 @@ export default function FilaComentario({ comentario, puedeResponder, onCambio }:
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => setConfirmando(true)} disabled={ocupado} className={BOTON_SECUNDARIO}>
+          <button type="button" onClick={() => setConfirmando(true)} disabled={ocupado} className={`${BOTON_TEXTO} !text-tinta-2`}>
             Eliminar
           </button>
         )}
@@ -114,7 +114,7 @@ export default function FilaComentario({ comentario, puedeResponder, onCambio }:
         />
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-2 text-nota text-peligro">
           {error}
         </p>
       )}

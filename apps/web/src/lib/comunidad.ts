@@ -54,21 +54,6 @@ export function canalDeRuta(pathname: string): IdCanal | null {
   return ruta?.id ?? null;
 }
 
-/**
- * Hacia dónde sigue el trabajo: primero lo urgente que esté en otro canal,
- * luego lo informativo. Si el resto está al día devuelve null.
- */
-export function siguientePendiente(
-  actual: IdCanal | null,
-  pendientes: Pendientes,
-  disponibles: IdCanal[],
-): RutaComunidad | null {
-  const candidatas = RUTAS_COMUNIDAD.filter(
-    (r) => r.id !== actual && disponibles.includes(r.id) && pendientes[r.id] > 0,
-  );
-  return candidatas.find((r) => r.urgente) ?? candidatas[0] ?? null;
-}
-
 /** Comentarios de primer nivel visibles que nadie ha respondido. */
 export function contarSinRespuesta(
   publicaciones: { comentarios: { oculto: boolean; respuestas: unknown[] }[] }[],

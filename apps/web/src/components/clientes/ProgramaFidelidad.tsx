@@ -3,10 +3,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import Campo from '@/components/formulario/Campo';
-import { FOCO, TARJETA, claseCampo } from '@/components/formulario/estilos';
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { formatPrecio } from '@/lib/formato';
 import { adminFetch } from '@/lib/admin-fetch';
-import { IconEstrella } from './iconos';
 
 export type ConfiguracionPuntos = {
   puntosPor1000Pesos: number;
@@ -110,29 +109,26 @@ export default function ProgramaFidelidad({
   }
 
   return (
-    <section className={`${TARJETA} !p-3 sm:!p-5`} aria-labelledby={`${uid}-titulo`}>
-      <div className="flex items-start gap-2.5 sm:flex-wrap sm:gap-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl bg-brand-yellow/30 text-amber-700 dark:bg-brand-yellow/15 dark:text-brand-yellow">
-          <IconEstrella tamano={18} />
-        </span>
+    <section className={`${TARJETA}`} aria-labelledby={`${uid}-titulo`}>
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <h2
             id={`${uid}-titulo`}
-            className="font-semibold text-zinc-900 dark:text-zinc-50"
+            className="text-titular"
           >
             Programa de fidelidad
           </h2>
           {fallo ? (
-            <p className="mt-0.5 text-sm text-red-600 dark:text-red-400">
+            <p className="mt-0.5 text-apoyo text-peligro">
               No se pudieron cargar las reglas.
             </p>
           ) : config ? (
-            <p className="mt-0.5 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
+            <p className="mt-0.5 text-apoyo text-tinta-2">
               {resumen(config)}
             </p>
           ) : (
             <div
-              className="skeleton mt-1.5 h-4 w-3/4 max-w-md"
+              className="esqueleto mt-1.5 h-4 w-3/4 max-w-md"
               aria-hidden="true"
             />
           )}
@@ -144,9 +140,9 @@ export default function ProgramaFidelidad({
           aria-label={abierto ? 'Cerrar reglas' : 'Ajustar reglas'}
           aria-controls={`${uid}-form`}
           onClick={() => setAbierto((v) => !v)}
-          className={`btn-press h-9 shrink-0 rounded-xl border border-zinc-300 px-3 text-sm sm:h-10 sm:w-auto sm:px-4 font-semibold text-zinc-700 transition-colors hover:border-accent-ink disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
+          className={`${BOTON_SECUNDARIO} shrink-0`}
         >
-          {abierto ? 'Cerrar' : 'Ajustar'}<span className="hidden sm:inline">{abierto ? '' : ' reglas'}</span>
+          {abierto ? 'Cerrar' : 'Ajustar'}
         </button>
       </div>
 
@@ -155,7 +151,7 @@ export default function ProgramaFidelidad({
           <form
             id={`${uid}-form`}
             onSubmit={guardar}
-            className="animate-desplegar mt-4 grid gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-2 dark:border-zinc-800"
+            className="animate-desplegar mt-4 grid gap-4 border-t border-linea pt-4 sm:grid-cols-2"
           >
             {CAMPOS.map((campo) => {
               const id = `${uid}-${campo.clave}`;
@@ -189,7 +185,7 @@ export default function ProgramaFidelidad({
               <button
                 type="submit"
                 disabled={guardando}
-                className="btn-gradient btn-press h-11 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
+                className={BOTON_PRINCIPAL}
               >
                 {guardando ? 'Guardando…' : 'Guardar reglas'}
               </button>

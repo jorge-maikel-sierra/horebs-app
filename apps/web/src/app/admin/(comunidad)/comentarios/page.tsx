@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Bandeja from '@/components/comunidad/Bandeja';
-import EncabezadoBandeja, { Cifra } from '@/components/comunidad/EncabezadoBandeja';
+import { BOTON_TEXTO } from '@/components/formulario/estilos';
+import Segmentado from '@/components/formulario/Segmentado';
+import Icono from '@/components/tienda/Icono';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import TarjetaPublicacion from '@/components/comentarios/TarjetaPublicacion';
 import { adminFetch } from '@/lib/admin-fetch';
@@ -10,9 +12,6 @@ import { avisarCambioComunidad, contarSinRespuesta } from '@/lib/comunidad';
 import type { Publicacion } from '@/lib/comentarios';
 import { leerErrorApi } from '@/lib/error-api';
 import { formatFecha } from '@/lib/formato';
-
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
 
 const sinRespuesta = (p: Publicacion) => contarSinRespuesta([p]);
 
@@ -44,11 +43,6 @@ export default function ComentariosPage() {
     return () => clearTimeout(id);
   }, [cargar]);
 
-  const total = useMemo(() => contarSinRespuesta(publicaciones ?? []), [publicaciones]);
-  const comentarios = useMemo(
-    () => (publicaciones ?? []).reduce((s, p) => s + p.comentarios.length, 0),
-    [publicaciones],
-  );
   const visibles = useMemo(
     () => (soloPendientes ? (publicaciones ?? []).filter((p) => sinRespuesta(p) > 0) : (publicaciones ?? [])),
     [publicaciones, soloPendientes],
@@ -57,33 +51,27 @@ export default function ComentariosPage() {
 
   return (
     <>
-      <EncabezadoBandeja titulo="Comentarios de Instagram">
-        <Cifra valor={total} etiqueta="sin respuesta" destacada={total > 0} />
-        <Cifra valor={comentarios} etiqueta="comentarios" />
-        <Cifra valor={publicaciones?.length ?? 0} etiqueta="publicaciones" />
-      </EncabezadoBandeja>
+      <h1 className="sr-only">Comentarios de Instagram</h1>
 
-      <div className="flex flex-wrap items-center gap-2 pb-3">
-        <button
-          type="button"
-          aria-pressed={soloPendientes}
-          onClick={() => setSoloPendientes((v) => !v)}
-          className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${ANILLO} ${
-            soloPendientes
-              ? 'bg-[color:var(--pos-primario)] text-white'
-              : 'border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)]'
-          }`}
-        >
-          Solo con comentarios sin respuesta
-        </button>
-        <p className="text-xs text-[color:var(--pos-secundario)]">
-          Puedes comentar, responder en público, ocultar o eliminar. Instagram no permite editar un
-          comentario ya publicado.
-        </p>
+      <div className="pb-3">
+        <Segmentado
+          etiqueta="Filtrar publicaciones"
+          unaFilaEnMovil
+          valor={soloPendientes ? 'pendientes' : 'todas'}
+          onCambiar={(v) => setSoloPendientes(v === 'pendientes')}
+          opciones={[
+            { valor: 'todas', texto: 'Todas', conteo: publicaciones?.length },
+            {
+              valor: 'pendientes',
+              texto: 'Sin respuesta',
+              conteo: publicaciones?.filter((p) => sinRespuesta(p) > 0).length,
+            },
+          ]}
+        />
       </div>
 
       {error && (
-        <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
+        <p role="alert" className="mb-3 rounded-control bg-peligro-suave p-3 text-apoyo text-peligro">
           {error}
         </p>
       )}
@@ -99,11 +87,11 @@ export default function ComentariosPage() {
               </div>
             )
           ) : visibles.length === 0 ? (
-            <p className="p-6 text-center text-sm text-[color:var(--pos-secundario)]">
+            <p className="p-6 text-center text-apoyo text-tinta-2">
               {publicaciones.length === 0 ? 'No hay publicaciones.' : 'Todo está respondido.'}
             </p>
           ) : (
-            <ul className="divide-y divide-[color:var(--pos-borde)]">
+            <ul className="divide-y divide-linea">
               {visibles.map((p) => {
                 const pendientes = sinRespuesta(p);
                 return (
@@ -112,21 +100,21 @@ export default function ComentariosPage() {
                       type="button"
                       onClick={() => setSeleccionId(p.id)}
                       aria-current={p.id === seleccionId ? 'true' : undefined}
-                      className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left ${ANILLO} ${
-                        p.id === seleccionId ? 'bg-[color:var(--pos-suave)]' : 'hover:bg-[color:var(--pos-fondo)]'
+                      className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left ${
+                        p.id === seleccionId ? 'bg-acento-suave' : 'hover:bg-relleno'
                       }`}
                     >
                       {p.imagen ? (
                         // eslint-disable-next-line @next/next/no-img-element -- la URL viene de la CDN de Instagram
-                        <img src={p.imagen} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                        <img src={p.imagen} alt="" className="size-12 shrink-0 rounded-control object-cover" />
                       ) : (
-                        <span aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-[color:var(--pos-skeleton)]" />
+                        <span aria-hidden="true" className="size-12 shrink-0 rounded-control bg-relleno" />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-medium">
+                        <span className="line-clamp-2 text-apoyo font-medium">
                           {p.descripcion ?? 'Publicación sin texto'}
                         </span>
-                        <span className="mt-0.5 block text-xs text-[color:var(--pos-secundario)]">
+                        <span className="mt-0.5 block text-nota text-tinta-2">
                           {p.fecha && `${formatFecha(p.fecha)} · `}
                           {p.comentarios.length} {p.comentarios.length === 1 ? 'comentario' : 'comentarios'}
                         </span>
@@ -134,7 +122,7 @@ export default function ComentariosPage() {
                       {pendientes > 0 && (
                         <span
                           title={`${pendientes} sin respuesta`}
-                          className="min-w-6 shrink-0 rounded-full bg-[color:var(--pos-primario)] px-1.5 text-center text-xs leading-6 font-bold text-white tabular-nums"
+                          className="min-w-6 shrink-0 rounded-full bg-accion px-1.5 text-center text-nota leading-6 font-semibold text-sobre-accion tabular-nums"
                         >
                           {pendientes}
                         </span>
@@ -152,9 +140,9 @@ export default function ComentariosPage() {
               <button
                 type="button"
                 onClick={() => setSeleccionId(null)}
-                className={`m-2 ml-3 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-[color:var(--pos-primario)] lg:hidden ${ANILLO}`}
+                className={`${BOTON_TEXTO} m-2 lg:hidden`}
               >
-                <span aria-hidden="true">←</span> Publicaciones
+                <Icono nombre="atras" tamano={20} /> Publicaciones
               </button>
               <ul>
                 <TarjetaPublicacion
@@ -169,9 +157,9 @@ export default function ComentariosPage() {
             </div>
           ) : (
             <div className="hidden flex-1 flex-col items-center justify-center gap-2 p-10 text-center lg:flex">
-              <p className="text-lg font-semibold">Elige una publicación</p>
-              <p className="max-w-sm text-sm text-[color:var(--pos-secundario)]">
-                Las que tienen comentarios sin respuesta muestran un número naranja.
+              <p className="text-titular">Elige una publicación</p>
+              <p className="max-w-sm text-apoyo text-tinta-2">
+                Las que tienen comentarios sin respuesta muestran un número rojo.
               </p>
             </div>
           )

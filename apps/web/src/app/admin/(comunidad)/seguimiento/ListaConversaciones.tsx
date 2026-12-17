@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type KeyboardEvent } from 'react';
+import Segmentado from '@/components/formulario/Segmentado';
 import { IconBandeja, IconBuscar, InsigniaCanal } from './iconos';
 import {
   ETIQUETA_CANAL,
@@ -18,8 +19,6 @@ import {
   tiempoRelativo,
 } from './utilidades';
 
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
 const CANALES: Canal[] = ['whatsapp', 'messenger', 'instagram'];
 
 type Props = {
@@ -39,8 +38,8 @@ function Pasos({ etapa }: { etapa: Conversacion['seguimiento_etapa'] }) {
           key={paso}
           className={`h-1.5 w-1.5 rounded-full ${
             paso <= hechos
-              ? 'bg-[var(--accent-ink)]'
-              : 'bg-zinc-300 dark:bg-zinc-700'
+              ? 'bg-tinta-2'
+              : 'bg-linea-control'
           }`}
         />
       ))}
@@ -67,34 +66,20 @@ function Fila({
         data-fila
         aria-current={activa ? 'true' : undefined}
         onClick={() => onSeleccionar(c.id)}
-        className={`relative grid min-h-[4.25rem] w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-3 py-2.5 text-left transition-colors ${ANILLO} focus-visible:ring-inset ${
+        className={`relative grid min-h-[4.25rem] w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-3 py-2.5 text-left transition-colors ${
           activa
-            ? 'bg-brand-orange/10 dark:bg-brand-orange/15'
-            : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/60'
+            ? 'bg-acento-suave'
+            : 'hover:bg-relleno'
         }`}
       >
-        {(activa || derivada) && (
-          <span
-            aria-hidden="true"
-            className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${
-              activa ? 'bg-[var(--accent-ink)]' : 'bg-brand-orange/60'
-            }`}
-          />
-        )}
         <InsigniaCanal canal={c.canal} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+          <span className="block truncate text-apoyo font-semibold text-tinta">
             {nombreCliente(c)}
           </span>
-          <span className="mt-1 flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+          <span className="mt-1 flex items-center gap-2 text-nota text-tinta-2">
             {derivada ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange/15 px-2 py-0.5 font-semibold text-[var(--accent-ink)]">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-orange motion-reduce:animate-none"
-                />
-                Espera al equipo
-              </span>
+              <span className="font-semibold text-acento-tinta">Espera al equipo</span>
             ) : (
               <>
                 <Pasos etapa={c.seguimiento_etapa} />
@@ -107,7 +92,7 @@ function Fila({
         </span>
         <time
           dateTime={c.ultima_interaccion}
-          className="self-start pt-0.5 font-mono text-[11px] whitespace-nowrap text-zinc-500 dark:text-zinc-400"
+          className="self-start pt-0.5 text-nota whitespace-nowrap text-tinta-2"
         >
           {tiempoRelativo(c.ultima_interaccion, ahora)}
         </time>
@@ -131,11 +116,11 @@ function Seccion({
 }) {
   return (
     <section aria-label={titulo}>
-      <h3 className="sticky top-0 z-10 flex items-center justify-between border-y border-zinc-200 bg-zinc-50/95 px-4 py-1.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-zinc-600 uppercase backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95 dark:text-zinc-400">
+      <h3 className="sticky top-0 z-10 flex items-center justify-between bg-fondo px-4 py-1.5 text-nota font-semibold text-tinta-2">
         {titulo}
         <span>{cantidad}</span>
       </h3>
-      <ul className="divide-y divide-dashed divide-zinc-200 dark:divide-zinc-800">
+      <ul className="divide-y divide-linea">
         {children}
       </ul>
     </section>
@@ -194,13 +179,13 @@ export default function ListaConversaciones({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="space-y-2 border-b border-zinc-200 p-2.5 dark:border-zinc-800">
+      <div className="space-y-2 border-b border-linea p-2.5">
         <div className="flex items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
             <label htmlFor="buscar-conversacion" className="sr-only">
               Buscar conversación por teléfono o número
             </label>
-            <IconBuscar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <IconBuscar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-tinta-2" />
             <input
               id="buscar-conversacion"
               type="search"
@@ -208,8 +193,8 @@ export default function ListaConversaciones({
               autoComplete="off"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar por teléfono…"
-              className={`h-10 w-full rounded-full border border-zinc-300 bg-zinc-50 pr-3 pl-9 text-base text-zinc-900 placeholder:text-zinc-500 sm:text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
+              placeholder="Buscar por teléfono"
+              className="h-11 w-full rounded-control bg-superficie pr-3 pl-9 ring-1 ring-linea-control ring-inset text-base text-tinta placeholder:text-tinta-2 sm:text-apoyo"
             />
           </div>
           <div role="group" aria-label="Canal" className="flex shrink-0 gap-1">
@@ -223,9 +208,9 @@ export default function ListaConversaciones({
                   aria-label={ETIQUETA_CANAL[canal]}
                   title={ETIQUETA_CANAL[canal]}
                   onClick={() => alternarCanal(canal)}
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-full border-2 transition-[opacity,border-color] ${ANILLO} ${
+                  className={`inline-flex h-11 w-9 items-center justify-center rounded-full border-2 transition-[opacity,border-color] ${
                     activo
-                      ? 'border-[var(--accent-ink)]'
+                      ? 'border-acento-tinta'
                       : canales.size > 0
                         ? 'border-transparent opacity-40 hover:opacity-70'
                         : 'border-transparent'
@@ -238,36 +223,14 @@ export default function ListaConversaciones({
           </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Vista"
-          className="flex gap-1 rounded-xl bg-zinc-100 p-0.5 dark:bg-zinc-900"
-        >
-          {vistas.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={vista === v.id}
-              onClick={() => setVista(v.id)}
-              className={`flex min-h-9 flex-auto items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors ${ANILLO} ${
-                vista === v.id
-                  ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
-                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-              }`}
-            >
-              {v.etiqueta}
-              <span
-                className={`rounded-full px-1.5 font-mono text-[10px] ${
-                  v.id === 'por_atender' && v.cantidad > 0
-                    ? 'bg-brand-orange text-zinc-950'
-                    : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200'
-                }`}
-              >
-                {v.cantidad}
-              </span>
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          compacto
+          unaFilaEnMovil
+          etiqueta="Vista"
+          valor={vista}
+          onCambiar={setVista}
+          opciones={vistas.map((v) => ({ valor: v.id, texto: v.etiqueta, conteo: v.cantidad }))}
+        />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto" onKeyDown={alTeclear}>
@@ -275,23 +238,23 @@ export default function ListaConversaciones({
           <div className="space-y-px" aria-hidden="true">
             {[0, 1, 2, 3, 4].map((i) => (
               <div key={i} className="flex items-center gap-3 px-4 py-3">
-                <div className="skeleton h-10 w-10 rounded-full" />
+                <div className="esqueleto h-10 w-10 rounded-full" />
                 <div className="flex-1 space-y-2">
-                  <div className="skeleton h-3.5 w-2/3" />
-                  <div className="skeleton h-3 w-1/2" />
+                  <div className="esqueleto h-3.5 w-2/3" />
+                  <div className="esqueleto h-3 w-1/2" />
                 </div>
               </div>
             ))}
           </div>
         ) : visibles.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-            <IconBandeja className="h-9 w-9 text-zinc-400" />
-            <p className="font-semibold text-zinc-900 dark:text-zinc-50">
+            <IconBandeja className="h-9 w-9 text-tinta-2" />
+            <p className="font-semibold text-tinta">
               {vista === 'por_atender' && !busqueda && canales.size === 0
                 ? 'Todo al día'
                 : 'Sin resultados'}
             </p>
-            <p className="max-w-[16rem] text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="max-w-[16rem] text-apoyo text-tinta-2">
               {vista === 'por_atender' && !busqueda && canales.size === 0
                 ? 'Ningún cliente está esperando al equipo. El bot atiende al resto.'
                 : 'Prueba con otra vista, otro canal o borra la búsqueda.'}
@@ -323,7 +286,7 @@ export default function ListaConversaciones({
             </Seccion>
           </>
         ) : (
-          <ul className="divide-y divide-dashed divide-zinc-200 dark:divide-zinc-800">
+          <ul className="divide-y divide-linea">
             {visibles.map((c) => (
               <Fila
                 key={c.id}

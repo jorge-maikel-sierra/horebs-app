@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
-import { IconCerrar } from './iconos';
+import ModalBase from '@/components/ModalBase';
+import { BOTON_PRINCIPAL } from '@/components/formulario/estilos';
 import { VENTANA_META_MINUTOS } from './tipos';
 import { minutosEnPalabras } from './utilidades';
 
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
 const ATAJOS_RECORDATORIO = [60, 120, 180, 240];
 const ATAJOS_OFERTA = [120, 180, 360, 720];
 const DEFECTO_RECORDATORIO = 180;
@@ -31,10 +30,10 @@ function Campo({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-semibold">
+      <label htmlFor={id} className="block text-nota">
         {etiqueta}
       </label>
-      <p id={`${id}-ayuda`} className="text-xs text-zinc-600 dark:text-zinc-400">
+      <p id={`${id}-ayuda`} className="text-nota text-tinta-2">
         {ayuda}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -49,13 +48,13 @@ function Campo({
             value={Number.isFinite(valor) ? valor : ''}
             aria-describedby={`${id}-ayuda`}
             onChange={(e) => onCambio(Number(e.target.value))}
-            className={`h-11 w-32 rounded-xl border border-zinc-300 bg-white pr-12 pl-3 font-mono text-base text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
+            className="h-11 w-32 rounded-control pr-12 pl-3 text-base text-tinta bg-superficie ring-1 ring-linea-control ring-inset"
           />
-          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-mono text-xs text-zinc-500">
+          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-nota text-tinta-2">
             min
           </span>
         </div>
-        <span className="font-mono text-sm text-[var(--accent-ink)]">
+        <span className="text-apoyo text-tinta-2">
           = {minutosEnPalabras(valor)}
         </span>
       </div>
@@ -70,10 +69,10 @@ function Campo({
             type="button"
             aria-pressed={valor === m}
             onClick={() => onCambio(m)}
-            className={`min-h-9 rounded-full border px-3 font-mono text-xs font-semibold transition-colors ${ANILLO} ${
+            className={`presionable min-h-11 rounded-full px-4 text-apoyo font-semibold ${
               valor === m
-                ? 'border-[var(--accent-ink)] bg-brand-orange/15 text-zinc-900 dark:text-zinc-50'
-                : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                ? 'bg-tinta text-superficie'
+                : 'bg-relleno'
             }`}
           >
             {minutosEnPalabras(m)}
@@ -106,24 +105,24 @@ function LineaDeTiempo({
   return (
     <ol
       aria-label="Línea de tiempo del seguimiento"
-      className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-900/60"
+      className="rounded-control bg-fondo p-4"
     >
       {pasos.map((p, i) => (
         <li key={p.marca + i} className="relative flex gap-3 pb-4 last:pb-0">
           {i < pasos.length - 1 && (
             <span
               aria-hidden="true"
-              className="absolute top-4 bottom-0 left-[5px] w-px bg-zinc-300 dark:bg-zinc-700"
+              className="absolute top-4 bottom-0 left-[5px] w-px bg-linea-control"
             />
           )}
           <span
             aria-hidden="true"
             className={`relative mt-1 h-3 w-3 shrink-0 rounded-full ${
-              i === 0 ? 'bg-zinc-400' : 'bg-brand-orange'
+              i === 0 ? 'bg-linea-control' : 'bg-tinta'
             }`}
           />
-          <p className="text-sm text-zinc-700 dark:text-zinc-300">
-            <span className="mr-2 font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-50">
+          <p className="text-apoyo text-tinta">
+            <span className="mr-2 text-nota font-semibold text-tinta">
               {p.marca}
             </span>
             {p.texto}
@@ -135,18 +134,12 @@ function LineaDeTiempo({
 }
 
 export default function DialogoTiempos({ onCerrar }: { onCerrar: () => void }) {
-  const dialogoRef = useRef<HTMLDialogElement>(null);
   const [recordatorio, setRecordatorio] = useState(DEFECTO_RECORDATORIO);
   const [oferta, setOferta] = useState(DEFECTO_OFERTA);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
-
-  useEffect(() => {
-    const dialogo = dialogoRef.current;
-    if (dialogo && !dialogo.open) dialogo.showModal();
-  }, []);
 
   useEffect(() => {
     adminFetch('/admin/seguimiento/configuracion')
@@ -193,39 +186,29 @@ export default function DialogoTiempos({ onCerrar }: { onCerrar: () => void }) {
   }
 
   return (
-    <dialog
-      ref={dialogoRef}
-      aria-labelledby="titulo-tiempos"
-      onClose={onCerrar}
-      onClick={(e) => {
-        if (e.target === dialogoRef.current) dialogoRef.current?.close();
-      }}
-      className="animate-fade-up m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-black/55 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50"
+    <ModalBase
+      titulo="Tiempos de seguimiento"
+      subtitulo="Cuándo escribe el bot a quien dejó el pedido a medias."
+      cerrarConFondo={false}
+      enfocarPrimerCampo={false}
+      bloqueado={guardando}
+      onCerrar={onCerrar}
+      pie={
+        <button
+          type="submit"
+          form="form-tiempos"
+          disabled={cargando || guardando || !valido}
+          className={`${BOTON_PRINCIPAL} w-full`}
+        >
+          {guardando ? 'Guardando…' : 'Guardar tiempos'}
+        </button>
+      }
     >
-      <form onSubmit={guardar} className="p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="titulo-tiempos" className="text-lg font-semibold">
-              Tiempos de seguimiento
-            </h2>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              Cuándo escribe el bot a quien dejó el pedido a medias.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => dialogoRef.current?.close()}
-            aria-label="Cerrar"
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 ${ANILLO}`}
-          >
-            <IconCerrar className="h-5 w-5" />
-          </button>
-        </div>
-
+      <form id="form-tiempos" onSubmit={guardar}>
         {cargando ? (
           <div className="mt-6 space-y-3" aria-hidden="true">
-            <div className="skeleton h-24 w-full" />
-            <div className="skeleton h-24 w-full" />
+            <div className="esqueleto h-24 w-full" />
+            <div className="esqueleto h-24 w-full" />
           </div>
         ) : (
           <div className="mt-5 space-y-5">
@@ -249,7 +232,7 @@ export default function DialogoTiempos({ onCerrar }: { onCerrar: () => void }) {
             {fueraDeVentana && (
               <p
                 role="status"
-                className="rounded-xl bg-amber-100 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
+                className="rounded-control bg-aviso-suave px-4 py-3 text-apoyo text-aviso"
               >
                 Con estos tiempos la oferta sale pasadas 24 horas. Meta solo
                 deja escribirle al cliente dentro de esa ventana, así que la
@@ -259,31 +242,11 @@ export default function DialogoTiempos({ onCerrar }: { onCerrar: () => void }) {
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-          <div aria-live="polite" className="mr-auto text-sm">
-            {error && <span className="text-red-700 dark:text-red-400">{error}</span>}
-            {guardado && !error && (
-              <span className="font-semibold text-[var(--accent-ink)]">
-                Guardado ✓
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => dialogoRef.current?.close()}
-            className={`min-h-11 rounded-xl px-4 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 ${ANILLO}`}
-          >
-            Cerrar
-          </button>
-          <button
-            type="submit"
-            disabled={cargando || guardando || !valido}
-            className={`btn-gradient btn-press min-h-11 rounded-xl px-5 text-sm font-semibold text-white disabled:opacity-50 ${ANILLO} focus-visible:ring-offset-2`}
-          >
-            {guardando ? 'Guardando…' : 'Guardar tiempos'}
-          </button>
+        <div aria-live="polite" className="mt-4 text-apoyo">
+          {error && <span className="text-peligro">{error}</span>}
+          {guardado && !error && <span className="font-semibold text-exito">Tiempos guardados.</span>}
         </div>
       </form>
-    </dialog>
+    </ModalBase>
   );
 }

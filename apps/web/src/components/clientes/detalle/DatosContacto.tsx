@@ -1,10 +1,9 @@
 'use client';
 
-import { useId, type FormEvent, type ReactNode } from 'react';
+import { useId, type FormEvent } from 'react';
 import Campo from '@/components/formulario/Campo';
-import { FOCO, TARJETA, claseCampo } from '@/components/formulario/estilos';
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, TARJETA, claseCampo } from '@/components/formulario/estilos';
 import type { ClienteDetalle } from '@/lib/clientes-directorio';
-import { IconCorreo, IconId, IconPin, IconTelefono } from '../iconos';
 
 export type FormCliente = {
   nombre: string;
@@ -36,26 +35,21 @@ const CAMPOS: {
 ];
 
 function Fila({
-  icono,
   etiqueta,
   valor,
 }: {
-  icono: ReactNode;
   etiqueta: string;
   valor: string | null;
 }) {
   return (
-    <div className="flex items-start gap-3 py-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-        {icono}
-      </span>
+    <div className="py-2.5">
       <div className="min-w-0">
-        <dt className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+        <dt className="text-nota text-tinta-2">
           {etiqueta}
         </dt>
-        <dd className="mt-0.5 text-sm font-medium [overflow-wrap:anywhere] text-zinc-900 dark:text-zinc-50">
+        <dd className="mt-0.5 text-apoyo [overflow-wrap:anywhere] text-tinta">
           {valor ?? (
-            <span className="font-normal text-zinc-400 dark:text-zinc-500">
+            <span className="font-normal text-tinta-2">
               Sin registrar
             </span>
           )}
@@ -93,33 +87,28 @@ export default function DatosContacto({
       <section className={TARJETA} aria-labelledby={`${uid}-titulo`}>
         <h2
           id={`${uid}-titulo`}
-          className="font-semibold text-zinc-900 dark:text-zinc-50"
+          className="text-titular"
         >
           Datos de contacto
         </h2>
-        <dl className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800/70">
+        <dl className="mt-1 divide-y divide-linea">
           <Fila
-            icono={<IconTelefono tamano={15} />}
             etiqueta="Teléfono"
             valor={cliente.telefono}
           />
           <Fila
-            icono={<IconCorreo tamano={15} />}
             etiqueta="Correo"
             valor={cliente.correo}
           />
           <Fila
-            icono={<IconId tamano={15} />}
             etiqueta="Cédula"
             valor={cliente.cedula}
           />
           <Fila
-            icono={<IconPin tamano={15} />}
             etiqueta="Dirección"
             valor={cliente.direccion}
           />
           <Fila
-            icono={<IconPin tamano={15} />}
             etiqueta="Ciudad"
             valor={`${cliente.ciudad}, ${cliente.departamento}`}
           />
@@ -132,7 +121,7 @@ export default function DatosContacto({
     <section className={TARJETA} aria-labelledby={`${uid}-titulo`}>
       <h2
         id={`${uid}-titulo`}
-        className="font-semibold text-zinc-900 dark:text-zinc-50"
+        className="text-titular"
       >
         Editar datos
       </h2>
@@ -169,7 +158,7 @@ export default function DatosContacto({
         {errorGeneral && (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700 sm:col-span-2 lg:col-span-1 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+            className="rounded-control bg-peligro-suave p-3 text-apoyo font-medium text-peligro sm:col-span-2 lg:col-span-1"
           >
             {errorGeneral}
           </p>
@@ -179,14 +168,14 @@ export default function DatosContacto({
           <button
             type="submit"
             disabled={guardando}
-            className="btn-gradient btn-press h-11 flex-1 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
+            className={`${BOTON_PRINCIPAL} flex-1`}
           >
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </button>
           <button
             type="button"
             onClick={onCancelar}
-            className={`btn-press h-11 rounded-xl border border-zinc-300 px-4 text-sm font-semibold text-zinc-700 dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
+            className={BOTON_SECUNDARIO}
           >
             Cancelar
           </button>

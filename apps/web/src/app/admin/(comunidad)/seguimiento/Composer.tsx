@@ -9,8 +9,8 @@ import {
 } from 'react';
 import { ACEPTAR_ADJUNTO, errorDeAdjunto } from './adjuntos';
 import BotonCatalogo, { type AvisoCatalogo } from './BotonCatalogo';
-import { ANILLO } from './estilos';
-import { IconClip, IconEnviar, IconPersona } from './iconos';
+import Icono from '@/components/tienda/Icono';
+import { IconClip, IconEnviar, IconPersona, IconRayo } from './iconos';
 import PanelRespuestas from './RespuestasRapidas';
 import type { Conversacion, EstadoConversacion } from './tipos';
 import {
@@ -123,10 +123,10 @@ export default function Composer({
   const avisos = (error || aviso) && (
         <p
           role={error || aviso?.error ? 'alert' : 'status'}
-          className={`mb-1.5 px-1 text-sm ${
+          className={`mb-1.5 px-1 text-apoyo ${
             error || aviso?.error
-              ? 'text-red-700 dark:text-red-400'
-              : 'text-zinc-600 dark:text-zinc-400'
+              ? 'text-peligro'
+              : 'text-tinta-2'
           }`}
         >
           {error ?? aviso?.texto}
@@ -155,14 +155,14 @@ export default function Composer({
 
   if (!derivado) {
     return (
-      <div className="border-t border-zinc-200 bg-zinc-50 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+      <div className="border-t border-linea bg-fondo px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3">
         {avisos}
         <div className="flex items-center gap-2">
           <p
-            className="min-w-0 flex-1 truncate text-sm leading-snug text-zinc-700 dark:text-zinc-300"
+            className="min-w-0 flex-1 truncate text-apoyo leading-snug text-tinta"
             title="Si tomas la conversación, el bot deja de responder y los mensajes los escribes tú. Vuelve sola al bot tras 30 minutos sin mensajes."
           >
-            <span className="font-semibold text-zinc-900 dark:text-zinc-50">
+            <span className="font-semibold text-tinta">
               El bot está atendiendo.
             </span>{' '}
             <span className="hidden 2xl:inline">
@@ -174,7 +174,7 @@ export default function Composer({
             type="button"
             disabled={cambiando}
             onClick={() => cambiar('derivado')}
-            className={`btn-gradient btn-press inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60 ${ANILLO} focus-visible:ring-offset-2`}
+            className="bg-accion presionable inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-apoyo font-semibold text-sobre-accion disabled:opacity-60"
           >
             <IconPersona className="h-4 w-4" />
             {cambiando ? 'Tomando…' : 'Tomar'}
@@ -186,7 +186,7 @@ export default function Composer({
   }
 
   return (
-    <div className="border-t border-zinc-200 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3 dark:border-zinc-800">
+    <div className="border-t border-linea px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3">
       {mostrarRapidas && (
         <PanelRespuestas
           sugeridas={sugeridas}
@@ -196,23 +196,20 @@ export default function Composer({
       )}
       {avisos}
       {texto.length > AVISO_CARACTERES && (
-        <p className="mb-1.5 px-1 text-right font-mono text-xs text-[var(--accent-ink)]">
+        <p className="mb-1.5 px-1 text-right text-nota text-acento-tinta">
           {texto.length}/{MAX_CARACTERES}
         </p>
       )}
       {adjunto && (
-        <p className="mb-1.5 flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-1.5 text-sm text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
-          <span aria-hidden="true">
-            {adjunto.type === 'application/pdf' ? '📄' : '🖼️'}
-          </span>
+        <p className="mb-1.5 flex items-center gap-2 rounded-control bg-relleno px-3 py-1.5 text-apoyo text-tinta">
           <span className="min-w-0 flex-1 truncate">{adjunto.name}</span>
           <button
             type="button"
             onClick={() => setAdjunto(null)}
             aria-label={`Quitar ${adjunto.name}`}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 ${ANILLO}`}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full "
           >
-            ✕
+            <Icono nombre="cerrar" tamano={18} />
           </button>
         </p>
       )}
@@ -231,7 +228,7 @@ export default function Composer({
           onClick={() => archivoRef.current?.click()}
           aria-label="Adjuntar foto o PDF"
           title="Adjuntar foto (JPG, PNG) o PDF"
-          className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-300 dark:border-zinc-700 ${ANILLO}`}
+          className="presionable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-relleno"
         >
           <IconClip className="h-5 w-5" />
         </button>
@@ -241,9 +238,9 @@ export default function Composer({
           aria-expanded={mostrarRapidas}
           aria-label="Respuestas rápidas"
           title="Respuestas rápidas"
-          className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-base dark:border-zinc-700 ${ANILLO}`}
+          className="presionable flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base bg-relleno"
         >
-          ⚡
+          <IconRayo className="h-5 w-5" />
         </button>
         <BotonCatalogo enviar={mandarCatalogo} onAviso={setAviso} />
         <div className="min-w-0 flex-1">
@@ -261,16 +258,16 @@ export default function Composer({
               ajustarAlto();
             }}
             onKeyDown={alTeclear}
-            placeholder="Escribe un mensaje…"
+            placeholder="Mensaje"
             title="Enter envía · Shift + Enter salto de línea · / para las respuestas rápidas"
-            className={`block max-h-36 min-h-10 w-full resize-none rounded-[1.25rem] border border-zinc-300 bg-white px-4 py-2 text-base leading-snug text-zinc-900 placeholder:text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${ANILLO}`}
+            className="block max-h-36 min-h-11 w-full resize-none rounded-[1.375rem] bg-superficie px-4 py-2.5 ring-1 ring-linea-control ring-inset text-base leading-snug text-tinta placeholder:text-tinta-2"
           />
         </div>
         <button
           type="submit"
           disabled={enviando || (!texto.trim() && !adjunto)}
           aria-label={adjunto ? 'Enviar archivo' : 'Enviar mensaje'}
-          className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-orange text-zinc-950 transition-opacity disabled:opacity-40 ${ANILLO} focus-visible:ring-offset-2`}
+          className="presionable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accion text-sobre-accion disabled:opacity-40"
         >
           <IconEnviar className="h-5 w-5" />
         </button>

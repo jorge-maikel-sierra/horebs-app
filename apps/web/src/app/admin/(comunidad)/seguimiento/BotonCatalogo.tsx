@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ANILLO } from './estilos';
+import { IconCatalogo } from './iconos';
 
 export type AvisoCatalogo = { texto: string; error: boolean } | null;
 
@@ -36,11 +36,11 @@ export default function BotonCatalogo({
       disabled={enviando}
       aria-label={conTexto ? undefined : 'Enviar catálogo'}
       title="Enviar catálogo"
-      className={`btn-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white text-sm font-semibold text-zinc-800 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 ${
-        conTexto ? 'h-10 px-3' : 'h-10 w-10 text-base'
-      } ${ANILLO}`}
+      className={`presionable inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full text-apoyo font-semibold text-tinta disabled:opacity-60 bg-relleno ${
+        conTexto ? 'h-11 min-w-11 px-3' : 'size-11'
+      }`}
     >
-      <span aria-hidden="true">📖</span>
+      <IconCatalogo className="h-5 w-5" />
       {conTexto && (
         <span className="hidden sm:inline">
           {enviando ? 'Enviando…' : 'Catálogo'}

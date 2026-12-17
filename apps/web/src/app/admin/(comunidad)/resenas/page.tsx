@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Bandeja from '@/components/comunidad/Bandeja';
-import EncabezadoBandeja, { Cifra } from '@/components/comunidad/EncabezadoBandeja';
+import Segmentado from '@/components/formulario/Segmentado';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import { adminFetch } from '@/lib/admin-fetch';
 import { avisarCambioComunidad } from '@/lib/comunidad';
@@ -11,14 +11,11 @@ import { formatFecha } from '@/lib/formato';
 import DetalleResena from './DetalleResena';
 import { ETIQUETA_ESTADO, FILTROS, type Estado, type Resena } from './tipos';
 
-const ANILLO =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)]';
-
 function Estrellas({ n }: { n: number }) {
   return (
-    <span aria-label={`${n} de 5 estrellas`} className="shrink-0 text-sm text-brand-orange">
+    <span aria-label={`${n} de 5 estrellas`} className="shrink-0 text-apoyo text-acento-tinta">
       {'★'.repeat(n)}
-      <span className="text-zinc-300 dark:text-zinc-700">{'★'.repeat(5 - n)}</span>
+      <span className="text-linea-control">{'★'.repeat(5 - n)}</span>
     </span>
   );
 }
@@ -78,41 +75,27 @@ export default function ResenasPage() {
 
   return (
     <>
-      <EncabezadoBandeja titulo="Reseñas de Google">
-        <Cifra valor={conteo.para_revisar} etiqueta="por aprobar" destacada={conteo.para_revisar > 0} />
-        <Cifra valor={conteo.respondida} etiqueta="respondidas" />
-        <Cifra valor={promedio ? `${promedio} ★` : '—'} etiqueta="promedio" />
-      </EncabezadoBandeja>
-
-      <div role="tablist" aria-label="Filtrar reseñas" className="flex flex-wrap gap-1.5 pb-3">
-        {FILTROS.map((f) => {
-          const n = f.valor === 'todas' ? (todas?.length ?? 0) : conteo[f.valor];
-          return (
-            <button
-              key={f.valor}
-              type="button"
-              role="tab"
-              aria-selected={filtro === f.valor}
-              onClick={() => {
-                setResenas(null);
-                setSeleccionId(null);
-                setFiltro(f.valor);
-              }}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${ANILLO} ${
-                filtro === f.valor
-                  ? 'bg-[color:var(--pos-primario)] text-white'
-                  : 'border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)]'
-              }`}
-            >
-              {f.etiqueta}
-              {todas && <span className="text-xs tabular-nums opacity-80">{n}</span>}
-            </button>
-          );
-        })}
+      <h1 className="sr-only">Reseñas de Google</h1>
+      <div className="pb-3">
+        <Segmentado
+          etiqueta="Filtrar reseñas"
+          unaFilaEnMovil
+          valor={filtro}
+          onCambiar={(v) => {
+            setResenas(null);
+            setSeleccionId(null);
+            setFiltro(v);
+          }}
+          opciones={FILTROS.map((f) => ({
+            valor: f.valor,
+            texto: f.etiqueta,
+            conteo: todas ? (f.valor === 'todas' ? todas.length : conteo[f.valor]) : undefined,
+          }))}
+        />
       </div>
 
       {error && (
-        <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
+        <p role="alert" className="mb-3 rounded-control bg-peligro-suave p-3 text-apoyo text-peligro">
           {error}
         </p>
       )}
@@ -126,38 +109,38 @@ export default function ResenasPage() {
               <CargandoSkeleton filas={4} />
             </div>
           ) : resenas.length === 0 ? (
-            <p className="p-6 text-center text-sm text-[color:var(--pos-secundario)]">
+            <p className="p-6 text-center text-apoyo text-tinta-2">
               No hay reseñas en esta lista.
             </p>
           ) : (
-            <ul className="divide-y divide-[color:var(--pos-borde)]">
+            <ul className="divide-y divide-linea">
               {resenas.map((r) => (
                 <li key={`${r.id}-${r.estado}`}>
                   <button
                     type="button"
                     onClick={() => setSeleccionId(r.id)}
                     aria-current={r.id === seleccionId ? 'true' : undefined}
-                    className={`block min-h-14 w-full px-4 py-3 text-left ${ANILLO} ${
-                      r.id === seleccionId ? 'bg-[color:var(--pos-suave)]' : 'hover:bg-[color:var(--pos-fondo)]'
+                    className={`block min-h-14 w-full px-4 py-3 text-left ${
+                      r.id === seleccionId ? 'bg-acento-suave' : 'hover:bg-relleno'
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <Estrellas n={r.estrellas} />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.autor ?? 'Anónimo'}</span>
-                      <span className="shrink-0 text-xs text-[color:var(--pos-secundario)]">
+                      <span className="min-w-0 flex-1 truncate text-apoyo font-semibold">{r.autor ?? 'Anónimo'}</span>
+                      <span className="shrink-0 text-nota text-tinta-2">
                         {formatFecha(r.creada_en)}
                       </span>
                     </span>
-                    <span className="mt-1 line-clamp-2 text-sm text-[color:var(--pos-secundario)]">
+                    <span className="mt-1 line-clamp-2 text-apoyo text-tinta-2">
                       {r.comentario ?? 'Sin comentario'}
                     </span>
                     <span
-                      className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                      className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-nota font-medium ${
                         r.estado === 'error'
-                          ? 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]'
+                          ? 'bg-peligro-suave text-peligro'
                           : r.estado === 'para_revisar'
-                            ? 'bg-[color:var(--pos-aviso-suave)] text-[color:var(--pos-aviso)]'
-                            : 'bg-[color:var(--pos-skeleton)] text-[color:var(--pos-secundario)]'
+                            ? 'bg-aviso-suave text-aviso'
+                            : 'bg-relleno text-tinta-2'
                       }`}
                     >
                       {ETIQUETA_ESTADO[r.estado]}
@@ -182,12 +165,13 @@ export default function ResenasPage() {
             />
           ) : (
             <div className="hidden flex-1 flex-col items-center justify-center gap-2 p-10 text-center lg:flex">
-              <p className="text-lg font-semibold">
+              <p className="text-titular">
                 {conteo.para_revisar > 0
                   ? `${conteo.para_revisar} ${conteo.para_revisar === 1 ? 'reseña espera' : 'reseñas esperan'} tu aprobación`
                   : 'Ninguna reseña espera aprobación'}
               </p>
-              <p className="max-w-sm text-sm text-[color:var(--pos-secundario)]">
+              <p className="max-w-sm text-apoyo text-tinta-2">
+                {promedio && `Promedio en Google: ${promedio} de 5. `}
                 Elige una de la lista. Las de 1 a 3 estrellas llegan aquí con un borrador; las de 4 y 5
                 se responden solas cuando la publicación automática está activa. La respuesta es pública en Google.
               </p>
