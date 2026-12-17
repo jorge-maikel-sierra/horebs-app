@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import Pagina from '@/components/tienda/Pagina';
+import Vacio from '@/components/tienda/Vacio';
+import { BOTON_PRINCIPAL } from '@/components/tienda/estilos';
 import { NEGOCIO } from '@/lib/negocio';
 import { openGraphPagina } from '@/lib/seo';
-import { AUTOR } from '@/lib/autor';
 import { formatFecha } from '@/lib/formato';
-import EstadoVacio from '@/components/EstadoVacio';
 
 type PostResumen = {
   titulo: string;
@@ -15,24 +16,6 @@ type PostResumen = {
   etiqueta: string | null;
   publicado_en: string | null;
 };
-
-function IconFlechaDerecha() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 12h14" />
-      <path d="M13 6l6 6-6 6" />
-    </svg>
-  );
-}
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -49,82 +32,73 @@ export const metadata: Metadata = {
   openGraph: openGraphPagina('/blog'),
 };
 
+function TarjetaArticulo({ post, principal }: { post: PostResumen; principal: boolean }) {
+  return (
+    <article
+      className={`presionable relative flex flex-col overflow-hidden rounded-tarjeta bg-superficie p-2 ${
+        principal ? 'sm:col-span-2' : ''
+      }`}
+    >
+      {post.imagen_url && (
+        <div
+          className={`relative w-full overflow-hidden rounded-foto bg-relleno ${
+            principal ? 'aspect-video' : 'aspect-3/2'
+          }`}
+        >
+          <Image
+            src={post.imagen_url}
+            alt=""
+            fill
+            preload={principal}
+            unoptimized={post.imagen_url.endsWith('.svg')}
+            sizes={principal ? '(min-width: 896px) 832px, 100vw' : '(min-width: 640px) 420px, 100vw'}
+            className="object-cover"
+          />
+        </div>
+      )}
+      <div className="flex flex-1 flex-col gap-1.5 px-2 pt-3 pb-2">
+        <h2 className={principal ? 'text-titulo-hoja' : 'text-titular'}>
+          <Link href={`/blog/${post.slug}`} className="enlace-tarjeta">
+            {post.titulo}
+          </Link>
+        </h2>
+        <p className="line-clamp-2 text-apoyo text-tinta-2">{post.resumen}</p>
+        <p className="mt-auto pt-1 text-nota text-tinta-2">
+          {[post.etiqueta, post.publicado_en && formatFecha(post.publicado_en)]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </div>
+    </article>
+  );
+}
+
 export default async function BlogPage() {
   const posts = await getPosts();
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
-      <h1 className="animate-fade-up text-3xl font-bold text-zinc-900 sm:text-4xl dark:text-zinc-50">
-        Blog
-      </h1>
-      <p className="animate-fade-up delay-1 mt-2 text-zinc-600 dark:text-zinc-400">
-        Recomendaciones, novedades y todo sobre pizza en Riohacha.
-      </p>
+    <Pagina>
+      <h1 className="text-titulo-grande">Blog</h1>
+      <p className="mt-1 text-tinta-2">Guías, novedades y todo sobre pizza en Riohacha.</p>
 
       {posts.length === 0 ? (
-        <EstadoVacio>Todavía no hay artículos publicados.</EstadoVacio>
-      ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2">
-          {posts.map((post, i) => (
-            <Link
-              key={post.slug}
-              href={`/blog/${post.slug}`}
-              className="card-interactive card-gradient animate-fade-up group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800"
-              style={{ animationDelay: `${Math.min(i, 4) * 0.08}s` }}
-            >
-              {post.imagen_url && (
-                <div className="relative h-44 w-full shrink-0 overflow-hidden">
-                  <Image
-                    src={post.imagen_url}
-                    alt={post.titulo}
-                    fill
-                    unoptimized={post.imagen_url.endsWith('.svg')}
-                    sizes="(min-width: 640px) 380px, 100vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  {post.etiqueta && (
-                    <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-zinc-700 shadow-sm backdrop-blur-sm dark:bg-zinc-900/80 dark:text-zinc-200">
-                      {post.etiqueta}
-                    </span>
-                  )}
-                </div>
-              )}
-              <div className="flex flex-1 flex-col p-5">
-                <h2 className="font-semibold text-zinc-900 transition-colors group-hover:text-accent-ink dark:text-zinc-50">
-                  {post.titulo}
-                </h2>
-                <p className="mt-1.5 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
-                  {post.resumen}
-                </p>
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800/60">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- URL externa de Google, no vale la pena optimizarla con next/image. */}
-                    <img
-                      src={AUTOR.fotoUrl}
-                      alt={AUTOR.nombre}
-                      className="h-7 w-7 shrink-0 rounded-full object-cover"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                        {AUTOR.nombre}
-                      </p>
-                      {post.publicado_en && (
-                        <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {formatFecha(post.publicado_en)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <span className="btn-press inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors group-hover:border-accent-ink group-hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300">
-                    Leer más
-                    <IconFlechaDerecha />
-                  </span>
-                </div>
-              </div>
+        <Vacio
+          icono="horno"
+          accion={
+            <Link href="/catalogo" className={BOTON_PRINCIPAL}>
+              Ver el menú
             </Link>
+          }
+        >
+          Todavía no hay artículos publicados.
+        </Vacio>
+      ) : (
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {posts.map((post, i) => (
+            <TarjetaArticulo key={post.slug} post={post} principal={i === 0} />
           ))}
         </div>
       )}
-    </div>
+    </Pagina>
   );
 }

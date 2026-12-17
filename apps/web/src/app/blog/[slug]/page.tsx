@@ -11,25 +11,9 @@ import { formatFecha } from '@/lib/formato';
 import { breadcrumbJsonLd, jsonLdScript } from '@/lib/json-ld';
 import BlogLikeButton from '@/components/BlogLikeButton';
 import BlogComentarios from '@/components/BlogComentarios';
-import ScrollReveal from '@/components/ScrollReveal';
-
-function IconFlechaIzquierda() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M19 12H5" />
-      <path d="M11 18l-6-6 6-6" />
-    </svg>
-  );
-}
+import Icono from '@/components/tienda/Icono';
+import Pagina from '@/components/tienda/Pagina';
+import { BOTON_PRINCIPAL, BOTON_TEXTO, TARJETA } from '@/components/tienda/estilos';
 
 type Post = {
   titulo: string;
@@ -122,7 +106,7 @@ export default async function BlogPostPage({
   ]);
 
   return (
-    <article className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
+    <Pagina ancho="lectura" como="article">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
@@ -132,67 +116,61 @@ export default async function BlogPostPage({
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
       />
 
-      <Link
-        href="/blog"
-        className="btn-press inline-flex items-center gap-1.5 rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300"
-      >
-        <IconFlechaIzquierda />
-        Volver al blog
+      <Link href="/blog" className={`${BOTON_TEXTO} -ml-2 pl-1!`}>
+        <Icono nombre="atras" tamano={20} />
+        Todos los artículos
       </Link>
 
-      <h1 className="animate-fade-up mt-4 text-3xl font-bold text-zinc-900 sm:text-4xl dark:text-zinc-50">
-        {post.titulo}
-      </h1>
-      <div className="animate-fade-up delay-1 mt-3 flex flex-wrap items-center justify-between gap-4">
+      <h1 className="mt-2 text-titulo-grande">{post.titulo}</h1>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element -- URL externa de Google, no vale la pena optimizarla con next/image. */}
-          <img
-            src={AUTOR.fotoUrl}
-            alt={AUTOR.nombre}
-            className="h-9 w-9 shrink-0 rounded-full object-cover"
-          />
+          <img src={AUTOR.fotoUrl} alt="" className="size-10 shrink-0 rounded-full object-cover" />
           <div>
-            <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-              {AUTOR.nombre}
+            <p className="text-apoyo font-semibold">{AUTOR.nombre}</p>
+            <p className="text-nota text-tinta-2">
+              {[post.publicado_en && formatFecha(post.publicado_en), post.etiqueta]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
-            {post.publicado_en && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {formatFecha(post.publicado_en)}
-              </p>
-            )}
           </div>
         </div>
         <BlogLikeButton slug={slug} />
       </div>
 
       {post.imagen_url && (
-        <div className="animate-fade-up delay-1 relative mt-6 h-72 w-full overflow-hidden rounded-2xl shadow-lg shadow-zinc-900/5 dark:shadow-black/30">
+        <div className="relative mt-5 aspect-video w-full overflow-hidden rounded-tarjeta bg-relleno">
           <Image
             src={post.imagen_url}
-            alt={post.titulo}
+            alt=""
             fill
             unoptimized={post.imagen_url.endsWith('.svg')}
-            sizes="(min-width: 768px) 720px, 100vw"
+            sizes="(min-width: 672px) 624px, 100vw"
             className="object-cover"
-            priority
+            preload
           />
-          {post.etiqueta && (
-            <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-zinc-700 shadow-sm backdrop-blur-sm dark:bg-zinc-900/80 dark:text-zinc-200">
-              {post.etiqueta}
-            </span>
-          )}
         </div>
       )}
 
-      <div className="blog-content animate-fade-up delay-2 mt-8 text-zinc-700 dark:text-zinc-300">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-          {post.contenido}
-        </ReactMarkdown>
+      <div className="blog-content mt-6">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.contenido}</ReactMarkdown>
       </div>
 
-      <ScrollReveal className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800">
+      <aside className={`${TARJETA} mt-10 flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+        <div>
+          <p className="text-titulo-hoja">¿Se te antojó una?</p>
+          <p className="mt-1 text-apoyo text-tinta-2">
+            Llevamos a {NEGOCIO.coberturaDomicilio} en {NEGOCIO.tiempoEntrega}.
+          </p>
+        </div>
+        <Link href="/catalogo" className={`${BOTON_PRINCIPAL} w-full shrink-0 sm:w-auto`}>
+          Arma tu pedido
+        </Link>
+      </aside>
+
+      <div className="mt-10">
         <BlogComentarios slug={slug} />
-      </ScrollReveal>
-    </article>
+      </div>
+    </Pagina>
   );
 }
