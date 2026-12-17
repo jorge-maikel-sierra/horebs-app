@@ -23,7 +23,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     >
       {/* Solo en el panel: permite instalarlo en la pantalla de inicio (iOS lo exige para push). */}
       <link rel="manifest" href="/admin.webmanifest" />
-      <RequireRol roles={['admin', 'empleado', 'mesero']}>
+      <RequireRol roles={['admin', 'empleado', 'mesero', 'domiciliario']}>
         <ModulosProvider>
           <div className="flex min-h-dvh flex-col lg:flex-row">
             <AdminSidebar sinBarra={sinBarra} />

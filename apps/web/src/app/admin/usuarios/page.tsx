@@ -22,6 +22,8 @@ const ALCANCE_ROL: Record<Rol, string> = {
   admin: 'Entra a todo el panel, incluidos precios, informes y usuarios.',
   empleado: 'Caja, pedidos, cocina, domicilios, mensajes y clientes.',
   mesero: 'Solo las mesas: toma pedidos, los manda a cocina y ve cómo van. No cobra ni cambia precios.',
+  domiciliario:
+    'Solo sus entregas: dirección, teléfono, qué lleva y cuánto cobra. Entra con el mismo correo en que recibía los domicilios.',
 };
 
 type UsuarioStaff = {
@@ -157,7 +159,7 @@ function UsuariosInterno() {
               onChange={(e) => setRolNuevo(e.target.value as Rol)}
               className={claseCampo(false)}
             >
-              {(['mesero', 'empleado', 'admin'] as const).map((r) => (
+              {(['domiciliario', 'mesero', 'empleado', 'admin'] as const).map((r) => (
                 <option key={r} value={r}>
                   {ETIQUETA_ROL[r]}
                 </option>

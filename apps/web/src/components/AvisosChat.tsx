@@ -19,8 +19,10 @@ const GESTOS = ['click', 'touchend', 'keydown'] as const;
  * desbloquea callado con cualquier toque: no es un permiso y no se pide. Al
  * service worker se le responde si la página puede encargarse del sonido.
  */
-function useSonidoDelPanel() {
+function useSonidoDelPanel(conChats: boolean) {
   useEffect(() => {
+    // Sin chats la página no suena: que suene la notificación.
+    if (!conChats) return;
     const desbloquear = () => void desbloquearSonido();
     const responder = (evento: MessageEvent) => {
       if (evento.data !== 'suena-la-pagina') return;
@@ -35,16 +37,16 @@ function useSonidoDelPanel() {
       GESTOS.forEach((g) => window.removeEventListener(g, desbloquear));
       navigator.serviceWorker?.removeEventListener('message', responder);
     };
-  }, []);
+  }, [conChats]);
 }
 
 /** Permiso de notificaciones: se pide una sola vez y el navegador lo recuerda. */
-function usePermisoAvisos(conChats: boolean) {
+function usePermisoAvisos(conAvisos: boolean) {
   const [permiso, setPermiso] = useState(estadoPermiso);
 
   useEffect(() => {
-    if (conChats && permiso === 'granted') void sincronizarPush();
-  }, [conChats, permiso]);
+    if (conAvisos && permiso === 'granted') void sincronizarPush();
+  }, [conAvisos, permiso]);
 
   async function activar() {
     // Las dos llamadas salen dentro del mismo toque: Safari lo exige.
@@ -56,8 +58,12 @@ function usePermisoAvisos(conChats: boolean) {
   return { permiso, activar };
 }
 
-function textoPendiente(permiso: string): string | null {
-  if (permiso === 'default') return 'Activa los avisos para oír los mensajes del chat.';
+function textoPendiente(permiso: string, esDomiciliario: boolean): string | null {
+  if (permiso === 'default') {
+    return esDomiciliario
+      ? 'Activa los avisos para enterarte cuando te asignen un domicilio.'
+      : 'Activa los avisos para oír los mensajes del chat.';
+  }
   if (permiso === 'denied') {
     return 'Las notificaciones están bloqueadas: permítelas en los ajustes del navegador.';
   }
@@ -66,18 +72,21 @@ function textoPendiente(permiso: string): string | null {
   return null;
 }
 
-/** Sonido y notificaciones de los chats del bot, con el pedido de permiso. */
+/** Avisos de los chats del bot y de los domicilios asignados, con el pedido de permiso. */
 export default function AvisosChat() {
   const { cargando, activo } = useModulos();
   const { rol } = useRol();
-  // Los chats son de quien atiende clientes en línea: el API se los niega al mesero.
-  const conChats = !cargando && rol !== null && rol !== 'mesero' && activo('seguimiento');
+  // Los chats son de quien atiende clientes en línea: el API se los niega a los demás.
+  const conChats =
+    !cargando && (rol === 'admin' || rol === 'empleado') && activo('seguimiento');
+  const esDomiciliario = rol === 'domiciliario';
+  const conAvisos = conChats || esDomiciliario;
   useAvisosChat(conChats);
-  useSonidoDelPanel();
-  const { permiso, activar } = usePermisoAvisos(conChats);
+  useSonidoDelPanel(conChats);
+  const { permiso, activar } = usePermisoAvisos(conAvisos);
   const [descartado, setDescartado] = useState(false);
-  const texto = textoPendiente(permiso);
-  if (!conChats || descartado || !texto) return null;
+  const texto = textoPendiente(permiso, esDomiciliario);
+  if (!conAvisos || descartado || !texto) return null;
 
   return (
     <div

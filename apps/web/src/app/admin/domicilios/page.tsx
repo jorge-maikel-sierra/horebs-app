@@ -299,7 +299,7 @@ export default function DomiciliosPage() {
             opciones={domiciliarios.filter((d) => d.activo)}
             zonas={zonas}
             onZona={(id) => cambiar(p, { zona_id: id }, id ? 'Zona guardada' : 'Zona quitada', '/zona', 'PUT')}
-            onAsignar={(id) => cambiar(p, { domiciliario_id: id }, id ? 'Domiciliario asignado: le llegó el correo' : 'Domiciliario quitado', '/domiciliario', 'PUT')}
+            onAsignar={(id) => cambiar(p, { domiciliario_id: id }, id ? 'Domiciliario asignado y avisado' : 'Domiciliario quitado', '/domiciliario', 'PUT')}
           />
         ))}
       </div>
@@ -308,7 +308,7 @@ export default function DomiciliosPage() {
           <SeccionZonas embebida zonas={zonas} onCambio={() => void cargarZonas()} onAviso={mostrar} />
         </PlegableAjustes>
         <PlegableAjustes
-          titulo="Domiciliarios y correos"
+          titulo="Domiciliarios"
           resumen={`${domiciliarios.filter((d) => d.activo).length} de ${domiciliarios.length} activos`}
         >
           <SeccionCorreosDomiciliarios embebida onAviso={mostrar} onCambio={setDomiciliarios} />
