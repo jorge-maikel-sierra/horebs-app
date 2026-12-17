@@ -19,7 +19,17 @@ function IconListo() {
   );
 }
 
-export default function BotonCopiar({ texto }: { texto: string }) {
+const CLASE_PANEL =
+  'btn-press flex shrink-0 items-center gap-1.5 rounded-md border border-[#820AD1]/30 bg-[#820AD1]/10 px-2.5 py-1.5 text-xs font-semibold text-[#820AD1] transition-colors hover:bg-[#820AD1]/20 dark:border-[#c084fc]/30 dark:bg-[#c084fc]/10 dark:text-[#c084fc] dark:hover:bg-[#c084fc]/20';
+
+export default function BotonCopiar({
+  texto,
+  className = CLASE_PANEL,
+}: {
+  texto: string;
+  /** Reemplaza el estilo del panel: la tienda usa el suyo. */
+  className?: string;
+}) {
   const [copiado, setCopiado] = useState(false);
 
   async function copiar() {
@@ -36,7 +46,7 @@ export default function BotonCopiar({ texto }: { texto: string }) {
     <button
       type="button"
       onClick={copiar}
-      className="btn-press flex shrink-0 items-center gap-1.5 rounded-md border border-[#820AD1]/30 bg-[#820AD1]/10 px-2.5 py-1.5 text-xs font-semibold text-[#820AD1] transition-colors hover:bg-[#820AD1]/20 dark:border-[#c084fc]/30 dark:bg-[#c084fc]/10 dark:text-[#c084fc] dark:hover:bg-[#c084fc]/20"
+      className={className}
     >
       {copiado ? <IconListo /> : <IconCopiar />}
       {copiado ? 'Copiado' : 'Copiar'}

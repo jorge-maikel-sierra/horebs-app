@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
-import EstadoVacio from '@/components/EstadoVacio';
+import WhatsappCta from '@/components/WhatsappCta';
 import BarraPedido from '@/components/tienda/BarraPedido';
 import EstadoTienda from '@/components/tienda/EstadoTienda';
+import Pagina from '@/components/tienda/Pagina';
 import TarjetaProducto from '@/components/tienda/TarjetaProducto';
+import Vacio from '@/components/tienda/Vacio';
+import { BOTON_PRINCIPAL } from '@/components/tienda/estilos';
 import { breadcrumbJsonLd, jsonLdScript } from '@/lib/json-ld';
-import { masVendidosPrimero, type ProductoTienda } from '@/lib/menu-tienda';
-import { NEGOCIO } from '@/lib/negocio';
+import { conFotoPrimero, masVendidosPrimero, type ProductoTienda } from '@/lib/menu-tienda';
+import { NEGOCIO, whatsappUrl } from '@/lib/negocio';
 import { openGraphPagina } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -42,19 +45,26 @@ export default async function CatalogoPage() {
 
   if (productos.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl p-8 text-center">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Catálogo
-        </h1>
-        <EstadoVacio>Todavía no hay productos cargados en el catálogo.</EstadoVacio>
-      </div>
+      <Pagina>
+        <Vacio
+          icono="horno"
+          titulo="El menú no está disponible"
+          accion={
+            <WhatsappCta
+              href={whatsappUrl('¡Hola! Quiero hacer un pedido.')}
+              className={BOTON_PRINCIPAL}
+            >
+              Pedir por WhatsApp
+            </WhatsappCta>
+          }
+        >
+          No pudimos cargar los productos. Mientras tanto, te tomamos el pedido por WhatsApp.
+        </Vacio>
+      </Pagina>
     );
   }
 
-  // Con foto primero: la tarjeta grande no tiene sentido sin ella.
-  const destacados = productos
-    .filter((p) => p.destacado)
-    .sort((a, b) => Number(Boolean(b.imagen_url)) - Number(Boolean(a.imagen_url)));
+  const destacados = conFotoPrimero(productos.filter((p) => p.destacado));
   const resto = masVendidosPrimero(productos.filter((p) => !p.destacado));
 
   const breadcrumbLd = breadcrumbJsonLd([
@@ -76,7 +86,7 @@ export default async function CatalogoPage() {
   };
 
   return (
-    <div data-tienda className="mx-auto max-w-4xl px-4 pt-6 pb-8 font-sistema text-tinta sm:px-6">
+    <Pagina>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
@@ -116,6 +126,6 @@ export default async function CatalogoPage() {
       })}
 
       <BarraPedido />
-    </div>
+    </Pagina>
   );
 }
