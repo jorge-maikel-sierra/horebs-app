@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { compararUrgencia, nivelInsumo } from '@/lib/inventario-nivel';
-import InventarioTabs from '@/components/InventarioTabs';
+import EncabezadoInventario from '@/components/inventario/EncabezadoInventario';
+import { BOTON_PRIMARIO } from '@/components/inventario/estilos';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
 import FilaInsumo from '@/components/inventario/FilaInsumo';
@@ -112,22 +113,14 @@ export default function InventarioInsumosPage() {
 
   return (
     <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="sr-only text-2xl font-bold sm:not-sr-only">Inventario</h1>
-          <p className="hidden text-sm text-[color:var(--pos-secundario)] sm:block">
-            Lo que hay en la cocina, qué falta y cuánto cuesta.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreando(true)}
-          className="btn-press ml-auto min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:bg-[color:var(--pos-primario-hover)]"
-        >
-          Nuevo insumo
-        </button>
-      </div>
-      <InventarioTabs />
+      <EncabezadoInventario
+        descripcion="Lo que hay en la cocina, qué falta y cuánto cuesta."
+        accion={
+          <button type="button" onClick={() => setCreando(true)} className={BOTON_PRIMARIO}>
+            Nuevo insumo
+          </button>
+        }
+      />
 
       {negativos > 0 && (
         <p role="alert" className="mt-4 rounded-xl bg-[color:var(--pos-error-suave)] px-4 py-2.5 text-sm text-[color:var(--pos-error)]">
@@ -142,45 +135,27 @@ export default function InventarioInsumosPage() {
       )}
 
       {!cargando && !error && insumos.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Estado" className="flex gap-1 rounded-xl bg-[color:var(--pos-skeleton)] p-1">
-            {(
-              [
-                ['todos', `Todos (${insumos.length})`],
-                ['reponer', `Por reponer (${aReponer.length})`],
-              ] as const
-            ).map(([valor, etiqueta]) => (
-              <button
-                key={valor}
-                type="button"
-                aria-pressed={estado === valor}
-                onClick={() => setEstado(valor)}
-                className={`min-h-9 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                  estado === valor
-                    ? 'bg-[color:var(--pos-superficie)] text-[color:var(--pos-texto)] shadow-sm'
-                    : 'text-[color:var(--pos-secundario)]'
-                }`}
-              >
-                {etiqueta}
-              </button>
-            ))}
-          </div>
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar insumo"
-            aria-label="Buscar insumo"
-            className={`${CONTROL} order-last min-w-0 basis-full sm:order-none sm:max-w-xs sm:flex-1 sm:basis-0`}
-          />
+        <div className="mt-4 flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={estado === 'reponer'}
+            onClick={() => setEstado((e) => (e === 'reponer' ? 'todos' : 'reponer'))}
+            className={`min-h-10 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors ${
+              estado === 'reponer'
+                ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-texto)]'
+                : 'border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)]'
+            }`}
+          >
+            Por reponer <span className="tabular-nums">({aReponer.length})</span>
+          </button>
           {categorias.length > 1 && (
             <select
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
               aria-label="Categoría"
-              className={`${CONTROL} max-w-[11rem]`}
+              className={`${CONTROL} w-28 shrink-0 sm:w-auto sm:max-w-[11rem]`}
             >
-              <option value="">Todas las categorías</option>
+              <option value="">Categoría</option>
               {categorias.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -188,6 +163,14 @@ export default function InventarioInsumosPage() {
               ))}
             </select>
           )}
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar"
+            aria-label="Buscar insumo"
+            className={`${CONTROL} min-w-0 flex-1 sm:max-w-xs`}
+          />
         </div>
       )}
 
@@ -213,7 +196,7 @@ export default function InventarioInsumosPage() {
       )}
 
       {grupo('Por reponer', grupoReponer)}
-      {grupo(grupoReponer.length > 0 ? 'En orden' : 'Insumos', grupoOrden)}
+      {grupo(grupoReponer.length > 0 ? 'En orden' : 'Todos los insumos', grupoOrden)}
 
       {creando && (
         <NuevoInsumoModal
