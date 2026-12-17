@@ -135,10 +135,10 @@ export default function RecetaModal({
           </div>
         </div>
         <div>
-          <h3 className="text-sm font-bold">Componentes</h3>
+          <h3 className="text-apoyo font-semibold">Componentes</h3>
           <ul className="mt-2 space-y-3">
             {componentes.map((c, idx) => (
-              <li key={idx} className="space-y-2 rounded-xl border border-[color:var(--pos-borde)] p-3">
+              <li key={idx} className="space-y-2 rounded-control bg-fondo p-3">
                 <div className="grid grid-cols-[6.5rem_1fr] gap-2">
                   <select
                     value={c.tipo_componente}
@@ -196,7 +196,7 @@ export default function RecetaModal({
                     <button
                       type="button"
                       onClick={() => setComponentes((prev) => prev.filter((_, i) => i !== idx))}
-                      className="min-h-9 shrink-0 px-1 text-sm font-semibold text-[color:var(--pos-error)]"
+                      className="min-h-9 shrink-0 px-1 text-apoyo font-semibold text-peligro"
                     >
                       Quitar
                     </button>
@@ -208,13 +208,13 @@ export default function RecetaModal({
           <button
             type="button"
             onClick={() => setComponentes((prev) => [...prev, { ...VACIO }])}
-            className="mt-2 min-h-9 text-sm font-semibold text-accent-ink underline"
+            className="mt-1 min-h-11 text-apoyo font-semibold text-acento-tinta underline"
           >
             Agregar componente
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-xs text-[color:var(--pos-error)]">
+          <p role="alert" className="text-nota text-peligro">
             {error}
           </p>
         )}

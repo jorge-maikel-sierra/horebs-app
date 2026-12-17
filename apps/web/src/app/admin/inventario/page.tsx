@@ -15,7 +15,7 @@ import type { Insumo } from '@/components/inventario/tipos';
 type FiltroEstado = 'todos' | 'reponer';
 
 const CONTROL =
-  'h-10 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm';
+  'h-11 rounded-control bg-superficie px-3 text-base ring-1 ring-linea-control ring-inset sm:text-apoyo';
 
 function sinTildes(texto: string): string {
   return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -94,10 +94,10 @@ export default function InventarioInsumosPage() {
     if (filas.length === 0) return null;
     return (
       <section className="mt-5" aria-label={titulo}>
-        <h2 className="mb-2 px-1 text-sm font-bold text-[color:var(--pos-secundario)]">
+        <h2 className="mb-2 px-1 text-apoyo font-semibold text-tinta-2">
           {titulo} <span className="tabular-nums font-semibold">({filas.length})</span>
         </h2>
-        <ul className="divide-y divide-[color:var(--pos-borde)] overflow-hidden rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)]">
+        <ul className="divide-y divide-linea overflow-hidden rounded-tarjeta bg-superficie">
           {filas.map((i) => (
             <FilaInsumo
               key={i.id}
@@ -112,7 +112,7 @@ export default function InventarioInsumosPage() {
   }
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
+    <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
       <EncabezadoInventario
         descripcion="Lo que hay en la cocina, qué falta y cuánto cuesta."
         accion={
@@ -123,13 +123,13 @@ export default function InventarioInsumosPage() {
       />
 
       {negativos > 0 && (
-        <p role="alert" className="mt-4 rounded-xl bg-[color:var(--pos-error-suave)] px-4 py-2.5 text-sm text-[color:var(--pos-error)]">
+        <p role="alert" className="mt-4 rounded-control bg-peligro-suave px-4 py-2.5 text-apoyo text-peligro">
           {negativos === 1 ? '1 insumo tiene' : `${negativos} insumos tienen`} stock negativo: el
           sistema descontó más de lo que había cargado. Corrígelo con Ajustar.
         </p>
       )}
       {aviso && (
-        <p role="alert" className="mt-4 rounded-xl bg-[color:var(--pos-aviso-suave)] px-4 py-2.5 text-sm text-[color:var(--pos-aviso)]">
+        <p role="alert" className="mt-4 rounded-control bg-aviso-suave px-4 py-2.5 text-apoyo text-aviso">
           {aviso}
         </p>
       )}
@@ -140,10 +140,10 @@ export default function InventarioInsumosPage() {
             type="button"
             aria-pressed={estado === 'reponer'}
             onClick={() => setEstado((e) => (e === 'reponer' ? 'todos' : 'reponer'))}
-            className={`min-h-10 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors ${
+            className={`presionable min-h-11 shrink-0 rounded-control px-4 text-apoyo font-semibold ${
               estado === 'reponer'
-                ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-texto)]'
-                : 'border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)]'
+                ? 'bg-tinta text-superficie'
+                : 'bg-relleno'
             }`}
           >
             Por reponer <span className="tabular-nums">({aReponer.length})</span>
@@ -175,9 +175,9 @@ export default function InventarioInsumosPage() {
       )}
 
       {cargando && <CargandoSkeleton />}
-      {error && <p role="alert" className="mt-6 text-sm text-[color:var(--pos-error)]">{error}</p>}
+      {error && <p role="alert" className="mt-6 text-apoyo text-peligro">{error}</p>}
       {!cargando && !error && insumos.length === 0 && (
-        <EstadoVacio>Aún no hay insumos. Crea el primero con «Nuevo insumo».</EstadoVacio>
+        <EstadoVacio>Aún no hay insumos. Crea el primero con Nuevo insumo.</EstadoVacio>
       )}
       {!cargando && insumos.length > 0 && visibles.length === 0 && (
         <EstadoVacio>
@@ -187,7 +187,7 @@ export default function InventarioInsumosPage() {
           {hayFiltros && (
             <>
               {' '}
-              <button type="button" onClick={limpiarFiltros} className="font-semibold text-accent-ink underline">
+              <button type="button" onClick={limpiarFiltros} className="font-semibold text-acento-tinta underline">
                 Ver todos
               </button>
             </>

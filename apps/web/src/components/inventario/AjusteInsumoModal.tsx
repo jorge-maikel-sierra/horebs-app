@@ -10,8 +10,8 @@ import type { Insumo } from './tipos';
 type TipoAjuste = 'ajuste' | 'merma';
 
 const CAMPO =
-  'h-10 w-full rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm';
-const ETIQUETA = 'mb-1 block text-xs font-semibold text-[color:var(--pos-secundario)]';
+  'h-11 w-full rounded-control bg-superficie px-3 text-base ring-1 ring-linea-control ring-inset sm:text-apoyo';
+const ETIQUETA = 'mb-1 block text-nota font-semibold text-tinta-2';
 
 /** La merma siempre resta, igual que en el API. */
 function stockResultante(insumo: Insumo, tipo: TipoAjuste, cantidad: number): number {
@@ -73,12 +73,12 @@ export default function AjusteInsumoModal({
       onCerrar={onCerrar}
       pie={
         <div className="flex items-center justify-between gap-3">
-          <p aria-live="polite" className="min-w-0 text-sm text-[color:var(--pos-secundario)]">
+          <p aria-live="polite" className="min-w-0 text-apoyo text-tinta-2">
             {quedara !== null && (
               <>
                 Quedará en{' '}
                 <strong
-                  className={`tabular-nums ${quedara < 0 ? 'text-[color:var(--pos-error)]' : 'text-[color:var(--pos-texto)]'}`}
+                  className={`tabular-nums ${quedara < 0 ? 'text-peligro' : 'text-tinta'}`}
                 >
                   {formatCantidad(quedara, insumo.unidad_medida)}
                 </strong>
@@ -90,7 +90,7 @@ export default function AjusteInsumoModal({
               type="button"
               onClick={onCerrar}
               disabled={guardando}
-              className="btn-press min-h-10 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-semibold"
+              className="presionable min-h-11 rounded-control px-4 text-apoyo font-semibold bg-relleno"
             >
               Cancelar
             </button>
@@ -98,7 +98,7 @@ export default function AjusteInsumoModal({
               type="button"
               disabled={guardando}
               onClick={guardar}
-              className="btn-press min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-semibold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:opacity-50"
+              className="presionable min-h-11 rounded-control bg-accion px-4 text-apoyo font-semibold text-sobre-accion disabled:opacity-50"
             >
               {guardando ? 'Guardando…' : 'Registrar'}
             </button>
@@ -107,7 +107,7 @@ export default function AjusteInsumoModal({
       }
     >
       <div className="space-y-3">
-        <div role="group" aria-label="Tipo de movimiento" className="grid grid-cols-2 gap-1 rounded-xl bg-[color:var(--pos-skeleton)] p-1">
+        <div role="group" aria-label="Tipo de movimiento" className="grid grid-cols-2 gap-1 rounded-full bg-relleno p-1">
           {(
             [
               ['ajuste', 'Conteo físico'],
@@ -119,10 +119,10 @@ export default function AjusteInsumoModal({
               type="button"
               aria-pressed={tipo === valorTipo}
               onClick={() => setTipo(valorTipo)}
-              className={`min-h-9 rounded-lg px-3 text-sm font-semibold transition-colors ${
+              className={`presionable min-h-10 rounded-full px-3 text-apoyo ${
                 tipo === valorTipo
-                  ? 'bg-[color:var(--pos-superficie)] text-[color:var(--pos-texto)] shadow-sm'
-                  : 'text-[color:var(--pos-secundario)]'
+                  ? 'bg-pastilla font-semibold shadow-(--sombra-pastilla)'
+                  : 'text-tinta-2'
               }`}
             >
               {etiqueta}
@@ -158,7 +158,7 @@ export default function AjusteInsumoModal({
           />
         </div>
         {error && (
-          <p role="alert" className="text-xs text-[color:var(--pos-error)]">
+          <p role="alert" className="text-nota text-peligro">
             {error}
           </p>
         )}

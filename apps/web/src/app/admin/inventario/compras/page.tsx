@@ -117,10 +117,10 @@ export default function InventarioComprasPage() {
             type="button"
             aria-pressed={soloPendientes}
             onClick={() => setSoloPendientes((v) => !v)}
-            className={`min-h-10 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors ${
+            className={`presionable min-h-11 shrink-0 rounded-control px-4 text-apoyo font-semibold ${
               soloPendientes
-                ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-texto)]'
-                : 'border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] text-[color:var(--pos-secundario)]'
+                ? 'bg-tinta text-superficie'
+                : 'bg-relleno'
             }`}
           >
             Por procesar <span className="tabular-nums">({pendientes})</span>
@@ -137,9 +137,9 @@ export default function InventarioComprasPage() {
       )}
 
       {cargando && <CargandoSkeleton />}
-      {error && <p role="alert" className="mt-4 text-sm text-[color:var(--pos-error)]">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-apoyo text-peligro">{error}</p>}
       {!cargando && !error && compras.length === 0 && (
-        <EstadoVacio>Aún no hay facturas. Registra la primera con «Registrar factura».</EstadoVacio>
+        <EstadoVacio>Aún no hay facturas. Registra la primera con Registrar factura.</EstadoVacio>
       )}
       {!cargando && compras.length > 0 && visibles.length === 0 && (
         <EstadoVacio>Ninguna factura coincide con lo que buscas.</EstadoVacio>

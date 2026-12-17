@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import Campo from '@/components/formulario/Campo';
 import Interruptor from '@/components/formulario/Interruptor';
-import { FOCO, TARJETA, claseCampo } from '@/components/formulario/estilos';
+import { TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 
@@ -112,25 +112,25 @@ export default function SeccionCorreosDomiciliarios({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2
             id={`${uid}-titulo`}
-            className="text-lg font-semibold text-[color:var(--pos-texto)]"
+            className="text-titular text-tinta"
           >
             Domiciliarios
           </h2>
           {correos && (
-            <span className="rounded-full bg-[color:var(--pos-fondo)] px-3 py-1 text-xs font-bold text-[color:var(--pos-secundario)] tabular-nums">
+            <span className="rounded-full bg-fondo px-3 py-1 text-nota font-bold text-tinta-2 tabular-nums">
               {activos} de {correos.length} activos
             </span>
           )}
         </div>
       )}
-      <p className={`text-sm text-[color:var(--pos-secundario)] ${embebida ? '' : 'mt-1'}`}>
+      <p className={`text-apoyo text-tinta-2 ${embebida ? '' : 'mt-1'}`}>
         El correo con el pedido le llega solo al domiciliario que asignas a cada
         domicilio. Apaga a quien no trabaja hoy: no se borra, no aparece para
         asignar y lo vuelves a encender cuando quieras.
       </p>
 
       {errorCarga && (
-        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-3 text-apoyo text-peligro">
           {errorCarga}
         </p>
       )}
@@ -140,11 +140,11 @@ export default function SeccionCorreosDomiciliarios({
       ) : (
         <>
           {correos && correos.length > 0 && activos === 0 && (
-            <p className="mt-3 rounded-lg bg-[color:var(--pos-suave)] px-3 py-2 text-xs text-[color:var(--pos-texto)]">
+            <p className="mt-3 rounded-control bg-acento-suave px-3 py-2 text-nota text-tinta">
               Todos están apagados: no hay a quién asignarle domicilios.
             </p>
           )}
-          <ul className="mt-3 divide-y divide-[color:var(--pos-borde)]">
+          <ul className="mt-3 divide-y divide-linea">
             {(correos ?? []).map((c) => (
               <FilaCorreo
                 key={c.id}
@@ -192,15 +192,15 @@ function FilaCorreo({
           id={`${idBase}-nombre`}
           className={`truncate font-semibold ${
             c.activo
-              ? 'text-[color:var(--pos-texto)]'
-              : 'text-[color:var(--pos-secundario)]'
+              ? 'text-tinta'
+              : 'text-tinta-2'
           }`}
         >
           {etiquetaDe(c)}
         </p>
         <p
           id={`${idBase}-desc`}
-          className="truncate text-xs text-[color:var(--pos-secundario)]"
+          className="truncate text-nota text-tinta-2"
         >
           {c.nombre ? `${c.correo} · ` : ''}
           {c.activo ? 'Recibe los correos' : 'En pausa'}
@@ -218,7 +218,7 @@ function FilaCorreo({
         onClick={onEliminar}
         disabled={ocupado}
         aria-label={`Borrar ${c.correo}`}
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-zinc-100 hover:text-red-600 disabled:opacity-60 dark:hover:bg-zinc-800 dark:hover:text-red-400 ${FOCO}`}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-tinta-2 hover:bg-relleno hover:text-peligro disabled:opacity-60"
       >
         <svg
           aria-hidden="true"
@@ -274,7 +274,7 @@ function FormularioNuevoCorreo({
   return (
     <form
       onSubmit={agregar}
-      className="mt-4 space-y-3 border-t border-[color:var(--pos-borde)] pt-4"
+      className="mt-4 space-y-3 border-t border-linea pt-4"
     >
       <Campo id={idCorreo} etiqueta="Agregar correo" error={error ?? undefined}>
         <input
@@ -304,7 +304,7 @@ function FormularioNuevoCorreo({
       <button
         type="submit"
         disabled={guardando}
-        className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
+        className="presionable h-11 rounded-control bg-accion px-5 text-apoyo font-semibold text-sobre-accion disabled:opacity-60"
       >
         {guardando ? 'Agregando…' : 'Agregar'}
       </button>

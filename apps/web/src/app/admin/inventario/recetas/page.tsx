@@ -37,17 +37,17 @@ function Fila({
     <li className="px-4 py-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-bold">{nombre}</p>
-          {enlace && <p className="text-xs text-[color:var(--pos-secundario)]">{enlace}</p>}
+          <p className="font-semibold">{nombre}</p>
+          {enlace && <p className="text-nota text-tinta-2">{enlace}</p>}
           {sinLigar && (
-            <span className="mt-0.5 inline-block rounded-full bg-[color:var(--pos-aviso-suave)] px-2 py-0.5 text-xs font-semibold text-[color:var(--pos-aviso)]">
+            <span className="mt-0.5 inline-block rounded-full bg-aviso-suave px-2 py-0.5 text-nota font-semibold text-aviso">
               Sin ligar a un producto
             </span>
           )}
         </div>
-        <p className="shrink-0 text-right font-bold tabular-nums">{costo}</p>
+        <p className="shrink-0 text-right font-semibold tabular-nums">{costo}</p>
       </div>
-      <p className="mt-1.5 text-xs leading-relaxed text-[color:var(--pos-secundario)]">{detalle}</p>
+      <p className="mt-1.5 text-nota leading-relaxed text-tinta-2">{detalle}</p>
       <button type="button" onClick={onEditar} className={`${BOTON_SECUNDARIO} mt-2 min-h-9 px-3`}>
         Editar
       </button>
@@ -119,7 +119,7 @@ export default function InventarioRecetasPage() {
 
       {!cargando && !error && (
         <div className="mt-4 flex items-center gap-2">
-          <div role="group" aria-label="Qué ver" className="flex shrink-0 gap-1 rounded-xl bg-[color:var(--pos-skeleton)] p-1">
+          <div role="group" aria-label="Qué ver" className="flex shrink-0 gap-1 rounded-full bg-relleno p-1">
             {(
               [
                 ['recetas', `Recetas (${recetas.length})`],
@@ -131,10 +131,10 @@ export default function InventarioRecetasPage() {
                 type="button"
                 aria-pressed={vista === valor}
                 onClick={() => setVista(valor)}
-                className={`min-h-8 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                className={`presionable min-h-10 rounded-full px-3 text-apoyo ${
                   vista === valor
-                    ? 'bg-[color:var(--pos-superficie)] text-[color:var(--pos-texto)] shadow-sm'
-                    : 'text-[color:var(--pos-secundario)]'
+                    ? 'bg-pastilla font-semibold shadow-(--sombra-pastilla)'
+                    : 'text-tinta-2'
                 }`}
               >
                 {etiqueta}
@@ -153,18 +153,18 @@ export default function InventarioRecetasPage() {
       )}
 
       {cargando && <CargandoSkeleton />}
-      {error && <p role="alert" className="mt-6 text-sm text-[color:var(--pos-error)]">{error}</p>}
+      {error && <p role="alert" className="mt-6 text-apoyo text-peligro">{error}</p>}
 
       {!cargando && !error && esRecetas && (
         <>
-          <p className="mt-3 px-1 text-xs text-[color:var(--pos-secundario)]">
+          <p className="mt-3 px-1 text-nota text-tinta-2">
             {sinLigar > 0
               ? `${sinLigar} sin ligar a un producto: esas no descuentan stock al vender.`
               : 'Cada receta descuenta stock automáticamente al vender su producto.'}
           </p>
           {recetasVisibles.length === 0 ? (
             <EstadoVacio>
-              {q ? 'Ninguna receta coincide con lo que buscas.' : 'Aún no hay recetas. Crea la primera con «Nueva receta».'}
+              {q ? 'Ninguna receta coincide con lo que buscas.' : 'Aún no hay recetas. Crea la primera con Nueva receta.'}
             </EstadoVacio>
           ) : (
             <ul className={`mt-2 ${LISTA}`}>
@@ -191,12 +191,12 @@ export default function InventarioRecetasPage() {
 
       {!cargando && !error && !esRecetas && (
         <>
-          <p className="mt-3 px-1 text-xs text-[color:var(--pos-secundario)]">
+          <p className="mt-3 px-1 text-nota text-tinta-2">
             Preparaciones que se reutilizan en varias recetas, como la masa o la salsa.
           </p>
           {subrecetasVisibles.length === 0 ? (
             <EstadoVacio>
-              {q ? 'Ninguna subreceta coincide con lo que buscas.' : 'Aún no hay subrecetas. Crea la primera con «Nueva subreceta».'}
+              {q ? 'Ninguna subreceta coincide con lo que buscas.' : 'Aún no hay subrecetas. Crea la primera con Nueva subreceta.'}
             </EstadoVacio>
           ) : (
             <ul className={`mt-2 ${LISTA}`}>

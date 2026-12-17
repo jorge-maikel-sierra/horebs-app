@@ -8,7 +8,7 @@ import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EncabezadoInventario from '@/components/inventario/EncabezadoInventario';
 import NivelInsumo from '@/components/inventario/NivelInsumo';
 import type { Insumo } from '@/components/inventario/tipos';
-import { LISTA, PAGINA } from '@/components/inventario/estilos';
+import { BOTON_TEXTO, LISTA, PAGINA } from '@/components/inventario/estilos';
 
 type InsumoAlerta = {
   id: string;
@@ -34,9 +34,9 @@ const TOP_VALOR = 5;
 function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
     <div>
-      <dt className="text-sm text-[color:var(--pos-secundario)]">{titulo}</dt>
-      <dd className="mt-0.5 text-xl font-bold tabular-nums">{valor}</dd>
-      {nota && <dd className="text-xs text-[color:var(--pos-secundario)]">{nota}</dd>}
+      <dt className="text-apoyo text-tinta-2">{titulo}</dt>
+      <dd className="mt-0.5 text-titulo-hoja tabular-nums">{valor}</dd>
+      {nota && <dd className="text-nota text-tinta-2">{nota}</dd>}
     </div>
   );
 }
@@ -44,14 +44,14 @@ function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: s
 function FilaAlerta({ i, negativo }: { i: InsumoAlerta; negativo: boolean }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3">
-      <p className="truncate font-bold">{i.nombre}</p>
+      <p className="truncate font-semibold">{i.nombre}</p>
       <p
-        className={`text-right font-bold tabular-nums ${negativo ? 'text-[color:var(--pos-error)]' : 'text-[color:var(--pos-aviso)]'}`}
+        className={`text-right font-semibold tabular-nums ${negativo ? 'text-peligro' : 'text-aviso'}`}
       >
         {formatCantidad(i.stock_actual_g, i.unidad_medida)}
       </p>
       <NivelInsumo stock={i.stock_actual_g} minimo={i.stock_minimo_g} />
-      <p className="text-right text-xs text-[color:var(--pos-secundario)]">
+      <p className="text-right text-nota text-tinta-2">
         mínimo {formatCantidad(i.stock_minimo_g, i.unidad_medida)}
       </p>
     </li>
@@ -103,20 +103,20 @@ export default function InventarioReportesPage() {
       <EncabezadoInventario descripcion="Cuánto vale lo que hay, cuánto se compra y qué hay que corregir." />
 
       {cargando && <CargandoSkeleton />}
-      {error && <p role="alert" className="mt-6 text-sm text-[color:var(--pos-error)]">{error}</p>}
+      {error && <p role="alert" className="mt-6 text-apoyo text-peligro">{error}</p>}
 
       {reporte && (
         <>
           <section
             aria-label="Resumen"
-            className="mt-5 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-5"
+            className="mt-5 rounded-tarjeta bg-superficie p-5"
           >
-            <p className="text-sm text-[color:var(--pos-secundario)]">Valor del inventario</p>
-            <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">
+            <p className="text-apoyo text-tinta-2">Valor del inventario</p>
+            <p className="mt-1 text-titulo-grande tabular-nums">
               {formatPrecio(reporte.valorizacionTotal)}
             </p>
-            <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">Stock actual × costo de cada insumo</p>
-            <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[color:var(--pos-borde)] pt-4 sm:grid-cols-4">
+            <p className="mt-1 text-nota text-tinta-2">Stock actual × costo de cada insumo</p>
+            <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-linea pt-4 sm:grid-cols-4">
               <Dato
                 titulo="Compras del mes"
                 valor={formatPrecio(reporte.gastoComprasMesActual)}
@@ -138,11 +138,11 @@ export default function InventarioReportesPage() {
 
           {mayores.length > 0 && (
             <section className="mt-6" aria-label="Qué pesa más en el valor">
-              <h2 className="mb-2 px-1 text-sm font-bold text-[color:var(--pos-secundario)]">
+              <h2 className="mb-2 px-1 text-apoyo font-semibold text-tinta-2">
                 Lo que más pesa en el valor
               </h2>
               {sospechoso && (
-                <p className="mb-2 rounded-xl bg-[color:var(--pos-aviso-suave)] px-4 py-2.5 text-sm text-[color:var(--pos-aviso)]">
+                <p className="mb-2 rounded-control bg-aviso-suave px-4 py-2.5 text-apoyo text-aviso">
                   {mayores[0].nombre} es más de la mitad del total. Si el stock no es real, el valor del
                   inventario sale inflado: cuenta lo que hay y corrígelo con un ajuste.
                 </p>
@@ -151,10 +151,10 @@ export default function InventarioReportesPage() {
                 {mayores.map((i) => (
                   <li key={i.id} className="px-4 py-3">
                     <div className="flex items-baseline justify-between gap-3">
-                      <p className="min-w-0 truncate font-bold">{i.nombre}</p>
-                      <p className="shrink-0 font-bold tabular-nums">{formatPrecio(i.valor)}</p>
+                      <p className="min-w-0 truncate font-semibold">{i.nombre}</p>
+                      <p className="shrink-0 font-semibold tabular-nums">{formatPrecio(i.valor)}</p>
                     </div>
-                    <div className="mt-1 flex items-center justify-between gap-3 text-xs text-[color:var(--pos-secundario)]">
+                    <div className="mt-1 flex items-center justify-between gap-3 text-nota text-tinta-2">
                       <span className="tabular-nums">
                         {formatCantidad(i.stock_actual_g, i.unidad_medida)}
                       </span>
@@ -170,7 +170,7 @@ export default function InventarioReportesPage() {
 
           {reporte.insumosStockNegativo.length > 0 && (
             <section className="mt-6" aria-label="Stock negativo">
-              <h2 className="mb-2 px-1 text-sm font-bold text-[color:var(--pos-error)]">
+              <h2 className="mb-2 px-1 text-apoyo font-semibold text-peligro">
                 Stock negativo ({reporte.insumosStockNegativo.length})
               </h2>
               <ul className={LISTA}>
@@ -178,7 +178,7 @@ export default function InventarioReportesPage() {
                   <FilaAlerta key={i.id} i={i} negativo />
                 ))}
               </ul>
-              <Link href="/admin/inventario" className="mt-2 inline-block px-1 text-sm font-semibold text-accent-ink underline">
+              <Link href="/admin/inventario" className={`${BOTON_TEXTO} -ml-3 mt-2`}>
                 Ir a Insumos para ajustar
               </Link>
             </section>
@@ -186,7 +186,7 @@ export default function InventarioReportesPage() {
 
           {reporte.insumosStockBajo.length > 0 && (
             <section className="mt-6" aria-label="Por reponer">
-              <h2 className="mb-2 px-1 text-sm font-bold text-[color:var(--pos-secundario)]">
+              <h2 className="mb-2 px-1 text-apoyo font-semibold text-tinta-2">
                 Por reponer ({reporte.insumosStockBajo.length})
               </h2>
               <ul className={LISTA}>

@@ -6,7 +6,8 @@ import CargandoSkeleton from '@/components/CargandoSkeleton';
 import RequireRol from '@/components/RequireRol';
 import SeccionModulos from '@/components/configuracion/SeccionModulos';
 import Campo from '@/components/formulario/Campo';
-import { TARJETA, claseCampo } from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
+import { BOTON_PRINCIPAL, PAGINA, TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { useAviso } from '@/lib/use-aviso';
 import { leerErrorApi } from '@/lib/error-api';
@@ -61,10 +62,10 @@ function TarjetaCorreo({
 
   return (
     <section className={TARJETA}>
-      <h2 className="text-lg font-semibold text-[color:var(--pos-texto)]">
+      <h2 className="text-titular text-tinta">
         {titulo}
       </h2>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
+      <p className="mt-1 text-apoyo text-tinta-2">
         {descripcion}
       </p>
 
@@ -90,7 +91,7 @@ function TarjetaCorreo({
           <button
             type="submit"
             disabled={guardando}
-            className="btn-press h-11 rounded-lg bg-[color:var(--pos-primario)] px-5 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)] outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-60"
+            className={BOTON_PRINCIPAL}
           >
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
@@ -120,20 +121,15 @@ function ConfiguracionInterna() {
   const cargando = correos === null && !error;
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">
-        Configuración
-      </h1>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Ajustes generales del negocio y del panel.
-      </p>
+    <div className={PAGINA}>
+      <EncabezadoPagina titulo="Configuración" />
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-4 text-apoyo text-peligro">
           {error}
         </p>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <SeccionModulos onAviso={mostrar} />
 
         <div className="grid min-w-0 grid-cols-1 gap-6">

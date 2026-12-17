@@ -34,5 +34,5 @@ export type Receta = {
 export type Producto = { id: string; nombre: string; variantes: { id: string; nombre: string }[] };
 
 export function costoTexto(n: number): string {
-  return `$${n.toLocaleString('es-CO', { maximumFractionDigits: 2 })}`;
+  return `$ ${n.toLocaleString('es-CO', { maximumFractionDigits: 2 })}`;
 }
