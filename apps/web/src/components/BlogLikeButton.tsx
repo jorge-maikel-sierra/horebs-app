@@ -4,25 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/lib/use-session';
 import { adminFetch } from '@/lib/admin-fetch';
+import Icono from '@/components/tienda/Icono';
+import { ENLACE } from '@/components/tienda/estilos';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
-
-function HeartIcon({ filled }: { filled: boolean }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8Z" />
-    </svg>
-  );
-}
 
 export default function BlogLikeButton({ slug }: { slug: string }) {
   const { cargando: cargandoSesion, session } = useSession();
@@ -82,24 +67,18 @@ export default function BlogLikeButton({ slug }: { slug: string }) {
         type="button"
         onClick={toggle}
         disabled={enviando || cargandoSesion}
-        className={`btn-press flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60 ${
-          meGusta
-            ? 'btn-gradient border-transparent text-white'
-            : 'border-zinc-300 text-zinc-700 hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300'
+        aria-pressed={meGusta}
+        className={`presionable flex min-h-11 items-center gap-2 rounded-full px-4 text-apoyo font-semibold disabled:opacity-60 ${
+          meGusta ? 'bg-acento-suave text-acento-tinta' : 'bg-relleno'
         }`}
       >
-        <span
-          key={meGusta ? 'on' : 'off'}
-          className="animate-pop-in inline-flex items-center gap-2"
-        >
-          <HeartIcon filled={meGusta} />
-          {meGusta ? 'Te gusta' : 'Me gusta'}
-        </span>
+        <Icono nombre="corazon" tamano={20} relleno={meGusta} />
+        Me gusta
         {total !== null && <span className="tabular-nums">{total}</span>}
       </button>
       {mostrarAviso && !session && (
-        <p className="animate-fade-up mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-          <Link href="/cuenta" className="text-accent-ink underline">
+        <p role="status" className="mt-2 text-nota text-tinta-2">
+          <Link href="/cuenta" className={ENLACE}>
             Inicia sesión
           </Link>{' '}
           para dar me gusta.

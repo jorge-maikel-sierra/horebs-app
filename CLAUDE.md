@@ -409,15 +409,15 @@ usarlo para medir). Las filas de Supabase se tipan con `.returns<T[]>()`,
   duplicar esa lógica a mano.
 - Loading state: `<CargandoSkeleton filas={N} />`, no spinners ni skeletons
   hechos a mano.
-- Estilos: clases de marca ya definidas (`brand-orange`, `brand-navy`,
+- Estilos del panel: clases de marca ya definidas (`brand-orange`, `brand-navy`,
   `btn-gradient`, `card-gradient`). Constantes de negocio compartidas con el
   API (como el costo de domicilio) se leen de `NEGOCIO`, no se duplican.
-- Tienda (`/catalogo` y `/menu/[slug]`): tokens nuevos por función
-  (`bg-superficie`, `text-tinta`, `bg-accion`, `text-titular`…, en
-  `globals.css`) y componentes de `components/tienda`, dentro de un contenedor
-  con `data-tienda`. Cambian solos con el tema, sin `dark:`, y ahí no se usa
-  `brand-orange`. El resto del sitio sigue con las clases de marca hasta que
-  se migre. Lo que sigue aplica a lo no migrado.
+- Sitio del cliente (todo lo que no es `/admin`): cada página va dentro de
+  `<Pagina>` (`components/tienda`), con tokens por función (`bg-superficie`,
+  `text-tinta`, `bg-accion`, `text-titular`…, en `globals.css`) y los botones
+  de `tienda/estilos.ts`. Cambian solos con el tema, sin `dark:`, y ahí no se
+  usa `brand-*`. Una sola acción roja por pantalla. Reglas y secciones en
+  `apps/web/docs/handoff-home.md`. Lo que sigue aplica al panel.
 - `dark:` solo hace falta en texto, borde o fondo que se apoya directamente en
   el fondo de la página (grises `zinc-*`, y estados como `text-red-600` que
   se aclaran a `dark:text-red-400` / `dark:text-green-500` para mantener

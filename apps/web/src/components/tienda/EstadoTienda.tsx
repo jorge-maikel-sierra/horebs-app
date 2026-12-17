@@ -6,19 +6,20 @@ import Icono from './Icono';
 
 const horaTexto = (hora: number) => `${hora - 12}:00 p. m.`;
 
-const TEXTOS: Record<EstadoLocal, string> = {
+export const TEXTO_ESTADO: Record<EstadoLocal, string> = {
   abierto: `Abierto hasta las ${horaTexto(NEGOCIO.horaCierre)}`,
   antes: `Abrimos hoy a las ${horaTexto(NEGOCIO.horaApertura)}`,
   despues: `Abrimos mañana a las ${horaTexto(NEGOCIO.horaApertura)}`,
 };
 
-export default function EstadoTienda() {
+export default function EstadoTienda({ sobreMar = false }: { sobreMar?: boolean }) {
   const estado = useEstadoLocal();
   const abierto = estado === 'abierto';
+  const color = abierto ? 'text-exito' : 'text-aviso';
   return (
-    <p className={`flex items-center gap-1.5 text-apoyo ${abierto ? 'text-exito' : 'text-aviso'}`}>
+    <p className={`flex items-center gap-1.5 text-apoyo ${sobreMar ? 'text-marca-sol' : color}`}>
       <Icono nombre={abierto ? 'check' : 'reloj'} tamano={18} />
-      {estado ? TEXTOS[estado] : NEGOCIO.horario}
+      {estado ? TEXTO_ESTADO[estado] : NEGOCIO.horario}
     </p>
   );
 }

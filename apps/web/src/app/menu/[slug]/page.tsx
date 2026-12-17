@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import BarraPedido from '@/components/tienda/BarraPedido';
 import ComprarProducto from '@/components/tienda/ComprarProducto';
 import Icono from '@/components/tienda/Icono';
+import Pagina from '@/components/tienda/Pagina';
+import { BOTON_TEXTO } from '@/components/tienda/estilos';
 import TrackViewItem from '@/components/TrackViewItem';
 import { masVendidosPrimero, type ProductoTienda } from '@/lib/menu-tienda';
 import { NEGOCIO } from '@/lib/negocio';
@@ -102,7 +104,7 @@ export default async function ProductoPage({
   ]);
 
   return (
-    <div data-tienda className="mx-auto max-w-3xl px-4 pt-6 pb-8 font-sistema text-tinta sm:px-6">
+    <Pagina ancho="lectura">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
@@ -115,7 +117,7 @@ export default async function ProductoPage({
 
       <Link
         href="/catalogo"
-        className="presionable -ml-2 inline-flex min-h-11 items-center gap-1 rounded-control pr-3 pl-1 text-apoyo text-acento-tinta"
+        className={`${BOTON_TEXTO} -ml-2 pl-1!`}
       >
         <Icono nombre="atras" tamano={20} />
         Volver al menú
@@ -132,7 +134,7 @@ export default async function ProductoPage({
             src={producto.imagen_url}
             alt={altDescriptivo}
             fill
-            sizes="(min-width: 768px) 720px, 100vw"
+            sizes="(min-width: 672px) 624px, 100vw"
             className="object-cover"
             preload
           />
@@ -163,6 +165,6 @@ export default async function ProductoPage({
       )}
 
       <BarraPedido />
-    </div>
+    </Pagina>
   );
 }

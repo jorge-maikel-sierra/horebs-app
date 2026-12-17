@@ -51,7 +51,7 @@ export async function GET() {
 
 > Pizzería artesanal en ${NEGOCIO.direccion.split(',').slice(1).join(',').trim()}, Colombia. Pedidos en línea con carrito y checkout, catálogo completo, y atención por WhatsApp con respuesta automática.
 
-Horario de atención: ${NEGOCIO.horario}.
+Horario de atención: ${NEGOCIO.horario}
 Dirección: ${NEGOCIO.direccion}.
 WhatsApp: ${NEGOCIO.whatsapp}.
 

@@ -11,41 +11,9 @@ import {
   type ProductoTienda,
   type Variante,
 } from '@/lib/menu-tienda';
+import Disco from './Disco';
 import Icono from './Icono';
-
-const CENTRO = 32;
-const RADIO_MAYOR = 30;
-const CM_MAYOR = Math.max(...TAMANOS.map((t) => t.cm));
-
-const OPCION =
-  'presionable group relative cursor-pointer rounded-control bg-superficie ring-1 ring-linea-control ring-inset has-checked:bg-acento-suave has-checked:ring-2 has-checked:ring-acento-tinta has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-foco';
-const RADIO_NATIVO = 'absolute inset-0 m-0 size-full cursor-pointer opacity-0';
-
-/** Pizza vista desde arriba, a escala real entre tamaños y con sus cortes. */
-function Disco({ cm, porciones }: { cm: number; porciones: number }) {
-  const r = RADIO_MAYOR * (cm / CM_MAYOR);
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      width="64"
-      height="64"
-      aria-hidden="true"
-      className="fill-relleno stroke-linea-control group-has-checked:fill-marca-sol group-has-checked:stroke-accion"
-    >
-      <circle cx={CENTRO} cy={CENTRO} r={r} strokeWidth="1.5" />
-      {Array.from({ length: porciones / 2 }, (_, i) => (
-        <line
-          key={i}
-          x1={CENTRO - r}
-          y1={CENTRO}
-          x2={CENTRO + r}
-          y2={CENTRO}
-          transform={`rotate(${(360 / porciones) * i} ${CENTRO} ${CENTRO})`}
-        />
-      ))}
-    </svg>
-  );
-}
+import { MARCA_OPCION, OPCION, RADIO_NATIVO } from './estilos';
 
 function Precio({ variante }: { variante: Variante }) {
   return (
@@ -93,7 +61,11 @@ export default function OpcionesProducto({
               className={`${OPCION} flex flex-col items-center gap-1 px-1 py-3 text-center`}
             >
               {radio}
-              <Disco cm={tamano.cm} porciones={tamano.porciones} />
+              <Disco
+                cm={tamano.cm}
+                porciones={tamano.porciones}
+                className="fill-relleno stroke-linea-control group-has-checked:fill-marca-sol group-has-checked:stroke-accion"
+              />
               <span className="text-titular">{v.nombre}</span>
               {!esAdicional(producto) && (
                 <span className="text-nota text-tinta-2">
@@ -109,10 +81,7 @@ export default function OpcionesProducto({
               {radio}
               <span className="min-w-0 flex-1 text-titular">{nombreOpcion(v)}</span>
               <Precio variante={v} />
-              <span
-                aria-hidden="true"
-                className="grid size-6 place-items-center rounded-full text-transparent ring-1 ring-linea-control ring-inset group-has-checked:bg-accion group-has-checked:text-sobre-accion group-has-checked:ring-0"
-              >
+              <span aria-hidden="true" className={MARCA_OPCION}>
                 <Icono nombre="check" tamano={15} />
               </span>
             </label>

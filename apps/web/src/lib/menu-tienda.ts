@@ -77,3 +77,19 @@ export function precioDesde(p: ProductoTienda) {
 
 export const masVendidosPrimero = <T extends ProductoTienda>(productos: T[]) =>
   [...productos].sort((a, b) => (b.ventas_historicas ?? 0) - (a.ventas_historicas ?? 0));
+
+/** Una tarjeta grande no tiene sentido sin foto: esos destacados van de últimos. */
+export const conFotoPrimero = <T extends ProductoTienda>(productos: T[]) =>
+  [...productos].sort((a, b) => Number(Boolean(b.imagen_url)) - Number(Boolean(a.imagen_url)));
+
+/** Desde cuánto sale una pizza en cada tamaño, según el catálogo. */
+export function precioDesdePorTamano(productos: ProductoTienda[]) {
+  const pizzas = productos.filter((p) => seVendePorTamano(p) && !esAdicional(p));
+  return TAMANOS.map((tamano) => {
+    const precios = pizzas
+      .flatMap((p) => p.variantes)
+      .filter((v) => v.nombre === tamano.nombre)
+      .map(precioVigente);
+    return { ...tamano, desde: precios.length > 0 ? Math.min(...precios) : null };
+  });
+}

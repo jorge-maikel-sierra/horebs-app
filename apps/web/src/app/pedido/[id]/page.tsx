@@ -2,6 +2,18 @@ import Link from 'next/link';
 import { NEGOCIO, whatsappUrl } from '@/lib/negocio';
 import { formatPrecio } from '@/lib/formato';
 import BotonCopiar from '@/components/BotonCopiar';
+import Aviso from '@/components/tienda/Aviso';
+import EstadoPedido from '@/components/tienda/EstadoPedido';
+import IconoMarca from '@/components/tienda/IconoMarca';
+import Pagina from '@/components/tienda/Pagina';
+import ResumenPedido from '@/components/tienda/ResumenPedido';
+import Vacio from '@/components/tienda/Vacio';
+import {
+  BOTON_PRINCIPAL,
+  BOTON_SECUNDARIO,
+  BOTON_TEXTO,
+  TARJETA,
+} from '@/components/tienda/estilos';
 import TrackPurchase from '@/components/TrackPurchase';
 
 type PedidoItem = {
@@ -29,6 +41,20 @@ type Pedido = {
   puntos_ganados: number;
 };
 
+const TITULOS: Record<string, string> = {
+  pendiente: 'Falta un paso',
+  confirmado: 'Recibimos tu pedido',
+  en_preparacion: 'Tu pedido está en el horno',
+  en_camino: 'Tu pedido va en camino',
+  entregado: 'Buen provecho',
+  cancelado: 'Este pedido se canceló',
+};
+
+const METODOS_PAGO: Record<string, string> = {
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+  tarjeta: 'Tarjeta',
+};
 
 async function getPedido(id: string): Promise<Pedido | null> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -75,194 +101,133 @@ export default async function PedidoConfirmacionPage({
 
   if (!pedido) {
     return (
-      <div className="mx-auto max-w-2xl p-8 text-center">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Pedido no encontrado
-        </h1>
-        <p className="mt-4 text-zinc-600 dark:text-zinc-400">
-          Revisa el enlace o vuelve al{' '}
-          <Link href="/catalogo" className="text-accent-ink underline">
-            catálogo
-          </Link>
-          .
-        </p>
-      </div>
+      <Pagina ancho="lectura">
+        <Vacio
+          icono="recibido"
+          titulo="No encontramos ese pedido"
+          accion={
+            <Link href="/catalogo" className={BOTON_PRINCIPAL}>
+              Ver el menú
+            </Link>
+          }
+        >
+          Revisa que el enlace esté completo o arma un pedido nuevo.
+        </Vacio>
+      </Pagina>
     );
   }
 
-  const urlWhatsapp = whatsappUrl(mensajeWhatsapp(pedido));
+  const esDomicilio = pedido.modalidad === 'domicilio';
+  const porConfirmar = pedido.estado === 'pendiente';
+  const urlWhatsapp = whatsappUrl(
+    porConfirmar
+      ? mensajeWhatsapp(pedido)
+      : `¡Hola! Les escribo por mi pedido #${pedido.id.slice(0, 8)}.`,
+  );
+  const cancelado = pedido.estado === 'cancelado';
+  const pideTransferir =
+    pedido.metodo_pago === 'transferencia' && !cancelado && pedido.estado !== 'entregado';
+
+  const datos = [
+    { etiqueta: 'Entrega', valor: esDomicilio ? 'Domicilio' : 'Lo recoges en el local' },
+    esDomicilio
+      ? { etiqueta: 'Dirección', valor: pedido.direccion_entrega, privado: true }
+      : { etiqueta: 'Dónde', valor: NEGOCIO.direccion },
+    { etiqueta: 'Pago', valor: METODOS_PAGO[pedido.metodo_pago] ?? pedido.metodo_pago },
+  ].filter((d) => d.valor);
 
   return (
-    <div className="mx-auto max-w-2xl p-8">
+    <Pagina ancho="lectura">
       <TrackPurchase
         id={pedido.id}
         total={pedido.total}
         costoDomicilio={pedido.costo_domicilio}
         items={pedido.items}
       />
-      <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
-        <span
-          className="absolute inset-0 rounded-full bg-success-500/25"
-          style={{ animation: 'ring-pop 0.7s ease-out 0.15s both' }}
-        />
-        <svg width="72" height="72" viewBox="0 0 72 72" className="relative">
-          <circle
-            cx="36"
-            cy="36"
-            r="33"
-            fill="none"
-            stroke="var(--success-600)"
-            strokeWidth="4"
-            pathLength="1"
-            style={{
-              strokeDasharray: 1,
-              strokeDashoffset: 1,
-              animation: 'draw-check 0.6s ease-out forwards',
-            }}
-          />
-          <path
-            d="M21 37 L31.5 47.5 L51 26"
-            fill="none"
-            stroke="var(--success-600)"
-            strokeWidth="4.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength="1"
-            style={{
-              strokeDasharray: 1,
-              strokeDashoffset: 1,
-              animation: 'draw-check 0.35s ease-out 0.55s forwards',
-            }}
-          />
-        </svg>
-      </div>
-
-      <h1 className="animate-fade-up delay-1 mt-4 text-center text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-        ¡Pedido recibido!
-      </h1>
-      <p className="animate-fade-up delay-2 mt-2 text-center text-zinc-600 dark:text-zinc-400">
-        Pedido #{pedido.id.slice(0, 8)} — confírmalo por WhatsApp para que el
-        local empiece a prepararlo.
-      </p>
-
-      <div className="animate-fade-up delay-3 mt-6 rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-800">
-        {pedido.items.map((i, idx) => (
-          <div key={idx} className="flex justify-between gap-3 py-0.5">
-            <span>
-              {i.cantidad}× {i.producto_nombre} ({i.variante_nombre})
-            </span>
-            <span className="shrink-0">{formatPrecio(i.subtotal)}</span>
-          </div>
-        ))}
-        {pedido.modalidad === 'domicilio' && (
-          <div className="flex justify-between gap-3 border-t border-zinc-100 py-1.5 pt-2 text-zinc-500 dark:border-zinc-800/60 dark:text-zinc-400">
-            <span>Domicilio</span>
-            <span className="shrink-0">{formatPrecio(pedido.costo_domicilio)}</span>
-          </div>
-        )}
-        {pedido.descuento_puntos > 0 && (
-          <div className="flex justify-between gap-3 border-t border-zinc-100 py-1.5 pt-2 text-success-700 dark:border-zinc-800/60 dark:text-success-400">
-            <span>Descuento · {pedido.puntos_canjeados} puntos</span>
-            <span className="shrink-0">-{formatPrecio(pedido.descuento_puntos)}</span>
-          </div>
-        )}
-        <div className="mt-1 flex justify-between border-t border-zinc-200 pt-2 font-semibold dark:border-zinc-800">
-          <span>Total</span>
-          <span className="text-accent-ink">{formatPrecio(pedido.total)}</span>
-        </div>
-        <dl className="mt-3 space-y-2">
-          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
-            <dt className="shrink-0 text-[11px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400">Modalidad</dt>
-            <dd className="font-medium text-zinc-900 sm:text-right dark:text-zinc-50">
-              {pedido.modalidad === 'domicilio' ? 'Domicilio' : 'Retiro en local'}
-            </dd>
-          </div>
-          {pedido.modalidad === 'domicilio' && pedido.direccion_entrega && (
-            <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
-              <dt className="shrink-0 text-[11px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400">Dirección</dt>
-              <dd data-ph-mask className="font-medium text-zinc-900 sm:text-right dark:text-zinc-50">{pedido.direccion_entrega}</dd>
-            </div>
-          )}
-          <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
-            <dt className="shrink-0 text-[11px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400">Método de pago</dt>
-            <dd className="font-medium text-zinc-900 capitalize sm:text-right dark:text-zinc-50">{pedido.metodo_pago}</dd>
-          </div>
-        </dl>
-      </div>
-
-      {pedido.metodo_pago === 'transferencia' && (
-        <div className="animate-fade-up delay-4 mt-4 overflow-hidden rounded-lg border border-[#820AD1]/25 bg-[#820AD1]/[0.04] dark:border-[#c084fc]/25 dark:bg-[#c084fc]/[0.06]">
-          <div className="flex items-center gap-2 border-b border-[#820AD1]/15 bg-[#820AD1]/[0.06] px-4 py-2.5 dark:border-[#c084fc]/15 dark:bg-[#c084fc]/[0.08]">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#820AD1] text-[10px] font-bold text-white dark:bg-[#c084fc] dark:text-[#2a0845]">
-              N
-            </span>
-            <p className="text-xs font-semibold text-[#820AD1] dark:text-[#c084fc]">
-              Datos para transferir por Nu
-            </p>
-          </div>
-          <div className="space-y-3 px-4 py-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-                  Banco
-                </p>
-                <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                  {NEGOCIO.transferencia.banco}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-                  Llave
-                </p>
-                <p className="font-mono text-base font-semibold text-zinc-900 dark:text-zinc-50">
-                  {NEGOCIO.transferencia.llave}
-                </p>
-              </div>
-              <BotonCopiar texto={NEGOCIO.transferencia.llave} />
-            </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Transfiere el total de{' '}
-              <span className="font-semibold text-zinc-700 dark:text-zinc-300">
-                {formatPrecio(pedido.total)}
-              </span>{' '}
-              y manda el comprobante junto con la confirmación por WhatsApp.
-            </p>
-          </div>
-        </div>
+      <p className="text-apoyo text-tinta-2">Pedido #{pedido.id.slice(0, 8)}</p>
+      <h1 className="text-titulo-grande">{TITULOS[pedido.estado] ?? 'Tu pedido'}</h1>
+      {porConfirmar && (
+        <p className="mt-2 text-tinta-2">
+          Ya tenemos tu pedido. Confírmalo por WhatsApp para que empecemos a prepararlo.
+        </p>
       )}
 
-      {pedido.puntos_ganados > 0 && (
-        <div className="animate-fade-up delay-4 mt-4 flex items-center gap-3 rounded-lg border border-brand-orange/25 bg-brand-orange/[0.06] px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange text-base">
-            ⭐
-          </span>
-          <p className="text-sm text-zinc-700 dark:text-zinc-300">
-            Ganaste{' '}
-            <span className="font-semibold text-zinc-900 dark:text-zinc-50">
-              {pedido.puntos_ganados} puntos
-            </span>{' '}
-            con este pedido. Acumulalos con tu número de teléfono para canjear descuentos en tu próxima compra.
-          </p>
-        </div>
-      )}
+      <div className="mt-5 space-y-3">
+        {!cancelado && (
+          <a
+            href={urlWhatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${porConfirmar ? BOTON_PRINCIPAL : BOTON_SECUNDARIO} w-full`}
+          >
+            <IconoMarca marca="whatsapp" />
+            {porConfirmar ? 'Confirmar por WhatsApp' : 'Escribirnos por este pedido'}
+          </a>
+        )}
 
-      <a
-        href={urlWhatsapp}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn-press animate-fade-up delay-4 mt-6 block w-full rounded-lg bg-success-600 py-3 text-center font-semibold text-white transition-opacity hover:opacity-90"
-      >
-        Confirmar por WhatsApp
-      </a>
+        {!porConfirmar && !cancelado && (
+          <EstadoPedido estado={pedido.estado} esDomicilio={esDomicilio} />
+        )}
 
-      <Link
-        href="/catalogo"
-        className="animate-fade-up delay-4 mt-3 block text-center text-sm text-zinc-500 transition-colors hover:text-accent-ink dark:text-zinc-400"
-      >
-        Seguir comprando
-      </Link>
-    </div>
+        {pideTransferir && (
+          <section aria-labelledby="titulo-transferir" className={`${TARJETA} p-5`}>
+            <h2 id="titulo-transferir" className="text-titulo-hoja">
+              Transfiere {formatPrecio(pedido.total)}
+            </h2>
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-control bg-relleno py-2 pr-2 pl-4">
+              <p>
+                <span className="block text-nota text-tinta-2">
+                  Llave de {NEGOCIO.transferencia.banco}
+                </span>
+                <span className="text-titular tabular-nums">{NEGOCIO.transferencia.llave}</span>
+              </p>
+              <BotonCopiar texto={NEGOCIO.transferencia.llave} className={BOTON_TEXTO} />
+            </div>
+            <p className="mt-3 text-apoyo text-tinta-2">
+              Manda el comprobante por WhatsApp junto con la confirmación.
+            </p>
+          </section>
+        )}
+
+        <ResumenPedido
+          lineas={pedido.items.map((i, indice) => ({
+            id: i.variante_id ?? String(indice),
+            nombre: i.producto_nombre,
+            detalle: i.variante_nombre,
+            cantidad: i.cantidad,
+            subtotal: i.subtotal,
+          }))}
+          domicilio={esDomicilio ? pedido.costo_domicilio : 0}
+          descuento={{
+            etiqueta: `Descuento por ${pedido.puntos_canjeados} puntos`,
+            valor: pedido.descuento_puntos,
+          }}
+          total={pedido.total}
+        >
+          <dl className="mt-4 space-y-1.5 border-t border-linea pt-4 text-apoyo">
+            {datos.map((d) => (
+              <div key={d.etiqueta} className="flex justify-between gap-6">
+                <dt className="shrink-0 text-tinta-2">{d.etiqueta}</dt>
+                <dd data-ph-mask={d.privado} className="min-w-0 text-right wrap-anywhere">
+                  {d.valor}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </ResumenPedido>
+
+        {pedido.puntos_ganados > 0 && !cancelado && (
+          <Aviso tono="exito" titulo={`Ganaste ${pedido.puntos_ganados} puntos`}>
+            Quedan guardados con tu número de teléfono para canjear descuentos en otra compra.
+          </Aviso>
+        )}
+      </div>
+
+      <div className="mt-4 text-center">
+        <Link href="/catalogo" className={BOTON_TEXTO}>
+          Volver al menú
+        </Link>
+      </div>
+    </Pagina>
   );
 }
