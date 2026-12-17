@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 import ModalBase from '@/components/ModalBase';
 import ModalConfirmar from '@/components/ModalConfirmar';
 import Campo from '@/components/formulario/Campo';
-import { FOCO, claseCampo } from '@/components/formulario/estilos';
+import { claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import type { ClientePedido } from './tipos';
 import { leerErrorApi } from '@/lib/error-api';
@@ -134,7 +134,7 @@ export default function ModalEditarCliente({
               type="button"
               onClick={cerrar}
               disabled={guardando}
-              className={`btn-press h-11 flex-1 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 disabled:opacity-50 sm:flex-none sm:px-5 dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
+              className="presionable h-11 flex-1 rounded-control text-apoyo font-semibold text-tinta disabled:opacity-50 sm:flex-none sm:px-5 bg-relleno"
             >
               Cancelar
             </button>
@@ -142,7 +142,7 @@ export default function ModalEditarCliente({
               type="submit"
               form={idForm}
               disabled={guardando || !sucio}
-              className="btn-gradient btn-press h-11 flex-1 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-50 disabled:shadow-none sm:flex-none"
+              className="bg-accion presionable h-11 flex-1 rounded-control px-5 text-apoyo font-semibold text-sobre-accion disabled:opacity-50 disabled:shadow-none sm:flex-none"
             >
               {guardando ? 'Guardando…' : 'Guardar cambios'}
             </button>
@@ -183,7 +183,7 @@ export default function ModalEditarCliente({
           {errorGeneral && (
             <p
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+              className="rounded-control border border-peligro bg-peligro-suave p-3 text-apoyo font-medium text-peligro"
             >
               {errorGeneral}
             </p>

@@ -1,3 +1,4 @@
+import { BOTON_SECUNDARIO } from '@/components/formulario/estilos';
 import type { SugerenciaDomicilio } from './tipos';
 
 /**
@@ -22,12 +23,12 @@ export default function SugerenciasAgrupar({
       {sugerencias.map((s) => (
         <div
           key={s.pedido_ids.join('-')}
-          className="rounded-2xl border border-[color:var(--pos-primario)] bg-[color:var(--pos-superficie)] p-4"
+          className="rounded-tarjeta bg-superficie p-4"
         >
-          <p className="font-bold">
+          <p className="text-titular">
             {s.pedido_ids.length} domicilios para {s.zona_nombre}: pueden salir juntos
           </p>
-          <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
+          <p className="mt-1 text-apoyo text-tinta-2">
             {s.pedido_ids.map((id) => `#${codigos.get(id) ?? id.slice(0, 8)}`).join(' · ')} · el más viejo lleva{' '}
             {s.espera_min} min
           </p>
@@ -36,12 +37,12 @@ export default function SugerenciasAgrupar({
               type="button"
               disabled={ocupado}
               onClick={() => onAceptar(s)}
-              className="btn-press mt-3 min-h-11 rounded-lg bg-[color:var(--pos-primario)] px-4 text-sm font-bold text-white disabled:opacity-60"
+              className={`${BOTON_SECUNDARIO} mt-3`}
             >
               Asignar los {s.pedido_ids.length} a {s.domiciliario_nombre}
             </button>
           ) : (
-            <p className="mt-2 text-xs text-[color:var(--pos-secundario)]">
+            <p className="mt-2 text-nota text-tinta-2">
               No hay domiciliarios activos para sugerir.
             </p>
           )}

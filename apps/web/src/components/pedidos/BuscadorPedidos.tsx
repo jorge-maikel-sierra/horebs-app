@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { FOCO } from '@/components/formulario/estilos';
+import { BOTON_PRINCIPAL, CAMPO } from '@/components/formulario/estilos';
 import Segmentado from '@/components/formulario/Segmentado';
 import ModalBase from '@/components/ModalBase';
 import {
@@ -464,7 +464,7 @@ export default function BuscadorPedidos({
     );
 
   return (
-    <div className="mt-2 space-y-2">
+    <div className="mt-4 space-y-3">
       {/* ---- Buscador ---- */}
       <div className="flex flex-nowrap items-start gap-2 sm:flex-wrap">
         <div
@@ -477,7 +477,7 @@ export default function BuscadorPedidos({
             }
           }}
         >
-          <div className="flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 text-zinc-500 shadow-sm transition focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/25 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+          <div className="flex items-center gap-2 rounded-control px-3 text-tinta-2 bg-superficie focus-within:outline-3 focus-within:outline-foco">
             <IconLupa />
             <input
               ref={inputRef}
@@ -495,7 +495,7 @@ export default function BuscadorPedidos({
               spellCheck={false}
               enterKeyHint="search"
               value={filtros.texto}
-              placeholder="Buscar cliente, teléfono, producto, pedido…"
+              placeholder="Cliente, teléfono o producto"
               onChange={(e) => {
                 onCambiar({ texto: e.target.value });
                 setAbierto(true);
@@ -503,21 +503,21 @@ export default function BuscadorPedidos({
               }}
               onFocus={() => setAbierto(true)}
               onKeyDown={onTeclaInput}
-              className="h-10 min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-400 sm:text-sm dark:text-zinc-50 dark:placeholder:text-zinc-500"
+              className="sin-foco h-11 min-w-0 flex-1 bg-transparent text-base text-tinta outline-none placeholder:text-tinta-2 sm:text-apoyo"
             />
             {filtros.texto ? (
               <button
                 type="button"
                 onClick={() => escribir('')}
                 aria-label="Borrar búsqueda"
-                className={`btn-press flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${FOCO}`}
+                className="presionable flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-tinta-2 hover:bg-relleno hover:text-tinta"
               >
                 <IconX />
               </button>
             ) : (
               <kbd
                 aria-hidden="true"
-                className="hidden h-6 min-w-6 items-center justify-center rounded-md border border-zinc-300 px-1.5 font-mono text-xs text-zinc-500 sm:flex dark:border-zinc-700 dark:text-zinc-400"
+                className="hidden h-6 min-w-6 items-center justify-center rounded-md px-1.5 font-mono text-nota text-tinta-2 sm:flex bg-superficie"
               >
                 /
               </kbd>
@@ -535,7 +535,7 @@ export default function BuscadorPedidos({
               id={idLista}
               role="listbox"
               aria-label="Sugerencias de búsqueda"
-              className="animate-desplegar absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+              className="animate-desplegar absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-tarjeta bg-superficie p-1.5 shadow-flota"
             >
               {grupos.map(([nombre, items]) => (
                 <div
@@ -545,7 +545,7 @@ export default function BuscadorPedidos({
                   className="py-1"
                 >
                   <div className="flex items-center justify-between px-2.5 pb-1">
-                    <p className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+                    <p className="text-nota font-bold text-tinta-2">
                       {nombre}
                     </p>
                     {nombre === 'Búsquedas recientes' && (
@@ -553,7 +553,7 @@ export default function BuscadorPedidos({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={olvidarRecientes}
-                        className={`rounded text-[11px] font-semibold text-zinc-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 ${FOCO}`}
+                        className="min-h-9 text-nota text-acento-tinta"
                       >
                         Borrar historial
                       </button>
@@ -568,20 +568,20 @@ export default function BuscadorPedidos({
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={opcion.accion}
                       onMouseEnter={() => setActiva(indice)}
-                      className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm ${
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-control px-2.5 py-2 text-apoyo ${
                         indice === activa
-                          ? 'bg-brand-orange/10 text-zinc-900 dark:text-zinc-50'
-                          : 'text-zinc-700 dark:text-zinc-300'
+                          ? 'bg-acento-suave text-tinta'
+                          : 'text-tinta'
                       }`}
                     >
-                      <span className="text-zinc-500 dark:text-zinc-400">
+                      <span className="text-tinta-2">
                         {opcion.icono}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-medium">
                         {opcion.etiqueta}
                       </span>
                       {opcion.detalle && (
-                        <span className="max-w-[45%] shrink-0 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="max-w-[45%] shrink-0 truncate text-nota text-tinta-2">
                           {opcion.detalle}
                         </span>
                       )}
@@ -599,9 +599,9 @@ export default function BuscadorPedidos({
           aria-expanded={verAyuda}
           onClick={() => setVerAyuda((v) => !v)}
           title="Cómo buscar"
-          className={`btn-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-600 shadow-sm transition-colors hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ${FOCO} ${
+          className={`presionable flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-tinta-2 transition-colors hover:text-acento-tinta bg-relleno ${
             verAyuda
-              ? 'border-brand-orange text-accent-ink'
+              ? 'text-acento-tinta'
               : ''
           }`}
         >
@@ -614,31 +614,31 @@ export default function BuscadorPedidos({
           aria-haspopup="dialog"
           aria-expanded={masFiltros}
           onClick={() => setMasFiltros((v) => !v)}
-          className={`btn-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold sm:gap-2 sm:px-3 transition-colors ${FOCO} ${
+          className={`presionable inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control px-3 text-apoyo font-semibold sm:gap-2 sm:px-3 transition-colors ${
             masFiltros || avanzadosActivos > 0
-              ? 'border-brand-orange bg-brand-orange/10 text-accent-ink'
-              : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+              ? 'bg-acento-suave text-acento-tinta'
+              : 'bg-relleno text-tinta'
           }`}
         >
           <IconFiltros />
           <span className="hidden sm:inline">Filtros</span>
           <span className="sr-only sm:hidden">Filtros</span>
           {avanzadosActivos > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-white">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accion px-1 text-nota font-semibold text-sobre-accion">
               {avanzadosActivos}
             </span>
           )}
         </button>
 
-        <label className="hidden h-10 items-center rounded-xl sm:inline-flex border border-zinc-300 bg-white pr-1 pl-2.5 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        <label className="hidden h-11 items-center rounded-control sm:inline-flex pr-1 pl-2.5 text-apoyo text-tinta-2 bg-superficie">
           <span className="sr-only">Ordenar</span>
           <select
             value={filtros.orden}
             onChange={(e) => onCambiar({ orden: e.target.value as Orden })}
-            className={`h-8 cursor-pointer rounded-lg bg-transparent pr-1 pl-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50 ${FOCO}`}
+            className="h-11 cursor-pointer rounded-control bg-transparent pr-1 pl-1 text-apoyo font-semibold text-tinta"
           >
             {ORDENES.map((o) => (
-              <option key={o.valor} value={o.valor} className="text-zinc-900">
+              <option key={o.valor} value={o.valor} className="text-tinta">
                 {o.texto}
               </option>
             ))}
@@ -652,17 +652,17 @@ export default function BuscadorPedidos({
           enfocarPrimerCampo={false}
           onCerrar={() => setVerAyuda(false)}
         >
-<p className="text-sm text-zinc-600 dark:text-zinc-300">
+<p className="text-apoyo text-tinta-2">
             Escribe varias palabras y deben coincidir <strong>todas</strong> (en
             cualquier dato del pedido). Usa{' '}
-            <code className="font-mono text-xs">-</code> para excluir y comillas
+            <code className="font-mono text-nota">-</code> para excluir y comillas
             para frases exactas:{' '}
-            <code className="font-mono text-xs">-estado:cancelado</code>,{' '}
-            <code className="font-mono text-xs">&quot;pizza horebs&quot;</code>.
+            <code className="font-mono text-nota">-estado:cancelado</code>,{' '}
+            <code className="font-mono text-nota">&quot;pizza horebs&quot;</code>.
           </p>
           <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {OPERADORES.map((o) => (
-              <li key={o.clave} className="flex items-baseline gap-2 text-xs">
+              <li key={o.clave} className="flex items-baseline gap-2 text-nota">
                 <button
                   type="button"
                   onClick={() =>
@@ -670,27 +670,27 @@ export default function BuscadorPedidos({
                       `${filtros.texto.trim()} ${o.ejemplo} `.trimStart(),
                     )
                   }
-                  className={`shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono font-medium text-zinc-700 hover:bg-brand-orange/15 dark:bg-zinc-800 dark:text-zinc-200 ${FOCO}`}
+                  className="shrink-0 rounded-md bg-relleno px-1.5 py-0.5 font-mono font-medium text-tinta hover:bg-acento-suave"
                 >
                   {o.ejemplo}
                 </button>
-                <span className="text-zinc-500 dark:text-zinc-400">
+                <span className="text-tinta-2">
                   {o.texto}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-3 text-nota text-tinta-2">
             Atajos:{' '}
-            <kbd className="rounded border border-zinc-300 px-1 font-mono dark:border-zinc-700">
+            <kbd className="rounded px-1 font-mono bg-superficie">
               /
             </kbd>{' '}
             enfoca el buscador ·{' '}
-            <kbd className="rounded border border-zinc-300 px-1 font-mono dark:border-zinc-700">
+            <kbd className="rounded px-1 font-mono bg-superficie">
               Esc
             </kbd>{' '}
             cierra o borra · flechas y{' '}
-            <kbd className="rounded border border-zinc-300 px-1 font-mono dark:border-zinc-700">
+            <kbd className="rounded px-1 font-mono bg-superficie">
               Enter
             </kbd>{' '}
             eligen una sugerencia.
@@ -734,7 +734,7 @@ export default function BuscadorPedidos({
               onLimpiar();
               inputRef.current?.focus();
             }}
-            className={`inline-flex h-8 items-center rounded-lg px-2 text-sm font-semibold text-accent-ink hover:underline ${FOCO}`}
+            className="inline-flex h-11 items-center rounded-control px-2 text-apoyo font-semibold text-acento-tinta hover:underline"
           >
             Limpiar
           </button>
@@ -742,9 +742,9 @@ export default function BuscadorPedidos({
         <p
           role="status"
           aria-live="polite"
-          className={`ml-auto text-sm text-zinc-500 tabular-nums dark:text-zinc-400 ${hayFiltros ? '' : 'hidden sm:block'}`}
+          className={`ml-auto text-apoyo text-tinta-2 tabular-nums ${hayFiltros ? '' : 'hidden sm:block'}`}
         >
-          <span className="font-bold text-zinc-900 dark:text-zinc-50">
+          <span className="font-bold text-tinta">
             {mostrados}
           </span>{' '}
           de {pedidos.length}
@@ -763,14 +763,14 @@ export default function BuscadorPedidos({
                 type="button"
                 onClick={onLimpiar}
                 disabled={!hayFiltros}
-                className={`h-10 rounded-xl px-3 text-sm font-semibold text-accent-ink hover:underline disabled:opacity-40 ${FOCO}`}
+                className="h-11 rounded-control px-3 text-apoyo font-semibold text-acento-tinta hover:underline disabled:opacity-40"
               >
                 Limpiar todo
               </button>
               <button
                 type="button"
                 onClick={() => setMasFiltros(false)}
-                className={`h-10 rounded-xl bg-brand-orange px-4 text-sm font-bold text-white ${FOCO}`}
+                className={BOTON_PRINCIPAL}
               >
                 Ver {mostrados} {mostrados === 1 ? 'pedido' : 'pedidos'}
               </button>
@@ -779,14 +779,14 @@ export default function BuscadorPedidos({
         >
           <div className="grid grid-cols-1 gap-y-4">
             <div className="min-w-0">
-              <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+              <p className="mb-1.5 text-nota text-tinta">
                 Ordenar por
               </p>
               <select
                 aria-label="Ordenar"
                 value={filtros.orden}
                 onChange={(e) => onCambiar({ orden: e.target.value as Orden })}
-                className={`h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 ${FOCO}`}
+                className={CAMPO}
               >
                 {ORDENES.map((o) => (
                   <option key={o.valor} value={o.valor}>
@@ -796,7 +796,7 @@ export default function BuscadorPedidos({
               </select>
             </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1.5 text-nota text-tinta">
               Origen
             </p>
             <Segmentado
@@ -808,7 +808,7 @@ export default function BuscadorPedidos({
             />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1.5 text-nota text-tinta">
               Tipo de pedido
             </p>
             <Segmentado
@@ -837,7 +837,7 @@ export default function BuscadorPedidos({
             />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1.5 text-nota text-tinta">
               Método de pago
             </p>
             <Segmentado
@@ -866,7 +866,7 @@ export default function BuscadorPedidos({
             />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            <p className="mb-1.5 text-nota text-tinta">
               Fecha
             </p>
             <Segmentado
@@ -896,7 +896,7 @@ export default function BuscadorPedidos({
             const etiqueta = `${t.negado ? 'No ' : ''}${ETIQUETA_OPERADOR[t.operador as Operador]}: ${t.valor}`;
             return (
               <li key={t.bruto}>
-                <span className="animate-pop-in inline-flex items-center gap-1 rounded-full border border-brand-orange/40 bg-brand-orange/10 py-0.5 pr-0.5 pl-3 text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+                <span className="inline-flex items-center rounded-full bg-relleno pl-3 text-nota">
                   {etiqueta}
                   <button
                     type="button"
@@ -904,7 +904,7 @@ export default function BuscadorPedidos({
                       escribir(quitarTermino(filtros.texto, t), false)
                     }
                     aria-label={`Quitar filtro ${etiqueta}`}
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-zinc-600 hover:bg-brand-orange/20 dark:text-zinc-300 ${FOCO}`}
+                    className="presionable grid size-11 place-items-center rounded-full text-tinta-2"
                   >
                     <IconX />
                   </button>

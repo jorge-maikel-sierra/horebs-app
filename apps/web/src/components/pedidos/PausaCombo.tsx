@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BOTON_SECUNDARIO } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 
@@ -41,29 +42,20 @@ export default function PausaCombo() {
   }
 
   return (
-    <div className="flex items-center gap-1.5 sm:gap-2">
-      <span className="text-xs text-zinc-600 sm:text-sm dark:text-zinc-400">
-        {combo.nombre}:{' '}
-        <strong
-          className={
-            combo.activo
-              ? 'text-green-700 dark:text-green-500'
-              : 'text-red-600 dark:text-red-400'
-          }
-        >
-          {combo.activo ? 'a la venta' : 'pausado'}
-        </strong>
-      </span>
+    <div className="flex flex-wrap items-center gap-x-3">
       <button
         type="button"
         onClick={cambiar}
         disabled={guardando}
-        className="rounded-lg border border-zinc-300 px-2 py-1 text-xs font-semibold sm:px-3 sm:py-1.5 sm:text-sm text-zinc-700 hover:border-accent-ink disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300"
+        className={BOTON_SECUNDARIO}
       >
-        {combo.activo ? 'Pausar' : 'Reanudar'}
+        {combo.activo ? `Pausar ${combo.nombre}` : `Reanudar ${combo.nombre}`}
       </button>
+      {!combo.activo && <span className="text-apoyo text-aviso">Pausado: nadie lo puede pedir</span>}
       {error && (
-        <span className="text-sm text-red-600 dark:text-red-400">{error}</span>
+        <span role="alert" className="text-apoyo text-peligro">
+          {error}
+        </span>
       )}
     </div>
   );

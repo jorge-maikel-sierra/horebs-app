@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import ModalBase from '@/components/ModalBase';
 import ModalConfirmar from '@/components/ModalConfirmar';
-import { TARJETA, claseCampo } from '@/components/formulario/estilos';
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, BOTON_TEXTO, TARJETA, claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { leerErrorApi } from '@/lib/error-api';
 import type { ZonaDomicilio } from './tipos';
@@ -75,24 +75,24 @@ export default function SeccionZonas({
       aria-labelledby={embebida ? undefined : `${uid}-t`}
       aria-label={embebida ? 'Zonas de domicilio' : undefined}
     >
-      {!embebida && <h2 id={`${uid}-t`} className="text-lg font-semibold">Zonas de domicilio</h2>}
-      <p className={`text-sm text-[color:var(--pos-secundario)] ${embebida ? '' : 'mt-1'}`}>
+      {!embebida && <h2 id={`${uid}-t`} className="text-titular">Zonas de domicilio</h2>}
+      <p className={`text-apoyo text-tinta-2 ${embebida ? '' : 'mt-1'}`}>
         Agrupa los barrios cercanos. Si la dirección del pedido nombra uno de estos barrios, la zona se pone sola; la
         caja también puede cambiarla en cada pedido.
       </p>
-      <ul className="mt-3 divide-y divide-[color:var(--pos-borde)]">
+      <ul className="mt-3 divide-y divide-linea">
         {zonas.map((z) => (
           <li key={z.id} className="flex items-center gap-1 py-2">
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{z.nombre}</p>
-              <p className="line-clamp-2 break-words text-xs text-[color:var(--pos-secundario)]">
+              <p className="text-titular">{z.nombre}</p>
+              <p className="line-clamp-2 break-words text-nota text-tinta-2">
                 {z.barrios.length ? z.barrios.join(', ') : 'Sin barrios'}
               </p>
             </div>
-            <button type="button" onClick={() => empezar(z)} className="h-10 rounded-lg px-2 text-sm font-semibold">
+            <button type="button" onClick={() => empezar(z)} className={BOTON_TEXTO}>
               Editar
             </button>
-            <button type="button" onClick={() => setABorrar(z)} className="h-10 rounded-lg px-2 text-sm font-semibold text-red-600 dark:text-red-400">
+            <button type="button" onClick={() => setABorrar(z)} className={`${BOTON_TEXTO} text-peligro!`}>
               Borrar
             </button>
           </li>
@@ -101,7 +101,7 @@ export default function SeccionZonas({
       <button
         type="button"
         onClick={() => empezar(null)}
-        className="btn-press mt-3 h-11 rounded-lg border border-[color:var(--pos-borde)] px-4 text-sm font-bold"
+        className={`${BOTON_SECUNDARIO} mt-3`}
       >
         Agregar zona
       </button>
@@ -118,7 +118,7 @@ export default function SeccionZonas({
                 type="button"
                 onClick={() => setEditando(null)}
                 disabled={guardando}
-                className="h-11 flex-1 rounded-lg border border-[color:var(--pos-borde)] text-sm font-semibold disabled:opacity-60"
+                className={`${BOTON_SECUNDARIO} flex-1`}
               >
                 Cancelar
               </button>
@@ -126,7 +126,7 @@ export default function SeccionZonas({
                 type="submit"
                 form={`${uid}-form`}
                 disabled={guardando}
-                className="btn-press h-11 flex-1 rounded-lg bg-[color:var(--pos-primario)] text-sm font-bold text-white disabled:opacity-60"
+                className={`${BOTON_PRINCIPAL} flex-1`}
               >
                 {guardando ? 'Guardando…' : 'Guardar'}
               </button>
@@ -153,7 +153,7 @@ export default function SeccionZonas({
               className={claseCampo(false)}
             />
             {errorForm && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              <p role="alert" className="text-apoyo text-peligro">
                 {errorForm}
               </p>
             )}
