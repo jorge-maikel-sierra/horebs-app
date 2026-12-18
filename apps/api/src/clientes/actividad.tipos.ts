@@ -140,13 +140,14 @@ export interface FilaEventoMetaActividad {
 }
 
 export const LOG_SELECT =
-  'id, id_externo, estado, created_at, fallo_detalle, categoria';
+  'id, id_externo, estado, created_at, enviado_en, fallo_detalle, categoria';
 
 export interface FilaLogActividad {
   id: string;
   id_externo: string;
   estado: string;
   created_at: string;
+  enviado_en: string | null;
   fallo_detalle: string | null;
   categoria: string | null;
 }

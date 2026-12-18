@@ -33,6 +33,8 @@ import { CocinaAdminService } from './cocina-admin.service';
 import { PedidosAdminController } from './pedidos-admin.controller';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { SeguimientoAdminController } from './seguimiento-admin.controller';
+import { EntregasChatController } from './entregas-chat.controller';
+import { ComunicacionesModule } from '../comunicaciones/comunicaciones.module';
 import { MensajesRecientesService } from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import { UsuariosAdminController } from './usuarios-admin.controller';
@@ -54,6 +56,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
 import { ReactivacionAdminController } from './reactivacion-admin.controller';
 @Module({
   imports: [
+    ComunicacionesModule,
     AuthModule,
     MailModule,
     InventarioModule,
@@ -79,6 +82,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     ProductosAdminController,
     MesasAdminController,
     SeguimientoAdminController,
+    EntregasChatController,
     MensajeriaAdminController,
     AnunciosAdminController,
     AudienciasAdminController,

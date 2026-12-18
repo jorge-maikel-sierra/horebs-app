@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { PostgrestError } from '@supabase/supabase-js';
+import { emparejarEntregas } from '../comunicaciones/emparejar-entregas';
 import { errorDeBase } from '../common/error-de-base';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
@@ -111,14 +112,27 @@ export class ActividadClienteService {
     const canalDe = new Map(f.conversaciones.map((c) => [c.id, c.canal]));
     // Una plantilla ya trae su propio estado de entrega: no se repite desde el registro.
     const idsPlantilla = new Set(f.plantillas.map((p) => p.mensaje_id));
+    const entregas = f.entregas.filter((e) => !idsPlantilla.has(e.id_externo));
+    // Palomitas: el estado del registro se une al mensaje que lo originó.
+    const pares = emparejarEntregas(
+      f.mensajes.filter((m) => m.direccion !== 'entrante'),
+      entregas.map((e) => ({
+        id: e.id,
+        ocurrio_en: e.enviado_en ?? e.created_at,
+      })),
+    );
+    const estadoDe = new Map(entregas.map((e) => [e.id, e.estado]));
+    const unidas = new Set(pares.values());
     return [
       ...f.mensajes.map((m) =>
-        mensajeAEvento(m, canalDe.get(m.conversacion_id) ?? 'whatsapp'),
+        mensajeAEvento(
+          m,
+          canalDe.get(m.conversacion_id) ?? 'whatsapp',
+          estadoDe.get(pares.get(m.id) ?? '') ?? null,
+        ),
       ),
       ...f.plantillas.map(plantillaAEvento),
-      ...f.entregas
-        .filter((e) => !idsPlantilla.has(e.id_externo))
-        .map(logAEvento),
+      ...entregas.filter((e) => !unidas.has(e.id)).map(logAEvento),
       ...f.pedidos.flatMap(pedidoAEventos),
       ...f.conversaciones.flatMap(conversacionAEventos),
       ...f.puntos.map(puntosAEvento),
