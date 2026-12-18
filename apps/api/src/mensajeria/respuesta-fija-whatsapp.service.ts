@@ -57,6 +57,7 @@ import {
   TEXTO_COMBO_SIN_CAMBIOS,
   TEXTO_SIN_DESCUENTO_VOLUMEN,
   textoTiempoEntrega,
+  TEXTO_SIN_FACTURA,
 } from './textos-whatsapp';
 
 const LARGO_INICIO_SALUDO = 20;
@@ -254,7 +255,7 @@ export class RespuestaFijaWhatsappService {
 
   private async texto(
     ctx: ContextoCheckout,
-    fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
+    fija: 'descuentoVolumen' | 'tiempo' | 'factura' | IntencionFija,
     consulta: string,
   ): Promise<boolean> {
     const respuesta = this.textoDe(fija, consulta);
@@ -266,9 +267,10 @@ export class RespuestaFijaWhatsappService {
   }
 
   private textoDe(
-    fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
+    fija: 'descuentoVolumen' | 'tiempo' | 'factura' | IntencionFija,
     consulta: string,
   ): string | null {
+    if (fija === 'factura') return TEXTO_SIN_FACTURA;
     if (fija === 'descuentoVolumen') return TEXTO_SIN_DESCUENTO_VOLUMEN;
     if (fija === 'tiempo') return textoTiempoEntrega();
     return textoDeIntencion(fija, new Date(), consulta);

@@ -7,6 +7,7 @@ import { montoDe } from './monto-bot';
 export type IntencionWhatsapp =
   | 'urgencia'
   | 'comboCambios'
+  | 'factura'
   | 'descuentoVolumen'
   | 'menu'
   | 'tiempo'
@@ -34,6 +35,9 @@ const URGENCIA =
   /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|\bpedido lo (realice|hice|pedi) a las\b|\bno se leer\b|^(que|q) mal[.!]*$|^(esta|estan) cerrados?[.!]*$/;
 
 const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
+  // Una empresa pidió factura con NIT 8 veces en el chat (16 dic 2026) y nadie
+  // le dijo desde el inicio que se entrega comprobante, no factura electrónica.
+  ['factura', (t) => /\b(factura\w*|facturacion|facturar)\b/.test(t)],
   [
     'comboCambios',
     (t) =>
