@@ -13,6 +13,8 @@ import {
   listaItems,
   textoLoMismo,
   quierePagarEnEfectivo,
+  telefonoDelContexto,
+  tieneNombreReal,
   quierePagarPorTransferencia,
   type ContextoCheckout,
   type EntradaCheckout,
@@ -229,4 +231,18 @@ export async function botonSinPaso(
     return false;
   }
   return true;
+}
+
+export async function completarConClienteConocido(
+  deps: Pick<DepsAjustes, 'historial'>,
+  ctx: ContextoCheckout,
+  checkout: CheckoutWhatsapp,
+): Promise<void> {
+  const tel = telefonoDelContexto(ctx);
+  if (tieneNombreReal(checkout) || !tel) return;
+  const cliente = await deps.historial.cliente(tel);
+  // Un cliente guardado con un relleno del modelo no cuenta como conocido.
+  if (!cliente || !tieneNombreReal(cliente)) return;
+  checkout.nombre = cliente.nombre ?? undefined;
+  checkout.apellido = cliente.apellido ?? undefined;
 }

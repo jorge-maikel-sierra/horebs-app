@@ -47,6 +47,7 @@ function armar(opciones: {
         ? Promise.reject(new Error('Meta caído'))
         : Promise.resolve(),
     ),
+    enviarBotones: jest.fn().mockResolvedValue(undefined),
   };
   const pedidos = {
     tienePedidoReciente: jest.fn((id: string) =>
@@ -124,10 +125,11 @@ describe('SeguimientoService.ejecutar', () => {
       ],
     });
     await servicio.ejecutar();
-    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalledWith(
+    expect(metaGraph.enviarBotones).toHaveBeenCalledWith(
       'whatsapp',
       c.identificador_externo,
       expect.stringContaining('1x Pizza Horebs Especial (Personal)'),
+      [expect.objectContaining({ id: 'ck:retomar' })],
     );
   });
 

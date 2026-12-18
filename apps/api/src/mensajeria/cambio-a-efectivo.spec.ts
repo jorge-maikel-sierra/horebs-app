@@ -1,5 +1,10 @@
 import { cambiarMetodoDePago, type DepsAjustes } from './checkout-ajustes';
-import { quierePagarEnEfectivo } from './checkout-whatsapp';
+import {
+  esBotonCheckout,
+  esRetomar,
+  quierePagarEnEfectivo,
+} from './checkout-whatsapp';
+import { BOTON_RETOMAR } from './recordatorio-seguimiento';
 import { TEXTO_PASO_A_EFECTIVO } from './textos-whatsapp';
 import type { ContextoCheckout } from './checkout-whatsapp';
 
@@ -55,5 +60,17 @@ describe('cambiarMetodoDePago a efectivo', () => {
     });
     expect(hecho).toBe(false);
     expect(texto).not.toHaveBeenCalled();
+  });
+});
+
+describe('recordatorio con un botón que retoma el pedido', () => {
+  it('el botón es de checkout y retoma', () => {
+    expect(BOTON_RETOMAR.id).toBe('ck:retomar');
+    expect(esBotonCheckout(BOTON_RETOMAR.id)).toBe(true);
+    expect(esRetomar({ tipo: 'boton', id: 'ck:retomar' })).toBe(true);
+    expect(esRetomar({ tipo: 'texto', texto: 'ck:retomar' })).toBe(false);
+  });
+  it('el título cabe en un botón de WhatsApp (20)', () => {
+    expect(BOTON_RETOMAR.titulo.length).toBeLessThanOrEqual(20);
   });
 });

@@ -78,6 +78,8 @@ export const BOTON = {
   adicionalesNo: 'ck:ad:no',
   /** "No recibir más mensajes" de las plantillas de WhatsApp. */
   noRecibir: 'ck:promo:baja',
+  /** El único botón del recordatorio de carrito: sigue con la pregunta del paso en curso. */
+  retomar: 'ck:retomar',
 } as const;
 
 /** Filas de las listas de adicionales: ck:ad:p:<producto> y ck:ad:z:<variante de la pizza>. */
@@ -134,6 +136,10 @@ export const BOTONES_PAGO = [
 
 function normalizar(texto: string): string {
   return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+}
+
+export function esRetomar(entrada: EntradaCheckout): boolean {
+  return entrada.tipo === 'boton' && entrada.id === BOTON.retomar;
 }
 
 export function esBotonCheckout(id: string): boolean {

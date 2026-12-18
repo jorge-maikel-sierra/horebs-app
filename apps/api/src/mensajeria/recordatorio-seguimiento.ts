@@ -1,3 +1,5 @@
+import { BOTON } from './checkout-whatsapp';
+import type { BotonRespuesta } from './mensajes-interactivos';
 import type { MensajeConversacion } from './conversaciones.tipos';
 
 /**
@@ -24,10 +26,16 @@ export function textoRecordatorio(mensajes: MensajeConversacion[]): string {
     );
   const linea = anotado?.texto.match(LINEA_ANOTADA)?.[1];
   if (!linea) return TEXTO_RECORDATORIO_GENERICO;
-  return `¡Hola! 🍕 Tu pedido de ${linea} quedó a medio camino. ¿Te lo dejamos listo? Escríbenos "sí" y seguimos donde quedamos.`;
+  return `¡Hola! 🍕 Tu pedido de ${linea} quedó a medio camino. ¿Lo terminamos?`;
 }
 
 /** Una persona del equipo escribió en el chat: el recordatorio automático sobra. */
 export function intervinoElEquipo(mensajes: MensajeConversacion[]): boolean {
   return mensajes.some((m) => m.direccion === 'saliente_humano');
 }
+
+/** Un solo toque retoma el pedido donde quedó (ver `retomar` en el checkout). */
+export const BOTON_RETOMAR: BotonRespuesta = {
+  id: BOTON.retomar,
+  titulo: 'Sí, termínalo',
+};

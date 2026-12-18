@@ -72,7 +72,8 @@ describe('armarAvisoDerivacion', () => {
       identificadorExterno: 'ig-123',
       telefono: null,
       mensajes: [],
-      motivo: 'No se pudo notificar al cliente en Instagram por ventana cerrada',
+      motivo:
+        'No se pudo notificar al cliente en Instagram por ventana cerrada',
     });
     expect(texto.split('\n')[0]).toBe(
       '⚠️ *No se pudo notificar al cliente en Instagram por ventana cerrada*',
