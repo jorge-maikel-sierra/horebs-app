@@ -84,3 +84,6 @@ export function textoPasoATransferencia(): string {
 /** Quien pide factura (a veces con NIT de empresa) debe saberlo desde la primera respuesta. */
 export const TEXTO_SIN_FACTURA =
   'Entregamos un comprobante de venta con los datos de Pizzería Horebs y, si nos escribes el nombre y NIT de tu empresa, también los de ella 🧾 No es factura electrónica DIAN. Si con eso no te sirve, escribe "humano" y una persona te ayuda.';
+
+export const TEXTO_PASO_A_EFECTIVO =
+  'Listo ✅ Tu pedido queda en efectivo: pagas cuando te lo entreguen 🍕';

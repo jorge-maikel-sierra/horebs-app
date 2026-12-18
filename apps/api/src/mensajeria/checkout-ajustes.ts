@@ -12,6 +12,7 @@ import {
   BOTONES_MODALIDAD,
   listaItems,
   textoLoMismo,
+  quierePagarEnEfectivo,
   quierePagarPorTransferencia,
   type ContextoCheckout,
   type EntradaCheckout,
@@ -24,6 +25,7 @@ import { aplicarEdicionCarrito, leerEdicionCarrito } from './edicion-carrito';
 import {
   BOTONES_ADICIONALES,
   TEXTO_RETOMA_ADICIONALES,
+  TEXTO_PASO_A_EFECTIVO,
   textoPasoATransferencia,
 } from './textos-whatsapp';
 
@@ -55,6 +57,41 @@ export async function cambiarATransferencia(
   }
   await deps.envios.texto(ctx, textoPasoATransferencia());
   return true;
+}
+
+/**
+ * Sin checkout, "Efectivo" (botón o escrito) con un pedido ya creado por
+ * transferencia y sin comprobante: pasa a efectivo sin una persona.
+ */
+export async function cambiarAEfectivo(
+  deps: DepsAjustes,
+  ctx: ContextoCheckout,
+  entrada: EntradaCheckout,
+): Promise<boolean> {
+  const pide =
+    entrada.tipo === 'boton'
+      ? entrada.id === BOTON.efectivo
+      : entrada.tipo === 'texto' && quierePagarEnEfectivo(entrada.texto);
+  if (
+    !pide ||
+    !(await deps.historial.pasarPedidoAEfectivo(ctx.conversacionId))
+  ) {
+    return false;
+  }
+  await deps.envios.texto(ctx, TEXTO_PASO_A_EFECTIVO);
+  return true;
+}
+
+/** Un pedido ya creado cambia de método de pago entre transferencia y efectivo. */
+export async function cambiarMetodoDePago(
+  deps: DepsAjustes,
+  ctx: ContextoCheckout,
+  entrada: EntradaCheckout,
+): Promise<boolean> {
+  return (
+    (await cambiarATransferencia(deps, ctx, entrada)) ||
+    (await cambiarAEfectivo(deps, ctx, entrada))
+  );
 }
 
 /** Tras contestar el total, vuelve a hacer la pregunta del paso (la dirección y el nombre ya la traen). */

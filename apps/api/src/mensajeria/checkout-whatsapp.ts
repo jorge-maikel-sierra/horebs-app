@@ -156,6 +156,17 @@ export function quierePagarPorTransferencia(texto: string): boolean {
   return MENCIONA_TRANSFERENCIA.test(t) && !YA_TRANSFIRIO.test(t);
 }
 
+// "Voy a pagar en efectivo", "Ok efectivo", "pago en efectivo".
+const QUIERE_EFECTIVO = /\b(efectivo|en cash|cash)\b/;
+const NO_ES_CAMBIO_A_EFECTIVO =
+  /\b(billete|vueltos?|cambio de|sin efectivo|no (tengo|hay) efectivo)\b|\?/;
+
+/** Con un pedido ya creado por transferencia, pide pagar en efectivo. */
+export function quierePagarEnEfectivo(texto: string): boolean {
+  const t = normalizar(texto);
+  return QUIERE_EFECTIVO.test(t) && !NO_ES_CAMBIO_A_EFECTIVO.test(t);
+}
+
 export function esCancelar(texto: string): boolean {
   return /^cancel(ar|a|o)?\b/.test(normalizar(texto));
 }

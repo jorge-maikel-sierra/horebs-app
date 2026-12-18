@@ -3,7 +3,7 @@ import type { ItemCarritoResuelto } from '../catalog/catalog.service';
 import { estadoAtencion, franjaVigente } from '../common/horario';
 import { esPreguntaDeAdicionales } from './adicionales';
 import {
-  cambiarATransferencia,
+  cambiarMetodoDePago,
   editarCarrito,
   botonSinPaso,
   ofrecerLoMismo,
@@ -150,7 +150,7 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     entrada: EntradaCheckout,
   ): Promise<boolean> {
-    if (await cambiarATransferencia(this.ajustes(), ctx, entrada)) return true;
+    if (await cambiarMetodoDePago(this.ajustes(), ctx, entrada)) return true;
     // Un botón viejo (de un pedido ya creado o cancelado).
     if (entrada.tipo === 'boton' && esBotonCheckout(entrada.id)) {
       await this.envios.texto(ctx, TEXTO_PEDIDO_VIEJO);
