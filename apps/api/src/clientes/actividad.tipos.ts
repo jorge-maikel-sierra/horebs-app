@@ -1,5 +1,12 @@
 export type CategoriaActividad =
-  'mensaje' | 'plantilla' | 'pedido' | 'anuncio' | 'bot' | 'puntos' | 'meta';
+  | 'mensaje'
+  | 'plantilla'
+  | 'entrega'
+  | 'pedido'
+  | 'anuncio'
+  | 'bot'
+  | 'puntos'
+  | 'meta';
 
 /** Quién produjo el evento: el cliente, el bot, una persona del equipo o un proceso automático. */
 export type AutorActividad = 'cliente' | 'bot' | 'persona' | 'sistema';
@@ -57,7 +64,7 @@ export interface ConsultaActividad {
 export const MENSAJE_SELECT =
   'id, conversacion_id, direccion, texto, created_at, media_tipo, autor_usuario_id';
 export const PLANTILLA_SELECT =
-  'id, clave, plantilla, telefono, estado, error, enviado_en, entregado_en, leido_en, fallo_detalle';
+  'id, clave, plantilla, mensaje_id, telefono, estado, error, enviado_en, entregado_en, leido_en, fallo_detalle';
 export const PEDIDO_ACTIVIDAD_SELECT =
   'id, canal, estado, total, created_at, pagado_en, pago_estado, comprobante_recibido_en, recompra_enviada_en, origen_fuente, origen_anuncio_id, origen_ref, conversacion_id';
 export const CONVERSACION_ACTIVIDAD_SELECT =
@@ -77,6 +84,7 @@ export interface FilaPlantillaActividad {
   id: string;
   clave: string;
   plantilla: string;
+  mensaje_id: string | null;
   telefono: string;
   estado: string;
   error: string | null;
@@ -129,4 +137,16 @@ export interface FilaEventoMetaActividad {
   evento: string;
   referencia_id: string;
   enviado_en: string;
+}
+
+export const LOG_SELECT =
+  'id, id_externo, estado, created_at, fallo_detalle, categoria';
+
+export interface FilaLogActividad {
+  id: string;
+  id_externo: string;
+  estado: string;
+  created_at: string;
+  fallo_detalle: string | null;
+  categoria: string | null;
 }

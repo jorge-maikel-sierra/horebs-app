@@ -5,6 +5,7 @@ import type {
   EventoActividadDto,
   FilaConversacionActividad,
   FilaEventoMetaActividad,
+  FilaLogActividad,
   FilaMensajeActividad,
   FilaPedidoActividad,
   FilaPlantillaActividad,
@@ -103,6 +104,30 @@ function evento(
     referencia_id: null,
     ...base,
   };
+}
+
+const TIPO_COBRO = new Map([
+  ['marketing', 'marketing'],
+  ['utility', 'utilidad'],
+  ['authentication', 'autenticación'],
+  ['service', 'servicio'],
+]);
+
+/** Ciclo de vida de un mensaje saliente según Meta; su texto ya está en el chat. */
+export function logAEvento(fila: FilaLogActividad): EventoActividadDto {
+  const cobro = fila.categoria
+    ? `Tipo de conversación: ${TIPO_COBRO.get(fila.categoria) ?? fila.categoria}`
+    : null;
+  return evento({
+    id: `entrega:${fila.id}`,
+    ocurrio_en: fila.created_at,
+    titulo: 'Mensaje de WhatsApp enviado',
+    categoria: 'entrega',
+    direccion: 'saliente',
+    canal: 'whatsapp',
+    estado: fila.estado,
+    detalle: fila.fallo_detalle ?? cobro,
+  });
 }
 
 function eventosDeHitosPedido(

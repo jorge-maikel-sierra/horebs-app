@@ -1,6 +1,7 @@
 export type CategoriaActividad =
   | 'mensaje'
   | 'plantilla'
+  | 'entrega'
   | 'pedido'
   | 'anuncio'
   | 'bot'
@@ -53,7 +54,7 @@ const POR_FILTRO: Record<FiltroActividad, CategoriaActividad[] | null> = {
   todo: null,
   chats: ['mensaje'],
   // Todo lo que el negocio le manda sin que él lo pida: plantillas y avisos del bot.
-  envios: ['plantilla', 'bot'],
+  envios: ['plantilla', 'entrega', 'bot'],
   pedidos: ['pedido', 'puntos', 'meta'],
   anuncios: ['anuncio'],
 };

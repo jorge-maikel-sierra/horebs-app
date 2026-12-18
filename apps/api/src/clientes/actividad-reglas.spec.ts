@@ -3,6 +3,7 @@ import {
   conversacionAEventos,
   estadoPlantilla,
   limiteActividad,
+  logAEvento,
   mensajeAEvento,
   paginarEventos,
   pedidoAEventos,
@@ -271,5 +272,31 @@ describe('paginarEventos', () => {
       undefined,
     );
     expect(e.eventos.map((x) => x.id)).toEqual(['y', 'z']);
+  });
+});
+
+describe('logAEvento', () => {
+  it('muestra el estado de entrega y el tipo de cobro, o el motivo del fallo', () => {
+    const base = {
+      id: 'l1',
+      id_externo: 'w1',
+      estado: 'leido',
+      created_at: '2026-12-10T22:00:00Z',
+      fallo_detalle: null,
+      categoria: 'marketing',
+    };
+    expect(logAEvento(base)).toMatchObject({
+      id: 'entrega:l1',
+      categoria: 'entrega',
+      estado: 'leido',
+      detalle: 'Tipo de conversación: marketing',
+    });
+    expect(
+      logAEvento({
+        ...base,
+        estado: 'fallido',
+        fallo_detalle: 'Número inválido',
+      }).detalle,
+    ).toBe('Número inválido');
   });
 });

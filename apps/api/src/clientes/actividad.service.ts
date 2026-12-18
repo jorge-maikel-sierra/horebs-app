@@ -8,6 +8,7 @@ import {
   conversacionAEventos,
   eventoMetaAEvento,
   limiteActividad,
+  logAEvento,
   mensajeAEvento,
   paginarEventos,
   pedidoAEventos,
@@ -18,6 +19,7 @@ import {
 } from './actividad-reglas';
 import {
   CONVERSACION_ACTIVIDAD_SELECT,
+  LOG_SELECT,
   MENSAJE_SELECT,
   PEDIDO_ACTIVIDAD_SELECT,
   PLANTILLA_SELECT,
@@ -26,6 +28,7 @@ import {
   type EventoActividadDto,
   type FilaConversacionActividad,
   type FilaEventoMetaActividad,
+  type FilaLogActividad,
   type FilaMensajeActividad,
   type FilaPedidoActividad,
   type FilaPlantillaActividad,
@@ -60,24 +63,24 @@ export class ActividadClienteService {
     const pedidos = await this.pedidos(clienteId);
     const conversaciones = await this.conversaciones(variantes, pedidos);
     const idsChat = conversaciones.map((c) => c.id);
-    const [mensajes, plantillas, puntos, meta, sinPromos] = await Promise.all([
-      this.mensajes(idsChat, limite, consulta.antes),
-      this.plantillas(clienteId, variantes, limite, consulta.antes),
-      this.puntos(clienteId),
-      this.eventosMeta(pedidos.map((p) => p.id)),
-      this.sinPromociones(variantes),
-    ]);
-    const canalDe = new Map(conversaciones.map((c) => [c.id, c.canal]));
-    const eventos: EventoActividadDto[] = [
-      ...mensajes.map((m) =>
-        mensajeAEvento(m, canalDe.get(m.conversacion_id) ?? 'whatsapp'),
-      ),
-      ...plantillas.map(plantillaAEvento),
-      ...pedidos.flatMap(pedidoAEventos),
-      ...conversaciones.flatMap(conversacionAEventos),
-      ...puntos.map(puntosAEvento),
-      ...meta.map(eventoMetaAEvento),
-    ];
+    const [mensajes, plantillas, puntos, meta, sinPromos, entregas] =
+      await Promise.all([
+        this.mensajes(idsChat, limite, consulta.antes),
+        this.plantillas(clienteId, variantes, limite, consulta.antes),
+        this.puntos(clienteId),
+        this.eventosMeta(pedidos.map((p) => p.id)),
+        this.sinPromociones(variantes),
+        this.entregas(clienteId, variantes, limite, consulta.antes),
+      ]);
+    const eventos = this.armarEventos({
+      mensajes,
+      plantillas,
+      entregas,
+      pedidos,
+      conversaciones,
+      puntos,
+      meta,
+    });
     return {
       ...paginarEventos(eventos, limite, consulta.antes),
       conversaciones: conversaciones.map((c) => ({
@@ -94,6 +97,33 @@ export class ActividadClienteService {
       ),
       sin_promociones: sinPromos,
     };
+  }
+
+  private armarEventos(f: {
+    mensajes: FilaMensajeActividad[];
+    plantillas: FilaPlantillaActividad[];
+    entregas: FilaLogActividad[];
+    pedidos: FilaPedidoActividad[];
+    conversaciones: FilaConversacionActividad[];
+    puntos: FilaPuntosActividad[];
+    meta: FilaEventoMetaActividad[];
+  }): EventoActividadDto[] {
+    const canalDe = new Map(f.conversaciones.map((c) => [c.id, c.canal]));
+    // Una plantilla ya trae su propio estado de entrega: no se repite desde el registro.
+    const idsPlantilla = new Set(f.plantillas.map((p) => p.mensaje_id));
+    return [
+      ...f.mensajes.map((m) =>
+        mensajeAEvento(m, canalDe.get(m.conversacion_id) ?? 'whatsapp'),
+      ),
+      ...f.plantillas.map(plantillaAEvento),
+      ...f.entregas
+        .filter((e) => !idsPlantilla.has(e.id_externo))
+        .map(logAEvento),
+      ...f.pedidos.flatMap(pedidoAEventos),
+      ...f.conversaciones.flatMap(conversacionAEventos),
+      ...f.puntos.map(puntosAEvento),
+      ...f.meta.map(eventoMetaAEvento),
+    ];
   }
 
   private async telefonoDe(clienteId: string): Promise<string | null> {
@@ -188,6 +218,29 @@ export class ActividadClienteService {
         .order('enviado_en', { ascending: false })
         .limit(limite + 1)
         .returns<FilaPlantillaActividad[]>(),
+    );
+  }
+
+  private async entregas(
+    clienteId: string,
+    variantes: string[],
+    limite: number,
+    antes: string | undefined,
+  ): Promise<FilaLogActividad[]> {
+    const telefonos = variantes.length
+      ? `,telefono.in.(${variantes.join(',')})`
+      : '';
+    let consulta = this.supabase
+      .getClient()
+      .from('comunicaciones_log')
+      .select(LOG_SELECT)
+      .or(`cliente_id.eq.${clienteId}${telefonos}`);
+    if (antes) consulta = consulta.lt('created_at', antes);
+    return leer(
+      consulta
+        .order('created_at', { ascending: false })
+        .limit(limite + 1)
+        .returns<FilaLogActividad[]>(),
     );
   }
 
