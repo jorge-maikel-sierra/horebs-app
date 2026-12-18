@@ -20,10 +20,19 @@ import {
   type EntradaCheckout,
 } from './checkout-whatsapp';
 import type { CheckoutWhatsapp } from './conversaciones.service';
-import type { ItemCarritoResuelto } from '../catalog/catalog.service';
+import type {
+  ItemCarritoResuelto,
+  ProductoDto,
+} from '../catalog/catalog.service';
+import type { ItemCarritoPendiente } from './conversaciones.tipos';
 import { estadoAtencion } from '../common/horario';
 import { ahorroConCombo, botonesLoMismo } from './combo-ahorro';
-import { aplicarEdicionCarrito, leerEdicionCarrito } from './edicion-carrito';
+import {
+  aplicarEdicionCarrito,
+  leerEdicionCarrito,
+  type ResultadoEdicion,
+} from './edicion-carrito';
+import { aplicarEdicionItems, leerEdicionItems } from './edicion-items';
 import {
   BOTONES_ADICIONALES,
   TEXTO_RETOMA_ADICIONALES,
@@ -124,6 +133,26 @@ export async function repetirPregunta(
   }
 }
 
+/** La edición de pizzas primero; si no aplica, la de otros productos y cantidades. */
+function resolverEdicion(
+  pedida: {
+    edicion: ReturnType<typeof leerEdicionCarrito>;
+    items: ReturnType<typeof leerEdicionItems>;
+  },
+  datos: {
+    carrito: ItemCarritoPendiente[];
+    disponibles: ItemCarritoResuelto[];
+    productos: ProductoDto[];
+  },
+): ResultadoEdicion {
+  const { carrito, disponibles, productos } = datos;
+  const deLaPizza: ResultadoEdicion = pedida.edicion
+    ? aplicarEdicionCarrito(pedida.edicion, carrito, disponibles, productos)
+    : { ok: false, texto: '' };
+  if (deLaPizza.ok || deLaPizza.texto || !pedida.items) return deLaPizza;
+  return aplicarEdicionItems(pedida.items, carrito, disponibles);
+}
+
 /**
  * "Las dos pizzas son grandes", "quita la pizza 2": cambia el carrito y lo
  * dice. false si el mensaje no pide editarlo; quien llama retoma el paso.
@@ -134,17 +163,16 @@ export async function editarCarrito(
   texto: string,
 ): Promise<boolean> {
   const edicion = leerEdicionCarrito(texto);
-  if (!edicion) return false;
+  const items = leerEdicionItems(texto);
+  if (!edicion && !items) return false;
   const { carrito, disponibles, productos } =
     await deps.historial.carritoEditable(
       ctx.canal ?? 'whatsapp',
       ctx.identificadorExterno,
     );
-  const resultado = aplicarEdicionCarrito(
-    edicion,
-    carrito,
-    disponibles,
-    productos,
+  const resultado = resolverEdicion(
+    { edicion, items },
+    { carrito, disponibles, productos },
   );
   if (!resultado.ok) {
     if (resultado.texto) await deps.envios.texto(ctx, resultado.texto);
