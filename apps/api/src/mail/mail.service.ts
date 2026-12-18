@@ -116,9 +116,8 @@ export class MailService {
   }
 
   /**
-   * Fire-and-forget, mismo patrón que las alertas de stock — el bot ya
-   * derivó la conversación; esto solo avisa al equipo por correo, que no
-   * tiene la ventana de 24h de WhatsApp. Va SOLO a `correo_avisos_bot`
+   * Fire-and-forget, mismo patrón que las alertas de stock: avisos al
+   * equipo (pagos, reseñas, comprobantes, gas, Google Ads). Va SOLO a `correo_avisos_bot`
    * (editable en /admin/configuracion): sin esa clave no se manda, nunca
    * cae al correo del domiciliario.
    */

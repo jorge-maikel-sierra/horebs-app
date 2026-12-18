@@ -137,9 +137,9 @@ function ConfiguracionInterna() {
           <TarjetaCorreo
             key={`avisos-bot-${cargando}`}
             clave="correo_avisos_bot"
-            titulo="Avisos del bot de WhatsApp"
-            descripcion="Cuando el bot pasa una conversación a una persona del equipo, llega un correo a esta dirección con el cliente, el pedido y un botón para escribirle por WhatsApp."
-            etiqueta="Correo para avisos del bot"
+            titulo="Avisos al equipo"
+            descripcion="Aquí llegan los pagos con tarjeta, los comprobantes de transferencia, las reseñas para aprobar y otros avisos. Cuando el bot pasa un chat a una persona, el aviso llega solo por WhatsApp."
+            etiqueta="Correo para avisos al equipo"
             valorInicial={correos?.correo_avisos_bot ?? ''}
             cargando={cargando}
             onGuardado={() => mostrar('Configuración guardada')}

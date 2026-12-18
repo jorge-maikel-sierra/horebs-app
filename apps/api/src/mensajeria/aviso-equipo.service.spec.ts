@@ -9,10 +9,12 @@ import {
 import type { ConversacionesService } from './conversaciones.service';
 import type { MetaGraphService } from './meta-graph.service';
 
-interface AvisoCapturado {
-  asunto: string;
-  texto: string;
+/** El texto que recibió el primer número de la cocina. */
+function textoWhatsapp(metaGraph: { enviarMensajeSesion: jest.Mock }): string {
+  return (metaGraph.enviarMensajeSesion.mock.calls[0] as string[])[2];
 }
+
+const esperarAviso = () => new Promise((r) => setImmediate(r));
 
 function crear(rechazaWhatsapp = false) {
   const mail = { enviarAvisoEquipo: jest.fn() };
@@ -48,8 +50,8 @@ describe('nombreCanalSocial', () => {
 });
 
 describe('AvisoEquipoService.notificarVentanaCerrada', () => {
-  it('envía correo al equipo con el motivo de ventana cerrada y marca advertencia', async () => {
-    const { servicio, mail } = crear();
+  it('avisa por WhatsApp con el motivo de ventana cerrada, sin correo', async () => {
+    const { servicio, mail, metaGraph } = crear();
 
     servicio.notificarVentanaCerrada({
       canal: 'instagram',
@@ -60,16 +62,15 @@ describe('AvisoEquipoService.notificarVentanaCerrada', () => {
       estadoPedido: 'confirmado',
     });
 
-    await Promise.resolve();
+    await esperarAviso();
 
-    expect(mail.enviarAvisoEquipo).toHaveBeenCalledTimes(1);
-    const aviso = (mail.enviarAvisoEquipo.mock.calls[0] as [AvisoCapturado])[0];
-    expect(aviso.asunto).toContain('⚠️');
-    expect(aviso.texto).toContain('ventana cerrada');
+    expect(mail.enviarAvisoEquipo).not.toHaveBeenCalled();
+    expect(textoWhatsapp(metaGraph)).toContain('⚠️');
+    expect(textoWhatsapp(metaGraph)).toContain('ventana cerrada');
   });
 
   it('notifica ventana cerrada sin pedidoId ni estado', async () => {
-    const { servicio, mail } = crear();
+    const { servicio, metaGraph } = crear();
 
     servicio.notificarVentanaCerrada({
       canal: 'messenger',
@@ -77,17 +78,14 @@ describe('AvisoEquipoService.notificarVentanaCerrada', () => {
       telefono: null,
     });
 
-    await Promise.resolve();
+    await esperarAviso();
 
-    expect(mail.enviarAvisoEquipo).toHaveBeenCalledTimes(1);
-    const aviso = (mail.enviarAvisoEquipo.mock.calls[0] as [AvisoCapturado])[0];
-    expect(aviso.asunto).toContain('⚠️');
-    expect(aviso.texto).toContain('Messenger');
+    expect(textoWhatsapp(metaGraph)).toContain('Messenger');
   });
 });
 
 describe('AvisoEquipoService.notificar', () => {
-  it('con motivo específico lo propaga al correo y al WhatsApp de cocina', async () => {
+  it('la derivación avisa solo por WhatsApp, con el motivo', async () => {
     const { servicio, mail, metaGraph } = crear();
 
     servicio.notificar({
@@ -98,13 +96,11 @@ describe('AvisoEquipoService.notificar', () => {
       motivo: 'Fallo al procesar pedido',
     });
 
-    await Promise.resolve();
+    await esperarAviso();
 
-    expect(mail.enviarAvisoEquipo).toHaveBeenCalledTimes(1);
-    const aviso = (mail.enviarAvisoEquipo.mock.calls[0] as [AvisoCapturado])[0];
-    expect(aviso.asunto).toContain('⚠️');
-    expect(aviso.texto).toContain('Fallo al procesar pedido');
-    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalled();
+    expect(mail.enviarAvisoEquipo).not.toHaveBeenCalled();
+    expect(metaGraph.enviarMensajeSesion).toHaveBeenCalledTimes(2);
+    expect(textoWhatsapp(metaGraph)).toContain('Fallo al procesar pedido');
   });
 });
 
@@ -157,7 +153,7 @@ describe('AvisoEquipoService.notificarPago', () => {
 
 describe('AvisoEquipoService: historial que va en el aviso', () => {
   it('corta en una derivación vieja (texto anterior) igual que en la nueva', async () => {
-    const { servicio, mail, conversaciones } = crear();
+    const { servicio, metaGraph, conversaciones } = crear();
     conversaciones.listarMensajes.mockResolvedValue([
       { direccion: 'entrante', texto: 'consulta de la semana pasada' },
       {
@@ -165,6 +161,7 @@ describe('AvisoEquipoService: historial que va en el aviso', () => {
         texto: MENSAJES_DERIVACION[1],
       },
       { direccion: 'entrante', texto: 'quiero una hawaiana grande' },
+      { direccion: 'entrante', texto: 'grande' },
       { direccion: 'saliente_bot', texto: MENSAJE_DERIVACION },
     ]);
 
@@ -174,11 +171,10 @@ describe('AvisoEquipoService: historial que va en el aviso', () => {
       telefono: null,
       conversacionId: 'cv-1',
     });
-    await new Promise((r) => setImmediate(r));
+    await esperarAviso();
 
-    const aviso = (mail.enviarAvisoEquipo.mock.calls[0] as [AvisoCapturado])[0];
-    expect(aviso.texto).toContain('quiero una hawaiana grande');
-    expect(aviso.texto).not.toContain('consulta de la semana pasada');
+    expect(textoWhatsapp(metaGraph)).toContain('Último mensaje: "grande"');
+    expect(textoWhatsapp(metaGraph)).not.toContain('semana pasada');
     expect(MENSAJE_DERIVACION).not.toContain('confirma tu pedido');
   });
 });
