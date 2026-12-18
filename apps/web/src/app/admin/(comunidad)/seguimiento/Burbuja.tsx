@@ -1,6 +1,7 @@
 import { TextoWhatsapp } from './formato-whatsapp';
 import { IconBot, IconPersona } from './iconos';
 import MedioMensaje from './MedioMensaje';
+import Palomitas from './Palomitas';
 import type { Mensaje } from './tipos';
 import { formatearHora, textoVisible } from './utilidades';
 
@@ -55,9 +56,10 @@ export default function Burbuja({
         {textoVisible(m) && <TextoWhatsapp texto={textoVisible(m)} />}
         <time
           dateTime={m.created_at}
-          className="mt-0.5 block text-right text-nota opacity-80"
+          className="mt-0.5 flex items-center justify-end gap-1 text-nota opacity-80"
         >
           {formatearHora(m.created_at)}
+          {propio && m.entrega && <Palomitas entrega={m.entrega} />}
         </time>
       </div>
     </div>

@@ -10,6 +10,7 @@ import {
   type Conversacion,
   type EstadoConversacion,
   type Mensaje,
+  type EntregaMensaje,
 } from './tipos';
 
 const MS_RELOJ = 30_000;
@@ -95,6 +96,17 @@ export function useConversaciones() {
   };
 }
 
+async function leerEntregas(ruta: string): Promise<Map<string, EntregaMensaje>> {
+  try {
+    const res = await adminFetch(ruta);
+    if (!res.ok) return new Map();
+    const filas: (EntregaMensaje & { mensaje_id: string })[] = await res.json();
+    return new Map(filas.map((f) => [f.mensaje_id, f]));
+  } catch {
+    return new Map();
+  }
+}
+
 /**
  * Hilo de una conversación: carga inicial, refresco cada 5 s y envío. Se usa
  * con `key={conversacionId}`, así que cada conversación tiene su propia
@@ -107,11 +119,17 @@ export function useHilo(conversacionId: string) {
 
   const cargar = useCallback(async () => {
     try {
-      const res = await adminFetch(
-        `/admin/seguimiento/conversaciones/${conversacionId}/mensajes`,
-      );
+      const base = `/admin/seguimiento/conversaciones/${conversacionId}`;
+      const [res, entregas] = await Promise.all([
+        adminFetch(`${base}/mensajes`),
+        // Las palomitas son un extra: si fallan, el chat se ve igual.
+        leerEntregas(`${base}/entregas`),
+      ]);
       if (!res.ok) throw new Error('No se pudo cargar la conversación.');
-      setMensajes(await res.json());
+      const lista: Mensaje[] = await res.json();
+      setMensajes(
+        lista.map((m) => ({ ...m, entrega: entregas.get(m.id) ?? null })),
+      );
       setError(null);
     } catch (err) {
       setError(mensajeDeError(err, 'Error desconocido.'));

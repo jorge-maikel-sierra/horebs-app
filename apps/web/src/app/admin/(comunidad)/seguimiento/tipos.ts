@@ -27,6 +27,13 @@ export type Mensaje = {
   media_tipo?: TipoMedia | null;
   /** null con media_tipo = el archivo ya venció y se borró. */
   media_path?: string | null;
+  /** Palomitas de WhatsApp; solo los mensajes salientes con un estado registrado. */
+  entrega?: EntregaMensaje | null;
+};
+
+export type EntregaMensaje = {
+  estado: 'enviado' | 'entregado' | 'leido' | 'fallido';
+  fallo_detalle: string | null;
 };
 
 export type TipoMedia = 'imagen' | 'audio' | 'video' | 'documento' | 'sticker';
