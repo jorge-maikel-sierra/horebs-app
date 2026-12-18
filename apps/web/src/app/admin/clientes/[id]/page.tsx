@@ -10,6 +10,7 @@ import DatosContacto, {
   type FormCliente,
 } from '@/components/clientes/detalle/DatosContacto';
 import EncabezadoCliente from '@/components/clientes/detalle/EncabezadoCliente';
+import LineaTiempoCliente from '@/components/clientes/detalle/LineaTiempoCliente';
 import HistorialPedidos from '@/components/clientes/detalle/HistorialPedidos';
 import PuntosCliente from '@/components/clientes/detalle/PuntosCliente';
 import { BOTON_SECUNDARIO, PAGINA } from '@/components/formulario/estilos';
@@ -298,6 +299,8 @@ export default function DetalleClientePage() {
           />
         </div>
       </div>
+
+      <LineaTiempoCliente clienteId={id} />
 
       {confirmarEliminar && (
         <ModalConfirmar

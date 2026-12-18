@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { EstadoMensajeWhatsapp } from '../comunicaciones/estados-whatsapp';
 import { ConversacionesService } from './conversaciones.service';
 import type { ConversacionCompleta } from './conversaciones.tipos';
 import { EfectosEntranteService } from './efectos-entrante.service';
@@ -39,6 +40,10 @@ export class RegistroEntranteService {
   /** Mismo texto (o mismo botón) del mismo cliente hace menos de 10 s: no se vuelve a contestar. */
   registrarEntregas(entregas: EntregaWhatsapp[]): void {
     this.efectos.registrarEntregas(entregas);
+  }
+
+  registrarEstados(estados: EstadoMensajeWhatsapp[]): void {
+    this.efectos.registrarEstados(estados);
   }
 
   esRepeticion(evento: EventoEntrante): boolean {
