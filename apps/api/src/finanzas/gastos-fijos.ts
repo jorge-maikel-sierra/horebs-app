@@ -12,10 +12,11 @@ import type { GastoFijo, GastosFijosPeriodoDto } from './finanzas.tipos';
 /** Clave de `configuracion` donde vive la lista (JSON). */
 export const CLAVE_GASTOS_FIJOS = 'gastos_fijos';
 
-/** Confirmados por el dueño el 18 dic 2026 (gas y luz son el promedio mensual). */
+/** Confirmados por el dueño el 18 dic 2026 (gas y luz son el promedio mensual; el internet del celular se sumó después). */
 const ARRIENDO_MENSUAL = 900000;
 const GAS_MENSUAL = 180000;
 const LUZ_MENSUAL = 700000;
+const INTERNET_CELULAR_MENSUAL = 70000;
 const MONTO_MAX = 1_000_000_000;
 
 /** Lo que se muestra mientras el dueño no haya guardado su propia lista. */
@@ -23,6 +24,11 @@ export const GASTOS_FIJOS_INICIALES: GastoFijo[] = [
   { id: 'arriendo', nombre: 'Arriendo', monto_mensual: ARRIENDO_MENSUAL },
   { id: 'gas', nombre: 'Gas', monto_mensual: GAS_MENSUAL },
   { id: 'luz', nombre: 'Luz', monto_mensual: LUZ_MENSUAL },
+  {
+    id: 'internet-celular',
+    nombre: 'Internet del celular',
+    monto_mensual: INTERNET_CELULAR_MENSUAL,
+  },
 ];
 
 export const ESQUEMA_GASTO_FIJO: Esquema = {

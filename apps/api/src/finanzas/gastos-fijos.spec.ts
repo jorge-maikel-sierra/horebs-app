@@ -9,9 +9,9 @@ import {
 import { validarObjeto } from '../common/validacion';
 
 describe('gastos fijos', () => {
-  it('arranca con arriendo, gas y luz confirmados por el dueño', () => {
+  it('arranca con arriendo, gas, luz e internet del celular confirmados por el dueño', () => {
     expect(GASTOS_FIJOS_INICIALES.map((g) => g.monto_mensual)).toEqual([
-      900000, 180000, 700000,
+      900000, 180000, 700000, 70000,
     ]);
   });
 
@@ -21,7 +21,7 @@ describe('gastos fijos', () => {
       '2026-12-01',
       '2026-12-31',
     );
-    expect(r.total).toBe(1780000);
+    expect(r.total).toBe(1850000);
   });
 
   it('medio mes de 30 días cobra la mitad', () => {
