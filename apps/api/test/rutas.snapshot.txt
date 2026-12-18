@@ -25,6 +25,7 @@ GET /admin/campanas-mensajeria/:id
 GET /admin/campanas-mensajeria/resultados
 GET /admin/clientes
 GET /admin/clientes/:id
+GET /admin/clientes/:id/actividad
 GET /admin/clientes/:id/movimientos-puntos
 GET /admin/clientes/:id/pedidos
 GET /admin/clientes/directorio
