@@ -18,13 +18,17 @@ function Fila({ texto, valor, resta = false }: { texto: string; valor: number; r
 /** Cascada de la utilidad: de lo vendido a lo que de verdad queda. */
 export default function ResultadoTotalWidget({ r }: { r: ResultadoTotal }) {
   const gana = r.utilidad_neta >= 0;
-  const incompleto = r.cobertura_costos !== null && r.cobertura_costos < 100;
+  const sinCosto = r.ventas_sin_costo > 0;
   return (
     <div className="space-y-4">
       <Cifras
         etiqueta="Resultado del período"
         items={[
-          { etiqueta: 'Ventas de productos', valor: formatPrecio(r.ventas_productos) },
+          {
+            etiqueta: 'Ventas de productos',
+            valor: formatPrecio(r.ventas_productos),
+            nota: `Informes suma ${formatPrecio(r.domicilios)} de domicilios: ${formatPrecio(r.ventas_totales)}`,
+          },
           { etiqueta: 'Utilidad bruta', valor: formatPrecio(r.utilidad_bruta), nota: 'después de insumos' },
           {
             etiqueta: gana ? 'Rentabilidad total' : 'Pérdida',
@@ -51,9 +55,11 @@ export default function ResultadoTotalWidget({ r }: { r: ResultadoTotal }) {
           </div>
         </dl>
         <p className="mt-3 text-nota text-tinta-2">
-          Los gastos fijos son mensuales y se reparten por los días del período. El domicilio no cuenta como
-          utilidad. No incluye el gasto de Google Ads.
-          {incompleto && ` Solo el ${r.cobertura_costos}% de las ventas tiene costo de insumos: la utilidad real puede ser mayor.`}
+          {r.gastos_fijos.modo === 'mes_completo'
+            ? 'Los gastos fijos cuentan el mes completo, aunque no haya terminado.'
+            : 'Como el período no empieza el día 1, los gastos fijos se reparten por sus días.'}{' '}
+          El domicilio no cuenta como utilidad. No incluye el gasto de Google Ads.
+          {sinCosto && ` ${formatPrecio(r.ventas_sin_costo)} de ventas (líneas personalizadas) no tienen costo de insumos y no restan.`}
         </p>
       </section>
     </div>

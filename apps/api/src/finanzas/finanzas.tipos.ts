@@ -11,6 +11,8 @@ export interface GastoFijoPeriodoDto extends GastoFijo {
 }
 
 export interface GastosFijosPeriodoDto {
+  /** `mes_completo`: el rango arranca el día 1 y cada mes cuenta entero; `por_dias`: se reparte por los días. */
+  modo: 'mes_completo' | 'por_dias';
   items: GastoFijoPeriodoDto[];
   total: number;
 }
@@ -23,10 +25,15 @@ export interface FilaAsistenciaCosto {
 export interface ResultadoTotalDto {
   desde: string;
   hasta: string;
+  /** Lo que muestra Informes: productos más domicilios. */
+  ventas_totales: number;
+  domicilios: number;
   ventas_productos: number;
   /** Lo que costaron los insumos de lo vendido (costo vigente de cada variante). */
   costo_productos: number;
   utilidad_bruta: number;
+  /** Ventas de líneas sin costo cargado: no restan insumos. */
+  ventas_sin_costo: number;
   /** Porcentaje de las ventas de productos que ya tiene costo. */
   cobertura_costos: number | null;
   nomina: number;

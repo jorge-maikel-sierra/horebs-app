@@ -1,3 +1,4 @@
+import type { PedidoEconomia } from '../marketing/marketing-economia';
 import type { EconomiaDto } from '../marketing/marketing.tipos';
 import { porcentaje } from '../marketing/marketing-numeros';
 import type {
@@ -17,9 +18,36 @@ export function costoNomina(filas: FilaAsistenciaCosto[]): number {
   return Math.round(total);
 }
 
+export interface CostoInsumos {
+  /** Costo vigente de las líneas que sí tienen costo. */
+  costo: number;
+  /** Ventas de líneas sin costo (sin variante o sin costo cargado): no restan insumos. */
+  ventas_sin_costo: number;
+}
+
+/**
+ * Costo de insumos línea por línea. A diferencia de `resumenRentabilidad`, un
+ * pedido con una sola línea sin costo no se descarta entero: las demás líneas
+ * sí restan su costo.
+ */
+export function costoDeInsumos(pedidos: PedidoEconomia[]): CostoInsumos {
+  let costo = 0;
+  let sinCosto = 0;
+  for (const p of pedidos) {
+    if (p.estado === 'cancelado') continue;
+    for (const i of p.items_pedido ?? []) {
+      const unitario = i.variantes_producto?.costo ?? null;
+      if (unitario === null) sinCosto += Number(i.subtotal);
+      else costo += Number(unitario) * i.cantidad;
+    }
+  }
+  return { costo: Math.round(costo), ventas_sin_costo: Math.round(sinCosto) };
+}
+
 export interface PartesResultado {
   rango: { desde: string; hasta: string };
   economia: EconomiaDto;
+  insumos: CostoInsumos;
   nomina: number;
   publicidad: number;
   gastosFijos: GastosFijosPeriodoDto;
@@ -32,14 +60,21 @@ export interface PartesResultado {
  */
 export function armarResultadoTotal(p: PartesResultado): ResultadoTotalDto {
   const { economia: e } = p;
+  const utilidadBruta = e.ventas_productos - p.insumos.costo;
   const utilidadNeta =
-    e.utilidad_bruta - p.nomina - p.publicidad - p.gastosFijos.total;
+    utilidadBruta - p.nomina - p.publicidad - p.gastosFijos.total;
   return {
     ...p.rango,
+    ventas_totales: e.ventas,
+    domicilios: e.domicilios,
     ventas_productos: e.ventas_productos,
-    costo_productos: e.ventas_productos - e.utilidad_bruta,
-    utilidad_bruta: e.utilidad_bruta,
-    cobertura_costos: e.cobertura_costos,
+    costo_productos: p.insumos.costo,
+    utilidad_bruta: utilidadBruta,
+    ventas_sin_costo: p.insumos.ventas_sin_costo,
+    cobertura_costos: porcentaje(
+      e.ventas_productos - p.insumos.ventas_sin_costo,
+      e.ventas_productos,
+    ),
     nomina: p.nomina,
     publicidad: p.publicidad,
     gastos_fijos: p.gastosFijos,
