@@ -19,6 +19,7 @@ import { ClientesModule } from './clientes/clientes.module';
 import { NominaModule } from './nomina/nomina.module';
 import { ResenasModule } from './resenas/resenas.module';
 import { MarketingModule } from './marketing/marketing.module';
+import { FinanzasModule } from './finanzas/finanzas.module';
 import { GoogleAdsModule } from './google-ads/google-ads.module';
 import { EventosWebModule } from './eventos-web/eventos-web.module';
 
@@ -46,6 +47,7 @@ import { EventosWebModule } from './eventos-web/eventos-web.module';
     ResenasModule,
     GoogleAdsModule,
     MarketingModule,
+    FinanzasModule,
     EventosWebModule,
   ],
   controllers: [AppController],

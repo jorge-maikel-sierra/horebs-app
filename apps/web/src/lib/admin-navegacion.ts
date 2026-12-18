@@ -127,6 +127,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
         aviso: 'stockBajo',
         modulo: 'inventario',
       },
+      { href: '/admin/finanzas', label: 'Finanzas', icono: 'informes', soloAdmin: true },
       { href: '/admin/nomina', label: 'Nómina', icono: 'nomina', modulo: 'nomina' },
       { href: '/admin/marketing', label: 'Marketing', icono: 'marketing', soloAdmin: true },
       { href: '/admin/blog', label: 'Blog', icono: 'blog', modulo: 'blog', soloAdmin: true },

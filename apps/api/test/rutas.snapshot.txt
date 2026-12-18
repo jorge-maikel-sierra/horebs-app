@@ -34,6 +34,8 @@ GET /admin/combo
 GET /admin/comentarios
 GET /admin/configuracion
 GET /admin/correos-domiciliarios
+GET /admin/finanzas/gastos-fijos
+GET /admin/finanzas/resultado
 GET /admin/google-ads
 GET /admin/google-ads/campanas
 GET /admin/marketing/metricas
@@ -149,6 +151,7 @@ POST /webhooks/google-ads
 POST /webhooks/instagram
 POST /webhooks/messenger
 POST /webhooks/whatsapp
+PUT /admin/finanzas/gastos-fijos
 PUT /admin/mensajeria/perfil/:canal
 PUT /admin/pedidos/:id/domiciliario
 PUT /admin/pedidos/:id/zona
