@@ -79,11 +79,13 @@ pregunta; no se supone un valor razonable.
   casa") y **Pizza Hawaiana** — presencia destacada en el catálogo, por
   encima del resto del menú.
 - Gastos fijos mensuales (dueño, 18 dic 2026): arriendo $900.000, gas $180.000
-  (promedio) luz $700.000 (promedio) e internet del celular $70.000. Viven en `configuracion.gastos_fijos`
+  (promedio), luz $700.000 (promedio) e internet del celular $70.000. Viven en `configuracion.gastos_fijos`
   (JSON) y se editan en `/admin/finanzas`; `finanzas/gastos-fijos.ts` trae los
   valores iniciales. La rentabilidad total = utilidad bruta (ventas de
   productos menos costo de insumos) − nómina (días trabajados) − publicidad
-  de Meta − gastos fijos repartidos por los días del período.
+  de Meta − gastos fijos (el mes completo si el período arranca el día 1; si
+  no, repartidos por los días). Las ventas de Informes incluyen domicilios; la
+  rentabilidad parte de las ventas de productos.
 - Catálogo actual: 17 productos publicados en el sitio viejo.
 - Pago con tarjeta por Bold (Link de pagos): con `BOLD_API_KEY` y
   `BOLD_SECRET_KEY` en Railway, el bot genera un enlace de un solo uso por

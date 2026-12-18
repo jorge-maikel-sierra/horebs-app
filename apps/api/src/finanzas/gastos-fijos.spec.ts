@@ -24,12 +24,32 @@ describe('gastos fijos', () => {
     expect(r.total).toBe(1850000);
   });
 
-  it('medio mes de 30 días cobra la mitad', () => {
+  it('el mes en curso (desde el día 1) cobra el mensual entero', () => {
+    const r = gastosFijosDelRango(
+      [{ id: 'a', nombre: 'A', monto_mensual: 900000 }],
+      '2026-12-01',
+      '2026-12-18',
+    );
+    expect(r.modo).toBe('mes_completo');
+    expect(r.items[0].monto_periodo).toBe(900000);
+  });
+
+  it('dos meses desde el día 1 cobran dos mensuales', () => {
     const r = gastosFijosDelRango(
       [{ id: 'a', nombre: 'A', monto_mensual: 900000 }],
       '2026-11-01',
-      '2026-11-15',
+      '2026-12-18',
     );
+    expect(r.total).toBe(1800000);
+  });
+
+  it('un rango suelto de 15 días en un mes de 30 cobra la mitad', () => {
+    const r = gastosFijosDelRango(
+      [{ id: 'a', nombre: 'A', monto_mensual: 900000 }],
+      '2026-11-02',
+      '2026-11-16',
+    );
+    expect(r.modo).toBe('por_dias');
     expect(r.items[0].monto_periodo).toBe(450000);
   });
 

@@ -17,7 +17,11 @@ import {
   leerGastosFijos,
   validarGastosFijos,
 } from './gastos-fijos';
-import { armarResultadoTotal, costoNomina } from './resultado-total';
+import {
+  armarResultadoTotal,
+  costoDeInsumos,
+  costoNomina,
+} from './resultado-total';
 
 const LOTE = 1000;
 
@@ -73,6 +77,7 @@ export class FinanzasService {
     return armarResultadoTotal({
       rango: { desde: rango.desde, hasta: rango.hasta },
       economia: armarEconomia(pedidos),
+      insumos: costoDeInsumos(pedidos),
       nomina,
       publicidad,
       gastosFijos: gastosFijosDelRango(gastos, rango.desde, rango.hasta),

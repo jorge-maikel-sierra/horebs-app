@@ -77,13 +77,17 @@ function diasDelMes(anio: number, mes: number): number {
   return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
 }
 
-/** Cuántos días del rango caen en cada mes, y de cuántos días es ese mes. */
-function fraccionesPorMes(desde: string, hasta: string): number {
+/** Los meses que toca el rango, con cuántos días del rango caen en cada uno. */
+function diasPorMes(desde: string, hasta: string): Map<string, number> {
   const porMes = new Map<string, number>();
   for (const f of fechasEntre(desde, hasta)) {
     const clave = f.slice(0, 'AAAA-MM'.length);
     porMes.set(clave, (porMes.get(clave) ?? 0) + 1);
   }
+  return porMes;
+}
+
+function fraccionPorDias(porMes: Map<string, number>): number {
   let fraccion = 0;
   for (const [clave, dias] of porMes) {
     const [anio, mes] = clave.split('-').map(Number);
@@ -92,16 +96,23 @@ function fraccionesPorMes(desde: string, hasta: string): number {
   return fraccion;
 }
 
-/** Reparte cada gasto mensual por los días del rango (un mes entero = el monto completo). */
+/**
+ * Un gasto fijo se paga entero aunque el mes no haya terminado: si el rango
+ * arranca el día 1 (este mes, mes pasado, el año…) cada mes cuenta completo.
+ * Un rango suelto (los últimos 7 días) reparte el mensual por sus días.
+ */
 export function gastosFijosDelRango(
   gastos: GastoFijo[],
   desde: string,
   hasta: string,
 ): GastosFijosPeriodoDto {
-  const fraccion = fraccionesPorMes(desde, hasta);
+  const porMes = diasPorMes(desde, hasta);
+  const modo = desde.split('-')[2] === '01' ? 'mes_completo' : 'por_dias';
+  const fraccion =
+    modo === 'mes_completo' ? porMes.size : fraccionPorDias(porMes);
   const items = gastos.map((g) => ({
     ...g,
     monto_periodo: Math.round(g.monto_mensual * fraccion),
   }));
-  return { items, total: items.reduce((s, g) => s + g.monto_periodo, 0) };
+  return { modo, items, total: items.reduce((s, g) => s + g.monto_periodo, 0) };
 }
