@@ -78,6 +78,8 @@ export const BOTON = {
   adicionalesNo: 'ck:ad:no',
   /** "No recibir más mensajes" de las plantillas de WhatsApp. */
   noRecibir: 'ck:promo:baja',
+  /** El único botón del recordatorio de carrito: sigue con la pregunta del paso en curso. */
+  retomar: 'ck:retomar',
 } as const;
 
 /** Filas de las listas de adicionales: ck:ad:p:<producto> y ck:ad:z:<variante de la pizza>. */
@@ -136,6 +138,10 @@ function normalizar(texto: string): string {
   return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
+export function esRetomar(entrada: EntradaCheckout): boolean {
+  return entrada.tipo === 'boton' && entrada.id === BOTON.retomar;
+}
+
 export function esBotonCheckout(id: string): boolean {
   return id.startsWith('ck:');
 }
@@ -154,6 +160,17 @@ const YA_TRANSFIRIO =
 export function quierePagarPorTransferencia(texto: string): boolean {
   const t = normalizar(texto);
   return MENCIONA_TRANSFERENCIA.test(t) && !YA_TRANSFIRIO.test(t);
+}
+
+// "Voy a pagar en efectivo", "Ok efectivo", "pago en efectivo".
+const QUIERE_EFECTIVO = /\b(efectivo|en cash|cash)\b/;
+const NO_ES_CAMBIO_A_EFECTIVO =
+  /\b(billete|vueltos?|cambio de|sin efectivo|no (tengo|hay) efectivo)\b|\?/;
+
+/** Con un pedido ya creado por transferencia, pide pagar en efectivo. */
+export function quierePagarEnEfectivo(texto: string): boolean {
+  const t = normalizar(texto);
+  return QUIERE_EFECTIVO.test(t) && !NO_ES_CAMBIO_A_EFECTIVO.test(t);
 }
 
 export function esCancelar(texto: string): boolean {
@@ -269,6 +286,12 @@ const MIN_DIRECCION = 5;
 const SENAL_DE_DIRECCION =
   /\d|#|\b(calle|cl|cll|carrera|cra|kra|kr|cr|mz|manzana|barrio|casa|apto|apartamento|diagonal|dg|transversal|tv|avenida|av|frente|urbanizacion|conjunto|sector|edificio|lote|vereda)\b/i;
 
+// "Por el batallón", "Me encuentro en éxito", "Viva guajira" (15–17 dic 2026):
+// en Riohacha se da el sitio conocido, y el bot los rechazó tres veces hasta
+// que el cliente se fue. Es una referencia real; el equipo confirma el punto.
+const SENAL_DE_REFERENCIA =
+  /\b(por (el|la|los|las)|cerca (de|del)|al lado|junto a|detras|enfrente|batallon|exito|viva|sena|estadio|hospital|clinica|colegio|universidad|hotel|plaza|parque|terminal|aeropuerto|iglesia|tienda|restaurante|supermercado|centro comercial|malecon|muelle)\b/i;
+
 /** Misma cota que el checkout web (`MAX_DIRECCION`); menos de 5 no es una dirección. */
 export function direccionEscritaValida(texto: string): boolean {
   const limpio = texto.trim();
@@ -276,7 +299,7 @@ export function direccionEscritaValida(texto: string): boolean {
   return (
     limpio.length >= MIN_DIRECCION &&
     limpio.length <= MAX_DIRECCION &&
-    SENAL_DE_DIRECCION.test(sinTildes)
+    (SENAL_DE_DIRECCION.test(sinTildes) || SENAL_DE_REFERENCIA.test(sinTildes))
   );
 }
 
@@ -480,7 +503,7 @@ export function textoLoMismo(
 }
 
 export const TEXTO_DIRECCION_INCOMPLETA =
-  'Necesito la dirección completa para el domiciliario 🛵 (calle o carrera, número y barrio). Si quieres cambiar el pedido, escribe "cancelar" y lo armamos de nuevo.';
+  'Necesito saber a dónde llevarlo 🛵 Escríbeme calle o carrera y barrio, o un sitio conocido cerca (ej. "frente al Éxito"). Si quieres cambiar el pedido, escribe "cancelar".';
 
 // "Puedes enviar foto", "Q trae la pizza ingredientes" (8 dic 2026): sin "?",
 // y el paso de la dirección le contestó tres veces "Necesito la dirección

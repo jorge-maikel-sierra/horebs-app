@@ -12,18 +12,31 @@ import {
   BOTONES_MODALIDAD,
   listaItems,
   textoLoMismo,
+  quierePagarEnEfectivo,
+  telefonoDelContexto,
+  tieneNombreReal,
   quierePagarPorTransferencia,
   type ContextoCheckout,
   type EntradaCheckout,
 } from './checkout-whatsapp';
 import type { CheckoutWhatsapp } from './conversaciones.service';
-import type { ItemCarritoResuelto } from '../catalog/catalog.service';
+import type {
+  ItemCarritoResuelto,
+  ProductoDto,
+} from '../catalog/catalog.service';
+import type { ItemCarritoPendiente } from './conversaciones.tipos';
 import { estadoAtencion } from '../common/horario';
 import { ahorroConCombo, botonesLoMismo } from './combo-ahorro';
-import { aplicarEdicionCarrito, leerEdicionCarrito } from './edicion-carrito';
+import {
+  aplicarEdicionCarrito,
+  leerEdicionCarrito,
+  type ResultadoEdicion,
+} from './edicion-carrito';
+import { aplicarEdicionItems, leerEdicionItems } from './edicion-items';
 import {
   BOTONES_ADICIONALES,
   TEXTO_RETOMA_ADICIONALES,
+  TEXTO_PASO_A_EFECTIVO,
   textoPasoATransferencia,
 } from './textos-whatsapp';
 
@@ -57,6 +70,41 @@ export async function cambiarATransferencia(
   return true;
 }
 
+/**
+ * Sin checkout, "Efectivo" (botón o escrito) con un pedido ya creado por
+ * transferencia y sin comprobante: pasa a efectivo sin una persona.
+ */
+export async function cambiarAEfectivo(
+  deps: DepsAjustes,
+  ctx: ContextoCheckout,
+  entrada: EntradaCheckout,
+): Promise<boolean> {
+  const pide =
+    entrada.tipo === 'boton'
+      ? entrada.id === BOTON.efectivo
+      : entrada.tipo === 'texto' && quierePagarEnEfectivo(entrada.texto);
+  if (
+    !pide ||
+    !(await deps.historial.pasarPedidoAEfectivo(ctx.conversacionId))
+  ) {
+    return false;
+  }
+  await deps.envios.texto(ctx, TEXTO_PASO_A_EFECTIVO);
+  return true;
+}
+
+/** Un pedido ya creado cambia de método de pago entre transferencia y efectivo. */
+export async function cambiarMetodoDePago(
+  deps: DepsAjustes,
+  ctx: ContextoCheckout,
+  entrada: EntradaCheckout,
+): Promise<boolean> {
+  return (
+    (await cambiarATransferencia(deps, ctx, entrada)) ||
+    (await cambiarAEfectivo(deps, ctx, entrada))
+  );
+}
+
 /** Tras contestar el total, vuelve a hacer la pregunta del paso (la dirección y el nombre ya la traen). */
 export async function repetirPregunta(
   deps: DepsAjustes,
@@ -85,6 +133,26 @@ export async function repetirPregunta(
   }
 }
 
+/** La edición de pizzas primero; si no aplica, la de otros productos y cantidades. */
+function resolverEdicion(
+  pedida: {
+    edicion: ReturnType<typeof leerEdicionCarrito>;
+    items: ReturnType<typeof leerEdicionItems>;
+  },
+  datos: {
+    carrito: ItemCarritoPendiente[];
+    disponibles: ItemCarritoResuelto[];
+    productos: ProductoDto[];
+  },
+): ResultadoEdicion {
+  const { carrito, disponibles, productos } = datos;
+  const deLaPizza: ResultadoEdicion = pedida.edicion
+    ? aplicarEdicionCarrito(pedida.edicion, carrito, disponibles, productos)
+    : { ok: false, texto: '' };
+  if (deLaPizza.ok || deLaPizza.texto || !pedida.items) return deLaPizza;
+  return aplicarEdicionItems(pedida.items, carrito, disponibles);
+}
+
 /**
  * "Las dos pizzas son grandes", "quita la pizza 2": cambia el carrito y lo
  * dice. false si el mensaje no pide editarlo; quien llama retoma el paso.
@@ -95,17 +163,16 @@ export async function editarCarrito(
   texto: string,
 ): Promise<boolean> {
   const edicion = leerEdicionCarrito(texto);
-  if (!edicion) return false;
+  const items = leerEdicionItems(texto);
+  if (!edicion && !items) return false;
   const { carrito, disponibles, productos } =
     await deps.historial.carritoEditable(
       ctx.canal ?? 'whatsapp',
       ctx.identificadorExterno,
     );
-  const resultado = aplicarEdicionCarrito(
-    edicion,
-    carrito,
-    disponibles,
-    productos,
+  const resultado = resolverEdicion(
+    { edicion, items },
+    { carrito, disponibles, productos },
   );
   if (!resultado.ok) {
     if (resultado.texto) await deps.envios.texto(ctx, resultado.texto);
@@ -192,4 +259,18 @@ export async function botonSinPaso(
     return false;
   }
   return true;
+}
+
+export async function completarConClienteConocido(
+  deps: Pick<DepsAjustes, 'historial'>,
+  ctx: ContextoCheckout,
+  checkout: CheckoutWhatsapp,
+): Promise<void> {
+  const tel = telefonoDelContexto(ctx);
+  if (tieneNombreReal(checkout) || !tel) return;
+  const cliente = await deps.historial.cliente(tel);
+  // Un cliente guardado con un relleno del modelo no cuenta como conocido.
+  if (!cliente || !tieneNombreReal(cliente)) return;
+  checkout.nombre = cliente.nombre ?? undefined;
+  checkout.apellido = cliente.apellido ?? undefined;
 }

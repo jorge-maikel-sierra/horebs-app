@@ -71,6 +71,12 @@ export class CheckoutHistorialService {
     return pedidoId ? this.comprobantes.pasarATransferencia(pedidoId) : false;
   }
 
+  /** Pasa a efectivo el pedido en curso si era transferencia sin comprobante; false si no. */
+  async pasarPedidoAEfectivo(conversacionId: string): Promise<boolean> {
+    const pedidoId = await this.pedidoEnCurso(conversacionId);
+    return pedidoId ? this.comprobantes.pasarAEfectivo(pedidoId) : false;
+  }
+
   productos(): Promise<ProductoDto[]> {
     return this.catalog.getProductos();
   }

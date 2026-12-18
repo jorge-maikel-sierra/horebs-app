@@ -3,7 +3,8 @@ import type { ItemCarritoResuelto } from '../catalog/catalog.service';
 import { estadoAtencion, franjaVigente } from '../common/horario';
 import { esPreguntaDeAdicionales } from './adicionales';
 import {
-  cambiarATransferencia,
+  cambiarMetodoDePago,
+  completarConClienteConocido,
   editarCarrito,
   botonSinPaso,
   ofrecerLoMismo,
@@ -20,6 +21,7 @@ import {
   completarDireccion,
   contextoSinMensaje,
   esBotonCheckout,
+  esRetomar,
   esCancelar,
   esPregunta,
   faltaTelefono,
@@ -28,7 +30,6 @@ import {
   metodoPagoDe,
   siguientePaso,
   telefonoDelContexto,
-  tieneNombreReal,
   TEXTO_DIRECCION_INCOMPLETA,
   TEXTO_PEDIDO_CANCELADO,
   TEXTO_PEDIDO_VIEJO,
@@ -130,6 +131,11 @@ export class CheckoutWhatsappService {
     const checkout = await this.envios.obtener(ctx);
     if (!checkout) return this.sinCheckout(ctx, entrada);
 
+    if (esRetomar(entrada)) {
+      delete checkout.pausado;
+      await this.avanzar(ctx, checkout);
+      return true;
+    }
     if (checkout.pausado) return this.reanudar(ctx, checkout, entrada);
     if (esReclamo(entrada)) return false;
 
@@ -150,7 +156,7 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     entrada: EntradaCheckout,
   ): Promise<boolean> {
-    if (await cambiarATransferencia(this.ajustes(), ctx, entrada)) return true;
+    if (await cambiarMetodoDePago(this.ajustes(), ctx, entrada)) return true;
     // Un botón viejo (de un pedido ya creado o cancelado).
     if (entrada.tipo === 'boton' && esBotonCheckout(entrada.id)) {
       await this.envios.texto(ctx, TEXTO_PEDIDO_VIEJO);
@@ -346,19 +352,6 @@ export class CheckoutWhatsappService {
     return true;
   }
 
-  private async completarConClienteConocido(
-    ctx: ContextoCheckout,
-    checkout: CheckoutWhatsapp,
-  ): Promise<void> {
-    const tel = telefonoDelContexto(ctx);
-    if (tieneNombreReal(checkout) || !tel) return;
-    const cliente = await this.historial.cliente(tel);
-    // Un cliente guardado con un relleno del modelo no cuenta como conocido.
-    if (!cliente || !tieneNombreReal(cliente)) return;
-    checkout.nombre = cliente.nombre ?? undefined;
-    checkout.apellido = cliente.apellido ?? undefined;
-  }
-
   /**
    * Pedido calculado por calcular_pedido (escrito por texto): queda listo
    * para cobrar con los mismos botones de pago. Devuelve el resumen enviado.
@@ -411,7 +404,7 @@ export class CheckoutWhatsappService {
     ctx: ContextoCheckout,
     checkout: CheckoutWhatsapp,
   ): Promise<void> {
-    await this.completarConClienteConocido(ctx, checkout);
+    await completarConClienteConocido(this.ajustes(), ctx, checkout);
     checkout.paso = siguientePaso(checkout, telefonoDelContexto(ctx));
     switch (checkout.paso) {
       case 'modalidad':

@@ -224,6 +224,20 @@ describe('ubicación y dirección', () => {
     expect(direccionEscritaValida('Carrera 7H1 # 33 - 66')).toBe(true);
   });
 
+  it.each([
+    'Por el batallón',
+    'Me encuentro en éxito',
+    'Viva guajira',
+    'Cerca del hospital',
+  ])('acepta la referencia conocida "%s" (caso real del 15–17 dic)', (t) =>
+    expect(direccionEscritaValida(t)).toBe(true),
+  );
+
+  it('sigue rechazando frases sin dirección ni sitio', () => {
+    expect(direccionEscritaValida('No sólo quiero una')).toBe(false);
+    expect(direccionEscritaValida('por favor')).toBe(false);
+  });
+
   it('acepta hasta 300 caracteres, igual que el checkout web', () => {
     expect(direccionEscritaValida(`Calle 1 ${'a'.repeat(292)}`)).toBe(true);
     expect(direccionEscritaValida(`Calle 1 ${'a'.repeat(293)}`)).toBe(false);

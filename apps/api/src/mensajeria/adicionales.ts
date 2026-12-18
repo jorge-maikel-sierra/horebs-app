@@ -171,7 +171,7 @@ const RETOMA_DEL_PASO =
 // dirección, el nombre y el teléfono con "Ese no lo tenemos como adicional":
 // 7 chats, dos sin pedido. Lo que habla de otra cosa se deja pasar.
 const AJENO_AL_PASO =
-  /\b(humano|persona|asesor|agente|alguien|operador|cuanto|cuanta|cuantos|cuantas|donde|como|cuando|que|cual|cuales|quien|porque|cuenta|total|domicilio|precio|horario|ubicad\w*|direccion|demora\w*|tarda\w*|gracias|disculp\w*|calle|cl|carrera|cra|kr|cr|barrio|diagonal|transversal|avenida|av|pedido|cancelar)\b|#|\d{4,}/;
+  /\b(humano|persona|asesor|agente|alguien|operador|cuanto|cuanta|cuantos|cuantas|donde|como|cuando|que|cual|cuales|quien|porque|cuenta|total|domicilio|precio|horario|ubicad\w*|direccion|demora\w*|tarda\w*|gracias|disculp\w*|calle|cl|carrera|cra|kr|cr|barrio|diagonal|transversal|avenida|av|pedido|cancelar|par el|por (el|la|los|las)|cerca|frente|batallon|exito|viva)\b|#|\d{4,}/;
 
 /** Habla de otra cosa (una pregunta, la dirección, un teléfono, "humano"): no es un adicional mal escrito. */
 export function esAjenoAlPaso(texto: string): boolean {
