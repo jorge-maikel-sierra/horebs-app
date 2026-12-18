@@ -26,10 +26,14 @@ const item = (extra: Partial<ItemCarritoResuelto>): ItemCarritoResuelto => ({
 });
 
 describe('esAjenoAlPaso: textos que no son un adicional', () => {
-  it.each(['Humano', 'cuánto es?', 'Calle 4 # 5-53', 'gracias'])(
-    '%s se ignora',
-    (t) => expect(esAjenoAlPaso(t)).toBe(true),
-  );
+  it.each([
+    'Humano',
+    'cuánto es?',
+    'Calle 4 # 5-53',
+    'gracias',
+    'Par el',
+    'Por el batallón',
+  ])('%s se ignora', (t) => expect(esAjenoAlPaso(t)).toBe(true));
   it('un adicional real no es ajeno', () => {
     expect(esAjenoAlPaso('pepperoni')).toBe(false);
   });
