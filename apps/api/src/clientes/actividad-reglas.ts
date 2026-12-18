@@ -51,6 +51,7 @@ function datosDeMensaje(direccion: FilaMensajeActividad['direccion']): {
 export function mensajeAEvento(
   fila: FilaMensajeActividad,
   canal: string,
+  estado: string | null = null,
 ): EventoActividadDto {
   const adjunto = fila.media_tipo ? `[${fila.media_tipo}] ` : '';
   return {
@@ -61,7 +62,7 @@ export function mensajeAEvento(
     ...datosDeMensaje(fila.direccion),
     canal,
     detalle: `${adjunto}${fila.texto ?? ''}`.slice(0, LARGO_VISTA_PREVIA),
-    estado: null,
+    estado,
     referencia_id: null,
   };
 }

@@ -177,4 +177,59 @@ describe('ActividadClienteService', () => {
     expect(r.eventos).toHaveLength(2);
     expect(r.siguiente).toBe(r.eventos[1].ocurrio_en);
   });
+
+  it('une el estado de entrega con el mensaje que lo originó y no lo repite aparte', async () => {
+    const servicio = new ActividadClienteService(
+      crearSupabase(
+        new Map(
+          Object.entries({
+            clientes: [{ telefono: '3148234968' }],
+            conversaciones_bot: [
+              {
+                id: 'c1',
+                canal: 'whatsapp',
+                estado: 'bot',
+                ultima_interaccion: 'x',
+              },
+            ],
+            mensajes_conversacion: [
+              {
+                id: 'm1',
+                conversacion_id: 'c1',
+                direccion: 'saliente_bot',
+                texto: 'Hola',
+                created_at: '2026-12-10T22:00:02Z',
+                media_tipo: null,
+                autor_usuario_id: null,
+              },
+            ],
+            comunicaciones_log: [
+              {
+                id: 'l1',
+                id_externo: 'w1',
+                estado: 'leido',
+                created_at: '2026-12-10T22:00:03Z',
+                enviado_en: '2026-12-10T22:00:03Z',
+                fallo_detalle: null,
+                categoria: 'service',
+              },
+              {
+                id: 'l2',
+                id_externo: 'w2',
+                estado: 'fallido',
+                created_at: '2026-12-10T20:00:00Z',
+                enviado_en: '2026-12-10T20:00:00Z',
+                fallo_detalle: 'Número inválido',
+                categoria: null,
+              },
+            ],
+          }),
+        ),
+        [],
+      ),
+    );
+    const r = await servicio.consultar('cli', {});
+    expect(r.eventos.find((e) => e.id === 'msg:m1')?.estado).toBe('leido');
+    expect(r.eventos.map((e) => e.id)).toEqual(['msg:m1', 'entrega:l2']);
+  });
 });

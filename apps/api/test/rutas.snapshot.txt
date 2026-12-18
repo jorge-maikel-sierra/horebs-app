@@ -53,6 +53,7 @@ GET /admin/respuestas-rapidas
 GET /admin/salon/pedidos
 GET /admin/seguimiento/configuracion
 GET /admin/seguimiento/conversaciones
+GET /admin/seguimiento/conversaciones/:id/entregas
 GET /admin/seguimiento/conversaciones/:id/mensajes
 GET /admin/seguimiento/mensajes
 GET /admin/seguimiento/mensajes/:id/medio
