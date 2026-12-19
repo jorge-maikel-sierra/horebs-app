@@ -8,6 +8,8 @@ import { leerErrorApi } from '@/lib/error-api';
 import { formatHora, formatPrecio } from '@/lib/formato';
 import { enlaceMapa, enlaceWhatsApp, estadoReparto, terminado, type Reparto } from '@/lib/repartos';
 
+type Paso = NonNullable<Reparto['siguiente']>;
+
 function Cobro({ r }: { r: Reparto }) {
   if (r.cobro === 'efectivo') {
     return (
@@ -55,23 +57,28 @@ function Contenido({ r }: { r: Reparto }) {
 
 /** Un domicilio: a dónde va, a quién, qué lleva y cuánto se cobra. */
 export default function TarjetaReparto({ reparto: r, onCambio }: { reparto: Reparto; onCambio: () => Promise<void> }) {
-  const [confirmando, setConfirmando] = useState(false);
+  // El paso que se le preguntó al abrir el aviso: si el pedido cambia mientras
+  // está abierto (la cocina lo despacha, el refresco de 20 s), el aviso se cierra
+  // en vez de cambiar de pregunta y mandar otro paso.
+  const [paso, setPaso] = useState<Paso | null>(null);
+  const confirmando = paso !== null && paso === r.siguiente ? paso : null;
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const estado = estadoReparto(r.estado);
   const hora = r.programado_para ? `Entregar a las ${formatHora(r.programado_para)}` : formatHora(r.created_at);
 
   async function avanzar() {
+    if (!confirmando) return;
     setOcupado(true);
     setError(null);
     const res = await adminFetch(`/admin/repartos/${r.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ estado: r.siguiente }),
+      body: JSON.stringify({ estado: confirmando }),
     }).catch(() => null);
     if (!res?.ok) {
       setError(res ? await leerErrorApi(res, 'No se pudo actualizar.') : 'Sin conexión. Inténtalo de nuevo.');
     }
-    setConfirmando(false);
+    setPaso(null);
     await onCambio();
     setOcupado(false);
   }
@@ -87,9 +94,9 @@ export default function TarjetaReparto({ reparto: r, onCambio }: { reparto: Repa
       <h2 className="mt-2 text-titulo-hoja [overflow-wrap:anywhere]">{r.direccion || 'Sin dirección'}</h2>
       <p className="mt-1 text-apoyo text-tinta-2">{r.cliente}</p>
 
-      {!terminado(r) && (
+      {r.estado !== 'cancelado' && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {r.direccion && (
+          {!terminado(r) && r.direccion && (
             <a href={enlaceMapa(r.direccion)} target="_blank" rel="noreferrer" className={`${BOTON_SECUNDARIO} flex-1`}>
               Mapa
             </a>
@@ -120,7 +127,7 @@ export default function TarjetaReparto({ reparto: r, onCambio }: { reparto: Repa
           <button
             type="button"
             disabled={ocupado}
-            onClick={() => setConfirmando(true)}
+            onClick={() => setPaso(r.siguiente)}
             className={`${BOTON_AVANZAR} min-h-14 w-full`}
           >
             {r.siguiente === 'entregado' ? 'Ya lo entregué' : 'Ya lo llevo'}
@@ -129,19 +136,19 @@ export default function TarjetaReparto({ reparto: r, onCambio }: { reparto: Repa
       )}
       {confirmando && (
         <ModalConfirmar
-          titulo={r.siguiente === 'entregado' ? '¿Lo entregaste?' : '¿Ya tienes el pedido?'}
+          titulo={confirmando === 'entregado' ? '¿Lo entregaste?' : '¿Ya tienes el pedido?'}
           descripcion={
-            r.siguiente === 'entregado'
+            confirmando === 'entregado'
               ? r.cobro === 'efectivo'
                 ? `Confirma que recibiste ${formatPrecio(r.total)} en efectivo. No se puede deshacer desde aquí.`
                 : 'No se puede deshacer desde aquí.'
               : 'Úsalo cuando salgas con la comida: al cliente se le avisa que va en camino.'
           }
-          textoConfirmar={r.siguiente === 'entregado' ? 'Sí, entregado' : 'Sí, voy en camino'}
+          textoConfirmar={confirmando === 'entregado' ? 'Sí, entregado' : 'Sí, voy en camino'}
           textoCancelar="Volver"
           cargando={ocupado}
           onConfirmar={() => void avanzar()}
-          onCancelar={() => setConfirmando(false)}
+          onCancelar={() => setPaso(null)}
         />
       )}
     </article>
