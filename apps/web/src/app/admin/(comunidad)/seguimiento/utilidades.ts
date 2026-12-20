@@ -97,7 +97,6 @@ export function filtrarConversaciones(
   const texto = busqueda.trim().toLowerCase();
   return lista.filter((c) => {
     if (vista === 'por_atender' && c.estado !== 'derivado') return false;
-    if (vista === 'bot' && c.estado !== 'bot') return false;
     if (canales.size > 0 && !canales.has(c.canal)) return false;
     if (!texto) return true;
     const pajar = `${c.identificador_externo} ${c.telefono ?? ''} ${nombreCliente(c)}`;

@@ -8,7 +8,8 @@ import HiloConversacion from './HiloConversacion';
 import { useAhora, useConversaciones } from './hooks';
 import { IconAjustes, IconBandeja } from './iconos';
 import ListaConversaciones from './ListaConversaciones';
-import { resumir, tiempoRelativo } from './utilidades';
+import EstadoVivo, { PortalEn } from './EstadoVivo';
+import { resumir } from './utilidades';
 
 export default function SeguimientoPage() {
   const { session } = useRol();
@@ -29,47 +30,27 @@ export default function SeguimientoPage() {
     <div
       className="flex min-h-0 w-full min-w-0 flex-1 flex-col"
     >
-      <header
-        className={`flex-wrap items-center gap-x-4 gap-y-2 pb-3 ${
-          hayHiloAbierto ? 'hidden md:flex' : 'flex'
-        }`}
-      >
-        <h1 className="sr-only">Seguimiento del bot</h1>
-        <div className="flex w-full items-center justify-between gap-3 md:w-auto md:ml-auto">
-          <p
-            className="flex items-center gap-2 text-nota text-tinta-2"
-            aria-live="off"
-            title={
-              'Si un cliente deja el pedido a medias, el bot le manda un ' +
-              'recordatorio y, si sigue sin responder, una oferta.'
-            }
-          >
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
-                error
-                  ? 'bg-peligro'
-                  : 'bg-exito'
-              }`}
-            />
-            {error
-              ? 'Sin conexión'
-              : actualizadoEn
-                ? `En vivo · ${tiempoRelativo(new Date(actualizadoEn).toISOString(), ahora)}`
-                : 'Conectando…'}
-          </p>
-          <button
-            type="button"
-            onClick={() => setTiemposAbiertos(true)}
-            aria-label="Configurar tiempos"
-            title="Configurar tiempos"
-            className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-control bg-relleno px-3 text-apoyo font-semibold"
-          >
-            <IconAjustes className="h-4 w-4" />
-            <span className="hidden xl:inline">Configurar tiempos</span>
-          </button>
-        </div>
-      </header>
+      <PortalEn id="barra-movil-estado" clase="lg:hidden">
+        <EstadoVivo error={error} actualizadoEn={actualizadoEn} ahora={ahora} />
+      </PortalEn>
+      <PortalEn id="comunidad-acciones">
+        <EstadoVivo
+          error={error}
+          actualizadoEn={actualizadoEn}
+          ahora={ahora}
+          className="hidden lg:flex"
+        />
+        <button
+          type="button"
+          onClick={() => setTiemposAbiertos(true)}
+          aria-label="Configurar tiempos"
+          title="Configurar tiempos"
+          className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-control bg-relleno px-3 text-apoyo font-semibold"
+        >
+          <IconAjustes className="h-4 w-4" />
+          <span className="hidden xl:inline">Configurar tiempos</span>
+        </button>
+      </PortalEn>
 
       <section
         aria-label="Conversaciones"

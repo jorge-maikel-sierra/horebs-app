@@ -152,7 +152,6 @@ export default function ListaConversaciones({
   const vistas: { id: FiltroVista; etiqueta: string; cantidad: number }[] = [
     { id: 'por_atender', etiqueta: 'Por atender', cantidad: resumen.porAtender },
     { id: 'todas', etiqueta: 'Todas', cantidad: resumen.total },
-    { id: 'bot', etiqueta: 'Con el bot', cantidad: resumen.conBot },
   ];
 
   function alternarCanal(canal: Canal) {
