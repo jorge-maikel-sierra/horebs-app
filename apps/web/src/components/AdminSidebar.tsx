@@ -84,7 +84,10 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
           )}
           <TituloBarraMovil key={pathname} titulo={itemActivo(pathname)?.label ?? 'Panel'} />
         </div>
-        {conSonido && <BotonSonido className={`${REDONDO} -mr-2`} />}
+        <div className="flex shrink-0 items-center gap-2">
+          <div id="barra-movil-estado" className="flex items-center empty:hidden" />
+          {conSonido && <BotonSonido className={`${REDONDO} -mr-2`} />}
+        </div>
       </div>
 
       {!sinBarra && (

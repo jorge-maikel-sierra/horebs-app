@@ -41,7 +41,7 @@ export type TipoMedia = 'imagen' | 'audio' | 'video' | 'documento' | 'sticker';
 export type RespuestaRapida = { id: string; atajo: string; texto: string };
 
 
-export type FiltroVista = 'por_atender' | 'todas' | 'bot';
+export type FiltroVista = 'por_atender' | 'todas';
 
 export const ETIQUETA_CANAL: Record<Canal, string> = {
   whatsapp: 'WhatsApp',
