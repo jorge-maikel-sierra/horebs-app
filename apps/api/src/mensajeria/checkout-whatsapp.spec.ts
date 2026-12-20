@@ -8,6 +8,7 @@ import {
   esPregunta,
   esSaludoOIntencionDePedir,
   horaDe,
+  horaEscrita,
   metodoPagoDe,
   modalidadDe,
   separarNombre,
@@ -171,6 +172,17 @@ describe('siguientePaso', () => {
   });
 });
 
+describe('horaEscrita con separadores raros', () => {
+  it.each([
+    ['Para las 6;30pm', '18:30'],
+    ['6,30 pm', '18:30'],
+    ['6h30', '18:30'],
+    ['7:30 p.m.', '19:30'],
+  ])('"%s" → %s', (escrito, hora) => {
+    expect(horaEscrita(escrito)).toBe(hora);
+  });
+});
+
 describe('horaDe', () => {
   it('toma la fila de la lista de franjas', () => {
     expect(horaDe({ tipo: 'boton', id: 'ck:hora:18:30' })).toBe('18:30');
@@ -190,6 +202,8 @@ describe('horaDe', () => {
     'Ahora mismo',
     'Para ya por favor',
     'Lo más rápido',
+    'Enseguida',
+    'en seguida por favor',
   ])('entiende "%s" como lo antes posible', (escrito) =>
     expect(horaDe(texto(escrito))).toBe('ya'),
   );
@@ -258,6 +272,10 @@ describe('cancelar y saludo', () => {
   it('reconoce cancelar', () => {
     expect(esCancelar('Cancelar')).toBe(true);
     expect(esCancelar('no quiero cancelar nada')).toBe(false);
+    // 19 dic 2026: quitar un adicional no cancela el pedido.
+    expect(esCancelar('Cancelar la adición')).toBe(false);
+    expect(esCancelar('cancelar el borde de queso')).toBe(false);
+    expect(esCancelar('Cancelar pedido')).toBe(true);
   });
 
   it('saludo corto sí, pregunta concreta no', () => {
