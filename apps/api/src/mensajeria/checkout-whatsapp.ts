@@ -9,6 +9,7 @@ import type {
 import { pesos, type LineaPedido } from './resumen-pedido';
 import { esDireccionReal, esNombreReal } from './datos-pedido-bot';
 import { intencionWhatsapp, normalizarConsulta } from './intenciones-whatsapp';
+import { quitaUnAdicional } from './quitar-adicionales';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
@@ -173,9 +174,9 @@ export function quierePagarEnEfectivo(texto: string): boolean {
   return QUIERE_EFECTIVO.test(t) && !NO_ES_CAMBIO_A_EFECTIVO.test(t);
 }
 
-export function esCancelar(texto: string): boolean {
-  return /^cancel(ar|a|o)?\b/.test(normalizar(texto));
-}
+// "Cancelar la adición" (19 dic 2026) quita un adicional, no el pedido.
+export const esCancelar = (texto: string): boolean =>
+  /^cancel(ar|a|o)?\b/.test(normalizar(texto)) && !quitaUnAdicional(texto);
 
 /** Modalidad por botón o escrita ("a domicilio", "paso a recoger", "en el local"). */
 export function modalidadDe(entrada: EntradaCheckout): ModalidadPedido | null {
@@ -220,7 +221,7 @@ export function metodoPagoDe(entrada: EntradaCheckout): MetodoPagoBot | null {
 // "Si ya está lista me la puede enviar para pagar al entregar" (13 dic 2026,
 // Messenger) pasó a una persona en vez de tomar "lo antes posible".
 const FRASE_LO_ANTES_POSIBLE =
-  /\b(lo antes posible|lo mas pronto|lo mas rapido|cuanto antes|ya mismo|de una|ahorita|de inmediato|si ya (esta|este) lista|cuando (este|esta|salga|puedan|pueda)|apenas (este|esta|salga))\b/;
+  /\b(lo antes posible|lo mas pronto|lo mas rapido|cuanto antes|ya mismo|de una|ahorita|de inmediato|enseguida|en seguida|al instante|si ya (esta|este) lista|cuando (este|esta|salga|puedan|pueda)|apenas (este|esta|salga))\b/;
 // "Ya" y "Para ya" a secas cayeron al modelo, que pasó el pedido a una
 // persona en vez de seguir al pago (21 nov 2026, dos pedidos).
 const RESPUESTA_CORTA_YA =
@@ -245,7 +246,7 @@ const MEDIODIA = 12;
 const ULTIMA_HORA = 23;
 const DIGITOS_HORA = 2;
 const HORA_ESCRITA =
-  /^(?:(?:para|pa|pal|a) )?(?:las? )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)?(?: en punto)?[\s.!]*$/;
+  /^(?:(?:para|pa|pal|a) )?(?:las? )?(\d{1,2})(?:[:.;,h](\d{2}))? ?(am|pm)?(?: en punto)?[\s.!]*$/;
 
 /**
  * La hora que el cliente escribió en vez de tocar la lista ("6pm", "para la 6",

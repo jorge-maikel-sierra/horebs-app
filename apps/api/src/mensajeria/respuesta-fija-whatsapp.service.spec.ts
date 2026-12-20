@@ -1,3 +1,4 @@
+import { esPreguntaPorElPedido } from './estado-pedido-cliente';
 import type { CatalogService } from '../catalog/catalog.service';
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
@@ -37,6 +38,9 @@ describe('fijasWhatsappDe', () => {
     ['el pedido nada q llega', 'urgencia'],
     ['Estoy afuera', 'urgencia'],
     ['Está cerrado', 'urgencia'],
+    ['Hice el pedido hace aproximadamente una hora', 'urgencia'],
+    ['Si lo pedí y lo pagué hace una hora', 'urgencia'],
+    ['Aun no llega el pedido', 'urgencia'],
     ['De cuantas porciones vienen', 'tamanos'],
     ['Y cuántos pedazos trae', 'tamanos'],
     ['Hasta q horas laboran', 'horario'],
@@ -133,6 +137,13 @@ function crearServicio(ultimosBot: string[]) {
   const equipo = {
     derivar: jest.fn().mockResolvedValue(undefined),
     contarEstado: jest.fn().mockResolvedValue(true),
+    atenderPedidoEnCurso: jest
+      .fn()
+      .mockImplementation((ctx: unknown, texto: string): Promise<boolean> =>
+        esPreguntaPorElPedido(texto)
+          ? (equipo.contarEstado(ctx) as Promise<boolean>)
+          : Promise.resolve(false),
+      ),
     contarTotal: jest.fn().mockResolvedValue(false),
     saludarConPedidoEnCurso: jest.fn().mockResolvedValue(false),
   };

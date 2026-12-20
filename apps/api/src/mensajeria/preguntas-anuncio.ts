@@ -31,6 +31,14 @@ const NOVENA = /\bnovenas?\b/;
 const NEGOCIO =
   /\b(sobre|del) (el )?anuncio\b|\bmas (informacion|info) (del|sobre el) (negocio|restaurante|local)\b/;
 
+// "¿Hay alguien con quien pueda chatear?" es el botón del anuncio (19 dic 2026): el bot saluda y ayuda a pedir.
+const BOTON_CHATEAR =
+  /^(hola )?(hay )?alguien con (quien|el que) (pueda |puedo )?(chatear|hablar|escribir)[\s?.!]*$/;
+
+export function esBotonDelAnuncioChatear(texto: string): boolean {
+  return BOTON_CHATEAR.test(normalizarConsulta(texto));
+}
+
 export function preguntaDeAnuncio(texto: string): PreguntaAnuncio | null {
   const t = normalizarConsulta(texto);
   if (t.length > MAX_LARGO) return null;

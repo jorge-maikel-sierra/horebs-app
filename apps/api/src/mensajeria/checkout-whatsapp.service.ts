@@ -6,6 +6,7 @@ import {
   cambiarMetodoDePago,
   completarConClienteConocido,
   editarCarrito,
+  quitarAdicionalesEscrito,
   botonSinPaso,
   ofrecerLoMismo,
   repetirPregunta,
@@ -202,6 +203,10 @@ export class CheckoutWhatsappService {
     if (esCancelar(texto)) {
       await this.envios.limpiar(ctx);
       await this.envios.texto(ctx, TEXTO_PEDIDO_CANCELADO);
+      return true;
+    }
+    if (await quitarAdicionalesEscrito(this.ajustes(), ctx, texto)) {
+      await this.retomarTrasEdicion(ctx, checkout);
       return true;
     }
     if (await editarCarrito(this.ajustes(), ctx, texto)) {

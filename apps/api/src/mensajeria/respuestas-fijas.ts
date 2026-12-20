@@ -1,4 +1,5 @@
 import { medidasPedidas } from './tamanos-pizza';
+import { esBotonDelAnuncioChatear } from './preguntas-anuncio';
 import {
   AVISO_ZONA_LEJANA,
   COBERTURA_DOMICILIO,
@@ -437,6 +438,7 @@ const PALABRAS_PIDE_INFORMACION = new Set(
 
 /** "Hola, quiero más información": pide información sin decir de qué. */
 function pideInformacion(t: string): boolean {
+  if (esBotonDelAnuncioChatear(t)) return true;
   const palabras = t
     .replace(/[!?.,]/g, ' ')
     .split(' ')

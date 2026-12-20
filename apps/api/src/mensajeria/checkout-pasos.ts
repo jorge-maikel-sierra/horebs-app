@@ -14,10 +14,10 @@ import {
   modalidadDe,
   TEXTO_NOMBRE_NO_ENTENDIDO,
   TEXTO_PEDIR_NOMBRE,
-  validarTelefonoCO,
   type EntradaCheckout,
 } from './checkout-whatsapp';
 import type { CheckoutWhatsapp } from './conversaciones.tipos';
+import { leerDatosJuntos, telefonoEnTexto } from './datos-juntos';
 import { intencionWhatsapp } from './intenciones-whatsapp';
 import { TEXTO_PAGO_ANOTADO } from './textos-whatsapp';
 
@@ -83,7 +83,7 @@ export function pasoTelefono(
   entrada: EntradaCheckout,
 ): ResultadoPaso {
   if (entrada.tipo !== 'texto') return IGNORAR;
-  const telefono = validarTelefonoCO(entrada.texto);
+  const telefono = telefonoEnTexto(entrada.texto);
   if (!telefono) {
     return esPregunta(entrada.texto)
       ? IGNORAR
@@ -109,11 +109,40 @@ function completaLaDireccion(
   return true;
 }
 
+/** Nombre, teléfono y pago en un solo mensaje: se toma cada dato en su lugar. */
+function pasoNombreJunto(
+  checkout: CheckoutWhatsapp,
+  texto: string,
+): ResultadoPaso | null {
+  const datos = leerDatosJuntos(texto);
+  if (!datos.nombre || !aplicarNombreYApellido(checkout, datos.nombre)) {
+    return null;
+  }
+  if (datos.telefono) checkout.telefono = datos.telefono;
+  if (datos.extra) {
+    checkout.nota = [checkout.nota, datos.extra].filter(Boolean).join(' · ');
+  }
+  if (!checkout.apellido) {
+    return {
+      tipo: 'responder',
+      texto: `Gracias, ${checkout.nombre}. ¿Y tu apellido?`,
+      guardar: true,
+    };
+  }
+  return datos.telefono
+    ? { tipo: 'avanzar', telefonoNuevo: datos.telefono }
+    : AVANZAR;
+}
+
 export function pasoNombre(
   checkout: CheckoutWhatsapp,
   entrada: EntradaCheckout,
 ): ResultadoPaso {
   if (entrada.tipo !== 'texto') return IGNORAR;
+  if (entrada.texto.includes('\n')) {
+    const junto = pasoNombreJunto(checkout, entrada.texto);
+    if (junto) return junto;
+  }
   const texto = sinMetodoDePago(entrada.texto);
   // "Hola" o "¿cuánto se demora?" no son un nombre: los contesta el bot.
   if (esPregunta(texto)) return IGNORAR;

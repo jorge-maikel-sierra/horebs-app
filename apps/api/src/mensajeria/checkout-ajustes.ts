@@ -33,6 +33,7 @@ import {
   type ResultadoEdicion,
 } from './edicion-carrito';
 import { aplicarEdicionItems, leerEdicionItems } from './edicion-items';
+import { quitaUnAdicional, quitarAdicionales } from './quitar-adicionales';
 import {
   BOTONES_ADICIONALES,
   TEXTO_RETOMA_ADICIONALES,
@@ -187,6 +188,24 @@ export async function editarCarrito(
     ctx,
     `${resultado.aviso}\n${listaItems(nuevos.disponibles)}`,
   );
+  return true;
+}
+
+/** "Quita el borde" / "cancelar la adición": solo los adicionales, no el pedido. */
+export async function quitarAdicionalesEscrito(
+  deps: Pick<DepsAjustes, 'envios' | 'historial'>,
+  ctx: ContextoCheckout,
+  texto: string,
+): Promise<boolean> {
+  if (!quitaUnAdicional(texto)) return false;
+  const { carrito, disponibles } = await deps.historial.carritoEditable(
+    ctx.canal ?? 'whatsapp',
+    ctx.identificadorExterno,
+  );
+  const resultado = quitarAdicionales(texto, carrito, disponibles);
+  if (!resultado.ok) return false;
+  await deps.envios.guardarCarrito(ctx, resultado.carrito);
+  await deps.envios.texto(ctx, resultado.aviso);
   return true;
 }
 
