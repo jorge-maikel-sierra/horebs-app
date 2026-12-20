@@ -125,6 +125,8 @@ describe('detectarIntencion con mensajes reales de clientes', () => {
     ['Mi vida necesito hablar con una persona', 'humano'],
     ['Hablar con una persona 👤', 'humano'],
     ['humano', 'humano'],
+    // Botón del anuncio: el bot saluda y ayuda, no deriva (19 dic 2026).
+    ['¿Hay alguien con quien pueda chatear?', 'saludo'],
     ['buenas', 'saludo'],
     ['Hola', 'saludo'],
     ['Hola quiero información', 'saludo'],
@@ -310,8 +312,14 @@ describe('respuestas fijas de dic 2026', () => {
     expect(detectarIntencion('¿ustedes trabajan el 24?')).not.toBe('empleo');
   });
 
-  it('"¿hay alguien con quien pueda chatear?" pasa al equipo', () => {
+  it('"¿hay alguien con quien pueda chatear?" es el botón del anuncio: saluda', () => {
     expect(detectarIntencion('¿Hay alguien con quien pueda chatear?')).toBe(
+      'saludo',
+    );
+  });
+
+  it('pedir hablar con alguien de verdad sí pasa al equipo', () => {
+    expect(detectarIntencion('Quiero hablar con alguien del equipo')).toBe(
       'humano',
     );
   });

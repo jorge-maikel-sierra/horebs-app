@@ -33,7 +33,7 @@ export function normalizarConsulta(texto: string): string {
 // demora (16 dic 2026: "casi dos horas es fatal" recibió una disculpa del
 // modelo) o quien no puede leer: va a una persona de inmediato.
 const URGENCIA =
-  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|\bpedido lo (realice|hice|pedi) a las\b|\bno se leer\b|^(que|q) mal[.!]*$|\b(se )?demor\w+ (demasiado|mucho)\b|\bcasi (dos|2) horas\b|\b(pesimo|mal|horrible) servicio\b|\bes fatal\b|\bllevo (mas de )?(una|1|2|dos|\d+) horas?\b|^(esta|estan) cerrados?[.!]*$/;
+  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|\bpedido lo (realice|hice|pedi) a las\b|\bno se leer\b|^(que|q) mal[.!]*$|\b(se )?demor\w+ (demasiado|mucho)\b|\bcasi (dos|2) horas\b|\b(pesimo|mal|horrible) servicio\b|\bes fatal\b|\b(hice|realice|pedi|pague|pago)\b.*\bhace (aproximadamente |como |mas de |casi )?(una|1|2|dos|\d+) horas?\b|\baun no (ha )?(llega|llegado|viene|vienen|salio)\b|\bnada que (viene|vienen)\b|\bsigo esperando\b|\bllevo (mas de )?(una|1|2|dos|\d+) horas?\b|^(esta|estan) cerrados?[.!]*$/;
 
 const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
   // Una empresa pidió factura con NIT 8 veces en el chat (16 dic 2026) y nadie

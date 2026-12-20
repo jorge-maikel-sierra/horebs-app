@@ -16,7 +16,7 @@ import {
   type IntencionWhatsapp,
 } from './intenciones-whatsapp';
 import { PedidoAbiertoService } from './pedido-abierto.service';
-import { esPreguntaPorElPedido } from './estado-pedido-cliente';
+import { responderComboPorPrecio } from './combo-por-precio';
 import { leerPedidoCorto, resolverPedidoCorto } from './pedido-corto';
 import {
   TEXTO_RESERVA,
@@ -72,9 +72,8 @@ function pasaAlEquipo(f: FijaWhatsapp): f is 'urgencia' | 'humano' {
   return f === 'urgencia' || f === 'humano';
 }
 
-// El cliente ya está en WhatsApp: "regálame un tel" es para llamar (6 dic
-// 2026 se pasó a una persona solo para dar el número).
-// Y la promo de WhatsApp es el combo.
+// "Regálame un tel" es para llamar (6 dic 2026 pasó a una persona solo por
+// el número). Y la promo de WhatsApp es el combo.
 const EN_WHATSAPP = new Map<IntencionFija, FijaWhatsapp>([
   ['whatsapp', 'telefono'],
   ['descuento', 'combo'],
@@ -168,8 +167,8 @@ export class RespuestaFijaWhatsappService {
   ): Promise<boolean> {
     return (
       (await this.preguntaDeAnuncio(ctx, texto)) ||
-      (esPreguntaPorElPedido(texto) &&
-        (await this.abierto.contarEstado(ctx))) ||
+      (await responderComboPorPrecio(this.envios, this.catalog, ctx, texto)) ||
+      (await this.abierto.atenderPedidoEnCurso(ctx, texto)) ||
       this.pedidoCorto(ctx, texto)
     );
   }
