@@ -38,8 +38,9 @@ export function usePantallaFija<T extends HTMLElement>(): {
     }
 
     function medir() {
-      // iOS desplaza la página al abrir el teclado aunque no tenga scroll.
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      // iOS y Android desplazan la página al abrir el teclado aunque no
+      // tenga scroll: se vuelve al origen en los dos ejes.
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
       const el = ref.current;
       if (!el) return;
       const arriba = el.getBoundingClientRect().top + window.scrollY;
@@ -49,7 +50,18 @@ export function usePantallaFija<T extends HTMLElement>(): {
     // Safari ignora user-scalable=no: el pellizco se frena con sus eventos.
     const sinZoom = (e: Event) => e.preventDefault();
 
+    // Android Chrome no siempre relee el <meta viewport> al navegar dentro de la
+    // app: se fija aquí para que enfocar el campo no amplíe la pantalla.
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const metaPrevio = meta?.content ?? null;
+    meta?.setAttribute(
+      'content',
+      'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content',
+    );
+
     medir();
+    window.addEventListener('scroll', medir, { passive: true });
+    window.visualViewport?.addEventListener('scroll', medir);
     const observador = new ResizeObserver(medir);
     // Lo de arriba (un aviso que se cierra) cambia el alto del cuerpo.
     observador.observe(document.body);
@@ -61,6 +73,9 @@ export function usePantallaFija<T extends HTMLElement>(): {
         el.style.cssText = previos[i] ?? '';
       });
       observador.disconnect();
+      if (meta && metaPrevio !== null) meta.setAttribute('content', metaPrevio);
+      window.removeEventListener('scroll', medir);
+      window.visualViewport?.removeEventListener('scroll', medir);
       window.visualViewport?.removeEventListener('resize', medir);
       window.removeEventListener('resize', medir);
       document.removeEventListener('gesturestart', sinZoom);
