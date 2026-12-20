@@ -121,4 +121,27 @@ describe('ventas del POS por cobrar', () => {
     expect(resumen.total_tarjeta).toBe(30000);
     expect(resumen.cantidad_ventas).toBe(3);
   });
+
+  it('un domicilio de zona lejana se descuenta completo; uno en cero o menor paga el piso', () => {
+    const base = {
+      canal: 'pos',
+      modalidad: 'domicilio',
+      metodo_pago: 'efectivo',
+      total: 30000,
+    };
+    const resumen = sumarVentas(
+      [
+        { ...base, costo_domicilio: '7000.00' },
+        { ...base, costo_domicilio: '10000.00' },
+        { ...base, costo_domicilio: '5000.00' },
+        { ...base, costo_domicilio: '0.00' },
+        { ...base },
+      ],
+      5000,
+    );
+    expect(resumen.pago_domiciliarios).toBe(7000 + 10000 + 5000 + 5000 + 5000);
+    expect(
+      sumarVentas([{ ...base, costo_domicilio: 7000 }], 0).pago_domiciliarios,
+    ).toBe(0);
+  });
 });

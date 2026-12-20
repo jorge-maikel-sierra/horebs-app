@@ -18,6 +18,8 @@ export interface PedidoDelTurno {
   modalidad?: string | null;
   metodo_pago: string | null;
   total: number | string;
+  /** Costo de domicilio cobrado al cliente (numeric: llega como texto). */
+  costo_domicilio?: number | string | null;
   /** `pendiente` en el POS = salió a cocina sin cobrar. */
   pago_estado?: string | null;
 }
@@ -48,6 +50,19 @@ function esPorCobrarDelPos(pedido: PedidoDelTurno): boolean {
   return pedido.canal === 'pos' && pedido.pago_estado === 'pendiente';
 }
 
+/**
+ * El domiciliario se queda con el domicilio que cobró: el pago configurado
+ * es el piso y una zona lejana (más de $5.000) se le deja completa.
+ */
+export function pagoDelDomicilio(
+  pedido: PedidoDelTurno,
+  pagoMinimo: number,
+): number {
+  if (pagoMinimo === 0) return 0; // 0 apaga el descuento
+  const costo = Number(pedido.costo_domicilio ?? 0);
+  return Number.isFinite(costo) && costo > pagoMinimo ? costo : pagoMinimo;
+}
+
 /** Suma los pedidos del turno por método de pago. */
 export function sumarVentas(
   pedidos: PedidoDelTurno[],
@@ -75,7 +90,7 @@ export function sumarVentas(
     else if (pedido.metodo_pago === 'tarjeta') resumen.total_tarjeta += total;
     if (pedido.metodo_pago === 'efectivo' && pedido.modalidad === 'domicilio') {
       resumen.domicilios_efectivo += 1;
-      resumen.pago_domiciliarios += pagoPorDomicilio;
+      resumen.pago_domiciliarios += pagoDelDomicilio(pedido, pagoPorDomicilio);
     }
     if (pedido.canal !== 'pos') {
       resumen.total_otros_canales += total;
