@@ -35,6 +35,9 @@ export function usePantallaFija<T extends HTMLElement>(): {
     for (const el of fijados) {
       el.style.overflow = 'hidden';
       el.style.overscrollBehavior = 'none';
+      // Nada puede ensanchar la página más que la pantalla (el chat se veía cortado).
+      el.style.maxWidth = '100%';
+      el.style.overflowX = 'hidden';
     }
 
     function medir() {
