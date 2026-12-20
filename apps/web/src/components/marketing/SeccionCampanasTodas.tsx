@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { pesos, veces } from '@/components/google-ads/google-ads.tipos';
+import Segmentado from '@/components/formulario/Segmentado';
 import Panel from '@/components/informes/Panel';
 import { formatPrecio } from '@/lib/formato';
 import type { CampanaUnificada } from '@/lib/marketing-resumen';
@@ -35,30 +36,21 @@ export default function SeccionCampanasTodas({ campanas }: { campanas: CampanaUn
   return (
     <div className="mt-5">
       <Panel titulo="Todas las campañas" subtitulo="Meta, Google y propias en una sola lista">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div role="group" aria-label="Filtrar por canal" className="flex flex-wrap gap-2">
-            {CANALES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={canal === c}
-                onClick={() => setCanal(c)}
-                className={`presionable h-11 rounded-full px-4 text-apoyo font-semibold ${
-                  canal === c
-                    ? 'bg-tinta text-superficie'
-                    : 'border border-linea-control text-tinta'
-                }`}
-              >
-                {c === 'Propia' ? 'Propias' : c}
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 text-apoyo text-tinta-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <Segmentado
+            etiqueta="Filtrar por canal"
+            valor={canal}
+            unaFilaEnMovil
+            compacto
+            opciones={CANALES.map((c) => ({ valor: c, texto: c === 'Propia' ? 'Propias' : c }))}
+            onCambiar={setCanal}
+          />
+          <label className="flex items-center gap-2 text-apoyo text-tinta-2 max-sm:w-full">
             Ordenar
             <select
               value={orden}
               onChange={(e) => setOrden(e.target.value as Orden)}
-              className="h-11 rounded-control px-3 text-apoyo font-semibold text-tinta bg-superficie ring-1 ring-linea-control ring-inset"
+              className="h-10 rounded-control px-3 max-sm:flex-1 text-apoyo font-semibold text-tinta bg-superficie ring-1 ring-linea-control ring-inset"
             >
               {Object.entries(ORDENES).map(([k, o]) => (
                 <option key={k} value={k}>{o.etiqueta}</option>
