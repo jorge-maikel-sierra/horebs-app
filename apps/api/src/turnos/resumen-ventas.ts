@@ -7,9 +7,9 @@ export interface ResumenVentasDto {
   /** Parte de lo anterior que llegó por el bot (WhatsApp, Messenger…) o la web. */
   total_otros_canales: number;
   cantidad_otros_canales: number;
-  /** Domicilios cobrados en efectivo: el domiciliario se queda con su pago de ahí. */
-  domicilios_efectivo: number;
-  /** Plata que se llevó el domiciliario del efectivo del turno (no está en el cajón). */
+  /** Domicilios del turno: la caja le paga en efectivo al domiciliario, sin importar cómo pagó el cliente. */
+  domicilios_pagados: number;
+  /** Efectivo que la caja le entregó a los domiciliarios (ya no está en el cajón). */
   pago_domiciliarios: number;
 }
 
@@ -18,6 +18,8 @@ export interface PedidoDelTurno {
   modalidad?: string | null;
   metodo_pago: string | null;
   total: number | string;
+  /** Costo de domicilio cobrado al cliente (numeric: llega como texto). */
+  costo_domicilio?: number | string | null;
   /** `pendiente` en el POS = salió a cocina sin cobrar. */
   pago_estado?: string | null;
 }
@@ -48,6 +50,19 @@ function esPorCobrarDelPos(pedido: PedidoDelTurno): boolean {
   return pedido.canal === 'pos' && pedido.pago_estado === 'pendiente';
 }
 
+/**
+ * El domiciliario se queda con el domicilio que cobró: el pago configurado
+ * es el piso y una zona lejana (más de $5.000) se le deja completa.
+ */
+export function pagoDelDomicilio(
+  pedido: PedidoDelTurno,
+  pagoMinimo: number,
+): number {
+  if (pagoMinimo === 0) return 0; // 0 apaga el descuento
+  const costo = Number(pedido.costo_domicilio ?? 0);
+  return Number.isFinite(costo) && costo > pagoMinimo ? costo : pagoMinimo;
+}
+
 /** Suma los pedidos del turno por método de pago. */
 export function sumarVentas(
   pedidos: PedidoDelTurno[],
@@ -62,7 +77,7 @@ export function sumarVentas(
     cantidad_ventas: cobrados.length,
     total_otros_canales: 0,
     cantidad_otros_canales: 0,
-    domicilios_efectivo: 0,
+    domicilios_pagados: 0,
     pago_domiciliarios: 0,
   };
   for (const pedido of cobrados) {
@@ -73,9 +88,9 @@ export function sumarVentas(
     else if (pedido.metodo_pago === 'transferencia')
       resumen.total_transferencia += total;
     else if (pedido.metodo_pago === 'tarjeta') resumen.total_tarjeta += total;
-    if (pedido.metodo_pago === 'efectivo' && pedido.modalidad === 'domicilio') {
-      resumen.domicilios_efectivo += 1;
-      resumen.pago_domiciliarios += pagoPorDomicilio;
+    if (pedido.modalidad === 'domicilio') {
+      resumen.domicilios_pagados += 1;
+      resumen.pago_domiciliarios += pagoDelDomicilio(pedido, pagoPorDomicilio);
     }
     if (pedido.canal !== 'pos') {
       resumen.total_otros_canales += total;

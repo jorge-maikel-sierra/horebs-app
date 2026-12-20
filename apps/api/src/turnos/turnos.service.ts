@@ -237,7 +237,9 @@ export class TurnosService {
   ): Promise<ResumenVentasDto> {
     const { data, error } = await client
       .from('pedidos')
-      .select('canal, modalidad, metodo_pago, total, pago_estado')
+      .select(
+        'canal, modalidad, metodo_pago, total, costo_domicilio, pago_estado',
+      )
       .not('estado', 'in', `(${ESTADOS_FUERA_DEL_TURNO.join(',')})`)
       .or(filtroRangoTurno(desde, hasta))
       .returns<PedidoDelTurno[]>();
