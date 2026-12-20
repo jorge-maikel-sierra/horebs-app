@@ -325,4 +325,21 @@ export class PedidosConsultasService {
     if (error) throw errorDeBase(error);
     return data;
   }
+
+  /** Agrega una línea a las notas del pedido (ej. con qué billete paga). */
+  async agregarNota(pedidoId: string, nota: string): Promise<void> {
+    const cliente = this.supabase.getClient();
+    const { data, error } = await cliente
+      .from('pedidos')
+      .select('notas')
+      .eq('id', pedidoId)
+      .maybeSingle<{ notas: string | null }>();
+    if (error) throw errorDeBase(error);
+    const notas = [data?.notas, nota].filter(Boolean).join(' | ');
+    const { error: errorUpdate } = await cliente
+      .from('pedidos')
+      .update({ notas })
+      .eq('id', pedidoId);
+    if (errorUpdate) throw errorDeBase(errorUpdate);
+  }
 }

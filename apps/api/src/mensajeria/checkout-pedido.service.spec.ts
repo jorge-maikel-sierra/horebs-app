@@ -137,6 +137,18 @@ describe('textoConfirmacionPedido', () => {
     expect(texto).not.toContain('Para transferir');
   });
 
+  it('efectivo a domicilio pregunta con qué billete paga; en el local no', () => {
+    const domicilio = textoConfirmacionPedido({
+      ...base,
+      metodo: 'efectivo',
+      esDomicilio: true,
+    });
+    expect(domicilio).toContain('¿Con qué billete vas a pagar?');
+    expect(
+      textoConfirmacionPedido({ ...base, metodo: 'efectivo' }),
+    ).not.toContain('billete');
+  });
+
   it('con transferencia incluye el banco y la llave confirmados', () => {
     const texto = textoConfirmacionPedido({ ...base, metodo: 'transferencia' });
     expect(texto).toContain('*Banco Nu*');

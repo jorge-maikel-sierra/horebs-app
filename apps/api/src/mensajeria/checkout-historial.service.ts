@@ -189,6 +189,10 @@ export class CheckoutHistorialService {
     );
   }
 
+  anotarEnPedido(pedidoId: string, nota: string): Promise<void> {
+    return this.consultas.agregarNota(pedidoId, nota);
+  }
+
   /** El último pedido de esta conversación (cualquier estado) de la misma noche. */
   ultimoPedido(conversacionId: string): Promise<PedidoDeConversacion | null> {
     return this.consultas.ultimoPedidoDeConversacion(

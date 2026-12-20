@@ -3,6 +3,7 @@ import { etiquetaHora } from '../common/horario';
 import { idCortoPedido } from '../common/pedido-numero';
 import { INICIO_CONFIRMACION_PEDIDO } from './aviso-equipo.service';
 import type { MetodoPagoBot } from './checkout-whatsapp';
+import { TEXTO_PIDE_BILLETE } from './cambio-efectivo';
 import { pesos } from './resumen-pedido';
 
 // Dato confirmado en CLAUDE.md — el mismo que muestra el sitio web en la
@@ -13,7 +14,14 @@ const TRANSFERENCIA = { banco: 'Nu', llave: LLAVE_TRANSFERENCIA };
 function lineasDeCobro(
   metodo: MetodoPagoBot,
   enlacePago: string | null | undefined,
+  esDomicilio: boolean | undefined,
 ): string[] {
+  if (metodo === 'efectivo' && esDomicilio) {
+    return [
+      'Te aviso por acá cuando lo confirmemos y cuando vaya en camino 🍕',
+      TEXTO_PIDE_BILLETE,
+    ];
+  }
   if (metodo !== 'tarjeta') {
     return [
       'Te aviso por acá cuando lo confirmemos y cuando vaya en camino 🍕',
@@ -46,7 +54,7 @@ export function textoConfirmacionPedido(datos: {
     programadoPara
       ? `🕒 Quedó reservado para las *${etiquetaHora(programadoPara)}*.`
       : null,
-    ...lineasDeCobro(metodo, enlacePago),
+    ...lineasDeCobro(metodo, enlacePago, datos.esDomicilio),
     datos.esDomicilio ? AVISO_ZONA_LEJANA : null,
     metodo === 'transferencia'
       ? `\nPara transferir: *Banco ${TRANSFERENCIA.banco}*, llave *${TRANSFERENCIA.llave}*. Mándanos el comprobante por acá.`
