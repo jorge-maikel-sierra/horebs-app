@@ -85,10 +85,10 @@ export default function MenuPanel({
             )}
             <ul>
               {items.map((item) => (
-                <li key={item.icono}>
+                <li key={item.href}>
                   <Enlace
                     item={item}
-                    activo={item.icono === actual?.icono}
+                    activo={item.href === actual?.href}
                     colapsado={colapsado}
                     aviso={item.aviso ? alertas[item.aviso] : 0}
                     onIr={onIr}

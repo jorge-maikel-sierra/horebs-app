@@ -27,7 +27,7 @@ export default function BarraInferior({
   const { activo: moduloActivo } = useModulos();
   const items = itemsBarra(rol, moduloActivo);
   const actual = itemActivo(pathname);
-  const enBarra = items.some((i) => i.icono === actual?.icono);
+  const enBarra = items.some((i) => i.href === actual?.href);
 
   return (
     <nav
@@ -36,11 +36,11 @@ export default function BarraInferior({
       className="fixed inset-x-0 bottom-0 z-30 flex h-(--barra-inferior) border-t border-linea bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
       {items.map((item) => {
-        const sel = item.icono === actual?.icono;
+        const sel = item.href === actual?.href;
         const n = item.aviso ? alertas[item.aviso] : 0;
         return (
           <Link
-            key={item.icono}
+            key={item.href}
             href={item.href}
             aria-current={sel ? 'page' : undefined}
             aria-label={n > 0 ? `${item.label}, ${n} por atender` : item.label}
