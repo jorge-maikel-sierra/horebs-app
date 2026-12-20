@@ -7,9 +7,9 @@ export interface ResumenVentasDto {
   /** Parte de lo anterior que llegó por el bot (WhatsApp, Messenger…) o la web. */
   total_otros_canales: number;
   cantidad_otros_canales: number;
-  /** Domicilios cobrados en efectivo: el domiciliario se queda con su pago de ahí. */
-  domicilios_efectivo: number;
-  /** Plata que se llevó el domiciliario del efectivo del turno (no está en el cajón). */
+  /** Domicilios del turno: la caja le paga en efectivo al domiciliario, sin importar cómo pagó el cliente. */
+  domicilios_pagados: number;
+  /** Efectivo que la caja le entregó a los domiciliarios (ya no está en el cajón). */
   pago_domiciliarios: number;
 }
 
@@ -77,7 +77,7 @@ export function sumarVentas(
     cantidad_ventas: cobrados.length,
     total_otros_canales: 0,
     cantidad_otros_canales: 0,
-    domicilios_efectivo: 0,
+    domicilios_pagados: 0,
     pago_domiciliarios: 0,
   };
   for (const pedido of cobrados) {
@@ -88,8 +88,8 @@ export function sumarVentas(
     else if (pedido.metodo_pago === 'transferencia')
       resumen.total_transferencia += total;
     else if (pedido.metodo_pago === 'tarjeta') resumen.total_tarjeta += total;
-    if (pedido.metodo_pago === 'efectivo' && pedido.modalidad === 'domicilio') {
-      resumen.domicilios_efectivo += 1;
+    if (pedido.modalidad === 'domicilio') {
+      resumen.domicilios_pagados += 1;
       resumen.pago_domiciliarios += pagoDelDomicilio(pedido, pagoPorDomicilio);
     }
     if (pedido.canal !== 'pos') {
