@@ -18,7 +18,7 @@ export default function NavMarketing() {
   return (
     <div
       style={{ viewTransitionName: 'nav-marketing' }}
-      className="px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 print:hidden"
+      className="px-4 pt-2 sm:px-6 sm:pt-4 lg:px-8 lg:pt-6 print:hidden"
     >
       <Pestanas
         etiqueta="Secciones de marketing"

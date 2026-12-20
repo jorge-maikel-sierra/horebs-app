@@ -1,6 +1,5 @@
 'use client';
 
-import { BOTON_SECUNDARIO } from '@/components/formulario/estilos';
 import { useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRecurso } from '@/components/anuncios/use-recurso';
@@ -9,6 +8,7 @@ import type { TableroAds } from '@/components/google-ads/google-ads.tipos';
 import ErrorInforme from '@/components/informes/ErrorInforme';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import { useInforme } from '@/components/informes/use-informe';
+import MenuPedido from '@/components/pedidos/MenuPedido';
 import DemandaOperacion from '@/components/marketing/DemandaOperacion';
 import ReputacionFidelidad from '@/components/marketing/ReputacionFidelidad';
 import SeccionEmbudos from '@/components/marketing/SeccionEmbudos';
@@ -37,6 +37,17 @@ import {
   type Fuentes,
 } from '@/lib/marketing-resumen';
 import { sumarDias } from '@/lib/semana';
+
+const ICONO_CSV = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />
+  </svg>
+);
+const ICONO_IMPRIMIR = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" />
+  </svg>
+);
 
 const RANGOS = [
   { dias: 7, etiqueta: '7 días' },
@@ -196,31 +207,28 @@ export default function ResumenMarketingVista() {
 
   return (
     <div className="@container p-4 sm:p-6 lg:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 data-titulo-pagina className="text-titulo-grande text-tinta">
+          <h1 data-titulo-pagina className="sr-only text-titulo-grande text-tinta sm:not-sr-only">
             Marketing
           </h1>
-          <p className="mt-1 text-apoyo text-tinta-2 tabular-nums">
-            {etiquetaRango(rango.desde, rango.hasta)} · incluye hoy, que va incompleto
+          <p className="text-nota text-tinta-2 tabular-nums sm:mt-1 sm:text-apoyo">
+            {etiquetaRango(rango.desde, rango.hasta)}
+            <span className="hidden sm:inline"> · incluye hoy, que va incompleto</span>
           </p>
         </div>
-        <div className="flex gap-2 print:hidden">
-          <button
-            type="button"
-            onClick={exportar}
-            disabled={!listo}
-            className={BOTON_SECUNDARIO}
-          >
-            Exportar CSV
-          </button>
-          <button type="button" onClick={() => window.print()} disabled={!listo} className={BOTON_SECUNDARIO}>
-            Imprimir o PDF
-          </button>
+        <div className="print:hidden">
+          <MenuPedido
+            etiqueta="Exportar e imprimir"
+            opciones={[
+              { etiqueta: 'Exportar CSV', icono: ICONO_CSV, onSelect: exportar, deshabilitada: !listo },
+              { etiqueta: 'Imprimir o PDF', icono: ICONO_IMPRIMIR, onSelect: () => window.print(), deshabilitada: !listo },
+            ]}
+          />
         </div>
       </header>
 
-      <div className="mt-4 @5xl:hidden print:hidden">{selector(true)}</div>
+      <div className="mt-2 @5xl:hidden print:hidden">{selector(true)}</div>
       <div
         ref={barraRef}
         className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-linea bg-fondo px-4 py-2.5 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden"
