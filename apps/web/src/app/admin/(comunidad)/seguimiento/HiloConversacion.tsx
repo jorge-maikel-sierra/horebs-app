@@ -124,7 +124,7 @@ export default function HiloConversacion({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-2.5 border-b border-linea px-2 py-2 sm:px-3">
         <button
           type="button"
@@ -186,7 +186,7 @@ export default function HiloConversacion({
         </p>
       )}
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 min-w-0 flex-1">
         <div
           ref={hiloRef}
           onScroll={alHacerScroll}
@@ -194,7 +194,7 @@ export default function HiloConversacion({
           aria-live="polite"
           aria-relevant="additions"
           aria-label="Mensajes de la conversación"
-          className="h-full overflow-y-auto overscroll-contain bg-fondo px-3 py-2 sm:px-5"
+          className="h-full overflow-x-hidden overflow-y-auto overscroll-contain bg-fondo px-3 py-2 sm:px-5"
         >
           {cargando ? (
             <div className="space-y-3" aria-hidden="true">

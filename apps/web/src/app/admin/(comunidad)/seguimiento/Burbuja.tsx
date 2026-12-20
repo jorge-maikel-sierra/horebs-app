@@ -50,7 +50,7 @@ export default function Burbuja({
         </span>
       )}
       <div
-        className={`max-w-[85%] rounded-tarjeta px-3.5 py-2 sm:max-w-[75%] ${ESTILO_BURBUJA[quien]}`}
+        className={`min-w-0 max-w-[85%] [overflow-wrap:anywhere] rounded-tarjeta px-3.5 py-2 sm:max-w-[75%] ${ESTILO_BURBUJA[quien]}`}
       >
         <MedioMensaje mensaje={m} />
         {textoVisible(m) && <TextoWhatsapp texto={textoVisible(m)} />}

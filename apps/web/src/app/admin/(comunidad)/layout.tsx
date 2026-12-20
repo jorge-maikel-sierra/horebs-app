@@ -15,7 +15,7 @@ export default function ComunidadLayout({ children }: { children: ReactNode }) {
     <div
       ref={ref}
       style={alto ? { height: alto } : undefined}
-      className="flex h-[calc(100dvh-61px-var(--barra-inferior))] min-w-0 flex-col overflow-hidden bg-fondo p-3 text-tinta sm:p-4 lg:h-dvh"
+      className="flex h-[calc(100dvh-61px-var(--barra-inferior))] w-full max-w-full min-w-0 flex-col overflow-hidden bg-fondo p-3 text-tinta sm:p-4 lg:h-dvh"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 pb-3">
         <NavComunidad className="min-w-0" />
