@@ -862,6 +862,11 @@ export default function BuscadorPedidos({
                   texto: 'Tarjeta',
                   conteo: conteo.pago.tarjeta,
                 },
+                {
+                  valor: 'mixto',
+                  texto: 'Mixto',
+                  conteo: conteo.pago.mixto,
+                },
               ]}
             />
           </div>

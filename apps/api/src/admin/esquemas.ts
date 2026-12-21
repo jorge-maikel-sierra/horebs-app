@@ -36,6 +36,7 @@ export const ESQUEMA_VENTA: Esquema = {
   mesa: opcional(texto({ max: 40 })),
   costo_domicilio: opcional(numero({ min: 0 })),
   metodo_pago: enumerado(METODOS_PAGO),
+  pago_efectivo: opcional(numero({ min: 1 })),
   notas: opcional(texto({ max: 1000 })),
   estado: opcional(enumerado(ESTADOS_INICIALES_VENTA)),
   origen: opcional(enumerado([...ORIGENES_VENTA])),
@@ -142,6 +143,7 @@ export const ESQUEMA_ARCHIVO_CONVERSACION: Esquema = {
 /** `items` trae líneas anidadas: el service las valida una por una. */
 export const ESQUEMA_EDITAR_PEDIDO: Esquema = {
   metodo_pago: opcional(enumerado(METODOS_PAGO)),
+  pago_efectivo: opcional(numero({ min: 1 })),
   estado: opcional(enumerado(ESTADOS_PEDIDO)),
   cobrado: opcional(booleano()),
   items: opcional(lista()),

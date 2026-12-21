@@ -4,8 +4,10 @@ import { useState } from 'react';
 import ModalBase from '@/components/ModalBase';
 import { formatPrecio } from '@/lib/formato';
 import { BILLETES_RAPIDOS, cambio } from '@/lib/pos/pedido';
+import { partesMixto } from '@/lib/pago-mixto';
+import CampoEfectivoMixto from '@/components/pedidos/CampoEfectivoMixto';
 
-export type MedioPago = 'efectivo' | 'tarjeta' | 'nequi' | 'daviplata' | 'transferencia';
+export type MedioPago = 'efectivo' | 'tarjeta' | 'nequi' | 'daviplata' | 'transferencia' | 'mixto';
 
 const MEDIOS: { id: MedioPago; etiqueta: string }[] = [
   { id: 'efectivo', etiqueta: 'Efectivo' },
@@ -13,11 +15,14 @@ const MEDIOS: { id: MedioPago; etiqueta: string }[] = [
   { id: 'nequi', etiqueta: 'Nequi' },
   { id: 'daviplata', etiqueta: 'Daviplata' },
   { id: 'transferencia', etiqueta: 'Transferencia' },
+  { id: 'mixto', etiqueta: 'Efectivo + transferencia' },
 ];
 
 export type PagoConfirmado = {
   medio: MedioPago;
   recibido: number;
+  /** Solo con `mixto`: la parte que se paga en efectivo (el resto va por transferencia). */
+  efectivoMixto?: number;
   referencia: string;
   aCocina: boolean;
   /** Sale a cocina sin cobrar: la caja la cuenta cuando se cobre. */
@@ -44,6 +49,7 @@ export default function ModalCobro({
   const [referencia, setReferencia] = useState('');
   const [verificado, setVerificado] = useState(false);
   const [aCocina, setACocina] = useState(true);
+  const [efectivoMixto, setEfectivoMixto] = useState('');
 
   const efectivo = medio === 'efectivo';
   const recibidoNum = Number(recibido) || 0;
@@ -51,7 +57,8 @@ export default function ModalCobro({
   // Un pago electrónico no se da por bueno hasta que la caja confirma que el
   // dinero llegó (app del banco/datáfono): la captura del cliente no basta.
   const faltaVerificar = !efectivo && (!verificado || (medio !== 'tarjeta' && !referencia.trim()));
-  const bloqueado = enviando || faltaEfectivo || faltaVerificar;
+  const mixto = medio === 'mixto';
+  const bloqueado = enviando || faltaEfectivo || faltaVerificar || (mixto && !partesMixto(total, efectivoMixto).valido);
   const vuelto = efectivo ? cambio(recibidoNum, total) : 0;
 
   return (
@@ -65,7 +72,7 @@ export default function ModalCobro({
         <button
           type="button"
           disabled={bloqueado}
-          onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina: aCocina || aCocinaForzada })}
+          onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina: aCocina || aCocinaForzada, efectivoMixto: mixto ? partesMixto(total, efectivoMixto).efectivo : undefined })}
           className="min-h-14 w-full rounded-control bg-accion text-titular text-sobre-accion disabled:opacity-50"
         >
           {enviando ? 'Registrando…' : 'Registrar pago'}
@@ -117,6 +124,7 @@ export default function ModalCobro({
           </div>
         ) : (
           <div className="space-y-2">
+            {mixto && <CampoEfectivoMixto total={total} valor={efectivoMixto} onCambio={setEfectivoMixto} />}
             {medio !== 'tarjeta' && (
               <label className="block text-nota">
                 Referencia del pago
@@ -125,7 +133,7 @@ export default function ModalCobro({
             )}
             <label className="flex min-h-11 items-center gap-2 rounded-control px-3 text-apoyo bg-superficie">
               <input type="checkbox" className="h-5 w-5 accent-accion" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />
-              Verifiqué que el pago ya está en {medio === 'tarjeta' ? 'el datáfono' : 'la cuenta (no basta la captura del cliente)'}
+              Verifiqué que {mixto ? 'la parte por transferencia ya está' : 'el pago ya está'} en {medio === 'tarjeta' ? 'el datáfono' : 'la cuenta (no basta la captura del cliente)'}
             </label>
           </div>
         )}

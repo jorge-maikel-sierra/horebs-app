@@ -17,11 +17,14 @@ import {
   type Variante,
 } from './tipos';
 import { leerErrorApi } from '@/lib/error-api';
+import { partesMixto } from '@/lib/pago-mixto';
+import CampoEfectivoMixto from './CampoEfectivoMixto';
 
 const METODOS = [
   { valor: 'efectivo', texto: 'Efectivo' },
   { valor: 'transferencia', texto: 'Transferencia' },
   { valor: 'tarjeta', texto: 'Tarjeta' },
+  { valor: 'mixto', texto: 'Efectivo + transferencia' },
 ] as const;
 
 const FECHA = new Intl.DateTimeFormat('es-CO', {
@@ -85,6 +88,7 @@ export default function ModalEditarPedido({
     })),
   );
   const [metodo, setMetodo] = useState(pedido.metodo_pago);
+  const [efectivoMixto, setEfectivoMixto] = useState(pedido.pago_efectivo ? String(pedido.pago_efectivo) : '');
   const [base] = useState(() =>
     firma(
       pedido.items.map((i) => ({ ...i, id: '' })),
@@ -197,12 +201,17 @@ export default function ModalEditarPedido({
       setErrorGeneral('El pedido no puede quedar sin productos.');
       return;
     }
+    if (metodo === 'mixto' && !partesMixto(total, efectivoMixto).valido) {
+      setErrorGeneral('En el pago mixto, el efectivo debe ser mayor que 0 y menor que el total.');
+      return;
+    }
     setGuardando(true);
     try {
       const res = await adminFetch(`/admin/pedidos/${pedido.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
           metodo_pago: metodo,
+          pago_efectivo: metodo === 'mixto' && efectivoMixto ? partesMixto(total, efectivoMixto).efectivo : undefined,
           items: items.map((i) =>
             i.variante_id
               ? {
@@ -561,7 +570,7 @@ export default function ModalEditarPedido({
           <Seccion titulo="Método de pago">
             <fieldset>
               <legend className="sr-only">Método de pago</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {METODOS.map((m) => (
                   <label key={m.valor} className="relative block">
                     <input
@@ -579,6 +588,11 @@ export default function ModalEditarPedido({
                 ))}
               </div>
             </fieldset>
+            {metodo === 'mixto' && (
+              <div className="mt-3">
+                <CampoEfectivoMixto total={total} valor={efectivoMixto} onCambio={setEfectivoMixto} />
+              </div>
+            )}
           </Seccion>
 
           <Seccion titulo="Resumen">

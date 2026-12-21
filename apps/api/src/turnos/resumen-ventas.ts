@@ -1,3 +1,5 @@
+import { mitadDe } from '../common/metodos-pago';
+
 export interface ResumenVentasDto {
   total_efectivo: number;
   total_transferencia: number;
@@ -22,6 +24,9 @@ export interface PedidoDelTurno {
   modalidad?: string | null;
   metodo_pago: string | null;
   total: number | string;
+  /** Solo en pagos mixtos (numeric: llegan como texto). */
+  pago_efectivo?: number | string | null;
+  pago_transferencia?: number | string | null;
   /** Costo de domicilio cobrado al cliente (numeric: llega como texto). */
   costo_domicilio?: number | string | null;
   /** `pendiente` en el POS = salió a cocina sin cobrar. */
@@ -67,6 +72,23 @@ export function pagoDelDomicilio(
   return Number.isFinite(costo) && costo > pagoMinimo ? costo : pagoMinimo;
 }
 
+/** Lo que un pago mixto aporta a cada caja; sin las partes guardadas, mitad y mitad. */
+export function partesDelMixto(
+  pedido: Pick<PedidoDelTurno, 'pago_efectivo'>,
+  total: number,
+): { efectivo: number; transferencia: number } {
+  const efectivo =
+    pedido.pago_efectivo == null
+      ? mitadDe(total)
+      : Number(pedido.pago_efectivo);
+  return { efectivo, transferencia: total - efectivo };
+}
+
+/** Un pago mixto lleva efectivo: su domicilio cuenta del lado del efectivo. */
+function pagoEnEfectivo(pedido: Pick<PedidoDelTurno, 'metodo_pago'>): boolean {
+  return pedido.metodo_pago === 'efectivo' || pedido.metodo_pago === 'mixto';
+}
+
 /** Suma los pedidos del turno por método de pago. */
 export function sumarVentas(
   pedidos: PedidoDelTurno[],
@@ -90,7 +112,12 @@ export function sumarVentas(
     // Supabase devuelve `numeric` como texto.
     const total = Number(pedido.total);
     resumen.total_ventas += total;
-    if (pedido.metodo_pago === 'efectivo') resumen.total_efectivo += total;
+    if (pedido.metodo_pago === 'mixto') {
+      const { efectivo, transferencia } = partesDelMixto(pedido, total);
+      resumen.total_efectivo += efectivo;
+      resumen.total_transferencia += transferencia;
+    } else if (pedido.metodo_pago === 'efectivo')
+      resumen.total_efectivo += total;
     else if (pedido.metodo_pago === 'transferencia')
       resumen.total_transferencia += total;
     else if (pedido.metodo_pago === 'tarjeta') resumen.total_tarjeta += total;
@@ -98,8 +125,7 @@ export function sumarVentas(
       resumen.domicilios_pagados += 1;
       const pago = pagoDelDomicilio(pedido, pagoPorDomicilio);
       resumen.pago_domiciliarios += pago;
-      if (pedido.metodo_pago === 'efectivo')
-        resumen.pago_domiciliarios_efectivo += pago;
+      if (pagoEnEfectivo(pedido)) resumen.pago_domiciliarios_efectivo += pago;
       else resumen.pago_domiciliarios_transferencia += pago;
     }
     if (pedido.canal !== 'pos') {

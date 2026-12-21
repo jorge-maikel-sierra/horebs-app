@@ -1,3 +1,4 @@
+import { mitadDe } from '../common/metodos-pago';
 import type { FilaPedidoAdmin } from './pedidos-admin.tipos';
 
 export type EstadoReparto = 'en_camino' | 'entregado';
@@ -16,6 +17,8 @@ export interface RepartoDto {
   siguiente: EstadoReparto | null;
   metodo_pago: string;
   cobro: CobroReparto;
+  /** Lo que el domiciliario recibe en efectivo (en un pago mixto, solo esa parte). */
+  a_cobrar: number;
   total: number;
   notas: string | null;
   created_at: string;
@@ -34,6 +37,8 @@ export type FilaReparto = Pick<
   | 'estado'
   | 'direccion_entrega'
   | 'metodo_pago'
+  | 'pago_efectivo'
+  | 'pago_transferencia'
   | 'pago_estado'
   | 'total'
   | 'notas'
@@ -50,7 +55,7 @@ export type FilaReparto = Pick<
 };
 
 export const REPARTO_SELECT =
-  'id, estado, direccion_entrega, metodo_pago, pago_estado, total, notas, created_at, programado_para, clientes(nombre, apellido, telefono, direccion), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre)))';
+  'id, estado, direccion_entrega, metodo_pago, pago_efectivo, pago_transferencia, pago_estado, total, notas, created_at, programado_para, clientes(nombre, apellido, telefono, direccion), items_pedido(variante_id, nombre_personalizado, cantidad, precio_unitario, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre)))';
 
 const SIN_PAGAR = new Set(['pendiente', 'rechazado', 'vencido']);
 
@@ -58,7 +63,9 @@ export function cobroDe(
   p: Pick<FilaReparto, 'metodo_pago' | 'pago_estado'>,
 ): CobroReparto {
   if (p.pago_estado === 'pagado') return 'pagado';
-  if (p.metodo_pago === 'efectivo') return 'efectivo';
+  if (p.metodo_pago === 'efectivo' || p.metodo_pago === 'mixto') {
+    return 'efectivo';
+  }
   return SIN_PAGAR.has(p.pago_estado ?? '') ? 'pendiente' : 'pagado';
 }
 
@@ -78,6 +85,15 @@ function itemsDe(p: FilaReparto): RepartoDto['items'] {
   }));
 }
 
+/** Lo que recibe el domiciliario en efectivo: en un pago mixto, solo esa parte. */
+function efectivoACobrar(
+  p: Pick<FilaReparto, 'metodo_pago' | 'pago_efectivo' | 'total'>,
+): number {
+  return p.metodo_pago === 'mixto'
+    ? (p.pago_efectivo ?? mitadDe(p.total))
+    : p.total;
+}
+
 export function mapReparto(p: FilaReparto): RepartoDto {
   return {
     id: p.id,
@@ -90,6 +106,7 @@ export function mapReparto(p: FilaReparto): RepartoDto {
     siguiente: siguienteEstado(p.estado),
     metodo_pago: p.metodo_pago,
     cobro: cobroDe(p),
+    a_cobrar: efectivoACobrar(p),
     total: p.total,
     notas: p.notas ?? null,
     created_at: p.created_at,

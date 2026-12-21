@@ -32,6 +32,8 @@ type Pedido = {
   direccion_entrega: string | null;
   costo_domicilio: number;
   metodo_pago: string;
+  pago_efectivo?: number | null;
+  pago_transferencia?: number | null;
   estado: string;
   total: number;
   notas: string | null;
@@ -54,6 +56,7 @@ const METODOS_PAGO: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
   tarjeta: 'Tarjeta',
+  mixto: 'Mitad efectivo, mitad transferencia',
 };
 
 async function getPedido(id: string): Promise<Pedido | null> {
@@ -85,7 +88,11 @@ function mensajeWhatsapp(pedido: Pedido): string {
     ...(esDomicilio && pedido.direccion_entrega
       ? [`Dirección: ${pedido.direccion_entrega}`]
       : []),
-    `Método de pago: ${pedido.metodo_pago}`,
+    `Método de pago: ${
+      pedido.metodo_pago === 'mixto'
+        ? `mitad efectivo (${formatPrecio(pedido.pago_efectivo ?? 0)}) y mitad transferencia (${formatPrecio(pedido.pago_transferencia ?? 0)})`
+        : pedido.metodo_pago
+    }`,
     `Nombre: ${pedido.cliente.nombre}${pedido.cliente.apellido ? ` ${pedido.cliente.apellido}` : ''}`,
   ];
   return lineas.join('\n');
@@ -125,8 +132,12 @@ export default async function PedidoConfirmacionPage({
       : `¡Hola! Les escribo por mi pedido #${pedido.id.slice(0, 8)}.`,
   );
   const cancelado = pedido.estado === 'cancelado';
+  const esMixto = pedido.metodo_pago === 'mixto';
+  const aTransferir = esMixto ? (pedido.pago_transferencia ?? 0) : pedido.total;
   const pideTransferir =
-    pedido.metodo_pago === 'transferencia' && !cancelado && pedido.estado !== 'entregado';
+    (pedido.metodo_pago === 'transferencia' || (esMixto && aTransferir > 0)) &&
+    !cancelado &&
+    pedido.estado !== 'entregado';
 
   const datos = [
     { etiqueta: 'Entrega', valor: esDomicilio ? 'Domicilio' : 'Lo recoges en el local' },
@@ -172,7 +183,7 @@ export default async function PedidoConfirmacionPage({
         {pideTransferir && (
           <section aria-labelledby="titulo-transferir" className={`${TARJETA} p-5`}>
             <h2 id="titulo-transferir" className="text-titulo-hoja">
-              Transfiere {formatPrecio(pedido.total)}
+              Transfiere {formatPrecio(aTransferir)}
             </h2>
             <div className="mt-3 flex items-center justify-between gap-3 rounded-control bg-relleno py-2 pr-2 pl-4">
               <p>
@@ -185,6 +196,7 @@ export default async function PedidoConfirmacionPage({
             </div>
             <p className="mt-3 text-apoyo text-tinta-2">
               Manda el comprobante por WhatsApp junto con la confirmación.
+              {esMixto && ` Los ${formatPrecio(pedido.pago_efectivo ?? 0)} restantes los pagas en efectivo al recibir.`}
             </p>
           </section>
         )}

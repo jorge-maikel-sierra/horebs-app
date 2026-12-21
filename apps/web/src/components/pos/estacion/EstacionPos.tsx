@@ -21,7 +21,7 @@ import MovilCarrito from '@/components/pos/estacion/MovilCarrito';
 import ModalCobro, { type PagoConfirmado } from '@/components/pos/estacion/ModalCobro';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
-const ETIQUETA_MEDIO: Record<string, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia' };
+const ETIQUETA_MEDIO: Record<string, string> = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', nequi: 'Nequi', daviplata: 'Daviplata', transferencia: 'Transferencia', mixto: 'Efectivo + transferencia' };
 
 type Resultado = { total: number; puntos_ganados?: number; cambio: number; medio: string; aCocina: boolean; demo?: boolean; sinCocina?: boolean; porCobrar?: boolean };
 
@@ -139,6 +139,7 @@ export default function EstacionPos({ demo = false, embebido = false }: { demo?:
           costo_domicilio: datos.servicio === 'domicilio' ? datos.costoDomicilio : undefined,
           // El API solo conoce efectivo/transferencia/tarjeta: Nequi y Daviplata son transferencias.
           metodo_pago: pago.medio === 'nequi' || pago.medio === 'daviplata' ? 'transferencia' : pago.medio,
+          pago_efectivo: pago.medio === 'mixto' ? pago.efectivoMixto : undefined,
           estado: conEstado ? 'confirmado' : undefined,
           notas: notasVenta || undefined,
           origen: datos.origen,

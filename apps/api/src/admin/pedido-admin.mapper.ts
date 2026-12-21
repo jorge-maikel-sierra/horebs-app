@@ -37,6 +37,8 @@ export function mapPedido(p: FilaPedidoAdmin): PedidoAdminDto {
     direccion_entrega: p.direccion_entrega,
     costo_domicilio: p.costo_domicilio,
     metodo_pago: p.metodo_pago,
+    pago_efectivo: p.pago_efectivo ?? null,
+    pago_transferencia: p.pago_transferencia ?? null,
     estado: p.estado,
     pago_estado: p.pago_estado ?? 'no_aplica',
     domiciliario: p.domiciliario ?? null,

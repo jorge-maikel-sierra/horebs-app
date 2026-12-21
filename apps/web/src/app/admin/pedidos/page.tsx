@@ -150,7 +150,7 @@ function PedidosInterno() {
     }
   }
 
-  async function cobrarPedido(metodo: string) {
+  async function cobrarPedido(metodo: string, pagoEfectivo?: number) {
     const p = pedidoACobrar;
     if (!p) return;
     setCobrando(true);
@@ -158,7 +158,7 @@ function PedidosInterno() {
     try {
       const res = await adminFetch(`/admin/pedidos/${p.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ metodo_pago: metodo, cobrado: true }),
+        body: JSON.stringify({ metodo_pago: metodo, pago_efectivo: pagoEfectivo, cobrado: true }),
       });
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo registrar el cobro.'));
       const actualizado: PedidoAdmin = await res.json();

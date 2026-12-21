@@ -1,5 +1,7 @@
 'use client';
 
+import CampoEfectivoMixto from '@/components/pedidos/CampoEfectivoMixto';
+import { partesMixto } from '@/lib/pago-mixto';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -325,8 +327,9 @@ function PosInterno() {
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [costoDomicilio, setCostoDomicilio] = useState<number>(NEGOCIO.costoDomicilio);
   const [metodoPago, setMetodoPago] = useState<
-    'efectivo' | 'transferencia' | 'tarjeta'
+    'efectivo' | 'transferencia' | 'tarjeta' | 'mixto'
   >('efectivo');
+  const [efectivoMixto, setEfectivoMixto] = useState('');
   const [origen, setOrigen] = useState<OrigenVenta>('mostrador');
   // null = todavía no elegida: el selector sugiere una según el origen; '' = «Ninguna».
   const [campanaId, setCampanaId] = useState<string | null>(null);
@@ -624,6 +627,7 @@ function PosInterno() {
             modalidad === 'domicilio' ? direccionEntrega : undefined,
           costo_domicilio: modalidad === 'domicilio' ? costoDomicilio : undefined,
           metodo_pago: metodoPago,
+          pago_efectivo: metodoPago === 'mixto' ? partesMixto(totalConDescuento, efectivoMixto).efectivo : undefined,
           origen,
           ...camposCampana(campanaId),
           items: items.map((i) =>
@@ -1165,7 +1169,18 @@ function PosInterno() {
                   icon={<IconTarjeta />}
                   label="Tarjeta"
                 />
+                <OpcionBoton
+                  selected={metodoPago === 'mixto'}
+                  onClick={() => setMetodoPago('mixto')}
+                  icon={<IconTransferencia />}
+                  label="Mixto"
+                />
               </div>
+              {metodoPago === 'mixto' && (
+                <div className="mt-3">
+                  <CampoEfectivoMixto total={totalConDescuento} valor={efectivoMixto} onCambio={setEfectivoMixto} />
+                </div>
+              )}
             </fieldset>
 
             <fieldset>

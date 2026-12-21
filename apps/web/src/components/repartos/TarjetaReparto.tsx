@@ -13,7 +13,7 @@ function Cobro({ r }: { r: Reparto }) {
     return (
       <div className="mt-4 flex items-end justify-between gap-3 rounded-foto bg-aviso-suave px-4 py-3 text-aviso">
         <span className="text-apoyo">{r.estado === 'entregado' ? 'Cobraste en efectivo' : 'Cobra en efectivo'}</span>
-        <strong className="text-titulo-hoja tabular-nums">{formatPrecio(r.total)}</strong>
+        <strong className="text-titulo-hoja tabular-nums">{formatPrecio(r.a_cobrar ?? r.total)}</strong>
       </div>
     );
   }
@@ -133,7 +133,7 @@ export default function TarjetaReparto({ reparto: r, onCambio }: { reparto: Repa
           descripcion={
             r.siguiente === 'entregado'
               ? r.cobro === 'efectivo'
-                ? `Confirma que recibiste ${formatPrecio(r.total)} en efectivo. No se puede deshacer desde aquí.`
+                ? `Confirma que recibiste ${formatPrecio(r.a_cobrar ?? r.total)} en efectivo. No se puede deshacer desde aquí.`
                 : 'No se puede deshacer desde aquí.'
               : 'Úsalo cuando salgas con la comida: al cliente se le avisa que va en camino.'
           }

@@ -54,6 +54,7 @@ const ETIQUETA_PAGO: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
   tarjeta: 'Tarjeta',
+  mixto: 'Efectivo + transferencia',
 };
 
 function fechaCorta(iso: string) {
