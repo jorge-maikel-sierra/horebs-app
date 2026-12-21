@@ -25,6 +25,9 @@ export type PedidoAdmin = {
   direccion_entrega: string | null;
   costo_domicilio: number;
   metodo_pago: string;
+  /** Solo en pagos mixtos. */
+  pago_efectivo?: number | null;
+  pago_transferencia?: number | null;
   estado: string;
   /** `pendiente` = salió a cocina desde el POS sin cobrar. */
   pago_estado?: string;

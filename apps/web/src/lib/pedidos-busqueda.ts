@@ -48,7 +48,7 @@ export type FiltroCanal =
   | 'instagram';
 export type FiltroEstado = 'todos' | 'activos' | 'entregado' | 'cancelado';
 export type FiltroTipo = 'todos' | 'domicilio' | 'retiro' | 'local';
-export type FiltroPago = 'todos' | 'efectivo' | 'transferencia' | 'tarjeta';
+export type FiltroPago = 'todos' | 'efectivo' | 'transferencia' | 'tarjeta' | 'mixto';
 export type FiltroFecha = 'todos' | 'hoy' | 'ayer' | '7d' | '30d';
 export type Orden = 'auto' | 'recientes' | 'antiguos' | 'mayor' | 'menor';
 
@@ -553,7 +553,7 @@ export function contarFacetas(
     },
     estado: { todos: 0, activos: 0, entregado: 0, cancelado: 0 },
     tipo: { todos: 0, domicilio: 0, retiro: 0, local: 0 },
-    pago: { todos: 0, efectivo: 0, transferencia: 0, tarjeta: 0 },
+    pago: { todos: 0, efectivo: 0, transferencia: 0, tarjeta: 0, mixto: 0 },
     fecha: { todos: 0, hoy: 0, ayer: 0, '7d': 0, '30d': 0 },
   };
   const ayer = sumarDias(hoy, -1);

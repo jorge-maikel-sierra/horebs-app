@@ -89,6 +89,7 @@ const PAGO_LABEL: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
   tarjeta: 'Tarjeta',
+  mixto: 'Efectivo + transferencia',
 };
 
 export type AccionesTarjetaPedido = {

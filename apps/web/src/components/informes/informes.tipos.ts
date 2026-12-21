@@ -74,6 +74,7 @@ export const METODO_PAGO_LABEL: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
   tarjeta: 'Tarjeta',
+  mixto: 'Efectivo + transferencia',
 };
 
 export const MODALIDAD_LABEL: Record<string, string> = {

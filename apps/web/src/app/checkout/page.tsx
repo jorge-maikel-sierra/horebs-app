@@ -34,7 +34,7 @@ import { leerErrorApi } from '@/lib/error-api';
 import { marcarCompraNueva } from '@/components/TrackPurchase';
 
 type Modalidad = 'domicilio' | 'retiro';
-type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta';
+type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta' | 'mixto';
 
 // Los pedidos web con tarjeta no generan link de Bold (eso es del bot): el
 // equipo cobra a mano, por eso no se promete un link.
@@ -50,6 +50,12 @@ const OPCIONES_PAGO: Opcion<MetodoPago>[] = [
     nombre: 'Transferencia',
     icono: 'transferencia',
     detalle: `A ${NEGOCIO.transferencia.banco}, llave ${NEGOCIO.transferencia.llave}. Mandas el comprobante por WhatsApp.`,
+  },
+  {
+    valor: 'mixto',
+    nombre: 'Mitad y mitad',
+    icono: 'transferencia',
+    detalle: `La mitad en efectivo al recibir y la otra mitad por transferencia a ${NEGOCIO.transferencia.banco}, llave ${NEGOCIO.transferencia.llave}.`,
   },
   {
     valor: 'tarjeta',

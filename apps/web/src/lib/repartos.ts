@@ -9,6 +9,8 @@ export type Reparto = {
   siguiente: 'en_camino' | 'entregado' | null;
   metodo_pago: string;
   cobro: 'efectivo' | 'pagado' | 'pendiente';
+  /** Efectivo que recibe el domiciliario (en un pago mixto, solo esa parte). */
+  a_cobrar?: number;
   total: number;
   notas: string | null;
   created_at: string;
@@ -36,7 +38,7 @@ export function estadoReparto(estado: string): { texto: string; tono: string } {
 export function efectivoRecibido(repartos: Reparto[]): number {
   return repartos
     .filter((r) => r.estado === 'entregado' && r.cobro === 'efectivo')
-    .reduce((suma, r) => suma + r.total, 0);
+    .reduce((suma, r) => suma + (r.a_cobrar ?? r.total), 0);
 }
 
 export function enlaceMapa(direccion: string): string {
