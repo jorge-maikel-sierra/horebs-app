@@ -6,6 +6,7 @@ import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ModulesContainer } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { ROLES_KEY } from '../src/auth/roles.decorator';
+import { AREA_POR_CONTROLADOR } from '../src/auth/areas';
 
 /**
  * Red de seguridad de los refactors: arranca AppModule completo (si falta
@@ -40,6 +41,13 @@ const RUTAS_DOMICILIARIO = [
   'GET /admin/repartos',
   'PATCH /admin/repartos/:id',
   'PUT /admin/push/suscripciones',
+];
+/** La cocina ve la cola y mueve el pedido; nada de precios, clientes ni caja. */
+const RUTAS_COCINA = [
+  'GET /admin/cocina/pedidos',
+  'GET /admin/modulos',
+  'GET /admin/perfil',
+  'PATCH /admin/cocina/pedidos/:id',
 ];
 const TIEMPO_DE_ARRANQUE_MS = 30_000;
 
@@ -78,6 +86,8 @@ describe('Tabla de rutas del API', () => {
   let actuales: string[];
   let delMesero: string[];
   let delDomiciliario: string[];
+  let delaCocina: string[];
+  let nombresDeControllers: string[];
 
   beforeAll(async () => {
     process.chdir(tmpdir());
@@ -103,6 +113,8 @@ describe('Tabla de rutas del API', () => {
     delDomiciliario = [...clases]
       .flatMap((c) => rutasDe(c, 'domiciliario'))
       .sort();
+    delaCocina = [...clases].flatMap((c) => rutasDe(c, 'cocina')).sort();
+    nombresDeControllers = [...clases].map((c) => (c as { name: string }).name);
     await modulo.close();
     // Con la caché de ts-jest fría, compilar AppModule pasa de los 5 s de Jest.
   }, TIEMPO_DE_ARRANQUE_MS);
@@ -121,5 +133,16 @@ describe('Tabla de rutas del API', () => {
 
   it('el domiciliario solo entra a sus entregas y sus avisos', () => {
     expect(delDomiciliario).toEqual(RUTAS_DOMICILIARIO);
+  });
+
+  it('la cocina solo entra a su cola', () => {
+    expect(delaCocina).toEqual(RUTAS_COCINA);
+  });
+
+  it('cada controller del mapa de áreas existe', () => {
+    const faltan = Object.keys(AREA_POR_CONTROLADOR).filter(
+      (n) => !nombresDeControllers.includes(n),
+    );
+    expect(faltan).toEqual([]);
   });
 });

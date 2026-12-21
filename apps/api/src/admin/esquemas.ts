@@ -105,6 +105,20 @@ export const ESQUEMA_ASIGNAR_ROL: Esquema = {
   cedula: opcional(texto({ max: 20 })),
 };
 
+/** `acceso: null` borra el ajuste y la persona vuelve a lo que le da su rol. */
+export const ESQUEMA_PERMISO_USUARIO: Esquema = {
+  acceso: (valor) => (valor === null ? null : booleano()(valor)),
+};
+
+export const ESQUEMA_ACTIVO_USUARIO: Esquema = {
+  activo: booleano(),
+};
+
+/** La cocina solo mueve el pedido por su tramo: al horno, o ya hecho. */
+export const ESQUEMA_ESTADO_COCINA: Esquema = {
+  estado: enumerado(['en_preparacion', 'en_camino', 'entregado']),
+};
+
 export const ESQUEMA_CONFIGURACION_CORREOS: Esquema = {
   correo_domiciliario: opcional(texto({ max: 254 })),
   correo_avisos_bot: opcional(texto({ max: 254 })),

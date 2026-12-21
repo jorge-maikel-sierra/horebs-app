@@ -29,7 +29,7 @@ const FILA =
 export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, rol } = useRol();
+  const { session, rol, permisos } = useRol();
   const alertas = useAlertasAdmin();
   const [masAbierto, setMasAbierto] = useState(false);
   const [confirmandoSalir, setConfirmandoSalir] = useState(false);
@@ -94,6 +94,7 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
         <BarraInferior
           pathname={pathname}
           rol={rol}
+          permisos={permisos}
           alertas={alertas}
           masAbierto={masAbierto}
           onMas={() => setMasAbierto(true)}
@@ -137,7 +138,7 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-          <MenuPanel pathname={pathname} rol={rol} alertas={alertas} colapsado={colapsado} />
+          <MenuPanel pathname={pathname} rol={rol} permisos={permisos} alertas={alertas} colapsado={colapsado} />
         </div>
 
         <div className="shrink-0 border-t border-linea p-3">
@@ -175,6 +176,7 @@ export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean 
           <MenuPanel
             pathname={pathname}
             rol={rol}
+            permisos={permisos}
             alertas={alertas}
             onIr={() => setMasAbierto(false)}
           />

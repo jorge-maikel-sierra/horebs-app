@@ -4,6 +4,7 @@ import { itemActivo, itemsBarra } from '@/lib/admin-navegacion';
 import type { AlertasAdmin } from '@/lib/use-alertas-admin';
 import { useModulos } from '@/lib/use-modulos';
 import type { Rol } from '@/lib/use-rol';
+import type { Permisos } from '@/lib/areas-panel';
 import Globo from './Globo';
 import IconoNav from './IconoNav';
 
@@ -14,18 +15,20 @@ const PESTANA =
 export default function BarraInferior({
   pathname,
   rol,
+  permisos = {},
   alertas,
   masAbierto,
   onMas,
 }: {
   pathname: string;
   rol: Rol | null;
+  permisos?: Permisos;
   alertas: AlertasAdmin;
   masAbierto: boolean;
   onMas: () => void;
 }) {
   const { activo: moduloActivo } = useModulos();
-  const items = itemsBarra(rol, moduloActivo);
+  const items = itemsBarra(rol, moduloActivo, permisos);
   const actual = itemActivo(pathname);
   const enBarra = items.some((i) => i.href === actual?.href);
 

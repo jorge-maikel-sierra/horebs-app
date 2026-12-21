@@ -175,6 +175,18 @@ pregunta; no se supone un valor razonable.
   (`admin/aviso-domicilio.service.ts`). Su cuenta y su fila en
   `correos_domiciliarios` se unen por el correo. Los avisos push generales
   (chats) van solo a admin y empleado.
+- Permisos por persona (dueño, 21 dic 2026): el rol base (`admin`, `empleado`,
+  `mesero`, `domiciliario`, `cocina`) se afina con ajustes por área
+  (`permisos_usuario`, áreas en `auth/areas.ts`): "dar" abre lo que haría un
+  empleado en esa área (lo exclusivo del admin sigue cerrado) y "quitar" la
+  cierra aunque el rol la tenga. Suspender (`perfiles_staff.activo`) conserva la
+  cuenta; quitar el rol la saca del panel. Solo el admin da, quita o suspende;
+  nadie se cambia el rol ni se suspende a sí mismo y siempre queda un admin
+  activo. Todo cambio queda en `auditoria_permisos` (`GET /admin/auditoria-permisos`).
+  El rol `cocina` solo ve `/admin/cocina` y mueve el pedido por
+  `PATCH /admin/cocina/pedidos/:id` (sin precios, teléfonos ni direcciones).
+  Un controller nuevo del panel se agrega a `AREA_POR_CONTROLADOR`; sin entrada
+  solo cuenta su `@Roles`.
 - El bot de WhatsApp/Messenger/Instagram nunca inventa precios ni suma
   totales por su cuenta — siempre pasa por una tool que consulta Supabase.
 

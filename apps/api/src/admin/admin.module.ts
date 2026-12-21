@@ -39,6 +39,8 @@ import { MensajesRecientesService } from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import { UsuariosAdminController } from './usuarios-admin.controller';
 import { UsuariosAdminService } from './usuarios-admin.service';
+import { AuditoriaPermisosService } from './auditoria-permisos.service';
+import { PermisosUsuariosService } from './permisos-usuarios.service';
 import { RepartosController } from './repartos.controller';
 import { RepartosService } from './repartos.service';
 import { SalonController } from './salon.controller';
@@ -101,6 +103,8 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     EntregaWebService,
     AvisosVentaService,
     UsuariosAdminService,
+    AuditoriaPermisosService,
+    PermisosUsuariosService,
     ComboAdminService,
     ConfiguracionAdminService,
     SeguimientoAdminService,
