@@ -19,6 +19,8 @@ describe('sumarVentas', () => {
       cantidad_otros_canales: 3,
       domicilios_pagados: 0,
       pago_domiciliarios: 0,
+      pago_domiciliarios_efectivo: 0,
+      pago_domiciliarios_transferencia: 0,
     });
   });
 
@@ -89,6 +91,8 @@ describe('pago del domiciliario', () => {
     const resumen = sumarVentas(pedidos, 5000);
     expect(resumen.domicilios_pagados).toBe(3);
     expect(resumen.pago_domiciliarios).toBe(15000);
+    expect(resumen.pago_domiciliarios_efectivo).toBe(10000);
+    expect(resumen.pago_domiciliarios_transferencia).toBe(5000);
     expect(cajaEsperada(2000, resumen)).toBe(2000 + 100000 - 15000);
   });
 
