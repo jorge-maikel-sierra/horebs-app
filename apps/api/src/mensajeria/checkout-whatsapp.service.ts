@@ -16,6 +16,7 @@ import { CheckoutEnviosService } from './checkout-envios.service';
 import { CheckoutHistorialService } from './checkout-historial.service';
 import { CheckoutPedidoService } from './checkout-pedido.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
+import { ofrecerExtras, responderExtras } from './checkout-extras';
 import {
   BOTON,
   BOTONES_MODALIDAD,
@@ -114,7 +115,7 @@ export class CheckoutWhatsappService {
         ? `\n(${noDisponibles} producto(s) ya no están disponibles y los saqué.)`
         : '';
     const anotado = `¡Anotado! 🍕\n${listaItems(disponibles)}${aviso}`;
-    if (await this.preguntas.ofrecerAdicionales(ctx, checkout, anotado)) return;
+    if (await ofrecerExtras(this.ajustes(), ctx, checkout, anotado)) return;
     await this.envios.botones(
       ctx,
       `${anotado}\n\n¿Cómo lo quieres?`,
@@ -324,11 +325,8 @@ export class CheckoutWhatsappService {
     checkout: CheckoutWhatsapp,
     entrada: EntradaCheckout,
   ): Promise<boolean> {
-    const respuesta = await this.preguntas.responderAdicionales(
-      ctx,
-      checkout,
-      entrada,
-    );
+    const deps = this.ajustes();
+    const respuesta = await responderExtras(deps, ctx, checkout, entrada);
     if (respuesta === 'ignorar') return false;
     if (respuesta === 'listo') await this.avanzar(ctx, checkout);
     return true;

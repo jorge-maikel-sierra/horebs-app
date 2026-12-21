@@ -43,6 +43,9 @@ function crearServicio(checkout: CheckoutWhatsapp | null) {
       nota: null,
     }),
     pidioHacePoco: jest.fn().mockResolvedValue(false),
+    carritoEditable: jest
+      .fn()
+      .mockResolvedValue({ carrito: [], disponibles: [], productos: [] }),
     carritoDeVariante: jest
       .fn()
       .mockResolvedValue({ disponibles: [], noDisponibles: 1 }),

@@ -77,6 +77,9 @@ export const BOTON = {
   otraCosa: 'ck:lomismo:otro',
   adicionalesSi: 'ck:ad:si',
   adicionalesNo: 'ck:ad:no',
+  /** Venta adicional: la bebida sugerida para el carrito (venta-adicional.ts). */
+  bebidaSi: 'ck:beb:si',
+  bebidaNo: 'ck:beb:no',
   /** "No recibir más mensajes" de las plantillas de WhatsApp. */
   noRecibir: 'ck:promo:baja',
   /** El único botón del recordatorio de carrito: sigue con la pregunta del paso en curso. */
