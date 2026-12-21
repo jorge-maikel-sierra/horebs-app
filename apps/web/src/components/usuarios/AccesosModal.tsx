@@ -70,8 +70,8 @@ export default function AccesosModal({
       )}
       <ul className="mt-4 divide-y divide-linea">
         {AREAS_PANEL.map((a) => (
-          <li key={a.id} className="flex items-center gap-3 py-3">
-            <div className="min-w-0 flex-1">
+          <li key={a.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+            <div className="min-w-0 sm:flex-1">
               <p className="text-titular">{a.etiqueta}</p>
               <p className="text-nota text-tinta-2">{a.detalle}</p>
             </div>
@@ -80,7 +80,7 @@ export default function AccesosModal({
               value={A_OPCION(permisos[a.id])}
               disabled={guardando !== null || rol === 'admin'}
               onChange={(e) => void cambiar(a.id, e.target.value as Opcion)}
-              className={`${claseCampo(false)} !mt-0 w-36 shrink-0`}
+              className={`${claseCampo(false)} !mt-0 w-full shrink-0 sm:w-44`}
             >
               <option value="rol">Según su rol</option>
               <option value="dar">Dar</option>

@@ -128,9 +128,9 @@ function UsuariosInterno() {
         ) : (
           <ul className={LISTA}>
             {usuarios.map((u) => (
-              <li key={u.id} className="flex items-center gap-3 py-3 pr-2 pl-4 sm:pl-5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-titular">{u.email}</p>
+              <li key={u.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3 sm:py-3 sm:pr-2 sm:pl-5">
+                <div className="min-w-0 sm:flex-1">
+                  <p className="break-all text-titular sm:break-normal sm:truncate">{u.email}</p>
                   <p className="text-nota text-tinta-2">
                     {ETIQUETA_ROL[u.rol] ?? u.rol}
                     {!u.activo && ' · SUSPENDIDO'}
@@ -139,24 +139,26 @@ function UsuariosInterno() {
                     {` · desde el ${formatFecha(u.created_at)}`}
                   </p>
                 </div>
-                <button type="button" onClick={() => setDeAccesos(u)} className={`${BOTON_TEXTO} shrink-0`}>
-                  Accesos
-                </button>
-                <button
-                  type="button"
-                  onClick={() => (u.activo ? setASuspender(u) : void cambiarActivo(u))}
-                  className={`${BOTON_TEXTO} shrink-0`}
-                >
-                  {u.activo ? 'Suspender' : 'Reactivar'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAQuitar(u)}
-                  aria-label={`Quitar acceso a ${u.email}`}
-                  className={`${BOTON_TEXTO} shrink-0 !text-peligro`}
-                >
-                  Quitar
-                </button>
+                <div className="flex shrink-0 flex-wrap gap-x-1 sm:flex-nowrap">
+                  <button type="button" onClick={() => setDeAccesos(u)} className={`${BOTON_TEXTO} shrink-0`}>
+                    Accesos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => (u.activo ? setASuspender(u) : void cambiarActivo(u))}
+                    className={`${BOTON_TEXTO} shrink-0`}
+                  >
+                    {u.activo ? 'Suspender' : 'Reactivar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAQuitar(u)}
+                    aria-label={`Quitar acceso a ${u.email}`}
+                    className={`${BOTON_TEXTO} shrink-0 !text-peligro`}
+                  >
+                    Quitar
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
