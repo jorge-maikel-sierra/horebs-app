@@ -3,6 +3,7 @@ import { GRUPOS_NAV, itemActivo, itemsVisibles, type ItemNav } from '@/lib/admin
 import type { AlertasAdmin } from '@/lib/use-alertas-admin';
 import { useModulos } from '@/lib/use-modulos';
 import type { Rol } from '@/lib/use-rol';
+import type { Permisos } from '@/lib/areas-panel';
 import Globo from './Globo';
 import IconoNav from './IconoNav';
 
@@ -56,12 +57,14 @@ function Enlace({
 export default function MenuPanel({
   pathname,
   rol,
+  permisos = {},
   alertas,
   colapsado = false,
   onIr,
 }: {
   pathname: string;
   rol: Rol | null;
+  permisos?: Permisos;
   alertas: AlertasAdmin;
   colapsado?: boolean;
   onIr?: () => void;
@@ -72,7 +75,7 @@ export default function MenuPanel({
   return (
     <nav aria-label="Panel" className="space-y-4">
       {GRUPOS_NAV.map((grupo) => {
-        const items = itemsVisibles(grupo.items, rol, moduloActivo);
+        const items = itemsVisibles(grupo.items, rol, moduloActivo, permisos);
         if (items.length === 0) return null;
         return (
           <div key={grupo.titulo} role="group" aria-label={grupo.titulo}>

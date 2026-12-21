@@ -1,6 +1,7 @@
 import type { ModuloId } from '@/lib/modulos';
 import type { AlertasAdmin } from '@/lib/use-alertas-admin';
 import type { Rol } from '@/lib/use-rol';
+import type { AreaId, Permisos } from '@/lib/areas-panel';
 
 export type IconoNav =
   | 'inicio'
@@ -41,6 +42,8 @@ export type ItemNav = {
   sinModulo?: string;
   /** Otras rutas que también lo dejan activo (varias pantallas, un solo ítem). */
   tambien?: string[];
+  /** Área que el admin puede dar o quitar a una persona; sin ella solo cuenta el rol. */
+  area?: AreaId;
   soloAdmin?: boolean;
   /** Roles limitados que también lo ven. Sin esto, ni el menú ni la ruta les abren. */
   limitados?: RolLimitado[];
@@ -60,7 +63,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
     items: [
       { href: '/admin', label: 'Inicio', icono: 'inicio', exacto: true },
       {
-        href: '/admin/pos',
+        href: '/admin/pos', area: 'caja',
         label: 'Punto de venta',
         corto: 'Vender',
         icono: 'pos',
@@ -69,7 +72,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
         tambien: ['/admin/pos/estacion', '/admin/pos/clasico'],
       },
       {
-        href: '/admin/pedidos',
+        href: '/admin/pedidos', area: 'pedidos',
         label: 'Pedidos',
         icono: 'pedidos',
         aviso: 'pedidosActivos',
@@ -77,17 +80,17 @@ export const GRUPOS_NAV: GrupoNav[] = [
         modulo: 'pedidos',
         limitados: ['mesero'],
       },
-      { href: '/admin/cocina', label: 'Cocina', icono: 'cocina' },
-      { href: '/admin/domicilios', label: 'Domicilios', icono: 'domicilios', modulo: 'pedidos' },
+      { href: '/admin/cocina', area: 'cocina', label: 'Cocina', icono: 'cocina', limitados: ['cocina'] },
+      { href: '/admin/domicilios', area: 'domicilios', label: 'Domicilios', icono: 'domicilios', modulo: 'pedidos' },
       {
-        href: '/admin/repartos',
+        href: '/admin/repartos', area: 'domicilios',
         label: 'Entregas',
         icono: 'domicilios',
         limitados: ['domiciliario'],
         soloLimitados: true,
       },
-      { href: '/admin/mesas', label: 'Mesas', icono: 'mesas', modulo: 'pos', limitados: ['mesero'] },
-      { href: '/admin/pos/caja', label: 'Caja y cierre', icono: 'caja', modulo: 'pos' },
+      { href: '/admin/mesas', area: 'mesas', label: 'Mesas', icono: 'mesas', modulo: 'pos', limitados: ['mesero'] },
+      { href: '/admin/pos/caja', area: 'caja', label: 'Caja y cierre', icono: 'caja', modulo: 'pos' },
     ],
   },
   {
@@ -96,7 +99,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
       {
         // Chats del bot, reseñas de Google y comentarios de Instagram: una sola
         // entrada; las tres pantallas se cambian desde su propio encabezado.
-        href: '/admin/seguimiento',
+        href: '/admin/seguimiento', area: 'mensajes',
         label: 'Mensajes y reseñas',
         corto: 'Mensajes',
         icono: 'mensajes',
@@ -106,31 +109,31 @@ export const GRUPOS_NAV: GrupoNav[] = [
         tambien: ['/admin/resenas', '/admin/comentarios'],
         sinModulo: '/admin/resenas',
       },
-      { href: '/admin/clientes', label: 'Clientes', icono: 'clientes', modulo: 'clientes' },
+      { href: '/admin/clientes', area: 'clientes', label: 'Clientes', icono: 'clientes', modulo: 'clientes' },
     ],
   },
   {
     titulo: 'Negocio',
     items: [
       {
-        href: '/admin/marketing/informes',
+        href: '/admin/marketing/informes', area: 'informes',
         label: 'Ventas e informes',
         icono: 'informes',
         modulo: 'informes',
         soloAdmin: true,
       },
-      { href: '/admin/catalogo', label: 'Catálogo', icono: 'catalogo' },
+      { href: '/admin/catalogo', area: 'catalogo', label: 'Catálogo', icono: 'catalogo' },
       {
-        href: '/admin/inventario',
+        href: '/admin/inventario', area: 'inventario',
         label: 'Inventario',
         icono: 'inventario',
         aviso: 'stockBajo',
         modulo: 'inventario',
       },
-      { href: '/admin/finanzas', label: 'Finanzas', icono: 'informes', soloAdmin: true },
-      { href: '/admin/nomina', label: 'Nómina', icono: 'nomina', modulo: 'nomina' },
-      { href: '/admin/marketing', label: 'Marketing', icono: 'marketing', soloAdmin: true },
-      { href: '/admin/blog', label: 'Blog', icono: 'blog', modulo: 'blog', soloAdmin: true },
+      { href: '/admin/finanzas', area: 'informes', label: 'Finanzas', icono: 'informes', soloAdmin: true },
+      { href: '/admin/nomina', area: 'nomina', label: 'Nómina', icono: 'nomina', modulo: 'nomina' },
+      { href: '/admin/marketing', area: 'marketing', label: 'Marketing', icono: 'marketing', soloAdmin: true },
+      { href: '/admin/blog', area: 'blog', label: 'Blog', icono: 'blog', modulo: 'blog', soloAdmin: true },
     ],
   },
   {
@@ -149,6 +152,7 @@ const RUTAS_BARRA = ['/admin', '/admin/pedidos', '/admin/pos', '/admin/seguimien
 const RUTAS_BARRA_LIMITADOS: Record<RolLimitado, string[]> = {
   mesero: ['/admin/mesas', '/admin/pedidos'],
   domiciliario: ['/admin/repartos'],
+  cocina: ['/admin/cocina'],
 };
 
 function esLimitado(rol: Rol | null): rol is RolLimitado {
@@ -157,6 +161,19 @@ function esLimitado(rol: Rol | null): rol is RolLimitado {
 
 function esPara(item: ItemNav, rol: Rol | null): boolean {
   return esLimitado(rol) ? (item.limitados ?? []).includes(rol) : !item.soloLimitados;
+}
+
+/**
+ * Lo que el rol y los ajustes del admin dejan ver: un área quitada lo oculta; un
+ * área dada lo muestra como si fuera de empleado (nunca lo que es solo del admin).
+ */
+function visiblePara(item: ItemNav, rol: Rol | null, permisos: Permisos): boolean {
+  if (!rol) return false;
+  if (item.soloAdmin && rol !== 'admin') return false;
+  const ajuste = item.area ? permisos[item.area] : undefined;
+  if (rol !== 'admin' && ajuste === false) return false;
+  if (esPara(item, rol)) return true;
+  return rol !== 'admin' && ajuste === true && !item.soloLimitados;
 }
 
 /** A dónde llega cada quien al entrar al panel. */
@@ -168,20 +185,26 @@ export function inicioDe(rol: Rol | null): string {
  * Si el rol puede abrir la ruta escribiéndola a mano. Solo acomoda la
  * pantalla: lo que de verdad protege los datos es el @Roles del API.
  */
-export function rutaPermitida(rol: Rol | null, pathname: string): boolean {
+export function rutaPermitida(rol: Rol | null, pathname: string, permisos: Permisos = {}): boolean {
   const deLaRuta = (i: ItemNav) => pathname === i.href || pathname.startsWith(`${i.href}/`);
-  if (esLimitado(rol)) return TODOS.some((i) => esPara(i, rol) && deLaRuta(i));
-  return !TODOS.some((i) => i.soloLimitados && deLaRuta(i));
+  // La entrada más específica manda: /admin/pos/caja no hereda lo de /admin/pos por prefijo.
+  const [propia] = TODOS.filter(deLaRuta).sort((a, b) => b.href.length - a.href.length);
+  if (esLimitado(rol)) {
+    return TODOS.some((i) => deLaRuta(i) && visiblePara(i, rol, permisos));
+  }
+  if (!propia || propia.href === '/admin') return true;
+  const quitada = rol !== 'admin' && propia.area !== undefined && permisos[propia.area] === false;
+  return !propia.soloLimitados && !quitada;
 }
 
 export function itemsVisibles(
   items: ItemNav[],
   rol: Rol | null,
   moduloActivo: (id: ModuloId) => boolean,
+  permisos: Permisos = {},
 ): ItemNav[] {
   return items.flatMap((item) => {
-    if (item.soloAdmin && rol !== 'admin') return [];
-    if (!esPara(item, rol)) return [];
+    if (!visiblePara(item, rol, permisos)) return [];
     if (!item.modulo || moduloActivo(item.modulo)) return [item];
     return item.sinModulo ? [{ ...item, href: item.sinModulo }] : [];
   });
@@ -190,10 +213,11 @@ export function itemsVisibles(
 export function itemsBarra(
   rol: Rol | null,
   moduloActivo: (id: ModuloId) => boolean,
+  permisos: Permisos = {},
 ): ItemNav[] {
   const rutas = esLimitado(rol) ? RUTAS_BARRA_LIMITADOS[rol] : RUTAS_BARRA;
   const barra = rutas.flatMap((href) => TODOS.filter((i) => i.href === href));
-  return itemsVisibles(barra, rol, moduloActivo);
+  return itemsVisibles(barra, rol, moduloActivo, permisos);
 }
 
 function largoCoincidencia(item: ItemNav, pathname: string): number {

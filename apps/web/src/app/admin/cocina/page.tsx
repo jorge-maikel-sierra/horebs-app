@@ -78,7 +78,7 @@ export default function CocinaPage() {
   async function cambiarEstado(p: PedidoCocina, estado: string) {
     setOcupadoId(p.id);
     try {
-      const res = await adminFetch(`/admin/pedidos/${p.id}`, {
+      const res = await adminFetch(`/admin/cocina/pedidos/${p.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ estado }),
       });

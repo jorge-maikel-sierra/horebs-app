@@ -9,8 +9,8 @@ import { useRol } from '@/lib/use-rol';
 export default function GuardRuta({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { cargando, rol } = useRol();
-  const permitida = rutaPermitida(rol, pathname);
+  const { cargando, rol, permisos } = useRol();
+  const permitida = rutaPermitida(rol, pathname, permisos);
 
   useEffect(() => {
     if (!cargando && !permitida) router.replace(inicioDe(rol));
