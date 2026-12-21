@@ -85,6 +85,8 @@ type ResumenVentas = {
   total_efectivo: number;
   /** Falta en un API anterior al cambio. */
   pago_domiciliarios?: number;
+  pago_domiciliarios_efectivo?: number;
+  pago_domiciliarios_transferencia?: number;
   total_transferencia: number;
   total_tarjeta: number;
   total_ventas: number;
@@ -1359,10 +1361,16 @@ function PosInterno() {
                         <dt className="text-tinta-2">Ventas en efectivo</dt>
                         <dd>{formatPrecio(resumenTurno.total_efectivo)}</dd>
                       </div>
-                      {!!resumenTurno.pago_domiciliarios && (
+                      {!!resumenTurno.pago_domiciliarios_transferencia && (
                         <div className="flex justify-between">
-                          <dt className="text-tinta-2">Pago a domiciliarios (efectivo)</dt>
-                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios)}</dd>
+                          <dt className="text-tinta-2">Pago a domiciliarios (pedidos por transferencia)</dt>
+                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios_transferencia)}</dd>
+                        </div>
+                      )}
+                      {!!resumenTurno.pago_domiciliarios_efectivo && (
+                        <div className="flex justify-between">
+                          <dt className="text-tinta-2">Pago a domiciliarios (pedidos en efectivo)</dt>
+                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios_efectivo)}</dd>
                         </div>
                       )}
                       <div className="flex justify-between">

@@ -11,6 +11,10 @@ export interface ResumenVentasDto {
   domicilios_pagados: number;
   /** Efectivo que la caja le entregó a los domiciliarios (ya no está en el cajón). */
   pago_domiciliarios: number;
+  /** Parte del pago a domiciliarios de pedidos que el cliente pagó en efectivo. */
+  pago_domiciliarios_efectivo: number;
+  /** Parte de pedidos que el cliente pagó por transferencia (o tarjeta): igual sale del cajón. */
+  pago_domiciliarios_transferencia: number;
 }
 
 export interface PedidoDelTurno {
@@ -79,6 +83,8 @@ export function sumarVentas(
     cantidad_otros_canales: 0,
     domicilios_pagados: 0,
     pago_domiciliarios: 0,
+    pago_domiciliarios_efectivo: 0,
+    pago_domiciliarios_transferencia: 0,
   };
   for (const pedido of cobrados) {
     // Supabase devuelve `numeric` como texto.
@@ -90,7 +96,11 @@ export function sumarVentas(
     else if (pedido.metodo_pago === 'tarjeta') resumen.total_tarjeta += total;
     if (pedido.modalidad === 'domicilio') {
       resumen.domicilios_pagados += 1;
-      resumen.pago_domiciliarios += pagoDelDomicilio(pedido, pagoPorDomicilio);
+      const pago = pagoDelDomicilio(pedido, pagoPorDomicilio);
+      resumen.pago_domiciliarios += pago;
+      if (pedido.metodo_pago === 'efectivo')
+        resumen.pago_domiciliarios_efectivo += pago;
+      else resumen.pago_domiciliarios_transferencia += pago;
     }
     if (pedido.canal !== 'pos') {
       resumen.total_otros_canales += total;

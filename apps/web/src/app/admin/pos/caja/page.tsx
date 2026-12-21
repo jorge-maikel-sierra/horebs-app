@@ -25,6 +25,8 @@ type Resumen = {
   total_ventas: number;
   cantidad_ventas: number;
   pago_domiciliarios?: number;
+  pago_domiciliarios_efectivo?: number;
+  pago_domiciliarios_transferencia?: number;
 };
 type CierreHistorial = {
   id: string;
@@ -262,7 +264,8 @@ function Contenido() {
               partes={[
                 ['Base inicial', turno.monto_inicial],
                 ['Ventas en efectivo', actual.resumen?.total_efectivo ?? 0],
-                ['Pago a domiciliarios', -(actual.resumen?.pago_domiciliarios ?? 0)],
+                ['Pago a domiciliarios (pedidos por transferencia)', -(actual.resumen?.pago_domiciliarios_transferencia ?? 0)],
+                ['Pago a domiciliarios (pedidos en efectivo)', -(actual.resumen?.pago_domiciliarios_efectivo ?? 0)],
               ]}
             />
             {actual.resumen && (
