@@ -84,6 +84,11 @@ export function partesDelMixto(
   return { efectivo, transferencia: total - efectivo };
 }
 
+/** Un pago mixto lleva efectivo: su domicilio cuenta del lado del efectivo. */
+function pagoEnEfectivo(pedido: Pick<PedidoDelTurno, 'metodo_pago'>): boolean {
+  return pedido.metodo_pago === 'efectivo' || pedido.metodo_pago === 'mixto';
+}
+
 /** Suma los pedidos del turno por método de pago. */
 export function sumarVentas(
   pedidos: PedidoDelTurno[],
@@ -120,8 +125,7 @@ export function sumarVentas(
       resumen.domicilios_pagados += 1;
       const pago = pagoDelDomicilio(pedido, pagoPorDomicilio);
       resumen.pago_domiciliarios += pago;
-      if (pedido.metodo_pago === 'efectivo')
-        resumen.pago_domiciliarios_efectivo += pago;
+      if (pagoEnEfectivo(pedido)) resumen.pago_domiciliarios_efectivo += pago;
       else resumen.pago_domiciliarios_transferencia += pago;
     }
     if (pedido.canal !== 'pos') {

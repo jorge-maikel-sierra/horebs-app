@@ -55,6 +55,23 @@ describe('pago mixto', () => {
     expect(resumen.cantidad_ventas).toBe(2);
   });
 
+  it('el domicilio de un mixto cuenta del lado del efectivo', () => {
+    const resumen = sumarVentas(
+      [
+        {
+          canal: 'pos',
+          modalidad: 'domicilio',
+          metodo_pago: 'mixto',
+          total: 40000,
+          costo_domicilio: 5000,
+        },
+      ],
+      5000,
+    );
+    expect(resumen.pago_domiciliarios_efectivo).toBe(5000);
+    expect(resumen.pago_domiciliarios_transferencia).toBe(0);
+  });
+
   it('sin las partes guardadas lo parte por la mitad', () => {
     const resumen = sumarVentas([
       { canal: 'web', metodo_pago: 'mixto', total: 30000 },
