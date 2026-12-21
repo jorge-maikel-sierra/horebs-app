@@ -1,6 +1,10 @@
 import { validarObjeto } from '../common/validacion';
 import {
   ESQUEMA_ACTIVO_COMBO,
+  ESQUEMA_ACTIVO_USUARIO,
+  ESQUEMA_ASIGNAR_ROL,
+  ESQUEMA_ESTADO_COCINA,
+  ESQUEMA_PERMISO_USUARIO,
   ESQUEMA_ACTIVO_CORREO_DOMICILIARIO,
   ESQUEMA_ARCHIVO_CONVERSACION,
   ESQUEMA_CONFIGURACION_CORREOS,
@@ -234,5 +238,52 @@ describe('ESQUEMA_ARCHIVO_CONVERSACION', () => {
 
   it('rechaza un campo desconocido', () => {
     expect(campos({ ...base, extra: 1 })).toEqual(['extra']);
+  });
+});
+
+describe('permisos de usuarios', () => {
+  const campos = (
+    esquema: Parameters<typeof validarObjeto>[0],
+    cuerpo: object,
+  ) => validarObjeto(esquema, cuerpo).map((e) => e.campo);
+
+  it('ESQUEMA_PERMISO_USUARIO acepta dar, quitar y borrar el ajuste', () => {
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: true })).toEqual([]);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: false })).toEqual([]);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: null })).toEqual([]);
+  });
+  it('ESQUEMA_PERMISO_USUARIO rechaza un valor que no es booleano y campos extra', () => {
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: 'si' })).toEqual([
+      'acceso',
+    ]);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, {})).toEqual(['acceso']);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: true, x: 1 })).toEqual([
+      'x',
+    ]);
+  });
+  it('ESQUEMA_ACTIVO_USUARIO exige un booleano', () => {
+    expect(campos(ESQUEMA_ACTIVO_USUARIO, { activo: false })).toEqual([]);
+    expect(campos(ESQUEMA_ACTIVO_USUARIO, { activo: 'no' })).toEqual([
+      'activo',
+    ]);
+    expect(campos(ESQUEMA_ACTIVO_USUARIO, { activo: true, x: 1 })).toEqual([
+      'x',
+    ]);
+  });
+  it('ESQUEMA_ESTADO_COCINA solo deja el tramo de la cocina', () => {
+    expect(campos(ESQUEMA_ESTADO_COCINA, { estado: 'en_preparacion' })).toEqual(
+      [],
+    );
+    expect(campos(ESQUEMA_ESTADO_COCINA, { estado: 'cancelado' })).toEqual([
+      'estado',
+    ]);
+    expect(
+      campos(ESQUEMA_ESTADO_COCINA, { estado: 'entregado', total: 0 }),
+    ).toEqual(['total']);
+  });
+  it('ESQUEMA_ASIGNAR_ROL acepta el rol cocina', () => {
+    expect(
+      campos(ESQUEMA_ASIGNAR_ROL, { email: 'a@b.co', rol: 'cocina' }),
+    ).toEqual([]);
   });
 });

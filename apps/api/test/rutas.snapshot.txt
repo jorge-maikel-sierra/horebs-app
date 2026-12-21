@@ -19,6 +19,7 @@ GET /admin/anuncios/campanas-recientes
 GET /admin/anuncios/cohortes
 GET /admin/anuncios/semanas
 GET /admin/audiencias
+GET /admin/auditoria-permisos
 GET /admin/blog
 GET /admin/campanas-mensajeria
 GET /admin/campanas-mensajeria/:id
@@ -95,6 +96,7 @@ GET /webhooks/whatsapp
 PATCH /admin/blog/:id
 PATCH /admin/campanas-mensajeria/:id
 PATCH /admin/clientes/:id
+PATCH /admin/cocina/pedidos/:id
 PATCH /admin/combo
 PATCH /admin/comentarios/:id
 PATCH /admin/configuracion
@@ -110,6 +112,7 @@ PATCH /admin/respuestas-rapidas/:id
 PATCH /admin/salon/pedidos/:id
 PATCH /admin/seguimiento/configuracion
 PATCH /admin/seguimiento/conversaciones/:id
+PATCH /admin/usuarios/:id
 PATCH /admin/zonas-domicilio/:id
 PATCH /inventario/compras/detalles/:id
 PATCH /inventario/insumos/:id
@@ -156,6 +159,7 @@ PUT /admin/mensajeria/perfil/:canal
 PUT /admin/pedidos/:id/domiciliario
 PUT /admin/pedidos/:id/zona
 PUT /admin/push/suscripciones
+PUT /admin/usuarios/:id/permisos/:area
 PUT /blog/posts/:slug/likes/yo
 PUT /inventario/recetas/costos
 PUT /nomina/semanas/:id/asistencia/:fecha
