@@ -1,6 +1,7 @@
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import type { CanjeCalculado } from '../clientes/puntos.service';
 import type { ItemCalculado } from './calcular-items';
+import { dividirPago } from '../common/metodos-pago';
 import type { ItemVendido } from '../inventario/inventario.tipos';
 import type {
   CanalPedido,
@@ -65,6 +66,7 @@ export function payloadPedido(
       input.modalidad === 'domicilio' ? input.direccion_entrega : null,
     costo_domicilio: montos.costoDomicilio,
     metodo_pago: input.metodo_pago,
+    ...dividirPago(input.metodo_pago, montos.total),
     canal: montos.canal,
     ...(input.programado_para
       ? { programado_para: input.programado_para }
@@ -128,6 +130,8 @@ function baseDePedido(
     direccion_entrega: pedido.direccion_entrega,
     costo_domicilio: pedido.costo_domicilio,
     metodo_pago: pedido.metodo_pago,
+    pago_efectivo: pedido.pago_efectivo ?? null,
+    pago_transferencia: pedido.pago_transferencia ?? null,
     estado: pedido.estado,
     total: pedido.total,
     notas: pedido.notas,

@@ -74,6 +74,7 @@ describe('reglas de un reparto', () => {
     ['efectivo', 'no_aplica', 'efectivo'],
     ['efectivo', 'pendiente', 'efectivo'],
     ['efectivo', 'pagado', 'pagado'],
+    ['mixto', 'no_aplica', 'efectivo'],
     ['transferencia', 'no_aplica', 'pagado'],
     ['transferencia', 'pendiente', 'pendiente'],
     ['tarjeta', 'rechazado', 'pendiente'],
@@ -91,6 +92,17 @@ describe('reglas de un reparto', () => {
     ['cancelado', null],
   ])('después de %s sigue %s', (estado, siguiente) => {
     expect(siguienteEstado(estado)).toBe(siguiente);
+  });
+
+  it('en un pago mixto el domiciliario cobra solo la parte en efectivo', () => {
+    expect(
+      mapReparto({
+        ...FILA,
+        metodo_pago: 'mixto',
+        pago_efectivo: 20000,
+        pago_transferencia: 45000,
+      }),
+    ).toMatchObject({ cobro: 'efectivo', a_cobrar: 20000, total: 65000 });
   });
 
   it('lleva lo que hace falta para entregar', () => {

@@ -238,7 +238,7 @@ export class TurnosService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'canal, modalidad, metodo_pago, total, costo_domicilio, pago_estado',
+        'canal, modalidad, metodo_pago, pago_efectivo, pago_transferencia, total, costo_domicilio, pago_estado',
       )
       .not('estado', 'in', `(${ESTADOS_FUERA_DEL_TURNO.join(',')})`)
       .or(filtroRangoTurno(desde, hasta))

@@ -109,6 +109,12 @@ describe('ESQUEMA_VENTA', () => {
     items: [],
   };
 
+  it('acepta pago mixto con el efectivo, y rechaza el efectivo en 0', () => {
+    const mixto = { ...VENTA, metodo_pago: 'mixto' };
+    expect(campos({ ...mixto, pago_efectivo: 15000 })).toEqual([]);
+    expect(campos({ ...mixto, pago_efectivo: 0 })).toContain('pago_efectivo');
+  });
+
   it('acepta el body del punto de venta, con opcionales', () => {
     expect(campos(VENTA)).toEqual([]);
     expect(

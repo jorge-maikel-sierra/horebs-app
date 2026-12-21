@@ -9,6 +9,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { InventarioService } from '../inventario/inventario.service';
 import type { ItemVendido } from '../inventario/inventario.tipos';
 import { FacturaService } from '../facturas/factura.service';
+import { pagoAlEditar } from './pago-edicion';
 import { METODOS_PAGO, type MetodoPago } from '../common/metodos-pago';
 import { errorDeBase } from '../common/error-de-base';
 import { AvisosCambioPedidoService } from './avisos-cambio-pedido.service';
@@ -52,8 +53,8 @@ function validarCambios(cambios: EditarPedidoInput): void {
 
 function payloadDeCambios(
   cambios: EditarPedidoInput,
-): Record<string, string | number> {
-  const payload: Record<string, string | number> = {};
+): Record<string, string | number | null> {
+  const payload: Record<string, string | number | null> = {};
   if (cambios.metodo_pago !== undefined)
     payload.metodo_pago = cambios.metodo_pago;
   if (cambios.estado !== undefined) payload.estado = cambios.estado;
@@ -158,6 +159,10 @@ export class PedidosAdminService {
       );
     }
 
+    Object.assign(
+      payload,
+      pagoAlEditar(cambios, actual, payload.total as number | undefined),
+    );
     await this.actualizarPedido(client, id, payload);
     const pedido = await this.leerPedidoAdmin(client, id);
     this.avisosCambio.avisar(pedido, cambios.estado, actual.estado);
@@ -171,7 +176,7 @@ export class PedidosAdminService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'id, costo_domicilio, estado, modalidad, items_pedido(variante_id, variante_mitad_id, cantidad)',
+        'id, costo_domicilio, total, metodo_pago, pago_efectivo, estado, modalidad, items_pedido(variante_id, variante_mitad_id, cantidad)',
       )
       .eq('id', id)
       .maybeSingle<FilaPedidoParaEditar>();

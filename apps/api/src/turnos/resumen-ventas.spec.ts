@@ -35,6 +35,33 @@ describe('sumarVentas', () => {
   });
 });
 
+describe('pago mixto', () => {
+  it('reparte el pedido entre efectivo y transferencia', () => {
+    const resumen = sumarVentas([
+      {
+        canal: 'pos',
+        metodo_pago: 'mixto',
+        total: '40000',
+        pago_efectivo: '15000',
+        pago_transferencia: '25000',
+      },
+      { canal: 'pos', metodo_pago: 'efectivo', total: 10000 },
+    ]);
+    expect(resumen.total_efectivo).toBe(25000);
+    expect(resumen.total_transferencia).toBe(25000);
+    expect(resumen.total_ventas).toBe(50000);
+    expect(resumen.cantidad_ventas).toBe(2);
+  });
+
+  it('sin las partes guardadas lo parte por la mitad', () => {
+    const resumen = sumarVentas([
+      { canal: 'web', metodo_pago: 'mixto', total: 30000 },
+    ]);
+    expect(resumen.total_efectivo).toBe(15000);
+    expect(resumen.total_transferencia).toBe(15000);
+  });
+});
+
 describe('pago del domiciliario', () => {
   const pedidos = [
     {

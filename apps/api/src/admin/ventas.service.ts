@@ -6,6 +6,7 @@ import { InventarioService } from '../inventario/inventario.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AvisosVentaService } from './avisos-venta.service';
 import { calcularItemsVenta } from './calcular-items-venta';
+import { dividirPago } from '../common/metodos-pago';
 import { itemsConVariante } from './items-stock';
 import type {
   CrearVentaInput,
@@ -202,6 +203,7 @@ export class VentasService {
         ...destinoDeVenta(input),
         costo_domicilio: venta.costoDomicilio,
         metodo_pago: input.metodo_pago,
+        ...dividirPago(input.metodo_pago, venta.total, input.pago_efectivo),
         estado: estadoInicialDeVenta(input),
         pago_estado: input.por_cobrar ? 'pendiente' : 'no_aplica',
         canal: 'pos',
