@@ -14,9 +14,28 @@ export function textoDeBusqueda(query: string): string {
   return query.trim().replace(/[,()%]/g, '');
 }
 
-/** El filtro `.or(...)` del typeahead: nombre, apellido o teléfono. */
+const MIN_DIGITOS_TELEFONO = 4;
+const LARGO_TELEFONO_CO = 10;
+const PREFIJO_PAIS = '57';
+
+/** Solo los dígitos de lo escrito, sin el 57 del país ("+57 315 786 1208" → "3157861208"). */
+export function digitosDeTelefono(texto: string): string {
+  const digitos = texto.replace(/\D/g, '');
+  return digitos.length > LARGO_TELEFONO_CO && digitos.startsWith(PREFIJO_PAIS)
+    ? digitos.slice(PREFIJO_PAIS.length)
+    : digitos;
+}
+
+/**
+ * El filtro `.or(...)` del typeahead: nombre, apellido o teléfono. Si lo escrito
+ * trae espacios, guiones o "+57", también busca solo por los dígitos.
+ */
 export function filtroDeBusqueda(texto: string): string {
-  return `nombre.ilike.%${texto}%,apellido.ilike.%${texto}%,telefono.ilike.%${texto}%`;
+  const base = `nombre.ilike.%${texto}%,apellido.ilike.%${texto}%,telefono.ilike.%${texto}%`;
+  const digitos = digitosDeTelefono(texto);
+  return digitos.length >= MIN_DIGITOS_TELEFONO && digitos !== texto
+    ? `${base},telefono.ilike.%${digitos}%`
+    : base;
 }
 
 export function validarEdicionCliente(cambios: EditarClienteInput): void {
