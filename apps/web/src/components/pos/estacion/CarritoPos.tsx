@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatPrecio } from '@/lib/formato';
 import type { Producto } from '@/lib/pos/catalogo';
@@ -39,14 +39,18 @@ export type SaldoPuntos = { puntos: number; valorPuntoPesos: number; puntosMinim
 
 function CampoCliente({ datos, onCambio, onSaldo, demo }: { datos: DatosServicio; onCambio: (c: Partial<DatosServicio>) => void; onSaldo: (s: SaldoPuntos | null) => void; demo: boolean }) {
   const [resultados, setResultados] = useState<ClienteBusqueda[]>([]);
+  // Teléfono que acaba de llenar `elegir`: no debe volver a abrir la lista.
+  const elegido = useRef<string | null>(null);
 
   // Clientes frecuentes: se busca por teléfono o nombre en la misma base de Clientes.
   useEffect(() => {
     const q = datos.telefono.trim();
     if (q.length < 4 || demo) return;
+    if (elegido.current === q) return;
     const t = setTimeout(async () => {
       const res = await adminFetch(`/admin/clientes?q=${encodeURIComponent(q)}`);
       if (res.ok) setResultados(((await res.json()) as ClienteBusqueda[]).slice(0, 4));
+      else setResultados([]);
     }, 300);
     return () => clearTimeout(t);
   }, [datos.telefono, demo]);
@@ -54,6 +58,7 @@ function CampoCliente({ datos, onCambio, onSaldo, demo }: { datos: DatosServicio
   const visibles = datos.telefono.trim().length < 4 ? [] : resultados;
 
   async function elegir(c: ClienteBusqueda) {
+    elegido.current = (c.telefono ?? '').trim();
     onCambio({
       nombre: `${c.nombre}${c.apellido ? ` ${c.apellido}` : ''}`,
       telefono: c.telefono ?? '',
