@@ -170,9 +170,9 @@ pregunta; no se supone un valor razonable.
 - Rol `domiciliario` (pedido por el dueño, 17 dic 2026): ve solo los
   domicilios que le asignaron (`/admin/repartos`, por `pedidos.domiciliario_id`)
   y marca "en camino" y "entregado". No toca el pago: la plata la recibe la
-  caja. Se entera por una notificación en el celular; el correo queda solo para
-  quien no tiene el rol o no ha activado los avisos
-  (`admin/aviso-domicilio.service.ts`). Su cuenta y su fila en
+  caja. Se entera solo por una notificación en el celular
+  (`admin/aviso-domicilio.service.ts`); el correo de nuevo domicilio se
+  eliminó el 23 dic 2026 (dueño). Su cuenta y su fila en
   `correos_domiciliarios` se unen por el correo. Los avisos push generales
   (chats) van solo a admin y empleado.
 - Permisos por persona (dueño, 21 dic 2026): el rol base (`admin`, `empleado`,
