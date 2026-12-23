@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { MailModule } from '../mail/mail.module';
 import { PushModule } from '../push/push.module';
 import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
 import { AvisoDomicilioService } from './aviso-domicilio.service';
@@ -11,7 +10,7 @@ import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
  * cuando hay un único domiciliario activo.
  */
 @Module({
-  imports: [MailModule, PushModule],
+  imports: [PushModule],
   providers: [
     CorreosDomiciliariosService,
     AsignacionDomiciliarioService,

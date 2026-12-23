@@ -1,4 +1,3 @@
-import type { MailService } from '../mail/mail.service';
 import type { PushService } from '../push/push.service';
 import type { SupabaseService } from '../supabase/supabase.service';
 import { AvisoDomicilioService } from './aviso-domicilio.service';
@@ -30,21 +29,19 @@ function crear(cuenta: { id: string } | null, push: jest.Mock) {
   };
   consulta.select = () => consulta;
   consulta.eq = () => consulta;
-  const mail = { enviarNotificacionDomicilio: jest.fn() };
   const servicio = new AvisoDomicilioService(
     {
       getClient: () => ({ from: () => consulta }),
     } as unknown as SupabaseService,
     { avisarAUsuario: push } as unknown as PushService,
-    mail as unknown as MailService,
   );
-  return { servicio, mail };
+  return { servicio };
 }
 
 describe('AvisoDomicilioService', () => {
-  it('con los avisos activos le llega la notificación y no el correo', async () => {
+  it('le llega la notificación al domiciliario con los avisos activos', async () => {
     const push = jest.fn().mockResolvedValue(1);
-    const { servicio, mail } = crear({ id: 'u-1' }, push);
+    const { servicio } = crear({ id: 'u-1' }, push);
     servicio.avisar(PEDIDO, 'luis@correo.co');
     await esperar();
     expect(push).toHaveBeenCalledWith(
@@ -54,37 +51,20 @@ describe('AvisoDomicilioService', () => {
         url: '/admin/repartos',
       }),
     );
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
   });
 
-  it('sin cuenta en el panel sigue recibiendo el correo', async () => {
+  it('sin cuenta en el panel no avisa ni falla', async () => {
     const push = jest.fn();
-    const { servicio, mail } = crear(null, push);
+    const { servicio } = crear(null, push);
     servicio.avisar(PEDIDO, 'luis@correo.co');
     await esperar();
     expect(push).not.toHaveBeenCalled();
-    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pedidoId: PEDIDO.id,
-        destinatario: 'luis@correo.co',
-        items: [
-          {
-            cantidad: 1,
-            nombre: 'Pizza Hawaiana (Grande)',
-            precioUnitario: 30000,
-          },
-        ],
-      }),
-    );
   });
 
-  it.each([
-    ['no llegó a ningún celular', jest.fn().mockResolvedValue(0)],
-    ['falló', jest.fn().mockRejectedValue(new Error('sin red'))],
-  ])('si la notificación %s, sale el correo', async (_caso, push) => {
-    const { servicio, mail } = crear({ id: 'u-1' }, push);
-    servicio.avisar(PEDIDO, 'luis@correo.co');
+  it('si la notificación falla, no tumba la asignación', async () => {
+    const push = jest.fn().mockRejectedValue(new Error('sin red'));
+    const { servicio } = crear({ id: 'u-1' }, push);
+    expect(() => servicio.avisar(PEDIDO, 'luis@correo.co')).not.toThrow();
     await esperar();
-    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledTimes(1);
   });
 });
