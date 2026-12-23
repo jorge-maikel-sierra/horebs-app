@@ -85,7 +85,7 @@ const ESTADO_LABEL: Record<string, string> = {
   entregado: 'Entregado',
   cancelado: 'Cancelado',
 };
-const PAGO_LABEL: Record<string, string> = {
+export const PAGO_LABEL: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
   tarjeta: 'Tarjeta',

@@ -15,7 +15,8 @@ import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import BuscadorPedidos from '@/components/pedidos/BuscadorPedidos';
 import ModalEditarCliente from '@/components/pedidos/ModalEditarCliente';
 import ModalCobrarPedido from '@/components/pedidos/ModalCobrarPedido';
-import TarjetaPedido, { esPorCobrar, formatFecha } from '@/components/pedidos/TarjetaPedido';
+import TableroPedidos from '@/components/pedidos/TableroPedidos';
+import TarjetaPedido, { esPorCobrar, formatFecha, type AccionesTarjetaPedido } from '@/components/pedidos/TarjetaPedido';
 import ModalEditarPedido from '@/components/pedidos/ModalEditarPedido';
 import PausaCombo from '@/components/pedidos/PausaCombo';
 import PedidosSalon from '@/components/salon/PedidosSalon';
@@ -75,6 +76,7 @@ function PedidosInterno() {
   const [cobrando, setCobrando] = useState(false);
   const [errorCobro, setErrorCobro] = useState<string | null>(null);
   const [soloPorCobrar, setSoloPorCobrar] = useState(false);
+  const [vista, setVista] = useState<'tablero' | 'lista'>('tablero');
 
   useEffect(() => {
     adminFetch('/admin/pedidos')
@@ -275,6 +277,18 @@ function PedidosInterno() {
   const visibles = soloPorCobrar ? pedidosFiltrados.filter(esPorCobrar) : pedidosFiltrados;
   const firmaBusqueda = JSON.stringify(aplicados);
 
+  const accionesDe = (p: PedidoAdmin): AccionesTarjetaPedido => ({
+    onDetalle: () => setDetalleId(p.id),
+    onDescargar: () => descargarFactura(p),
+    onComprobante: () => verComprobante(p),
+    onSiguiente: (estado) => cambiarEstado(p, estado),
+    onEditar: () => setPedidoEnEdicion(p),
+    onEditarCliente: () => setClienteEnEdicion(p.cliente),
+    onCancelar: () => setPedidoACancelar(p),
+    onEliminar: () => setPedidoAEliminar(p),
+    onCobrar: () => { setErrorCobro(null); setPedidoACobrar(p); },
+  });
+
   return (
     <div className={PAGINA}>
       <EncabezadoPagina
@@ -310,6 +324,20 @@ function PedidosInterno() {
         />
       )}
 
+      <div className="mt-4 inline-flex rounded-control bg-relleno p-1" role="group" aria-label="Vista de pedidos">
+        {(['tablero', 'lista'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={vista === v}
+            onClick={() => setVista(v)}
+            className={`presionable min-h-9 rounded-control px-4 text-apoyo font-semibold ${vista === v ? 'bg-superficie text-tinta' : 'text-tinta-2'}`}
+          >
+            {v === 'tablero' ? 'Tablero' : 'Lista'}
+          </button>
+        ))}
+      </div>
+
       {cargando && <CargandoSkeleton filas={5} />}
       {error && (
         <p className="mt-6 text-apoyo text-peligro">{error}</p>
@@ -341,6 +369,18 @@ function PedidosInterno() {
           </EstadoVacio>
         )}
 
+      {!cargando && !error && pedidos.length > 0 && vista === 'tablero' && (
+        <TableroPedidos
+          pedidos={visibles}
+          esAdmin={rol === 'admin'}
+          cambiandoId={cambiandoEstadoId}
+          accionesDe={accionesDe}
+          onMover={cambiarEstado}
+          onAviso={(m) => mostrar(m, true)}
+        />
+      )}
+
+      {vista === 'lista' && (
       <div
         key={firmaBusqueda}
         className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4"
@@ -356,20 +396,11 @@ function PedidosInterno() {
             cambiandoEstado={cambiandoEstadoId === p.id}
             descargando={descargandoId === p.id}
             abriendoComprobante={abriendoComprobanteId === p.id}
-            acciones={{
-              onDetalle: () => setDetalleId(p.id),
-              onDescargar: () => descargarFactura(p),
-              onComprobante: () => verComprobante(p),
-              onSiguiente: (estado) => cambiarEstado(p, estado),
-              onEditar: () => setPedidoEnEdicion(p),
-              onEditarCliente: () => setClienteEnEdicion(p.cliente),
-              onCancelar: () => setPedidoACancelar(p),
-              onEliminar: () => setPedidoAEliminar(p),
-              onCobrar: () => { setErrorCobro(null); setPedidoACobrar(p); },
-            }}
+            acciones={accionesDe(p)}
           />
         ))}
       </div>
+      )}
 
       {pedidoDetalle && (
         <ModalBase
