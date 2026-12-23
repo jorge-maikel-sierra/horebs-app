@@ -1,6 +1,7 @@
 import { diaSemanaBogota } from '../common/promocion';
 import {
   detectarIntencion,
+  textoDeIntencion,
   detectarIntenciones,
   textoGracias,
   textoLinkPago,
@@ -124,6 +125,8 @@ describe('detectarIntencion con mensajes reales de clientes', () => {
     ['Mi vida necesito hablar con una persona', 'humano'],
     ['Hablar con una persona 👤', 'humano'],
     ['humano', 'humano'],
+    // Botón del anuncio: el bot saluda y ayuda, no deriva (19 dic 2026).
+    ['¿Hay alguien con quien pueda chatear?', 'saludo'],
     ['buenas', 'saludo'],
     ['Hola', 'saludo'],
     ['Hola quiero información', 'saludo'],
@@ -282,4 +285,71 @@ describe('textos fijos del 6 dic 2026', () => {
   it('"domi gratis" contesta solo lo del envío gratis', () => {
     expect(detectarIntenciones('el domi gratis?')).toEqual(['envioGratis']);
   });
+});
+
+describe('respuestas fijas de dic 2026', () => {
+  it('"¿qué barrio?" da la dirección sin inventar un barrio', () => {
+    expect(detectarIntencion('Que barrio manito')).toBe('barrio');
+    expect(textoDeIntencion('barrio', new Date())).toContain('Carrera 7');
+    expect(textoDeIntencion('barrio', new Date())).not.toContain('Olivos');
+  });
+
+  it('"¿a nombre de quién está la llave?" dice el titular', () => {
+    expect(detectarIntencion('A nombre de quién está la llave')).toBe(
+      'titularLlave',
+    );
+    expect(textoDeIntencion('titularLlave', new Date())).toContain(
+      'Jorge Maikel Sierra Amaya',
+    );
+  });
+
+  it('una pregunta por trabajo se contesta con el teléfono del negocio', () => {
+    expect(
+      detectarIntencion(
+        'Era para preguntar si no entran necesitando trabajadores',
+      ),
+    ).toBe('empleo');
+    expect(detectarIntencion('¿ustedes trabajan el 24?')).not.toBe('empleo');
+  });
+
+  it('"¿hay alguien con quien pueda chatear?" es el botón del anuncio: saluda', () => {
+    expect(detectarIntencion('¿Hay alguien con quien pueda chatear?')).toBe(
+      'saludo',
+    );
+  });
+
+  it('pedir hablar con alguien de verdad sí pasa al equipo', () => {
+    expect(detectarIntencion('Quiero hablar con alguien del equipo')).toBe(
+      'humano',
+    );
+  });
+});
+
+describe('retiro en el local', () => {
+  it('"Retirarla manito" confirma el retiro con la dirección', () => {
+    expect(detectarIntencion('Retirarla manito')).toBe('retiro');
+    expect(textoDeIntencion('retiro', new Date())).toContain('Carrera 7');
+  });
+  it('una dirección de entrega no es un retiro', () => {
+    expect(detectarIntencion('Calle 4 # 5-53 voy a recoger')).not.toBe(
+      'retiro',
+    );
+  });
+});
+
+describe('pedidos grandes y cotizaciones', () => {
+  it.each([
+    'estoy cotizando para ver como me salen 60 porciones para el 24',
+    'Quiero 8 pizzas para el sábado',
+    'una cotización para 40 personas',
+  ])('"%s" pasa al equipo', (texto) => {
+    expect(detectarIntencion(texto)).toBe('humano');
+  });
+
+  it.each(['¿cuántas porciones trae la grande?', 'quiero 2 pizzas'])(
+    '"%s" sigue su camino normal',
+    (texto) => {
+      expect(detectarIntencion(texto)).not.toBe('humano');
+    },
+  );
 });

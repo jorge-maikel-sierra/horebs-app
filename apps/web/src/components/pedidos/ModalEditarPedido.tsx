@@ -3,7 +3,7 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import ModalBase from '@/components/ModalBase';
 import ModalConfirmar from '@/components/ModalConfirmar';
-import { FOCO, claseCampo } from '@/components/formulario/estilos';
+import { claseCampo } from '@/components/formulario/estilos';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatPrecio } from '@/lib/formato';
 import { coincide, plegar } from '@/lib/pedidos-busqueda';
@@ -17,11 +17,14 @@ import {
   type Variante,
 } from './tipos';
 import { leerErrorApi } from '@/lib/error-api';
+import { partesMixto } from '@/lib/pago-mixto';
+import CampoEfectivoMixto from './CampoEfectivoMixto';
 
 const METODOS = [
   { valor: 'efectivo', texto: 'Efectivo' },
   { valor: 'transferencia', texto: 'Transferencia' },
   { valor: 'tarjeta', texto: 'Tarjeta' },
+  { valor: 'mixto', texto: 'Efectivo + transferencia' },
 ] as const;
 
 const FECHA = new Intl.DateTimeFormat('es-CO', {
@@ -31,7 +34,7 @@ const FECHA = new Intl.DateTimeFormat('es-CO', {
 });
 
 const PASO =
-  'btn-press flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-300 text-base font-semibold text-zinc-700 outline-none transition-colors hover:border-accent-ink focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:border-zinc-700 dark:text-zinc-200';
+  'presionable flex h-11 w-11 items-center justify-center rounded-control text-titular text-tinta transition-colors hover:border-acento-tinta bg-relleno';
 
 function firma(items: ItemEdit[], metodo: string) {
   return JSON.stringify([
@@ -54,7 +57,7 @@ function Seccion({
 }) {
   return (
     <section>
-      <h3 className="mb-2 text-[11px] font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+      <h3 className="mb-2 text-nota font-bold text-tinta-2">
         {titulo}
       </h3>
       {children}
@@ -85,6 +88,7 @@ export default function ModalEditarPedido({
     })),
   );
   const [metodo, setMetodo] = useState(pedido.metodo_pago);
+  const [efectivoMixto, setEfectivoMixto] = useState(pedido.pago_efectivo ? String(pedido.pago_efectivo) : '');
   const [base] = useState(() =>
     firma(
       pedido.items.map((i) => ({ ...i, id: '' })),
@@ -197,12 +201,17 @@ export default function ModalEditarPedido({
       setErrorGeneral('El pedido no puede quedar sin productos.');
       return;
     }
+    if (metodo === 'mixto' && !partesMixto(total, efectivoMixto).valido) {
+      setErrorGeneral('En el pago mixto, el efectivo debe ser mayor que 0 y menor que el total.');
+      return;
+    }
     setGuardando(true);
     try {
       const res = await adminFetch(`/admin/pedidos/${pedido.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
           metodo_pago: metodo,
+          pago_efectivo: metodo === 'mixto' && efectivoMixto ? partesMixto(total, efectivoMixto).efectivo : undefined,
           items: items.map((i) =>
             i.variante_id
               ? {
@@ -248,10 +257,10 @@ export default function ModalEditarPedido({
         pie={
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-baseline justify-between gap-3 sm:block">
-              <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+              <span className="text-nota font-semibold text-tinta-2">
                 Total
               </span>
-              <span className="text-xl font-extrabold tabular-nums text-accent-ink sm:ml-3">
+              <span className="text-titulo-hoja tabular-nums text-acento-tinta sm:ml-3">
                 {formatPrecio(total)}
               </span>
             </p>
@@ -260,7 +269,7 @@ export default function ModalEditarPedido({
                 type="button"
                 onClick={cerrar}
                 disabled={guardando}
-                className={`btn-press h-11 flex-1 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 disabled:opacity-50 sm:flex-none sm:px-5 dark:border-zinc-700 dark:text-zinc-300 ${FOCO}`}
+                className="presionable h-11 flex-1 rounded-control text-apoyo font-semibold text-tinta disabled:opacity-50 sm:flex-none sm:px-5 bg-relleno"
               >
                 Cancelar
               </button>
@@ -268,7 +277,7 @@ export default function ModalEditarPedido({
                 type="submit"
                 form={idForm}
                 disabled={guardando || !sucio}
-                className="btn-gradient btn-press h-11 flex-1 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 disabled:opacity-50 disabled:shadow-none sm:flex-none"
+                className="bg-accion presionable h-11 flex-1 rounded-control px-5 text-apoyo font-semibold text-sobre-accion disabled:opacity-50 disabled:shadow-none sm:flex-none"
               >
                 {guardando ? 'Guardando…' : 'Guardar pedido'}
               </button>
@@ -279,7 +288,7 @@ export default function ModalEditarPedido({
         <form id={idForm} onSubmit={guardar} noValidate className="space-y-6">
           <Seccion titulo={`Productos del pedido (${items.length})`}>
             {items.length === 0 ? (
-              <p className="rounded-xl bg-zinc-100 px-3 py-4 text-sm text-zinc-600 dark:bg-zinc-800/70 dark:text-zinc-300">
+              <p className="rounded-control bg-relleno px-3 py-4 text-apoyo text-tinta-2">
                 No quedan productos. Agrega al menos uno desde el catálogo.
               </p>
             ) : (
@@ -287,13 +296,13 @@ export default function ModalEditarPedido({
                 {items.map((i) => (
                   <li
                     key={i.id}
-                    className="animate-pop-in rounded-2xl border border-zinc-200 p-3 dark:border-zinc-800"
+                    className="animate-pop-in rounded-tarjeta p-3 bg-superficie"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] text-zinc-900 dark:text-zinc-50">
+                      <p className="min-w-0 text-apoyo font-semibold [overflow-wrap:anywhere] text-tinta">
                         {etiquetaItem(i)}
                         {!i.variante_id && (
-                          <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                          <span className="ml-2 rounded-full bg-relleno px-2 py-0.5 text-nota font-semibold text-tinta-2">
                             Personalizado
                           </span>
                         )}
@@ -301,7 +310,7 @@ export default function ModalEditarPedido({
                       <button
                         type="button"
                         onClick={() => cambiarCantidad(i.id, 0)}
-                        className="btn-press -mt-1 -mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 outline-none hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-red-500/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                        className="presionable -mt-1 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-tinta-2 hover:bg-peligro-suave hover:text-peligro"
                       >
                         <svg
                           width="16"
@@ -337,7 +346,7 @@ export default function ModalEditarPedido({
                         </button>
                         <span
                           aria-live="polite"
-                          className="w-8 text-center text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50"
+                          className="w-8 text-center text-apoyo font-bold tabular-nums text-tinta"
                         >
                           {i.cantidad}
                         </span>
@@ -377,13 +386,13 @@ export default function ModalEditarPedido({
                                 setEditandoPrecioId(null);
                               }
                             }}
-                            className="h-9 w-28 rounded-xl border border-brand-orange bg-white px-2.5 text-right text-base text-zinc-900 outline-none ring-2 ring-brand-orange/25 sm:text-sm dark:bg-zinc-900 dark:text-zinc-50"
+                            className="h-9 w-28 rounded-control border border-acento-tinta bg-superficie px-2.5 text-right text-base text-tinta outline-none ring-2 ring-acento-tinta sm:text-apoyo"
                           />
                         ) : (
                           <button
                             type="button"
                             onClick={() => setEditandoPrecioId(i.id)}
-                            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-zinc-500 tabular-nums hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${FOCO}`}
+                            className="inline-flex h-11 items-center gap-1.5 rounded-control px-2 text-nota text-tinta-2 tabular-nums hover:bg-relleno hover:text-tinta"
                           >
                             {formatPrecio(i.precio_unitario)} c/u
                             <svg
@@ -404,7 +413,7 @@ export default function ModalEditarPedido({
                             </span>
                           </button>
                         )}
-                        <span className="min-w-20 text-right text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+                        <span className="min-w-20 text-right text-apoyo font-bold tabular-nums text-tinta">
                           {formatPrecio(i.precio_unitario * i.cantidad)}
                         </span>
                       </div>
@@ -441,10 +450,10 @@ export default function ModalEditarPedido({
                     type="button"
                     aria-pressed={activa}
                     onClick={() => setCategoriaId(activa ? null : cat.id)}
-                    className={`btn-press h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors ${FOCO} ${
+                    className={`presionable h-11 rounded-full border px-3.5 text-nota font-semibold transition-colors ${
                       activa
-                        ? 'border-brand-orange bg-brand-orange/10 text-accent-ink'
-                        : 'border-zinc-300 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300'
+                        ? 'border-acento-tinta bg-acento-suave text-acento-tinta'
+                        : 'border-linea-control text-tinta-2 hover:border-linea-control'
                     }`}
                   >
                     {cat.nombre}
@@ -454,18 +463,18 @@ export default function ModalEditarPedido({
             </div>
 
             {disponibles === null ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-apoyo text-tinta-2">
                 Busca un producto o elige una categoría para ver las opciones.
               </p>
             ) : disponibles.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-apoyo text-tinta-2">
                 Ningún producto coincide.
               </p>
             ) : (
-              <ul className="mt-3 max-h-64 space-y-3 overflow-y-auto rounded-2xl border border-zinc-200 p-3 dark:border-zinc-800">
+              <ul className="mt-3 max-h-64 space-y-3 overflow-y-auto rounded-tarjeta p-3 bg-superficie">
                 {disponibles.map((p) => (
                   <li key={p.id}>
-                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                    <p className="text-apoyo font-semibold text-tinta">
                       {p.nombre}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -474,16 +483,16 @@ export default function ModalEditarPedido({
                           key={v.id}
                           type="button"
                           onClick={() => agregar(p, v)}
-                          className={`btn-press inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-orange/10 px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-brand-orange/20 dark:text-zinc-100 ${FOCO}`}
+                          className="presionable inline-flex h-11 items-center gap-1.5 rounded-full bg-acento-suave px-3 text-nota font-semibold text-tinta transition-colors hover:bg-acento-suave"
                         >
                           <span
                             aria-hidden="true"
-                            className="text-accent-ink"
+                            className="text-acento-tinta"
                           >
                             +
                           </span>
                           {v.nombre}
-                          <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
+                          <span className="tabular-nums text-tinta-2">
                             {formatPrecio(v.precio_oferta ?? v.precio)}
                           </span>
                           <span className="sr-only">
@@ -497,12 +506,12 @@ export default function ModalEditarPedido({
               </ul>
             )}
 
-            <details className="mt-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
+            <details className="mt-4 rounded-tarjeta bg-superficie">
               <summary
-                className={`cursor-pointer rounded-2xl px-3.5 py-3 text-sm font-semibold text-zinc-800 select-none dark:text-zinc-200 ${FOCO}`}
+                className="cursor-pointer rounded-tarjeta px-3.5 py-3 text-apoyo font-semibold text-tinta select-none"
               >
                 Producto personalizado
-                <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                <span className="ml-2 text-nota font-normal text-tinta-2">
                   bordes, adicionales o algo fuera del catálogo
                 </span>
               </summary>
@@ -541,7 +550,7 @@ export default function ModalEditarPedido({
                   <button
                     type="button"
                     onClick={agregarPersonalizado}
-                    className="btn-gradient btn-press h-11 rounded-xl px-4 text-sm font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60"
+                    className="bg-accion presionable h-11 rounded-control px-4 text-apoyo font-semibold text-sobre-accion"
                   >
                     Agregar
                   </button>
@@ -549,7 +558,7 @@ export default function ModalEditarPedido({
                 {errorPers && (
                   <p
                     role="alert"
-                    className="text-xs font-medium text-red-600 dark:text-red-400"
+                    className="text-nota font-medium text-peligro"
                   >
                     {errorPers}
                   </p>
@@ -561,7 +570,7 @@ export default function ModalEditarPedido({
           <Seccion titulo="Método de pago">
             <fieldset>
               <legend className="sr-only">Método de pago</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {METODOS.map((m) => (
                   <label key={m.valor} className="relative block">
                     <input
@@ -572,43 +581,48 @@ export default function ModalEditarPedido({
                       onChange={() => setMetodo(m.valor)}
                       className="peer sr-only"
                     />
-                    <span className="flex h-11 cursor-pointer items-center justify-center rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 transition peer-checked:border-brand-orange peer-checked:bg-brand-orange/10 peer-checked:text-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-brand-orange/60 dark:border-zinc-700 dark:text-zinc-300">
+                    <span className="flex h-11 cursor-pointer items-center justify-center rounded-control text-apoyo font-semibold text-tinta transition peer-checked:border-acento-tinta peer-checked:bg-acento-suave peer-checked:text-acento-tinta peer-focus-visible:ring-2 bg-relleno">
                       {m.texto}
                     </span>
                   </label>
                 ))}
               </div>
             </fieldset>
+            {metodo === 'mixto' && (
+              <div className="mt-3">
+                <CampoEfectivoMixto total={total} valor={efectivoMixto} onCambio={setEfectivoMixto} />
+              </div>
+            )}
           </Seccion>
 
           <Seccion titulo="Resumen">
-            <dl className="space-y-1.5 rounded-2xl bg-zinc-50 p-3.5 text-sm dark:bg-zinc-800/50">
+            <dl className="space-y-1.5 rounded-tarjeta bg-fondo p-3.5 text-apoyo">
               <div className="flex justify-between gap-3">
-                <dt className="text-zinc-500 dark:text-zinc-400">Productos</dt>
-                <dd className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+                <dt className="text-tinta-2">Productos</dt>
+                <dd className="font-semibold tabular-nums text-tinta">
                   {formatPrecio(subtotal)}
                 </dd>
               </div>
               {pedido.costo_domicilio > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-zinc-500 dark:text-zinc-400">
+                  <dt className="text-tinta-2">
                     Domicilio
                   </dt>
-                  <dd className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+                  <dd className="font-semibold tabular-nums text-tinta">
                     {formatPrecio(pedido.costo_domicilio)}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-3 border-t border-zinc-200 pt-1.5 dark:border-zinc-700">
-                <dt className="font-semibold text-zinc-800 dark:text-zinc-200">
+              <div className="flex justify-between gap-3 border-t border-linea pt-1.5">
+                <dt className="font-semibold text-tinta">
                   Total
                 </dt>
-                <dd className="font-extrabold tabular-nums text-accent-ink">
+                <dd className="font-bold tabular-nums text-acento-tinta">
                   {formatPrecio(total)}
                 </dd>
               </div>
             </dl>
-            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-2 text-nota text-tinta-2">
               Al guardar se recalcula el total y el inventario se ajusta a los
               nuevos productos.
             </p>
@@ -617,7 +631,7 @@ export default function ModalEditarPedido({
           {errorGeneral && (
             <p
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+              className="rounded-control border border-peligro bg-peligro-suave p-3 text-apoyo font-medium text-peligro"
             >
               {errorGeneral}
             </p>

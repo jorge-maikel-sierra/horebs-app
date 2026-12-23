@@ -11,7 +11,8 @@ import {
   type ColumnaTablero,
 } from '@/lib/pedidos-tablero';
 import MenuPedido, { type OpcionMenu } from './MenuPedido';
-import { esPorCobrar, siguienteEstado, type AccionesTarjetaPedido } from './TarjetaPedido';
+import { BOTON_AVANZAR, BOTON_SECUNDARIO } from '@/components/formulario/estilos';
+import { PAGO_LABEL, esPorCobrar, siguienteEstado, type AccionesTarjetaPedido } from './TarjetaPedido';
 import { etiquetaItem, nombreDelCliente, type PedidoAdmin } from './tipos';
 
 const MAX_ITEMS = 3;
@@ -31,10 +32,10 @@ function etiquetaEntrega(p: PedidoAdmin) {
 }
 
 function chipPago(p: PedidoAdmin) {
-  if (esPorCobrar(p)) return { texto: 'Sin pagar', clase: 'bg-[color:var(--pos-aviso-suave)] text-[color:var(--pos-aviso)]' };
-  if (p.estado === 'cancelado') return { texto: 'Cancelado', clase: 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]' };
-  if (p.pago_estado === 'pagado') return { texto: 'Pagado', clase: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' };
-  return { texto: p.metodo_pago, clase: 'bg-[color:var(--pos-fondo)] text-[color:var(--pos-texto)] capitalize' };
+  if (esPorCobrar(p)) return { texto: 'Sin pagar', clase: 'bg-aviso-suave text-aviso' };
+  if (p.estado === 'cancelado') return { texto: 'Cancelado', clase: 'bg-peligro-suave text-peligro' };
+  if (p.pago_estado === 'pagado') return { texto: 'Pagado', clase: 'bg-exito-suave text-exito' };
+  return { texto: PAGO_LABEL[p.metodo_pago] ?? p.metodo_pago, clase: 'bg-relleno text-tinta' };
 }
 
 function opcionesDe(p: PedidoAdmin, esAdmin: boolean, a: AccionesTarjetaPedido): OpcionMenu[] {
@@ -86,48 +87,48 @@ function TarjetaTablero({
       }}
       onDragEnd={() => onArrastre(null)}
       data-pedido-id={p.id}
-      className={`rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-3 text-[color:var(--pos-texto)] shadow-sm ${movible ? 'cursor-grab active:cursor-grabbing' : ''} ${arrastrando ? 'opacity-40' : ''} ${cambiando ? 'animate-pulse' : ''}`}
+      className={`rounded-tarjeta bg-superficie p-4 text-tinta ${movible ? 'cursor-grab active:cursor-grabbing' : ''} ${arrastrando ? 'opacity-40' : ''} ${cambiando ? 'animate-pulse' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className="font-mono text-base font-bold">#{corto}</span>
         <div className="flex items-center gap-1">
-          <span className="text-xs tabular-nums text-[color:var(--pos-secundario)]">{tiempoTranscurrido(p.created_at, ahora)}</span>
+          <span className="text-nota tabular-nums text-tinta-2">{tiempoTranscurrido(p.created_at, ahora)}</span>
           <MenuPedido etiqueta={`Más acciones del pedido #${corto}`} opciones={opcionesDe(p, esAdmin, acciones)} />
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-        <span className="text-sm font-bold">{etiquetaEntrega(p)}</span>
+        <span className="text-apoyo font-semibold">{etiquetaEntrega(p)}</span>
         {esPorCobrar(p) ? (
           <button
             type="button"
             onClick={acciones.onCobrar}
             title="Cobrar este pedido"
-            className={`rounded-full px-2.5 py-1 text-xs font-bold hover:brightness-95 ${pago.clase}`}
+            className={`presionable rounded-full px-2.5 py-0.5 text-nota font-semibold hover:brightness-95 ${pago.clase}`}
           >
             ● {pago.texto}
           </button>
         ) : (
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${pago.clase}`}>● {pago.texto}</span>
+          <span className={`rounded-full px-2.5 py-0.5 text-nota font-semibold ${pago.clase}`}>● {pago.texto}</span>
         )}
       </div>
-      <p className="mt-1 truncate text-xs text-[color:var(--pos-secundario)]">{nombreDelCliente(p.cliente)}</p>
-      <ul className="mt-2 space-y-0.5 border-t border-[color:var(--pos-borde)] pt-2 text-[13px]">
+      <p className="mt-1 truncate text-nota text-tinta-2">{nombreDelCliente(p.cliente)}</p>
+      <ul className="mt-2 space-y-0.5 border-t border-relleno pt-2 text-apoyo">
         {p.items.slice(0, MAX_ITEMS).map((i, idx) => (
           <li key={i.variante_id ?? idx} className="truncate">
             <span className="font-bold tabular-nums">{i.cantidad} ×</span> {etiquetaItem(i)}
           </li>
         ))}
-        {p.items.length > MAX_ITEMS && <li className="text-xs text-[color:var(--pos-secundario)]">+{p.items.length - MAX_ITEMS} más</li>}
+        {p.items.length > MAX_ITEMS && <li className="text-nota text-tinta-2">+{p.items.length - MAX_ITEMS} más</li>}
       </ul>
-      <div className="mt-2 flex items-center justify-between text-sm">
-        <span className="text-xs text-[color:var(--pos-secundario)]">Total</span>
+      <div className="mt-2 flex items-center justify-between text-apoyo">
+        <span className="text-nota text-tinta-2">Total</span>
         <span className="font-bold tabular-nums">{formatPrecio(p.total)}</span>
       </div>
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={acciones.onDetalle}
-          className="btn-press min-h-10 flex-1 rounded-lg border border-[color:var(--pos-borde)] text-sm font-semibold hover:bg-[color:var(--pos-fondo)]"
+          className={`${BOTON_SECUNDARIO} flex-1`}
         >
           Ver pedido
         </button>
@@ -136,7 +137,7 @@ function TarjetaTablero({
             type="button"
             disabled={cambiando}
             onClick={() => acciones.onSiguiente(siguiente.estado)}
-            className="btn-press min-h-10 flex-1 rounded-lg border border-[color:var(--pos-primario)] text-sm font-semibold text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)] disabled:opacity-50"
+            className={`${BOTON_AVANZAR} flex-1`}
           >
             {cambiando ? 'Guardando…' : textoCorto(p)}
           </button>
@@ -220,15 +221,15 @@ export default function TableroPedidos({
               e.preventDefault();
               soltar(col.id, e.dataTransfer.getData('text/plain') || arrastradoId || '');
             }}
-            className={`flex min-h-48 flex-col rounded-2xl p-3 transition-colors ${activa ? 'bg-[color:var(--pos-suave)] ring-2 ring-[color:var(--pos-primario)]' : 'bg-[color:var(--pos-skeleton)]'}`}
+            className={`flex min-h-48 flex-col rounded-tarjeta p-3 transition-colors ${activa ? 'bg-acento-suave ring-2 ring-tinta' : 'bg-relleno'}`}
           >
             <header className="flex items-center justify-between px-1 pb-3">
-              <h2 className="text-base font-bold">{col.titulo}</h2>
-              <span className="text-sm font-bold text-[color:var(--pos-secundario)]">{todos.length}</span>
+              <h2 className="text-titular">{col.titulo}</h2>
+              <span className="text-apoyo font-semibold text-tinta-2">{todos.length}</span>
             </header>
             <div className="flex flex-1 flex-col gap-3 xl:max-h-[calc(100vh-18rem)] xl:overflow-y-auto">
               {lista.length === 0 && (
-                <p className="py-8 text-center text-sm text-[color:var(--pos-secundario)]">Sin pedidos</p>
+                <p className="py-8 text-center text-apoyo text-tinta-2">Sin pedidos</p>
               )}
               {lista.map((p) => (
                 <TarjetaTablero
@@ -246,7 +247,7 @@ export default function TableroPedidos({
                 <button
                   type="button"
                   onClick={() => setVerTodosCerrados(true)}
-                  className="min-h-10 rounded-lg text-sm font-semibold text-[color:var(--pos-primario)] hover:underline"
+                  className={BOTON_SECUNDARIO}
                 >
                   Ver los {todos.length - MAX_CERRADOS} anteriores
                 </button>

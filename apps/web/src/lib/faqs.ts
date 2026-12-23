@@ -27,7 +27,7 @@ export const FAQS = [
   },
   {
     pregunta: '¿Cuál es el horario de atención?',
-    respuesta: `Atendemos ${NEGOCIO.horario}.`,
+    respuesta: `Atendemos de ${NEGOCIO.horario.toLowerCase()}`,
   },
   {
     pregunta: '¿Cómo sé que mi pedido quedó registrado?',

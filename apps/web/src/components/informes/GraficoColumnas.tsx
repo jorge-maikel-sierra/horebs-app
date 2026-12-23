@@ -1,5 +1,6 @@
 'use client';
 
+import { BOTON_TEXTO } from '@/components/formulario/estilos';
 import { useEffect, useRef, useState } from 'react';
 
 export type PuntoColumna = {
@@ -75,7 +76,7 @@ export default function GraficoColumnas({
 
   if (puntos.length === 0) {
     return (
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="text-apoyo text-tinta-2">
         Sin datos en este rango.
       </p>
     );
@@ -102,14 +103,14 @@ export default function GraficoColumnas({
         aria-label={`Gráfico de columnas: ${nombreValor}`}
       >
         <div
-          className="relative w-14 shrink-0"
+          className="relative w-[4.25rem] shrink-0"
           style={{ height: ALTO_PLOT }}
           aria-hidden="true"
         >
           {ticks.map((t) => (
             <span
               key={t}
-              className="absolute right-2 translate-y-1/2 text-[11px] leading-none text-zinc-500 tabular-nums dark:text-zinc-400"
+              className="absolute right-2 translate-y-1/2 text-nota leading-none whitespace-nowrap text-tinta-2 tabular-nums"
               style={{ bottom: `${pct(t)}%` }}
             >
               {formatoEje(t)}
@@ -122,7 +123,7 @@ export default function GraficoColumnas({
             {ticks.map((t) => (
               <div
                 key={t}
-                className="pointer-events-none absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-800"
+                className="pointer-events-none absolute inset-x-0 border-t border-linea"
                 style={{ bottom: `${pct(t)}%` }}
               />
             ))}
@@ -145,8 +146,8 @@ export default function GraficoColumnas({
                     onFocus={() => setActivo(i)}
                     onBlur={() => setActivo((a) => (a === i ? null : a))}
                     aria-label={`${p.etiquetaLarga}: ${formatoValor(p.valor)}${p.detalle ? `, ${p.detalle}` : ''}`}
-                    className={`relative flex h-full min-w-0 flex-1 items-end justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 ${
-                      esActivo ? 'bg-zinc-900/[0.05] dark:bg-white/[0.07]' : ''
+                    className={`relative flex h-full min-w-0 flex-1 items-end justify-center rounded-sm ${
+                      esActivo ? 'bg-relleno' : ''
                     }`}
                   >
                     {p.valor > 0 && (
@@ -159,7 +160,7 @@ export default function GraficoColumnas({
                     )}
                     {i === idxMejor && !esActivo && (
                       <span
-                        className={`pointer-events-none absolute text-[11px] leading-none font-semibold whitespace-nowrap text-zinc-700 tabular-nums dark:text-zinc-200 ${
+                        className={`pointer-events-none absolute text-nota leading-none font-semibold whitespace-nowrap text-tinta tabular-nums ${
                           i === 0
                             ? 'left-0'
                             : i === n - 1
@@ -178,7 +179,7 @@ export default function GraficoColumnas({
 
             {activo !== null && (
               <div
-                className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-lg bg-zinc-900 px-2.5 py-1.5 text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900"
+                className="pointer-events-none absolute z-20 w-max max-w-[220px] rounded-control bg-tinta px-2.5 py-1.5 text-superficie shadow-flota"
                 style={{
                   left: `${((activo + 0.5) / n) * 100}%`,
                   bottom: `calc(${pct(puntos[activo].valor)}% + 10px)`,
@@ -192,20 +193,20 @@ export default function GraficoColumnas({
                 }}
               >
                 <p className="flex items-baseline gap-2 leading-tight">
-                  <span className="text-sm font-semibold tabular-nums">
+                  <span className="text-apoyo font-semibold tabular-nums">
                     {formatoValor(puntos[activo].valor)}
                   </span>
                   {puntos[activo].detalle && (
-                    <span className="text-[11px] text-white/75 dark:text-zinc-600">
+                    <span className="text-nota opacity-75">
                       {puntos[activo].detalle}
                     </span>
                   )}
                 </p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] leading-tight text-white/75 dark:text-zinc-600">
+                <p className="mt-0.5 flex items-center gap-1.5 text-nota leading-tight opacity-75">
                   <span
                     className={`inline-block h-0.5 w-3 shrink-0 rounded ${COLOR_MARCA[tono]}`}
                   />
-                  <span className="inline-block first-letter:uppercase">
+                  <span className="inline-block">
                     {puntos[activo].etiquetaLarga}
                   </span>
                 </p>
@@ -217,7 +218,7 @@ export default function GraficoColumnas({
             {puntos.map((p, i) => (
               <div key={p.clave} className="relative min-w-0 flex-1">
                 {(n - 1 - i) % paso === 0 && (
-                  <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[11px] leading-none whitespace-nowrap text-zinc-500 dark:text-zinc-400">
+                  <span className="absolute top-2 left-1/2 -translate-x-1/2 text-nota leading-none whitespace-nowrap text-tinta-2">
                     {p.etiqueta}
                   </span>
                 )}
@@ -231,15 +232,15 @@ export default function GraficoColumnas({
         type="button"
         onClick={() => setVerTabla((v) => !v)}
         aria-expanded={verTabla}
-        className="mt-1 text-xs font-semibold text-zinc-500 transition-colors hover:text-accent-ink dark:text-zinc-400"
+        className={`${BOTON_TEXTO} -mb-2 -ml-3 !text-tinta-2`}
       >
         {verTabla ? 'Ocultar tabla' : 'Ver como tabla'}
       </button>
 
       {verTabla && (
-        <div className="mt-3 max-h-64 overflow-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-white text-left text-xs text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+        <div className="mt-3 max-h-64 overflow-auto rounded-control bg-superficie">
+          <table className="w-full text-apoyo">
+            <thead className="sticky top-0 bg-superficie text-left text-nota text-tinta-2">
               <tr>
                 <th className="px-3 py-2 font-medium">Fecha</th>
                 <th className="px-3 py-2 text-right font-medium">
@@ -256,16 +257,16 @@ export default function GraficoColumnas({
               {puntos.map((p) => (
                 <tr
                   key={p.clave}
-                  className="border-t border-zinc-100 dark:border-zinc-800/70"
+                  className="border-t border-linea"
                 >
-                  <td className="px-3 py-1.5 text-xs whitespace-nowrap text-zinc-600 first-letter:uppercase sm:text-sm dark:text-zinc-300">
+                  <td className="px-3 py-1.5 text-nota whitespace-nowrap text-tinta-2 sm:text-apoyo">
                     {p.etiquetaLarga}
                   </td>
-                  <td className="px-3 py-1.5 text-right font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                  <td className="px-3 py-1.5 text-right font-semibold text-tinta tabular-nums">
                     {formatoValor(p.valor)}
                   </td>
                   {nombreDetalle && (
-                    <td className="px-3 py-1.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">
+                    <td className="px-3 py-1.5 text-right text-tinta-2 tabular-nums">
                       {p.valorDetalle ?? ''}
                     </td>
                   )}

@@ -20,6 +20,8 @@ export interface PedidoParaFactura {
   direccion_entrega: string | null;
   costo_domicilio: number;
   metodo_pago: string;
+  pago_efectivo?: number | null;
+  pago_transferencia?: number | null;
   total: number;
   created_at: string;
   items: {
@@ -59,6 +61,7 @@ const METODO_PAGO_LABEL: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia bancaria',
   tarjeta: 'Tarjeta',
+  mixto: 'Efectivo y transferencia',
 };
 
 const MODALIDAD_LABEL: Record<string, string> = {
@@ -275,6 +278,14 @@ export class FacturaService {
                 {METODO_PAGO_LABEL[pedido.metodo_pago] ?? pedido.metodo_pago}
               </Text>
             </View>
+            {pedido.metodo_pago === 'mixto' && (
+              <View style={styles.filaDato}>
+                <Text style={styles.etiqueta}>Detalle del pago</Text>
+                <Text style={styles.valor}>
+                  {`${formatoPrecio(pedido.pago_efectivo ?? 0)} en efectivo + ${formatoPrecio(pedido.pago_transferencia ?? 0)} por transferencia`}
+                </Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.seccion}>

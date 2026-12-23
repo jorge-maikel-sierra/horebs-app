@@ -162,8 +162,21 @@ export function pareceEleccion(texto: string): boolean {
 // "bnas noches" o "grande" en el paso de adicionales no son un adicional: el
 // 6 dic 2026 una clienta volvió 2 horas después y recibió dos veces "Ese no
 // lo tenemos como adicional". Se le vuelve a hacer la pregunta del paso.
+// El 10 dic 2026 una clienta contestó "Por favor" y "Mi pedido" al recordatorio
+// de carrito y recibió dos veces lo mismo: tampoco son adicionales.
 const RETOMA_DEL_PASO =
-  /^(hola|ola|buenas|bnas|bns|buenos|buen dia|buenas noches|buenas tardes|hey|personal|mediana|grande)\b/;
+  /^(hola|ola|buenas|bnas|bns|buenos|buen dia|buenas noches|buenas tardes|hey|personal|mediana|grande|por ?favor|porfa|mi pedido|el pedido|pedido|quiero (mi|el) pedido|mi carrito)\b/;
+
+// El 13 y 14 dic 2026 el paso se tragó "Humano", "Cuanto es la cuenta", la
+// dirección, el nombre y el teléfono con "Ese no lo tenemos como adicional":
+// 7 chats, dos sin pedido. Lo que habla de otra cosa se deja pasar.
+const AJENO_AL_PASO =
+  /\b(humano|persona|asesor|agente|alguien|operador|cuanto|cuanta|cuantos|cuantas|donde|como|cuando|que|cual|cuales|quien|porque|cuenta|total|domicilio|precio|horario|ubicad\w*|direccion|demora\w*|tarda\w*|gracias|disculp\w*|calle|cl|carrera|cra|kr|cr|barrio|diagonal|transversal|avenida|av|pedido|cancelar|par el|por (el|la|los|las)|cerca|frente|batallon|exito|viva)\b|#|\d{4,}/;
+
+/** Habla de otra cosa (una pregunta, la dirección, un teléfono, "humano"): no es un adicional mal escrito. */
+export function esAjenoAlPaso(texto: string): boolean {
+  return AJENO_AL_PASO.test(normalizar(texto));
+}
 
 export function esRetomaDelPaso(texto: string): boolean {
   return RETOMA_DEL_PASO.test(normalizar(texto));

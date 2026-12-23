@@ -1,22 +1,25 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatPrecio } from '@/lib/formato';
 import { useRol } from '@/lib/use-rol';
 import { useAviso } from '@/lib/use-aviso';
 import AvisoFlotante from '@/components/AvisoFlotante';
+import EstadoVacio from '@/components/EstadoVacio';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import { BOTON_SECUNDARIO, PAGINA } from '@/components/formulario/estilos';
 import ModalBase from '@/components/ModalBase';
 import ModalConfirmar from '@/components/ModalConfirmar';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import BuscadorPedidos from '@/components/pedidos/BuscadorPedidos';
 import ModalEditarCliente from '@/components/pedidos/ModalEditarCliente';
 import ModalCobrarPedido from '@/components/pedidos/ModalCobrarPedido';
-import TarjetaPedido, { esPorCobrar, formatFecha, type AccionesTarjetaPedido } from '@/components/pedidos/TarjetaPedido';
 import TableroPedidos from '@/components/pedidos/TableroPedidos';
+import TarjetaPedido, { esPorCobrar, formatFecha, type AccionesTarjetaPedido } from '@/components/pedidos/TarjetaPedido';
 import ModalEditarPedido from '@/components/pedidos/ModalEditarPedido';
 import PausaCombo from '@/components/pedidos/PausaCombo';
+import PedidosSalon from '@/components/salon/PedidosSalon';
 import {
   etiquetaItem,
   nombreDelCliente,
@@ -25,6 +28,7 @@ import {
   type PedidoAdmin,
   type Producto,
 } from '@/components/pedidos/tipos';
+import Icono from '@/components/tienda/Icono';
 import { useDebounced } from '@/lib/use-debounced';
 import { hoyBogota } from '@/lib/semana';
 import {
@@ -148,7 +152,7 @@ function PedidosInterno() {
     }
   }
 
-  async function cobrarPedido(metodo: string) {
+  async function cobrarPedido(metodo: string, pagoEfectivo?: number) {
     const p = pedidoACobrar;
     if (!p) return;
     setCobrando(true);
@@ -156,7 +160,7 @@ function PedidosInterno() {
     try {
       const res = await adminFetch(`/admin/pedidos/${p.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ metodo_pago: metodo, cobrado: true }),
+        body: JSON.stringify({ metodo_pago: metodo, pago_efectivo: pagoEfectivo, cobrado: true }),
       });
       if (!res.ok) throw new Error(await leerErrorApi(res, 'No se pudo registrar el cobro.'));
       const actualizado: PedidoAdmin = await res.json();
@@ -286,48 +290,28 @@ function PedidosInterno() {
   });
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">
-          Pedidos
-        </h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <PausaCombo />
-          <Link
-            href="/admin/pos"
-            className="min-h-10 rounded-lg bg-[color:var(--pos-primario)] px-4 py-2 text-sm font-bold text-white hover:bg-[color:var(--pos-primario-hover)]"
-          >
-            Volver al POS
-          </Link>
-        </div>
-      </div>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Últimos {pedidos.length} pedidos, web y del local.
-      </p>
-      <div className="mt-3 inline-flex rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-1" role="group" aria-label="Vista de pedidos">
-        {(['tablero', 'lista'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={vista === v}
-            onClick={() => setVista(v)}
-            className={`min-h-9 rounded-md px-4 text-sm font-bold ${vista === v ? 'bg-[color:var(--pos-lateral)] text-white' : 'text-[color:var(--pos-secundario)]'}`}
-          >
-            {v === 'tablero' ? 'Tablero' : 'Lista'}
-          </button>
-        ))}
-      </div>
-      {porCobrar.length > 0 && (
-        <button
-          type="button"
-          aria-pressed={soloPorCobrar}
-          onClick={() => setSoloPorCobrar((v) => !v)}
-          className={`mt-3 min-h-10 rounded-lg px-4 text-sm font-bold ${soloPorCobrar ? 'bg-[color:var(--pos-lateral)] text-white' : 'bg-[color:var(--pos-acento)] text-[color:var(--pos-lateral)]'}`}
-        >
-          Por cobrar ({porCobrar.length}) · {formatPrecio(porCobrar.reduce((a, p) => a + p.total, 0))}
-          {soloPorCobrar ? ' · ver todos' : ''}
-        </button>
-      )}
+    <div className={PAGINA}>
+      <EncabezadoPagina
+        titulo="Pedidos"
+        detalle={cargando ? undefined : `Los últimos ${pedidos.length}`}
+        accion={
+          <>
+            {porCobrar.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={soloPorCobrar}
+                onClick={() => setSoloPorCobrar((v) => !v)}
+                className={`presionable min-h-11 rounded-control px-4 text-apoyo font-semibold tabular-nums ${soloPorCobrar ? 'bg-tinta text-superficie' : 'bg-marca-sol text-sobre-sol'}`}
+              >
+                {soloPorCobrar
+                  ? 'Ver todos'
+                  : `${porCobrar.length} por cobrar · ${formatPrecio(porCobrar.reduce((a, p) => a + p.total, 0))}`}
+              </button>
+            )}
+            <PausaCombo />
+          </>
+        }
+      />
 
       {!cargando && pedidos.length > 0 && (
         <BuscadorPedidos
@@ -340,55 +324,49 @@ function PedidosInterno() {
         />
       )}
 
+      <div className="mt-4 inline-flex rounded-control bg-relleno p-1" role="group" aria-label="Vista de pedidos">
+        {(['tablero', 'lista'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={vista === v}
+            onClick={() => setVista(v)}
+            className={`presionable min-h-9 rounded-control px-4 text-apoyo font-semibold ${vista === v ? 'bg-superficie text-tinta' : 'text-tinta-2'}`}
+          >
+            {v === 'tablero' ? 'Tablero' : 'Lista'}
+          </button>
+        ))}
+      </div>
+
       {cargando && <CargandoSkeleton filas={5} />}
       {error && (
-        <p className="mt-6 text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-6 text-apoyo text-peligro">{error}</p>
       )}
 
       {!cargando && !error && pedidos.length === 0 && (
-        <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">
-          Todavía no hay pedidos registrados.
-        </p>
+        <EstadoVacio>Todavía no hay pedidos registrados.</EstadoVacio>
       )}
 
       {!cargando &&
         !error &&
         pedidos.length > 0 &&
         pedidosFiltrados.length === 0 && (
-          <div className="animate-fade-up card-gradient mt-6 flex flex-col items-center rounded-3xl border border-dashed border-zinc-300 px-6 py-14 text-center dark:border-zinc-700">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-orange/15 text-accent-ink">
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+          <EstadoVacio
+            icon={<Icono nombre="buscar" tamano={28} />}
+            accion={
+              <button
+                type="button"
+                onClick={() => setFiltros(FILTROS_INICIALES)}
+                className={BOTON_SECUNDARIO}
               >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5M8.5 11h5" />
-              </svg>
-            </span>
-            <p className="mt-4 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Ningún pedido coincide
-            </p>
-            <p className="mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
-              {filtros.texto.trim()
-                ? `No encontramos pedidos para “${filtros.texto.trim()}” con los filtros actuales.`
-                : 'No hay pedidos con los filtros actuales.'}{' '}
-              Revisa la ortografía o prueba con menos palabras.
-            </p>
-            <button
-              type="button"
-              onClick={() => setFiltros(FILTROS_INICIALES)}
-              className="btn-gradient btn-press mt-5 h-11 rounded-xl px-5 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60"
-            >
-              Limpiar filtros
-            </button>
-          </div>
+                Limpiar filtros
+              </button>
+            }
+          >
+            {filtros.texto.trim()
+              ? `No encontramos pedidos para “${filtros.texto.trim()}” con estos filtros.`
+              : 'No hay pedidos con estos filtros.'}
+          </EstadoVacio>
         )}
 
       {!cargando && !error && pedidos.length > 0 && vista === 'tablero' && (
@@ -405,7 +383,7 @@ function PedidosInterno() {
       {vista === 'lista' && (
       <div
         key={firmaBusqueda}
-        className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4"
       >
         {visibles.map((p, indice) => (
           <TarjetaPedido
@@ -431,10 +409,10 @@ function PedidosInterno() {
           ancho="sm"
           onCerrar={() => setDetalleId(null)}
         >
-          <span className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <span className="block text-nota font-medium text-tinta-2">
             Productos
           </span>
-          <ul className="mt-1 space-y-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+          <ul className="mt-1 space-y-0.5 text-apoyo text-tinta-2">
             {pedidoDetalle.items.map((i, idx) => (
               <li
                 key={i.variante_id ?? idx}
@@ -443,18 +421,18 @@ function PedidosInterno() {
                 <span>
                   {i.cantidad}× {etiquetaItem(i)}
                 </span>
-                <span className="shrink-0 tabular-nums text-zinc-500 dark:text-zinc-400">
+                <span className="shrink-0 tabular-nums text-tinta-2">
                   {formatPrecio(i.precio_unitario * i.cantidad)}
                 </span>
               </li>
             ))}
           </ul>
           {pedidoDetalle.direccion_entrega && (
-            <p className="mt-3 border-t border-zinc-100 pt-2 text-xs text-zinc-500 dark:border-zinc-800/60 dark:text-zinc-400">
+            <p className="mt-3 border-t border-linea pt-2 text-nota text-tinta-2">
               Entrega: {pedidoDetalle.direccion_entrega}
             </p>
           )}
-          <p className="mt-3 border-t border-zinc-100 pt-2 text-right text-lg font-bold tabular-nums text-accent-ink dark:border-zinc-800/60">
+          <p className="mt-3 border-t border-linea pt-2 text-right text-titular tabular-nums">
             {formatPrecio(pedidoDetalle.total)}
           </p>
         </ModalBase>
@@ -500,7 +478,7 @@ function PedidosInterno() {
           descripcion={
             <>
               Pedido de{' '}
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              <span className="font-medium text-tinta">
                 {pedidoAEliminar.cliente.nombre
                   ? nombreDelCliente(pedidoAEliminar.cliente)
                   : 'cliente sin nombre'}
@@ -523,7 +501,7 @@ function PedidosInterno() {
           descripcion={
             <>
               Pedido de{' '}
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              <span className="font-medium text-tinta">
                 {pedidoACancelar.cliente.nombre
                   ? nombreDelCliente(pedidoACancelar.cliente)
                   : 'cliente sin nombre'}
@@ -551,5 +529,8 @@ function PedidosInterno() {
 }
 
 export default function PedidosPage() {
-  return <PedidosInterno />;
+  const { rol, cargando } = useRol();
+  // La vista completa pide datos que el API le niega al mesero: no se monta antes de saber el rol.
+  if (cargando) return null;
+  return rol === 'mesero' ? <PedidosSalon /> : <PedidosInterno />;
 }

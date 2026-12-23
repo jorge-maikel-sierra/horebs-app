@@ -1,6 +1,8 @@
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import type { CanjeCalculado } from '../clientes/puntos.service';
 import type { ItemCalculado } from './calcular-items';
+import { dividirPago } from '../common/metodos-pago';
+import type { ItemVendido } from '../inventario/inventario.tipos';
 import type {
   CanalPedido,
   DatosPedido,
@@ -64,6 +66,7 @@ export function payloadPedido(
       input.modalidad === 'domicilio' ? input.direccion_entrega : null,
     costo_domicilio: montos.costoDomicilio,
     metodo_pago: input.metodo_pago,
+    ...dividirPago(input.metodo_pago, montos.total),
     canal: montos.canal,
     ...(input.programado_para
       ? { programado_para: input.programado_para }
@@ -84,18 +87,18 @@ export function filasItemsPedido(
   return items.map((i) => ({
     pedido_id: pedidoId,
     variante_id: i.variante_id,
+    ...(i.variante_mitad_id ? { variante_mitad_id: i.variante_mitad_id } : {}),
     cantidad: i.cantidad,
     precio_unitario: i.precio_unitario,
     subtotal: i.subtotal,
   }));
 }
 
-export function itemsParaDescuento(
-  items: ItemCalculado[],
-): { variante_id: string; cantidad: number }[] {
+export function itemsParaDescuento(items: ItemCalculado[]): ItemVendido[] {
   return items.map((i) => ({
     variante_id: i.variante_id,
     cantidad: i.cantidad,
+    ...(i.variante_mitad_id ? { variante_mitad_id: i.variante_mitad_id } : {}),
   }));
 }
 
@@ -127,6 +130,8 @@ function baseDePedido(
     direccion_entrega: pedido.direccion_entrega,
     costo_domicilio: pedido.costo_domicilio,
     metodo_pago: pedido.metodo_pago,
+    pago_efectivo: pedido.pago_efectivo ?? null,
+    pago_transferencia: pedido.pago_transferencia ?? null,
     estado: pedido.estado,
     total: pedido.total,
     notas: pedido.notas,

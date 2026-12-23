@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from 'react';
 
-export default function ThemeToggle() {
+const CLASE_PANEL =
+  'presionable grid size-11 shrink-0 place-items-center rounded-full text-tinta-2 hover:bg-relleno';
+
+export default function ThemeToggle({
+  className = CLASE_PANEL,
+  conTexto = false,
+}: {
+  /** Reemplaza el estilo del panel: la tienda usa el suyo. */
+  className?: string;
+  conTexto?: boolean;
+}) {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
@@ -20,8 +30,8 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      className="btn-press objetivo-tactil flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-zinc-700 transition-colors hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300"
+      aria-label={conTexto ? undefined : isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+      className={className}
     >
       {isDark ? (
         <svg
@@ -51,6 +61,7 @@ export default function ThemeToggle() {
           <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
         </svg>
       )}
+      {conTexto && (isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro')}
     </button>
   );
 }

@@ -68,10 +68,10 @@ export const MENSAJES_DERIVACION: readonly string[] = [
 export const INICIO_CONFIRMACION_PEDIDO = '✅ ¡Listo,';
 
 /**
- * Avisa al equipo — cuando el bot deriva una conversación o cuando crea un
- * pedido — por correo (canal principal, sin ventana de 24h) y por WhatsApp
- * a PERSONAL_COCINA_WHATSAPP (solo llega si ese número le escribió al bot
- * en las últimas 24h). Fire-and-forget: nunca rompe el flujo del cliente.
+ * Avisa al equipo por WhatsApp a PERSONAL_COCINA_WHATSAPP (solo llega si
+ * ese número le escribió al bot en las últimas 24h). La derivación a una
+ * persona ya no manda correo (dueño, 17 dic 2026); el pago y los avisos
+ * libres sí. Fire-and-forget: nunca rompe el flujo del cliente.
  */
 @Injectable()
 export class AvisoEquipoService {
@@ -175,7 +175,7 @@ export class AvisoEquipoService {
           (MENSAJES_DERIVACION.includes(m.texto) ||
             m.texto.startsWith(INICIO_CONFIRMACION_PEDIDO)),
       );
-    const aviso = armarAvisoDerivacion({
+    const texto = armarAvisoDerivacion({
       canal: datos.canal,
       identificadorExterno: datos.identificadorExterno,
       telefono: datos.telefono,
@@ -184,7 +184,6 @@ export class AvisoEquipoService {
       motivo: datos.motivo,
     });
 
-    this.mail.enviarAvisoEquipo(aviso);
-    this.avisarCocinaPorWhatsapp(aviso.textoWhatsapp);
+    this.avisarCocinaPorWhatsapp(texto);
   }
 }

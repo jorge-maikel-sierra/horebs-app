@@ -28,6 +28,8 @@ export type DireccionMensaje = 'entrante' | 'saliente_bot' | 'saliente_humano';
 export interface ItemCarritoPendiente {
   varianteId: string;
   cantidad: number;
+  /** Pizza mitad y mitad: la variante de la otra mitad (`varianteId` es la que se cobra). */
+  varianteMitadId?: string;
   /** Lo pidió por escrito el cliente y lo armó `calcular_pedido`; lo del catálogo o los botones no lo lleva. */
   escrito?: boolean;
 }
@@ -56,6 +58,10 @@ export interface CheckoutWhatsapp {
   nota?: string;
   /** Franja elegida: 'ya' (lo antes posible) o 'HH:MM' en hora de Bogotá. */
   entrega?: string;
+  /** Ya se le ofreció la bebida de la venta adicional: no se repite en este pedido. */
+  bebidaOfrecida?: boolean;
+  /** Paso `adicionales` con la pregunta de la bebida abierta (checkout-extras.ts). */
+  bebidaPendiente?: boolean;
   /** Paso `adicionales`: el adicional ya elegido (id del producto) mientras se elige la pizza. */
   adicionalProductoId?: string;
   /** ISO del momento en que se le mostró el resumen con el descuento del 20%; vale unas horas (`cotizacionVigente`). */
@@ -64,6 +70,8 @@ export interface CheckoutWhatsapp {
   ofertaCotizadaEn?: string;
   /** Una persona intervino: solo un botón lo retoma, un texto suelto no lo alimenta. */
   pausado?: boolean;
+  /** Paso `adicionales`: textos cortos seguidos que no eran un adicional; al segundo se sigue sin adicionales. */
+  rechazosAdicional?: number;
   /** Preguntas sobre el pedido ("¿no son 45 mil?") hechas en este paso sin avanzar. */
   dudas?: { paso: PasoCheckout; veces: number };
 }

@@ -15,6 +15,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UsuarioActual } from '../auth/usuario.decorator';
 import { ClientesDirectorioService } from './clientes-directorio.service';
+import { ActividadClienteService } from './actividad.service';
+import type { ActividadClienteDto } from './actividad.tipos';
 import { ClientesService } from './clientes.service';
 import { PuntosService } from './puntos.service';
 import type { AjustePuntosInput, MovimientoPuntosDto } from './puntos.tipos';
@@ -30,9 +32,13 @@ import type {
 } from './clientes.tipos';
 import type { UsuarioAutenticado } from '../auth/roles.guard';
 import { Deprecada } from '../common/deprecacion.interceptor';
+import { LimitePipe } from '../common/pipes/limite.pipe';
+import { MarcaTiempoPipe } from '../common/pipes/marca-tiempo.pipe';
 import { UuidPipe } from '../common/pipes/uuid.pipe';
 import { ValidarBodyPipe } from '../common/pipes/validar-body.pipe';
 import { ESQUEMA_AJUSTE_PUNTOS, ESQUEMA_EDITAR_CLIENTE } from './esquemas';
+
+const MAX_ACTIVIDAD = 200;
 
 @Controller('admin/clientes')
 @UseGuards(RolesGuard)
@@ -41,7 +47,19 @@ export class ClientesController {
     private readonly clientes: ClientesService,
     private readonly directorio: ClientesDirectorioService,
     private readonly puntos: PuntosService,
+    private readonly actividad: ActividadClienteService,
   ) {}
+
+  /** Línea de tiempo del cliente: chats, plantillas, pedidos, anuncios y puntos. */
+  @Get(':id/actividad')
+  @Roles('admin', 'empleado')
+  obtenerActividad(
+    @Param('id', UuidPipe) id: string,
+    @Query('limit', new LimitePipe(MAX_ACTIVIDAD)) limit?: number,
+    @Query('antes', new MarcaTiempoPipe('antes')) antes?: string,
+  ): Promise<ActividadClienteDto> {
+    return this.actividad.consultar(id, { limit, antes });
+  }
 
   @Get()
   @Roles('admin', 'empleado')

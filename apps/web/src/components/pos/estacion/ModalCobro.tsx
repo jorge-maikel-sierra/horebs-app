@@ -4,8 +4,10 @@ import { useState } from 'react';
 import ModalBase from '@/components/ModalBase';
 import { formatPrecio } from '@/lib/formato';
 import { BILLETES_RAPIDOS, cambio } from '@/lib/pos/pedido';
+import { partesMixto } from '@/lib/pago-mixto';
+import CampoEfectivoMixto from '@/components/pedidos/CampoEfectivoMixto';
 
-export type MedioPago = 'efectivo' | 'tarjeta' | 'nequi' | 'daviplata' | 'transferencia';
+export type MedioPago = 'efectivo' | 'tarjeta' | 'nequi' | 'daviplata' | 'transferencia' | 'mixto';
 
 const MEDIOS: { id: MedioPago; etiqueta: string }[] = [
   { id: 'efectivo', etiqueta: 'Efectivo' },
@@ -13,11 +15,14 @@ const MEDIOS: { id: MedioPago; etiqueta: string }[] = [
   { id: 'nequi', etiqueta: 'Nequi' },
   { id: 'daviplata', etiqueta: 'Daviplata' },
   { id: 'transferencia', etiqueta: 'Transferencia' },
+  { id: 'mixto', etiqueta: 'Efectivo + transferencia' },
 ];
 
 export type PagoConfirmado = {
   medio: MedioPago;
   recibido: number;
+  /** Solo con `mixto`: la parte que se paga en efectivo (el resto va por transferencia). */
+  efectivoMixto?: number;
   referencia: string;
   aCocina: boolean;
   /** Sale a cocina sin cobrar: la caja la cuenta cuando se cobre. */
@@ -44,6 +49,7 @@ export default function ModalCobro({
   const [referencia, setReferencia] = useState('');
   const [verificado, setVerificado] = useState(false);
   const [aCocina, setACocina] = useState(true);
+  const [efectivoMixto, setEfectivoMixto] = useState('');
 
   const efectivo = medio === 'efectivo';
   const recibidoNum = Number(recibido) || 0;
@@ -51,7 +57,8 @@ export default function ModalCobro({
   // Un pago electrónico no se da por bueno hasta que la caja confirma que el
   // dinero llegó (app del banco/datáfono): la captura del cliente no basta.
   const faltaVerificar = !efectivo && (!verificado || (medio !== 'tarjeta' && !referencia.trim()));
-  const bloqueado = enviando || faltaEfectivo || faltaVerificar;
+  const mixto = medio === 'mixto';
+  const bloqueado = enviando || faltaEfectivo || faltaVerificar || (mixto && !partesMixto(total, efectivoMixto).valido);
   const vuelto = efectivo ? cambio(recibidoNum, total) : 0;
 
   return (
@@ -65,21 +72,18 @@ export default function ModalCobro({
         <button
           type="button"
           disabled={bloqueado}
-          onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina: aCocina || aCocinaForzada })}
-          className="min-h-14 w-full rounded-xl bg-[color:var(--pos-primario)] text-base font-bold text-white hover:bg-[color:var(--pos-primario-hover)] disabled:bg-[color:var(--pos-desactivado)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--pos-primario)]"
+          onClick={() => onConfirmar({ medio, recibido: efectivo ? recibidoNum : total, referencia: referencia.trim(), aCocina: aCocina || aCocinaForzada, efectivoMixto: mixto ? partesMixto(total, efectivoMixto).efectivo : undefined })}
+          className="min-h-14 w-full rounded-control bg-accion text-titular text-sobre-accion disabled:opacity-50"
         >
-          {enviando ? 'Registrando…' : `Confirmar pago de ${formatPrecio(total)}`}
+          {enviando ? 'Registrando…' : 'Registrar pago'}
         </button>
       }
     >
       <div className="space-y-4">
-        <div className="rounded-xl bg-[color:var(--pos-suave)] p-4 text-center">
-          <p className="text-xs font-semibold text-[color:var(--pos-secundario)]">Valor pendiente</p>
-          <p className="text-4xl font-bold tabular-nums text-[color:var(--pos-marca)]">{formatPrecio(total)}</p>
-        </div>
+        <p className="text-titulo-grande tabular-nums">{formatPrecio(total)}</p>
 
         <fieldset>
-          <legend className="mb-1 text-sm font-semibold">Medio de pago</legend>
+          <legend className="mb-1 text-apoyo font-semibold">Medio de pago</legend>
           <div className="grid grid-cols-3 gap-2">
             {MEDIOS.map((m) => (
               <button
@@ -87,7 +91,7 @@ export default function ModalCobro({
                 type="button"
                 aria-pressed={medio === m.id}
                 onClick={() => { setMedio(m.id); setVerificado(false); }}
-                className={`min-h-12 rounded-lg border text-sm font-semibold ${medio === m.id ? 'border-[color:var(--pos-primario)] bg-[color:var(--pos-suave)] text-[color:var(--pos-marca)]' : 'border-[color:var(--pos-borde)] hover:bg-[color:var(--pos-fondo)]'}`}
+                className={`min-h-12 rounded-control border text-apoyo font-semibold ${medio === m.id ? 'border-acento-tinta bg-acento-suave text-tinta' : 'border-transparent bg-relleno'}`}
               >
                 {m.etiqueta}
               </button>
@@ -97,48 +101,49 @@ export default function ModalCobro({
 
         {efectivo ? (
           <div className="space-y-2">
-            <label className="block text-sm font-semibold">
+            <label className="block text-nota">
               Dinero recibido
               <input
                 inputMode="numeric"
                 autoFocus
                 value={recibido}
                 onChange={(e) => setRecibido(e.target.value.replace(/\D/g, ''))}
-                className="mt-1 h-12 w-full rounded-lg border border-[color:var(--pos-borde)] px-3 text-lg font-bold tabular-nums outline-none focus:border-[color:var(--pos-primario)]"
+                className="mt-1 h-12 w-full rounded-control px-3 text-titular tabular-nums bg-superficie ring-1 ring-linea-control ring-inset"
                 placeholder="0"
               />
             </label>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setRecibido(String(total))} className="min-h-11 rounded-lg border border-[color:var(--pos-primario)] px-3 text-sm font-semibold text-[color:var(--pos-primario)] hover:bg-[color:var(--pos-suave)]">Exacto</button>
+              <button type="button" onClick={() => setRecibido(String(total))} className="min-h-11 rounded-control bg-relleno px-3 text-apoyo font-semibold">Exacto</button>
               {BILLETES_RAPIDOS.map((b) => (
-                <button key={b} type="button" onClick={() => setRecibido(String(b))} className="min-h-11 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-semibold hover:bg-[color:var(--pos-fondo)]">{formatPrecio(b)}</button>
+                <button key={b} type="button" onClick={() => setRecibido(String(b))} className="min-h-11 rounded-control px-3 text-apoyo font-semibold hover:bg-relleno bg-relleno">{formatPrecio(b)}</button>
               ))}
             </div>
-            <p className="text-lg font-bold" aria-live="polite">
-              {faltaEfectivo && recibidoNum > 0 ? <span className="text-[color:var(--pos-error)]">Faltan {formatPrecio(total - recibidoNum)}</span> : <>Cambio: <span className="tabular-nums text-success-700">{formatPrecio(vuelto)}</span></>}
+            <p className="text-titular" aria-live="polite">
+              {faltaEfectivo && recibidoNum > 0 ? <span className="text-peligro">Faltan {formatPrecio(total - recibidoNum)}</span> : <>Cambio: <span className="tabular-nums text-exito">{formatPrecio(vuelto)}</span></>}
             </p>
           </div>
         ) : (
           <div className="space-y-2">
+            {mixto && <CampoEfectivoMixto total={total} valor={efectivoMixto} onCambio={setEfectivoMixto} />}
             {medio !== 'tarjeta' && (
-              <label className="block text-sm font-semibold">
+              <label className="block text-nota">
                 Referencia del pago
-                <input value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={40} className="mt-1 h-11 w-full rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm font-normal outline-none focus:border-[color:var(--pos-primario)]" placeholder="Número de aprobación o referencia" />
+                <input value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={40} className="mt-1 h-11 w-full rounded-control px-3 text-apoyo font-normal bg-superficie ring-1 ring-linea-control ring-inset" placeholder="Número de aprobación o referencia" />
               </label>
             )}
-            <label className="flex min-h-11 items-center gap-2 rounded-lg border border-[color:var(--pos-borde)] px-3 text-sm">
-              <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />
-              Verifiqué que el pago ya está en {medio === 'tarjeta' ? 'el datáfono' : 'la cuenta (no basta la captura del cliente)'}
+            <label className="flex min-h-11 items-center gap-2 rounded-control px-3 text-apoyo bg-superficie">
+              <input type="checkbox" className="h-5 w-5 accent-accion" checked={verificado} onChange={(e) => setVerificado(e.target.checked)} />
+              Verifiqué que {mixto ? 'la parte por transferencia ya está' : 'el pago ya está'} en {medio === 'tarjeta' ? 'el datáfono' : 'la cuenta (no basta la captura del cliente)'}
             </label>
           </div>
         )}
 
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="h-5 w-5 accent-[var(--pos-primario)]" checked={aCocina || aCocinaForzada} disabled={aCocinaForzada} onChange={(e) => setACocina(e.target.checked)} />
+        <label className="flex min-h-11 items-center gap-2 text-apoyo">
+          <input type="checkbox" className="h-5 w-5 accent-accion" checked={aCocina || aCocinaForzada} disabled={aCocinaForzada} onChange={(e) => setACocina(e.target.checked)} />
           Enviar a cocina al registrar el pago
         </label>
 
-        {error && <p role="alert" className="rounded-lg bg-[color:var(--pos-error-suave)] p-3 text-sm text-[color:var(--pos-error)]">{error}</p>}
+        {error && <p role="alert" className="rounded-control bg-peligro-suave p-3 text-apoyo text-peligro">{error}</p>}
       </div>
     </ModalBase>
   );

@@ -46,20 +46,21 @@ type Borrador = { lineas: Linea[]; datos: DatosServicio; guardadoEn: number };
 const CLAVE = 'horebs-pos-borrador-v1';
 const CLAVE_POLITICA = 'horebs-pos-politica-mitad';
 
-function leerBorrador(): Borrador | null {
+function leerBorrador(clave: string): Borrador | null {
   try {
-    const crudo = localStorage.getItem(CLAVE);
+    const crudo = localStorage.getItem(clave);
     return crudo ? (JSON.parse(crudo) as Borrador) : null;
   } catch {
     return null;
   }
 }
 
-export function usePedidoPos() {
+/** `clave` separa los borradores: el salón guarda uno por mesa. */
+export function usePedidoPos(clave = CLAVE) {
   // Este hook solo corre después de que RequireRol validó la sesión en el
   // cliente, así que leer localStorage al iniciar no rompe la hidratación.
   const [inicial] = useState(() => {
-    const b = typeof window === 'undefined' ? null : leerBorrador();
+    const b = typeof window === 'undefined' ? null : leerBorrador(clave);
     return b && b.lineas.length > 0 ? b : null;
   });
   const [lineas, setLineas] = useState<Linea[]>(inicial?.lineas ?? []);
@@ -71,9 +72,9 @@ export function usePedidoPos() {
   const [recuperado, setRecuperado] = useState(Boolean(inicial));
 
   useEffect(() => {
-    if (lineas.length === 0) localStorage.removeItem(CLAVE);
-    else localStorage.setItem(CLAVE, JSON.stringify({ lineas, datos, guardadoEn: Date.now() } satisfies Borrador));
-  }, [lineas, datos]);
+    if (lineas.length === 0) localStorage.removeItem(clave);
+    else localStorage.setItem(clave, JSON.stringify({ lineas, datos, guardadoEn: Date.now() } satisfies Borrador));
+  }, [clave, lineas, datos]);
 
   const setPolitica = useCallback((p: PoliticaMitad) => {
     setPoliticaEstado(p);

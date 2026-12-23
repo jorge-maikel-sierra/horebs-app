@@ -23,18 +23,18 @@ export default function MapaCalorHoras({ celdas }: { celdas: CeldaHora[] }) {
   const max = Math.max(1, ...celdas.map((c) => c.gasto));
   const total = celdas.reduce((s, c) => s + c.gasto, 0);
   if (total === 0) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin gasto por hora en este período.</p>;
+    return <p className="text-apoyo text-tinta-2">Sin gasto por hora en este período.</p>;
   }
   return (
     <div>
       <div className="overflow-x-auto" aria-hidden="true">
-        <div className="grid min-w-[640px] grid-cols-[2.5rem_repeat(24,minmax(0,1fr))] gap-0.5 text-[10px]">
+        <div className="grid min-w-[640px] grid-cols-[2.5rem_repeat(24,minmax(0,1fr))] gap-0.5 text-nota">
           <span />
           {HORAS.map((h) => (
             <span
               key={h}
               className={`text-center tabular-nums ${
-                h >= APERTURA && h < CIERRE ? 'font-bold text-zinc-800 dark:text-zinc-200' : 'text-zinc-400'
+                h >= APERTURA && h < CIERRE ? 'font-semibold text-tinta' : 'text-tinta-2'
               }`}
             >
               {h % 3 === 0 ? etiquetaHora(h) : ''}
@@ -42,7 +42,7 @@ export default function MapaCalorHoras({ celdas }: { celdas: CeldaHora[] }) {
           ))}
           {DIAS.map((dia, d) => (
             <div key={dia} className="contents">
-              <span className="self-center text-zinc-500 dark:text-zinc-400">{dia}</span>
+              <span className="self-center text-tinta-2">{dia}</span>
               {HORAS.map((h) => {
                 const c = mapa.get(`${d}:${h}`);
                 const intensidad = c ? c.gasto / max : 0;
@@ -51,8 +51,8 @@ export default function MapaCalorHoras({ celdas }: { celdas: CeldaHora[] }) {
                     key={h}
                     title={`${dia} ${etiquetaHora(h)}: ${formatPrecio(c?.gasto ?? 0)} · ${c?.clics ?? 0} clics · ${c?.conversiones ?? 0} conv.`}
                     className={`h-6 rounded-[3px] ${
-                      h >= APERTURA && h < CIERRE ? 'ring-1 ring-zinc-300 ring-inset dark:ring-zinc-700' : ''
-                    } ${intensidad === 0 ? 'bg-zinc-100 dark:bg-zinc-900' : ''}`}
+                      h >= APERTURA && h < CIERRE ? 'ring-1 ring-linea-control ring-inset' : ''
+                    } ${intensidad === 0 ? 'bg-relleno' : ''}`}
                     style={intensidad > 0 ? { backgroundColor: `rgb(235 104 52 / ${0.15 + intensidad * 0.85})` } : undefined}
                   />
                 );
@@ -61,7 +61,7 @@ export default function MapaCalorHoras({ celdas }: { celdas: CeldaHora[] }) {
           ))}
         </div>
       </div>
-      <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="mt-2 text-nota text-tinta-2">
         Más oscuro = más gasto. Recuadradas: las horas del local (4 p.m. a 11 p.m.).
       </p>
       <table className="sr-only">

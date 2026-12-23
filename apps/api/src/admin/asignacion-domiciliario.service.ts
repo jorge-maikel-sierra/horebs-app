@@ -6,8 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { errorDeBase } from '../common/error-de-base';
-import { MailService } from '../mail/mail.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { AvisoDomicilioService } from './aviso-domicilio.service';
 import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 import { mapPedido } from './pedido-admin.mapper';
 import {
@@ -17,7 +17,7 @@ import {
 } from './pedidos-admin.tipos';
 
 /**
- * Asignar un domiciliario a un domicilio. El correo con el pedido sale solo
+ * Asignar un domiciliario a un domicilio. El aviso con el pedido sale solo
  * aquí, a ese domiciliario, y no al registrar la venta (decisión del dueño,
  * 11 dic 2026): quien factura decide a quién se lo manda.
  */
@@ -27,8 +27,8 @@ export class AsignacionDomiciliarioService {
 
   constructor(
     private readonly supabase: SupabaseService,
-    private readonly mail: MailService,
     private readonly correos: CorreosDomiciliariosService,
+    private readonly aviso: AvisoDomicilioService,
   ) {}
 
   /**
@@ -62,45 +62,29 @@ export class AsignacionDomiciliarioService {
       throw new BadRequestException('Solo un domicilio lleva domiciliario.');
     }
     if (domiciliarioId === null) {
-      return this.guardar(pedidoId, null);
+      return this.guardar(pedidoId, null, null);
     }
     const domiciliario = await this.correos.obtener(domiciliarioId);
     if (!domiciliario.activo) {
       throw new ConflictException('Ese domiciliario está deshabilitado.');
     }
     const nombre = domiciliario.nombre ?? domiciliario.correo;
-    const pedido = await this.guardar(pedidoId, nombre);
-    if (actual.domiciliario !== nombre) {
-      this.mail.enviarNotificacionDomicilio({
-        pedidoId: pedido.id,
-        clienteNombre: pedido.cliente.nombre,
-        clienteTelefono: pedido.cliente.telefono,
-        direccionEntrega:
-          pedido.direccion_entrega ?? pedido.cliente.direccion ?? '',
-        items: pedido.items.map((i) => ({
-          cantidad: i.cantidad,
-          nombre: i.variante_nombre
-            ? `${i.producto_nombre} (${i.variante_nombre})`
-            : i.producto_nombre,
-          precioUnitario: i.precio_unitario,
-        })),
-        costoDomicilio: pedido.costo_domicilio || null,
-        metodoPago: pedido.metodo_pago,
-        total: pedido.total,
-        notas: pedido.notas,
-        destinatario: domiciliario.correo,
-      });
+    const pedido = await this.guardar(pedidoId, domiciliarioId, nombre);
+    if (actual.domiciliario_id !== domiciliarioId) {
+      this.aviso.avisar(pedido, domiciliario.correo);
     }
     return pedido;
   }
 
-  private async leer(id: string): Promise<FilaPedidoAdmin> {
+  private async leer(
+    id: string,
+  ): Promise<FilaPedidoAdmin & { domiciliario_id?: string | null }> {
     const { data, error } = await this.supabase
       .getClient()
       .from('pedidos')
-      .select(PEDIDO_ADMIN_SELECT)
+      .select(`domiciliario_id, ${PEDIDO_ADMIN_SELECT}`)
       .eq('id', id)
-      .maybeSingle<FilaPedidoAdmin>();
+      .maybeSingle<FilaPedidoAdmin & { domiciliario_id?: string | null }>();
     if (error) throw errorDeBase(error);
     if (!data) throw new NotFoundException('Pedido no encontrado.');
     return data;
@@ -108,12 +92,13 @@ export class AsignacionDomiciliarioService {
 
   private async guardar(
     id: string,
+    domiciliarioId: string | null,
     nombre: string | null,
   ): Promise<PedidoAdminDto> {
     const { data, error } = await this.supabase
       .getClient()
       .from('pedidos')
-      .update({ domiciliario: nombre })
+      .update({ domiciliario: nombre, domiciliario_id: domiciliarioId })
       .eq('id', id)
       .select(PEDIDO_ADMIN_SELECT)
       .single<FilaPedidoAdmin>();

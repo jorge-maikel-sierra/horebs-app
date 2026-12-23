@@ -46,6 +46,7 @@ function crear(
           ? { id: 'be4d6afb-1', modalidad: 'domicilio', ...opciones.ultimo }
           : null,
       ),
+    anotarEnPedido: jest.fn().mockResolvedValue(undefined),
   };
   const equipo = {
     derivar: jest.fn().mockResolvedValue(undefined),
@@ -199,5 +200,63 @@ describe('PedidoAbiertoService.contarTotal', () => {
   it('sin pedido de esta noche devuelve false', async () => {
     const { servicio } = crear(null);
     await expect(servicio.contarTotal(CTX)).resolves.toBe(false);
+  });
+});
+
+describe('PedidoAbiertoService.anotarCambio (19 dic 2026)', () => {
+  const POR_ENTREGAR = {
+    estado: 'en_preparacion',
+    canal: 'whatsapp',
+    total: 45000,
+  };
+
+  it('anota el billete en el pedido y dice cuánto cambio lleva', async () => {
+    const { servicio, envios, historial } = crear(null, {
+      ultimo: POR_ENTREGAR,
+    });
+
+    await expect(
+      servicio.anotarCambio(CTX, 'Vuelto para billete de 50'),
+    ).resolves.toBe(true);
+
+    expect(historial.anotarEnPedido).toHaveBeenCalledWith(
+      'be4d6afb-1',
+      expect.stringContaining('$5.000'),
+    );
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('$5.000 de cambio'),
+    );
+  });
+
+  it('un billete menor al total no se anota y pregunta de nuevo', async () => {
+    const { servicio, envios, historial } = crear(null, {
+      ultimo: POR_ENTREGAR,
+    });
+
+    await servicio.anotarCambio(CTX, 'Cambio para 20');
+
+    expect(historial.anotarEnPedido).not.toHaveBeenCalled();
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('no alcanza'),
+    );
+  });
+
+  it('sin pedido por entregar o sin hablar de cambio no contesta', async () => {
+    const entregado = crear(null, {
+      ultimo: { ...POR_ENTREGAR, estado: 'entregado' },
+    });
+    await expect(
+      entregado.servicio.anotarCambio(CTX, 'Billete de 50'),
+    ).resolves.toBe(false);
+    const sinPedido = crear(null);
+    await expect(
+      sinPedido.servicio.anotarCambio(CTX, 'Billete de 50'),
+    ).resolves.toBe(false);
+    const otro = crear(null, { ultimo: POR_ENTREGAR });
+    await expect(otro.servicio.anotarCambio(CTX, 'Hola buenas')).resolves.toBe(
+      false,
+    );
   });
 });

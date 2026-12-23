@@ -87,9 +87,9 @@ export default function SeccionAudiencia({
           <li key={e.href}>
             <Link
               href={e.href}
-              className="btn-press inline-flex h-11 items-center rounded-xl border border-zinc-300 px-4 text-sm font-semibold text-zinc-800 hover:border-accent-ink dark:border-zinc-700 dark:text-zinc-100"
+              className="presionable inline-flex h-11 items-center rounded-control px-4 text-apoyo font-semibold text-tinta bg-relleno"
             >
-              {e.texto} →
+              {e.texto}
             </Link>
           </li>
         ))}

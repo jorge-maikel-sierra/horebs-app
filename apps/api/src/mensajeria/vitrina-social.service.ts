@@ -14,9 +14,11 @@ import {
 } from './opciones-social';
 import {
   TEXTO_RESERVA,
+  textoNegocio,
   textoPersonalizar,
   type PreguntaAnuncio,
 } from './preguntas-anuncio';
+import { textoCombo } from './precios-bot';
 import { textoTamanos } from './respuestas-fijas';
 import { tamanoMencionado } from './tamanos-pizza';
 import {
@@ -141,10 +143,15 @@ export class VitrinaSocialService {
     ctx: ContextoCheckout,
     pregunta: PreguntaAnuncio,
   ): Promise<boolean> {
+    const productos = await this.catalog.getProductos();
+    // "Más información del negocio" recibía la respuesta de los adicionales
+    // (10 y 11 dic 2026, Messenger): cada pregunta tiene la suya.
     const texto =
       pregunta === 'reserva'
         ? TEXTO_RESERVA
-        : textoPersonalizar(await this.catalog.getProductos());
+        : pregunta === 'negocio'
+          ? textoNegocio(textoCombo(productos))
+          : textoPersonalizar(productos);
     if (!texto) return false;
     await this.envios.textoConOpciones(ctx, texto, [
       { id: BOTON_SOCIAL.pedir, titulo: '🛒 Hacer un pedido' },

@@ -8,7 +8,7 @@ export default function CargandoSkeleton({ filas = 6 }: { filas?: number }) {
   return (
     <div className="mt-6 space-y-3" aria-hidden="true">
       {Array.from({ length: filas }).map((_, i) => (
-        <div key={i} className="skeleton h-14 w-full rounded-lg" />
+        <div key={i} className="esqueleto h-14 w-full rounded-tarjeta" />
       ))}
     </div>
   );

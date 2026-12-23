@@ -1,3 +1,4 @@
+import { BOTON_TEXTO } from '@/components/formulario/estilos';
 import Link from 'next/link';
 import Panel from '@/components/informes/Panel';
 import type { InformeDto } from '@/components/informes/informes.tipos';
@@ -150,27 +151,27 @@ export default function SeccionEmbudos({
           <Panel className="flex-1" titulo={e.nombre} subtitulo={e.objetivo}>
             <dl className="space-y-1.5">
               {e.metricas.map(([k, v]) => (
-                <div key={k} className="flex items-baseline justify-between gap-3 text-sm">
-                  <dt className="text-zinc-600 dark:text-zinc-400">{k}</dt>
-                  <dd className="font-bold text-zinc-900 tabular-nums dark:text-zinc-50">{v}</dd>
+                <div key={k} className="flex items-baseline justify-between gap-3 text-apoyo">
+                  <dt className="text-tinta-2">{k}</dt>
+                  <dd className="font-semibold text-tinta tabular-nums">{v}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-sm text-zinc-800 dark:text-zinc-200">
+            <p className="mt-3 text-apoyo text-tinta">
               <strong>Qué hacer:</strong> {e.tacticas}
             </p>
-            <p className="mt-2 rounded-lg border border-dashed border-zinc-300 p-2 text-xs text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+            <p className="mt-2 rounded-control bg-fondo px-3 py-2 text-nota text-tinta-2">
               <strong>Todavía no se mide:</strong> {e.sinMedir}
             </p>
-            <Link href={e.href} className="mt-3 inline-block text-sm font-semibold text-accent-ink hover:underline print:hidden">
-              Ver detalle →
+            <Link href={e.href} className={`${BOTON_TEXTO} -mb-2 -ml-3 mt-1 print:hidden`}>
+              Ver detalle
             </Link>
           </Panel>
         </li>
       ))}
       {calculando &&
         ['recompra', 'lealtad', 'recomendacion'].map((clave) => (
-          <li key={clave} aria-hidden="true" className="skeleton h-80 rounded-3xl" />
+          <li key={clave} aria-hidden="true" className="esqueleto h-80 rounded-tarjeta" />
         ))}
     </ol>
   );

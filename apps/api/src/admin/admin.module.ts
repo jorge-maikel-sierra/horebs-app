@@ -9,8 +9,6 @@ import { RespuestasRapidasService } from './respuestas-rapidas.service';
 import { CampanasMensajeriaController } from './campanas-mensajeria.controller';
 import { CampanasMensajeriaService } from './campanas-mensajeria.service';
 import { CohortesAdminService } from './cohortes-admin.service';
-import { CostosAdminController } from './costos-admin.controller';
-import { CostosAdminService } from './costos-admin.service';
 import { Module } from '@nestjs/common';
 import { AvisosCambioPedidoService } from './avisos-cambio-pedido.service';
 import { EntregaWebService } from './entrega-web.service';
@@ -21,6 +19,8 @@ import { ConfiguracionAdminController } from './configuracion-admin.controller';
 import { ConfiguracionAdminService } from './configuracion-admin.service';
 import { CorreosDomiciliariosController } from './correos-domiciliarios.controller';
 import { DomiciliariosModule } from './domiciliarios.module';
+import { ZonasDomicilioController } from './zonas-domicilio.controller';
+import { ZonasDomicilioService } from './zonas-domicilio.service';
 import { ModulosController } from './modulos.controller';
 import { MesasAdminController } from './mesas-admin.controller';
 import { MesasAdminService } from './mesas-admin.service';
@@ -33,10 +33,18 @@ import { CocinaAdminService } from './cocina-admin.service';
 import { PedidosAdminController } from './pedidos-admin.controller';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { SeguimientoAdminController } from './seguimiento-admin.controller';
+import { EntregasChatController } from './entregas-chat.controller';
+import { ComunicacionesModule } from '../comunicaciones/comunicaciones.module';
 import { MensajesRecientesService } from './mensajes-recientes.service';
 import { SeguimientoAdminService } from './seguimiento-admin.service';
 import { UsuariosAdminController } from './usuarios-admin.controller';
 import { UsuariosAdminService } from './usuarios-admin.service';
+import { AuditoriaPermisosService } from './auditoria-permisos.service';
+import { PermisosUsuariosService } from './permisos-usuarios.service';
+import { RepartosController } from './repartos.controller';
+import { RepartosService } from './repartos.service';
+import { SalonController } from './salon.controller';
+import { SalonService } from './salon.service';
 import { VentasController } from './ventas.controller';
 import { VentasService } from './ventas.service';
 import { AuthModule } from '../auth/auth.module';
@@ -50,6 +58,7 @@ import { PedidosModule } from '../pedidos/pedidos.module';
 import { ReactivacionAdminController } from './reactivacion-admin.controller';
 @Module({
   imports: [
+    ComunicacionesModule,
     AuthModule,
     MailModule,
     InventarioModule,
@@ -61,6 +70,8 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
   ],
   controllers: [
     VentasController,
+    SalonController,
+    RepartosController,
     ReactivacionAdminController,
     PedidosAdminController,
     CocinaAdminController,
@@ -68,26 +79,32 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     ComboAdminController,
     ConfiguracionAdminController,
     CorreosDomiciliariosController,
+    ZonasDomicilioController,
     ModulosController,
     ProductosAdminController,
     MesasAdminController,
     SeguimientoAdminController,
+    EntregasChatController,
     MensajeriaAdminController,
     AnunciosAdminController,
-    CostosAdminController,
     AudienciasAdminController,
     CampanasMensajeriaController,
     ComentariosAdminController,
     RespuestasRapidasController,
   ],
   providers: [
+    ZonasDomicilioService,
     VentasService,
+    SalonService,
+    RepartosService,
     PedidosAdminService,
     CocinaAdminService,
     AvisosCambioPedidoService,
     EntregaWebService,
     AvisosVentaService,
     UsuariosAdminService,
+    AuditoriaPermisosService,
+    PermisosUsuariosService,
     ComboAdminService,
     ConfiguracionAdminService,
     SeguimientoAdminService,
@@ -97,7 +114,6 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     MesasAdminService,
     AnunciosAdminService,
     AnunciosMetaService,
-    CostosAdminService,
     CohortesAdminService,
     AudienciasMetaService,
     CampanasMensajeriaService,

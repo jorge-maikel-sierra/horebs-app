@@ -1,3 +1,4 @@
+import type { ComunicacionesLogService } from '../comunicaciones/comunicaciones-log.service';
 import type { PushService } from '../push/push.service';
 import type { ArchivosChatService } from './archivos-chat.service';
 import type {
@@ -44,6 +45,9 @@ function crearServicio(falla = false): {
     } as unknown as ArchivosChatService,
     { avisarMensaje: () => undefined } as unknown as PushService,
     preferencias as unknown as PreferenciasContactoService,
+    {
+      registrarEstadosEnSegundoPlano: () => undefined,
+    } as unknown as ComunicacionesLogService,
   );
   return { servicio, bajas, archivados };
 }

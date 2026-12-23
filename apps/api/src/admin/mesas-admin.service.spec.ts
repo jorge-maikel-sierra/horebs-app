@@ -11,6 +11,8 @@ function crear(abiertos: object[], errorInsert?: { code: string }) {
       eq: jest.fn(),
       order: jest.fn(),
       not: jest.fn(),
+      neq: jest.fn(),
+      or: jest.fn(),
       insert: jest.fn(),
       update: jest.fn(),
       returns: jest.fn().mockResolvedValue({ data, error: null }),
@@ -23,7 +25,16 @@ function crear(abiertos: object[], errorInsert?: { code: string }) {
             },
       ),
     };
-    for (const f of [q.select, q.eq, q.order, q.not, q.insert, q.update])
+    for (const f of [
+      q.select,
+      q.eq,
+      q.order,
+      q.not,
+      q.neq,
+      q.or,
+      q.insert,
+      q.update,
+    ])
       f.mockReturnValue(q);
     return q;
   };
@@ -49,6 +60,19 @@ describe('MesasAdminService', () => {
     const mesas = await servicio.listar();
     expect(mesas[0].ocupacion).toBeNull();
     expect(mesas[1].ocupacion).toMatchObject({ pedido_id: 'p1', total: 60000 });
+  });
+
+  it('una mesa que pidió dos veces suma los dos pedidos', async () => {
+    const servicio = crear([
+      { id: 'p1', mesa: 'Mesa 1', total: 60000, created_at: '2026-12-17T21' },
+      { id: 'p2', mesa: 'Mesa 1', total: 8000, created_at: '2026-12-17T22' },
+    ]);
+    const [mesa] = await servicio.listar();
+    expect(mesa.ocupacion).toEqual({
+      pedido_id: 'p1',
+      total: 68000,
+      created_at: '2026-12-17T21',
+    });
   });
 
   it('un nombre repetido es 409', async () => {

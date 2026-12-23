@@ -7,6 +7,7 @@ import type { ConversacionCompleta } from './conversaciones.tipos';
 import { GeminiService } from './gemini.service';
 import { MetaGraphService } from './meta-graph.service';
 import { textoEquipoFueraDeHorario } from './reaviso-derivacion';
+import { equipoAtendiendoAhora } from './retorno-al-bot';
 import { BOTONES_ARMAR_PEDIDO } from './opciones-social';
 import type { EventoEntrante } from './parseo-webhook';
 
@@ -33,11 +34,20 @@ export class RespuestaBotService {
     private readonly determinista: AtencionDeterministaService,
   ) {}
 
+  /** Sin poder leer el chat, el bot responde como siempre. */
+  private async equipoAtendiendo(conversacionId: string): Promise<boolean> {
+    const mensajes = await this.conversaciones
+      .listarMensajes(conversacionId)
+      .catch(() => []);
+    return equipoAtendiendoAhora(mensajes, new Date());
+  }
+
   async responder(
     evento: EventoEntrante,
     conversacion: ConversacionCompleta,
     carrito: CarritoValidado | null,
   ): Promise<void> {
+    if (await this.equipoAtendiendo(conversacion.id)) return;
     // Solo cuando el bot va a responder: Meta pide no mostrar "escribiendo…"
     // si no va a llegar una respuesta.
     this.metaGraph.marcarLeidoEscribiendo(

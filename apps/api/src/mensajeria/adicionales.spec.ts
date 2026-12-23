@@ -8,6 +8,7 @@ import {
   adicionalMencionado,
   esAdicional,
   esPreguntaDeAdicionales,
+  esRetomaDelPaso,
   nombreCortoAdicional,
   pareceEleccion,
   pizzasDelCarrito,
@@ -237,5 +238,17 @@ describe('textoAdicionales', () => {
 
   it('sin adicionales cargados devuelve null', () => {
     expect(textoAdicionales([producto('c', 'Pizza Hawaiana')])).toBeNull();
+  });
+});
+
+describe('esRetomaDelPaso con el recordatorio de carrito', () => {
+  it.each(['Por favor', 'porfa', 'Mi pedido', 'quiero mi pedido'])(
+    '"%s" retoma el paso, no es un adicional',
+    (texto) => {
+      expect(esRetomaDelPaso(texto)).toBe(true);
+    },
+  );
+  it('un adicional real no es retoma', () => {
+    expect(esRetomaDelPaso('borde de queso')).toBe(false);
   });
 });

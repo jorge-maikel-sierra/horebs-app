@@ -29,7 +29,7 @@ export default function SeccionSegmentos({ t }: { t: TableroAds }) {
       <Panel titulo="Gasto por día y hora" subtitulo="Hora de Bogotá, período seleccionado">
         <MapaCalorHoras celdas={t.horas} />
         {tempranos.length > 0 && (
-          <p className="mt-3 text-sm text-zinc-700 dark:text-zinc-300">
+          <p className="mt-3 text-apoyo text-tinta">
             El presupuesto se agotó antes de las 9 p.m. en {tempranos.length} día(s):{' '}
             {tempranos.map((a) => `${fechaCorta(a.fecha)} (${a.hora}:00)`).join(', ')}.
           </p>

@@ -145,3 +145,76 @@ describe('comoSalida y paramsMovimientosPedido', () => {
     });
   });
 });
+
+describe('explotarRecetas — pizza mitad y mitad', () => {
+  const recetas = [
+    receta('jamon', [insumo('queso', 120), insumo('jamon', 80)]),
+    receta('pepperoni', [insumo('queso', 120), insumo('pepperoni', 80)]),
+  ];
+
+  it('gasta media receta de cada sabor', () => {
+    const r = explotarRecetas(
+      [{ variante_id: 'jamon', variante_mitad_id: 'pepperoni', cantidad: 1 }],
+      recetas,
+    );
+    expect(r).toEqual(
+      expect.arrayContaining([
+        { insumo_id: 'queso', cantidad_g: 120 },
+        { insumo_id: 'jamon', cantidad_g: 40 },
+        { insumo_id: 'pepperoni', cantidad_g: 40 },
+      ]),
+    );
+    expect(r).toHaveLength(3);
+  });
+
+  it('escala con la cantidad y se suma a una pizza normal', () => {
+    const r = explotarRecetas(
+      [
+        { variante_id: 'jamon', variante_mitad_id: 'pepperoni', cantidad: 2 },
+        { variante_id: 'jamon', cantidad: 1 },
+      ],
+      recetas,
+    );
+    expect(r).toEqual(
+      expect.arrayContaining([
+        { insumo_id: 'queso', cantidad_g: 360 },
+        { insumo_id: 'jamon', cantidad_g: 160 },
+        { insumo_id: 'pepperoni', cantidad_g: 80 },
+      ]),
+    );
+  });
+
+  it('un sabor sin receta no rompe el descuento del otro', () => {
+    const r = explotarRecetas(
+      [{ variante_id: 'jamon', variante_mitad_id: 'sin-receta', cantidad: 1 }],
+      recetas,
+    );
+    expect(r).toEqual(
+      expect.arrayContaining([{ insumo_id: 'jamon', cantidad_g: 40 }]),
+    );
+  });
+});
+
+describe('explotarRecetas — masa y salsa como subreceta', () => {
+  it('una pizza personal gasta harina, sal, tomate, ajo, queso y jamón', () => {
+    const masa = subreceta(250, 1535, [
+      { insumo_id: 'harina', cantidad_necesaria_g: 1000 },
+      { insumo_id: 'sal', cantidad_necesaria_g: 25 },
+    ]);
+    const salsa = subreceta(100, 1300, [
+      { insumo_id: 'tomate', cantidad_necesaria_g: 1000 },
+      { insumo_id: 'ajo', cantidad_necesaria_g: 20 },
+    ]);
+    const r = explotarRecetas(
+      [{ variante_id: 'p', cantidad: 1 }],
+      [receta('p', [masa, salsa, insumo('queso', 120), insumo('jamon', 80)])],
+    );
+    const g = Object.fromEntries(r.map((m) => [m.insumo_id, m.cantidad_g]));
+    expect(g.harina).toBeCloseTo((1000 * 250) / 1535, 5);
+    expect(g.sal).toBeCloseTo((25 * 250) / 1535, 5);
+    expect(g.tomate).toBeCloseTo((1000 * 100) / 1300, 5);
+    expect(g.ajo).toBeCloseTo((20 * 100) / 1300, 5);
+    expect(g.queso).toBe(120);
+    expect(g.jamon).toBe(80);
+  });
+});

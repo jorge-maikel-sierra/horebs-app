@@ -76,6 +76,10 @@ function crearServicio(falloGemini = false) {
         enviados.push(args);
         return Promise.resolve();
       },
+      botones: (...args: unknown[]) => {
+        enviados.push(args);
+        return Promise.resolve();
+      },
     } as unknown as CheckoutEnviosService,
   );
   return { servicio, interacciones, pagos, avisos, enviados };
@@ -133,7 +137,11 @@ describe('ResumenPedidoBotService.enviarCotizacionMitad', () => {
 
     await servicio.enviarCotizacionMitad(
       ctx('messenger'),
-      'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+      {
+        texto: 'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
+        varianteId: 'v-haw',
+        varianteMitadId: 'v-jq',
+      },
       'int-1',
       'call-1',
     );
@@ -146,7 +154,10 @@ describe('ResumenPedidoBotService.enviarCotizacionMitad', () => {
     expect(enviados[0][1]).toContain(
       'Pizza Grande mitad Jamón y Queso y mitad Hawaiana: $45.000.',
     );
-    expect(enviados[0][1]).toContain('Si es otro sabor, dime cuál');
+    expect(enviados[0][2]).toEqual([
+      { id: 'ck:mitad:v-haw:v-jq', titulo: 'Sí, anotarla' },
+      { id: 'ck:mitad:otro', titulo: 'Otro sabor' },
+    ]);
     expect(avisos[0]).toMatchObject({
       previous_interaction_id: 'int-1',
       input: { call_id: 'call-1', name: 'cotizar_pizza_mitad_y_mitad' },
@@ -159,7 +170,7 @@ describe('ResumenPedidoBotService.enviarCotizacionMitad', () => {
 
     await servicio.enviarCotizacionMitad(
       ctx('messenger'),
-      'cotización',
+      { texto: 'cotización', varianteId: 'a', varianteMitadId: 'b' },
       'int-1',
       'call-1',
     );

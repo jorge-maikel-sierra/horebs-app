@@ -48,13 +48,13 @@ function IconChevronAbajo() {
 }
 
 const CHIP_BASE =
-  'inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors';
-const CHIP_ACTIVO = 'btn-gradient text-white shadow-sm';
+  'inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-full px-4 text-apoyo font-medium whitespace-nowrap transition-colors';
+const CHIP_ACTIVO = 'bg-accion text-sobre-accion';
 const CHIP_INACTIVO =
-  'border border-zinc-300 bg-white/70 text-zinc-600 hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300';
+  'border border-linea-control bg-superficie text-tinta-2 hover:border-acento-tinta hover:text-acento-tinta';
 
 const INPUT_FECHA =
-  '[color-scheme:light] dark:[color-scheme:dark] h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-700 outline-none transition-colors hover:border-accent-ink focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200';
+  '[color-scheme:light] dark:[color-scheme:dark] h-11 w-full rounded-control px-3 text-apoyo text-tinta transition-colors hover:border-acento-tinta bg-superficie';
 
 export default function FiltroPeriodo<K extends string>({
   presets,
@@ -135,7 +135,7 @@ export default function FiltroPeriodo<K extends string>({
 
       {abierto &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/20 backdrop-blur-xs sm:items-center sm:p-4">
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-velo sm:items-center sm:p-4">
             <div
               className="absolute inset-0"
               onClick={() => setAbierto(false)}
@@ -146,21 +146,21 @@ export default function FiltroPeriodo<K extends string>({
               role="dialog"
               aria-modal="true"
               aria-labelledby="titulo-rango"
-              className="animate-fade-up relative w-full rounded-t-3xl border border-zinc-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl outline-none sm:max-w-sm sm:rounded-2xl dark:border-zinc-800 dark:bg-zinc-900"
+              className="animate-fade-up relative w-full rounded-t-hoja p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-flota outline-none sm:max-w-sm sm:rounded-tarjeta bg-superficie"
             >
-              <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-zinc-300 sm:hidden dark:bg-zinc-700" />
+              <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-linea-control sm:hidden" />
               <h2
                 id="titulo-rango"
-                className="text-lg font-bold text-zinc-900 dark:text-zinc-50"
+                className="text-titular text-tinta"
               >
                 Rango personalizado
               </h2>
-              <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-0.5 text-apoyo text-tinta-2">
                 Elige desde y hasta qué día quieres ver el informe.
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <label className="block text-nota font-medium text-tinta-2">
                   Desde
                   <input
                     type="date"
@@ -170,7 +170,7 @@ export default function FiltroPeriodo<K extends string>({
                     className={`${INPUT_FECHA} mt-1`}
                   />
                 </label>
-                <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <label className="block text-nota font-medium text-tinta-2">
                   Hasta
                   <input
                     type="date"
@@ -184,10 +184,10 @@ export default function FiltroPeriodo<K extends string>({
 
               <p
                 role={invertido ? 'alert' : undefined}
-                className={`mt-3 min-h-5 text-sm ${
+                className={`mt-3 min-h-5 text-apoyo ${
                   invertido
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-zinc-500 dark:text-zinc-400'
+                    ? 'text-peligro'
+                    : 'text-tinta-2'
                 }`}
               >
                 {invertido
@@ -205,7 +205,7 @@ export default function FiltroPeriodo<K extends string>({
                 <button
                   type="button"
                   onClick={() => setAbierto(false)}
-                  className="h-11 flex-1 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  className="h-11 flex-1 rounded-control text-apoyo font-semibold text-tinta transition-colors hover:bg-relleno bg-relleno"
                 >
                   Cancelar
                 </button>
@@ -216,7 +216,7 @@ export default function FiltroPeriodo<K extends string>({
                     onRangoPersonalizado(borradorDesde, borradorHasta);
                     setAbierto(false);
                   }}
-                  className="btn-gradient btn-press h-11 flex-1 rounded-xl text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+                  className="bg-accion presionable h-11 flex-1 rounded-control text-apoyo font-semibold text-sobre-accion transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Aplicar
                 </button>

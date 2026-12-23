@@ -1,10 +1,10 @@
 'use client';
 
+import { BOTON_TEXTO } from '@/components/formulario/estilos';
 import NumeroAnimado from '@/components/informes/NumeroAnimado';
 import Panel from '@/components/informes/Panel';
 import RankingBarras from '@/components/informes/RankingBarras';
 import { TarjetaKpi } from '@/components/informes/TarjetasResumen';
-import { IconMegafono, IconMoneda, IconPedidos, IconPorcentaje, IconTendencia } from '@/components/informes/iconos';
 import { plural } from '@/components/informes/informes.tipos';
 import { formatPrecio } from '@/lib/formato';
 import {
@@ -30,13 +30,13 @@ const formatoRetornoParcial = (n: number) => `${Math.round(n)}x`;
 function BarraComparada({ etiqueta, valor, max, tenue }: { etiqueta: string; valor: number; max: number; tenue?: boolean }) {
   return (
     <div>
-      <dt className="flex items-baseline justify-between gap-3 text-xs text-white/85">
+      <dt className="flex items-baseline justify-between gap-3 text-nota text-tinta-2">
         <span>{etiqueta}</span>
-        <span className="font-bold text-white tabular-nums">{formatPrecio(valor)}</span>
+        <span className="font-semibold text-tinta tabular-nums">{formatPrecio(valor)}</span>
       </dt>
-      <dd className="mt-1 h-2 overflow-hidden rounded-full bg-white/20">
+      <dd className="mt-1 h-2 overflow-hidden rounded-full bg-relleno">
         <div
-          className={`h-full rounded-full transition-[width] duration-700 ${tenue ? 'bg-white/55' : 'bg-white'}`}
+          className={`h-full rounded-full transition-[width] duration-700 ${tenue ? 'bg-accion' : 'bg-tinta'}`}
           style={{ width: `${Math.max(valor > 0 ? 1.5 : 0, (valor / max) * 100)}%` }}
         />
       </dd>
@@ -48,37 +48,30 @@ function BarraComparada({ etiqueta, valor, max, tenue }: { etiqueta: string; val
 function HeroRetorno({ g }: { g: General }) {
   const max = Math.max(1, g.gasto_total, g.ventas_totales);
   return (
-    <div className="btn-gradient relative flex h-full min-h-56 flex-col justify-between overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-brand-orange/25 sm:p-6 @4xl:col-span-5">
-      <span className="pointer-events-none absolute -top-16 -right-12 h-48 w-48 rounded-full bg-white/10" />
-      <span className="pointer-events-none absolute top-28 -left-10 h-32 w-32 rounded-full bg-white/5" />
-      <div className="relative">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
-            <IconMegafono />
-          </span>
-          <span className="text-xs font-bold tracking-widest uppercase">Ventas totales por gasto en Meta</span>
-        </div>
+    <div className="flex h-full min-h-56 flex-col justify-between rounded-tarjeta bg-superficie p-5 sm:p-6 @4xl:col-span-5">
+      <div>
+        <p className="text-apoyo text-tinta-2">Ventas totales por gasto en Meta</p>
         {g.roas_general === null ? (
           <>
-            <p className="mt-4 text-3xl leading-tight font-extrabold tracking-tight">Sin gasto sincronizado</p>
-            <p className="mt-2 max-w-sm text-sm text-white/90">
+            <p className="mt-1 text-titulo-hoja">Sin gasto sincronizado</p>
+            <p className="mt-2 max-w-sm text-apoyo text-tinta-2">
               Sincroniza con Meta para ver cuánto vuelve por cada peso invertido.
             </p>
           </>
         ) : (
           <>
-            <p className="mt-4 text-5xl leading-none font-extrabold tracking-tight tabular-nums sm:text-6xl">
+            <p className="mt-1 text-titulo-grande tabular-nums sm:text-[2.75rem] sm:leading-tight">
               <NumeroAnimado valor={g.roas_general} formato={formatoRetorno} formatoParcial={formatoRetornoParcial} />
             </p>
-            <p className="mt-2 max-w-sm text-sm text-white/90">
+            <p className="mt-2 max-w-sm text-apoyo text-tinta-2">
               Por cada {formatPrecio(1000)} gastado en Meta hubo{' '}
-              <strong className="font-bold text-white">{formatPrecio(Math.round(g.roas_general * 1000))}</strong> en
+              <strong className="font-semibold text-tinta">{formatPrecio(Math.round(g.roas_general * 1000))}</strong> en
               ventas de todos los canales (no todas vienen de Meta; no descuenta Google).
             </p>
           </>
         )}
       </div>
-      <dl className="relative mt-6 space-y-3">
+      <dl className="mt-6 space-y-3">
         <BarraComparada etiqueta="Ventas" valor={g.ventas_totales} max={max} />
         <BarraComparada etiqueta="Gasto en Meta" valor={g.gasto_total} max={max} tenue />
       </dl>
@@ -101,11 +94,11 @@ function TiraTotales({ origenes }: { origenes: Origen[] }) {
     ['Ventas', formatPrecio(t.ventas)],
   ];
   return (
-    <dl className="mb-5 grid grid-cols-3 divide-x divide-zinc-200 rounded-xl bg-zinc-50 py-3 dark:divide-zinc-800 dark:bg-zinc-900/70">
+    <dl className="mb-5 grid grid-cols-3 divide-x divide-linea rounded-control bg-fondo py-3">
       {cifras.map(([e, v]) => (
         <div key={e} className="flex min-w-0 flex-col-reverse px-2 text-center">
-          <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">{e}</dt>
-          <dd className="text-sm font-extrabold text-zinc-900 tabular-nums [overflow-wrap:anywhere] @md:text-base @xl:text-lg dark:text-zinc-50">
+          <dt className="text-nota text-tinta-2">{e}</dt>
+          <dd className="text-apoyo font-semibold text-tinta tabular-nums [overflow-wrap:anywhere] @md:text-base @xl:text-lg">
             {v}
           </dd>
         </div>
@@ -132,16 +125,12 @@ export default function SeccionResumen({
     <div className="mt-5 grid gap-3 @2xl:gap-4 @4xl:grid-cols-12">
       <HeroRetorno g={g} />
       <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4 @2xl:gap-4 @4xl:col-span-7 @4xl:grid-cols-2">
-        <TarjetaKpi
-          tono="azul"
-          icono={<IconMoneda />}
+        <TarjetaKpi 
           label="Gasto en Meta"
           valor={formatPrecio(g.gasto_total)}
           detalle={tablero.gasto_hasta ? `Meta al día hasta el ${fechaCorta(tablero.gasto_hasta)}` : 'Sin gasto sincronizado'}
         />
-        <TarjetaKpi
-          tono="verde"
-          icono={<IconTendencia />}
+        <TarjetaKpi 
           label="Utilidad tras anuncios"
           valor={pesos(g.utilidad_tras_anuncios)}
           detalle={
@@ -150,16 +139,12 @@ export default function SeccionResumen({
               : `Utilidad bruta ${formatPrecio(g.utilidad_bruta)}`
           }
         />
-        <TarjetaKpi
-          tono="naranja"
-          icono={<IconPedidos />}
+        <TarjetaKpi 
           label="Pedidos atribuidos"
           valor={String(g.pedidos_atribuidos)}
           detalle={`de ${plural(g.pedidos_totales, 'pedido')}${atribuidos === null ? '' : ` (${atribuidos}%)`}`}
         />
-        <TarjetaKpi
-          tono="amarillo"
-          icono={<IconPorcentaje />}
+        <TarjetaKpi 
           label="Margen"
           valor={porcentaje(g.margen_pct)}
           detalle={
@@ -187,7 +172,7 @@ export default function SeccionResumen({
             detalle: `${plural(o.conversaciones, 'conversación', 'conversaciones')} · ${plural(pedidosValidos(o), 'pedido')} · ${conversionOrigen(o)} conversión`,
           }))}
         />
-        <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="mt-4 text-nota text-tinta-2">
           Las conversaciones cuentan por su primer anuncio o enlace; los pedidos, por el último antes de pedir.
           Los cancelados no suman.
         </p>
@@ -203,9 +188,9 @@ export default function SeccionResumen({
             <button
               type="button"
               onClick={() => onIrA('campanas')}
-              className="h-8 rounded-lg px-2.5 text-xs font-semibold text-accent-ink transition-colors hover:bg-brand-orange/10 focus-visible:ring-2 focus-visible:ring-brand-orange/60 focus-visible:outline-none"
+              className={`${BOTON_TEXTO} -mt-1.5 -mr-3`}
             >
-              Ver todas →
+              Ver todas
             </button>
           )
         }

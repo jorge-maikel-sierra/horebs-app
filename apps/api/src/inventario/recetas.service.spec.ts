@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { SupabaseService } from '../supabase/supabase.service';
 import { RecetasService } from './recetas.service';
 import type { CrearRecetaInput, FilaReceta } from './recetas.tipos';
+import type { CostosRecetasService } from './costos-recetas.service';
 
 const FILA_RECETA: FilaReceta = {
   id: 'r-1',
@@ -83,9 +84,10 @@ function crearCliente(leer: Lector, filasActualizadas = 1) {
 
 function crearServicio(leer: Lector, filasActualizadas = 1) {
   const { cliente, escrituras } = crearCliente(leer, filasActualizadas);
-  const servicio = new RecetasService({
-    getClient: () => cliente,
-  } as unknown as SupabaseService);
+  const servicio = new RecetasService(
+    { getClient: () => cliente } as unknown as SupabaseService,
+    { recalcularEnSegundoPlano: jest.fn() } as unknown as CostosRecetasService,
+  );
   return { servicio, escrituras };
 }
 

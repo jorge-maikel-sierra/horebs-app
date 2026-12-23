@@ -116,7 +116,7 @@ export default function ModalClientes({
   }, [clientes, busqueda]);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/20 backdrop-blur-xs sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-velo sm:items-center sm:p-4">
       <div className="absolute inset-0" onClick={onCerrar} />
       <div
         ref={dialogoRef}
@@ -124,25 +124,25 @@ export default function ModalClientes({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-modal-clientes"
-        className="animate-fade-up relative flex max-h-[85vh] w-full flex-col rounded-t-3xl border border-zinc-200 bg-white pt-5 shadow-2xl outline-none sm:max-w-md sm:rounded-2xl dark:border-zinc-800 dark:bg-zinc-900"
+        className="animate-fade-up relative flex max-h-[85vh] w-full flex-col rounded-t-hoja pt-5 shadow-flota outline-none sm:max-w-md sm:rounded-tarjeta bg-superficie"
       >
-        <span className="mx-auto mb-3 block h-1 w-10 shrink-0 rounded-full bg-zinc-300 sm:hidden dark:bg-zinc-700" />
+        <span className="mx-auto mb-3 block h-1 w-10 shrink-0 rounded-full bg-linea-control sm:hidden" />
 
         <div className="flex items-start justify-between gap-3 px-5">
           <div className="min-w-0">
             <h2
               id="titulo-modal-clientes"
-              className="text-lg font-bold text-zinc-900 dark:text-zinc-50"
+              className="text-titular text-tinta"
             >
               {textos.titulo}
-              <span className="ml-2 text-sm font-semibold text-zinc-500 tabular-nums dark:text-zinc-400">
+              <span className="ml-2 text-apoyo font-semibold text-tinta-2 tabular-nums">
                 {total}
               </span>
             </h2>
-            <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-apoyo text-tinta-2">
               {textos.descripcion}
             </p>
-            <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+            <p className="text-nota text-tinta-2 tabular-nums">
               {periodo}
             </p>
           </div>
@@ -150,14 +150,14 @@ export default function ModalClientes({
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar"
-            className="btn-press shrink-0 rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="presionable shrink-0 rounded-md p-1 text-tinta-2 hover:bg-relleno hover:text-tinta"
           >
             <IconCerrar />
           </button>
         </div>
 
         {clientes.length > 5 && (
-          <label className="mx-5 mt-3 flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 text-zinc-400 focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/20 dark:border-zinc-700 dark:bg-zinc-900">
+          <label className="mx-5 mt-3 flex items-center gap-2 rounded-control px-3 text-tinta-2 focus-within:ring-2 bg-superficie">
             <IconBuscar />
             <input
               type="search"
@@ -165,14 +165,14 @@ export default function ModalClientes({
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar por nombre o teléfono"
               aria-label="Buscar cliente"
-              className="h-10 min-w-0 flex-1 bg-transparent text-sm text-zinc-700 outline-none placeholder:text-zinc-400 dark:text-zinc-200"
+              className="h-10 min-w-0 flex-1 bg-transparent text-apoyo text-tinta outline-none placeholder:text-tinta-2"
             />
           </label>
         )}
 
-        <ul className="mt-3 min-h-0 flex-1 divide-y divide-zinc-100 overflow-y-auto px-5 pb-2 dark:divide-zinc-800/70">
+        <ul className="mt-3 min-h-0 flex-1 divide-y divide-linea overflow-y-auto px-5 pb-2">
           {filtrados.length === 0 ? (
-            <li className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <li className="py-8 text-center text-apoyo text-tinta-2">
               {clientes.length === 0
                 ? 'Sin clientes en este período.'
                 : 'Ningún cliente coincide con la búsqueda.'}
@@ -180,24 +180,24 @@ export default function ModalClientes({
           ) : (
             filtrados.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange/15 text-sm font-bold text-accent-ink">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-acento-suave text-apoyo font-semibold text-acento-tinta">
                   {(c.nombre.trim().charAt(0) || '?').toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                  <p className="truncate text-apoyo font-semibold text-tinta">
                     {c.nombre}
                   </p>
-                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="truncate text-nota text-tinta-2">
                     {c.telefono ?? 'Sin teléfono'}
                     {modo === 'nuevos' &&
                       ` · Primera compra ${FECHA_COMPRA.format(new Date(c.primera_compra)).replace(/\./g, '')}`}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
+                  <p className="text-apoyo font-semibold text-tinta tabular-nums">
                     {formatPrecio(c.total)}
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="text-nota text-tinta-2">
                     {c.pedidos} pedido{c.pedidos === 1 ? '' : 's'}
                   </p>
                 </div>
@@ -206,7 +206,7 @@ export default function ModalClientes({
           )}
         </ul>
 
-        <p className="border-t border-zinc-100 px-5 py-3 text-xs text-zinc-500 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-zinc-800/70 dark:text-zinc-400">
+        <p className="border-t border-linea px-5 py-3 text-nota text-tinta-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {clientes.length < total
             ? `Mostrando ${clientes.length} de ${total}${modo === 'nuevos' ? ' (los más recientes)' : ' (los de mayor gasto)'}.`
             : `${total} cliente${total === 1 ? '' : 's'} en el período.`}

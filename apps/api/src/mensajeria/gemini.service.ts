@@ -14,6 +14,7 @@ import {
 import { HERRAMIENTAS, armarSystemInstruction } from './gemini-prompt';
 import type { ContextoHerramienta } from './herramientas-bot.tipos';
 import { entradaConHistorial } from './historial-modelo';
+import { medidaNoVerificada } from './medida-verificada';
 import { precioNoVerificado } from './precio-verificado';
 
 const MAX_TURNOS_HERRAMIENTAS = 4;
@@ -102,7 +103,10 @@ export class GeminiService {
         return this.truncarParaWhatsapp(avisoLimite);
       }
 
-      const respuestaFinal = await this.conversarConGemini(ctx, textoEntrante);
+      const respuestaFinal = await this.conversarConReintento(
+        ctx,
+        textoEntrante,
+      );
       return respuestaFinal === null
         ? null
         : this.truncarParaWhatsapp(respuestaFinal);
@@ -123,6 +127,25 @@ export class GeminiService {
   private truncarParaWhatsapp(texto: string): string {
     if (texto.length <= MAX_LARGO_MENSAJE_WHATSAPP) return texto;
     return `${texto.slice(0, MAX_LARGO_MENSAJE_WHATSAPP - 1)}…`;
+  }
+
+  /**
+   * Un fallo pasajero del modelo se reintenta una vez antes de mostrar el
+   * error: el 10 dic 2026 una venta de Messenger se perdió con el pedido casi
+   * listo por un solo fallo al dar el nombre.
+   */
+  private async conversarConReintento(
+    ctx: ContextoHerramienta,
+    textoEntrante: string,
+  ): Promise<string | null> {
+    try {
+      return await this.conversarConGemini(ctx, textoEntrante);
+    } catch (err) {
+      this.logger.warn(
+        `Fallo del modelo, se reintenta una vez — canal=${ctx.canal} id=${ctx.identificadorExterno}: ${(err as Error).message}`,
+      );
+      return this.conversarConGemini(ctx, textoEntrante);
+    }
   }
 
   private async conversarConGemini(
@@ -318,6 +341,8 @@ export class GeminiService {
     if (contieneNumeroNoVerificado(texto, resultadosHerramientas)) {
       return 'número no verificado';
     }
+    const medida = medidaNoVerificada(texto);
+    if (medida) return `medida no verificada (${medida})`;
     if (precioNoVerificado(texto, resultadosHerramientas) === null) return null;
     // Antes de bloquear: el precio pudo salir de la base en un mensaje
     // anterior del bot (ya verificado). Ni el prompt ni lo que escribió una

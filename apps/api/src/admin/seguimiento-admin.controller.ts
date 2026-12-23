@@ -14,6 +14,7 @@ import { UsuarioActual } from '../auth/usuario.decorator';
 import { UuidPipe } from '../common/pipes/uuid.pipe';
 import { ValidarBodyPipe } from '../common/pipes/validar-body.pipe';
 import {
+  ESQUEMA_ARCHIVO_CONVERSACION,
   ESQUEMA_ESTADO_CONVERSACION,
   ESQUEMA_MENSAJE_CONVERSACION,
   ESQUEMA_SEGUIMIENTO_CONFIG,
@@ -31,6 +32,7 @@ import type {
   ConversacionCompleta,
   MensajeConversacion,
 } from '../mensajeria/conversaciones.tipos';
+import type { EntradaArchivo } from '../mensajeria/archivo-saliente';
 import type { MedioMensajeDto } from '../mensajeria/archivos-chat.service';
 
 @Controller('admin/seguimiento')
@@ -106,6 +108,17 @@ export class SeguimientoAdminController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<MensajeConversacion> {
     return this.seguimiento.enviarMensajeHumano(id, body.texto, usuario.id);
+  }
+
+  @Post('conversaciones/:id/archivos')
+  @Roles('admin', 'empleado')
+  enviarArchivo(
+    @Param('id', UuidPipe) id: string,
+    @Body(new ValidarBodyPipe(ESQUEMA_ARCHIVO_CONVERSACION))
+    body: EntradaArchivo & { leyenda?: string },
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<MensajeConversacion> {
+    return this.seguimiento.enviarArchivo(id, body, usuario.id);
   }
 
   @Post('conversaciones/:id/catalogo')

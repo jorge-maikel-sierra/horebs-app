@@ -24,6 +24,18 @@ describe('itemsConVariante', () => {
     expect(Object.keys(linea)).toEqual(['variante_id', 'cantidad']);
   });
 
+  it('conserva la otra mitad de una pizza mitad y mitad', () => {
+    expect(
+      itemsConVariante([
+        { variante_id: 'v1', variante_mitad_id: 'v2', cantidad: 1 },
+        { variante_id: 'v3', variante_mitad_id: null, cantidad: 1 },
+      ]),
+    ).toEqual([
+      { variante_id: 'v1', variante_mitad_id: 'v2', cantidad: 1 },
+      { variante_id: 'v3', cantidad: 1 },
+    ]);
+  });
+
   it('sin líneas devuelve una lista vacía', () => {
     expect(itemsConVariante([])).toEqual([]);
   });

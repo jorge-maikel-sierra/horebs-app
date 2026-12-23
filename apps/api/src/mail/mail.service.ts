@@ -5,11 +5,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../supabase/supabase.service';
-import {
-  construirHtmlDomicilio,
-  construirTextoDomicilio,
-  type NotificacionDomicilio,
-} from './plantilla-domicilio';
 import { idCortoPedido } from '../common/pedido-numero';
 import {
   COLOR,
@@ -44,27 +39,13 @@ export class MailService {
 
     if (!this.apiKey) {
       this.logger.warn(
-        'RESEND_API_KEY no configurada — no se enviarán correos de ' +
-          'notificación de domicilio.',
+        'RESEND_API_KEY no configurada — no se enviarán correos.',
       );
     }
   }
 
   /**
-   * Dispara el correo en segundo plano — nunca hay que esperar a que
-   * termine antes de responderle al cliente que su pedido se creó.
-   * No relanza errores: todo se atrapa y se loguea acá adentro.
-   */
-  enviarNotificacionDomicilio(datos: NotificacionDomicilio): void {
-    this.enviar(datos).catch((err) => {
-      this.logger.error(
-        `No se pudo enviar el correo de domicilio para el pedido ${datos.pedidoId}: ${(err as Error).message}`,
-      );
-    });
-  }
-
-  /**
-   * Fire-and-forget, igual que la notificación de domicilio — un pedido
+   * Fire-and-forget — un pedido
    * ya se creó, esto solo avisa que hace falta revisarlo a mano. Va a los
    * mismos correos activos de `correos_domiciliarios` porque hoy son el
    * único destino de alertas configurado en el sistema.
@@ -116,9 +97,8 @@ export class MailService {
   }
 
   /**
-   * Fire-and-forget, mismo patrón que las alertas de stock — el bot ya
-   * derivó la conversación; esto solo avisa al equipo por correo, que no
-   * tiene la ventana de 24h de WhatsApp. Va SOLO a `correo_avisos_bot`
+   * Fire-and-forget, mismo patrón que las alertas de stock: avisos al
+   * equipo (pagos, reseñas, comprobantes, gas, Google Ads). Va SOLO a `correo_avisos_bot`
    * (editable en /admin/configuracion): sin esa clave no se manda, nunca
    * cae al correo del domiciliario.
    */
@@ -336,23 +316,6 @@ export class MailService {
         '',
         'Revisá el saldo de puntos del cliente a mano en el panel de admin.',
       ].join('\n'),
-    });
-  }
-
-  private async enviar(datos: NotificacionDomicilio): Promise<void> {
-    const destino = datos.destinatario
-      ? [datos.destinatario]
-      : await this.destinoDeAlertas(
-          'No hay correo de domiciliario activo — se omite el envío ' +
-            `para el pedido ${datos.pedidoId}.`,
-        );
-    if (!destino || !this.apiKey) return;
-
-    await this.enviarPorResend({
-      to: destino,
-      subject: `🛵 Nuevo domicilio #${idCortoPedido(datos.pedidoId)} — ${datos.clienteNombre}`,
-      text: construirTextoDomicilio(datos),
-      html: construirHtmlDomicilio(datos),
     });
   }
 }

@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useSession } from '@/lib/use-session';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatFecha, formatHora } from '@/lib/formato';
-import { errorClass } from '@/lib/feedback-estilos';
-import EstadoVacio from '@/components/EstadoVacio';
+import Aviso from '@/components/tienda/Aviso';
+import Campo from '@/components/tienda/Campo';
+import FotoPerfil from '@/components/tienda/FotoPerfil';
+import { BOTON_SECUNDARIO, BOTON_TEXTO, ENLACE, TARJETA } from '@/components/tienda/estilos';
 import { leerErrorApi } from '@/lib/error-api';
 
 type Comentario = {
@@ -90,90 +92,75 @@ export default function BlogComentarios({ slug }: { slug: string }) {
   }
 
   return (
-    <div>
-      <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
+    <section aria-labelledby="titulo-comentarios">
+      <h2 id="titulo-comentarios" className="text-titulo-hoja">
         Comentarios{comentarios.length > 0 && ` (${comentarios.length})`}
       </h2>
 
       {!cargandoSesion &&
         (session ? (
-          <form onSubmit={enviar} className="mt-4 space-y-2">
-            <textarea
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              rows={3}
+          <form onSubmit={enviar} className="mt-3 space-y-3">
+            <Campo
+              id="comentario"
+              etiqueta="Tu comentario"
+              multilinea
               maxLength={2000}
-              placeholder="Escribe tu comentario…"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 outline-none transition-colors focus:border-brand-orange dark:border-zinc-700 dark:bg-zinc-950"
+              value={texto}
+              onChange={setTexto}
             />
-            {error && <p className={errorClass}>{error}</p>}
+            {error && <Aviso tono="peligro">{error}</Aviso>}
             <button
               type="submit"
               disabled={enviando || !texto.trim()}
-              className="btn-press btn-gradient rounded-lg px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className={BOTON_SECUNDARIO}
             >
-              {enviando ? 'Publicando…' : 'Publicar comentario'}
+              {enviando ? 'Publicando…' : 'Publicar'}
             </button>
           </form>
         ) : (
-          <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-            <Link
-              href="/cuenta"
-              className="font-semibold text-accent-ink underline"
-            >
+          <p className="mt-2 text-tinta-2">
+            <Link href="/cuenta" className={ENLACE}>
               Inicia sesión
             </Link>{' '}
             para dejar un comentario.
           </p>
         ))}
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-4">
         {cargando ? (
-          <div className="space-y-3">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="skeleton h-20 rounded-2xl" />
-            ))}
-          </div>
+          <div className="esqueleto h-24 rounded-tarjeta" />
         ) : comentarios.length === 0 ? (
-          <EstadoVacio>Todavía no hay comentarios. ¡Sé el primero!</EstadoVacio>
+          <p className="text-tinta-2">Todavía no hay comentarios.</p>
         ) : (
-          comentarios.map((c, i) => (
-            <div
-              key={c.id}
-              className="card-gradient animate-fade-up flex items-start gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
-              style={{ animationDelay: `${Math.min(i, 4) * 0.06}s` }}
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-orange/15 text-sm font-semibold text-accent-ink">
-                {c.autor_nombre.charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                      {c.autor_nombre}
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {formatFecha(c.created_at)} · {formatHora(c.created_at)}
-                    </p>
+          <ul className="space-y-3">
+            {comentarios.map((c) => (
+              <li key={c.id} className={`${TARJETA} flex items-start gap-3 p-4`}>
+                <FotoPerfil nombre={c.autor_nombre} correo="" className="size-10" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-titular">{c.autor_nombre}</p>
+                      <p className="text-nota text-tinta-2">
+                        {formatFecha(c.created_at)}, {formatHora(c.created_at)}
+                      </p>
+                    </div>
+                    {session?.user.id === c.usuario_id && (
+                      <button
+                        type="button"
+                        onClick={() => borrar(c.id)}
+                        className={`${BOTON_TEXTO} -mt-2 -mr-2`}
+                      >
+                        Borrar
+                      </button>
+                    )}
                   </div>
-                  {session?.user.id === c.usuario_id && (
-                    <button
-                      type="button"
-                      onClick={() => borrar(c.id)}
-                      className="shrink-0 text-xs text-zinc-400 transition-colors hover:text-danger-600 dark:hover:text-danger-400"
-                    >
-                      Borrar
-                    </button>
-                  )}
+                  <p className="mt-2 wrap-anywhere whitespace-pre-wrap">{c.contenido}</p>
                 </div>
-                <p className="mt-2 text-sm whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">
-                  {c.contenido}
-                </p>
-              </div>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-    </div>
+    </section>
   );
 }

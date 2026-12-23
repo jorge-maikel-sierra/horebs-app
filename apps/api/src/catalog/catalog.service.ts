@@ -31,6 +31,8 @@ export interface CategoriaDto {
 
 export interface ItemCarritoResuelto {
   varianteId: string;
+  /** Pizza mitad y mitad: la otra mitad (no cambia el precio). */
+  varianteMitadId?: string;
   productoNombre: string;
   varianteNombre: string;
   /** El producto tiene más de una variante activa (ej. tamaños de pizza). */
@@ -104,7 +106,7 @@ export class CatalogService {
    * avisa al cliente y sigue con lo que sí está disponible.
    */
   async resolverCarrito(
-    items: { varianteId: string; cantidad: number }[],
+    items: { varianteId: string; cantidad: number; varianteMitadId?: string }[],
   ): Promise<{ disponibles: ItemCarritoResuelto[]; noDisponibles: number }> {
     const productos = await this.getProductos();
     const porVariante = new Map(
@@ -116,6 +118,9 @@ export class CatalogService {
       if (!encontrado) continue;
       disponibles.push({
         varianteId: item.varianteId,
+        ...(item.varianteMitadId
+          ? { varianteMitadId: item.varianteMitadId }
+          : {}),
         productoNombre: encontrado.p.nombre,
         varianteNombre: encontrado.v.nombre,
         conTamanos: encontrado.p.variantes.length > 1,

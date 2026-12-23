@@ -1,10 +1,14 @@
 import { validarObjeto } from '../common/validacion';
 import {
   ESQUEMA_ACTIVO_COMBO,
+  ESQUEMA_ACTIVO_USUARIO,
+  ESQUEMA_ASIGNAR_ROL,
+  ESQUEMA_ESTADO_COCINA,
+  ESQUEMA_PERMISO_USUARIO,
   ESQUEMA_ACTIVO_CORREO_DOMICILIARIO,
+  ESQUEMA_ARCHIVO_CONVERSACION,
   ESQUEMA_CONFIGURACION_CORREOS,
   ESQUEMA_CORREO_DOMICILIARIO,
-  ESQUEMA_COSTO,
   ESQUEMA_PERFIL_MENSAJERIA,
   ESQUEMA_VENTA,
 } from './esquemas';
@@ -109,6 +113,12 @@ describe('ESQUEMA_VENTA', () => {
     items: [],
   };
 
+  it('acepta pago mixto con el efectivo, y rechaza el efectivo en 0', () => {
+    const mixto = { ...VENTA, metodo_pago: 'mixto' };
+    expect(campos({ ...mixto, pago_efectivo: 15000 })).toEqual([]);
+    expect(campos({ ...mixto, pago_efectivo: 0 })).toContain('pago_efectivo');
+  });
+
   it('acepta el body del punto de venta, con opcionales', () => {
     expect(campos(VENTA)).toEqual([]);
     expect(
@@ -163,16 +173,6 @@ describe('ESQUEMA_VENTA', () => {
     expect(campos({ ...VENTA, campana: 'x' })).toEqual(['campana']);
   });
 
-  it('el costo de una variante es un número no negativo y no admite otros campos', () => {
-    const costo = (cuerpo: object) =>
-      validarObjeto(ESQUEMA_COSTO, cuerpo).map((e) => e.campo);
-    expect(costo({ costo: 12000 })).toEqual([]);
-    expect(costo({ costo: 0 })).toEqual([]);
-    expect(costo({ costo: -1 })).toEqual(['costo']);
-    expect(costo({ costo: '12000' })).toEqual(['costo']);
-    expect(costo({ costo: 1, precio: 2 })).toEqual(['precio']);
-  });
-
   it('exige cliente, modalidad, método de pago e items', () => {
     expect(campos({})).toEqual([
       'cliente',
@@ -211,5 +211,79 @@ describe('ESQUEMA_PERFIL_MENSAJERIA', () => {
         (e) => e.campo,
       ),
     ).toEqual(['extra']);
+  });
+});
+
+describe('ESQUEMA_ARCHIVO_CONVERSACION', () => {
+  const base = {
+    nombre: 'menu.pdf',
+    mime: 'application/pdf',
+    datos_base64: 'JVBERi0=',
+  };
+  const campos = (cuerpo: object) =>
+    validarObjeto(ESQUEMA_ARCHIVO_CONVERSACION, cuerpo).map((e) => e.campo);
+
+  it('acepta un archivo con o sin pie', () => {
+    expect(campos(base)).toEqual([]);
+    expect(campos({ ...base, leyenda: 'Aquí el menú' })).toEqual([]);
+  });
+
+  it('rechaza un tipo que no es JPG, PNG ni PDF', () => {
+    expect(campos({ ...base, mime: 'text/html' })).toEqual(['mime']);
+  });
+
+  it('rechaza un archivo sin contenido', () => {
+    expect(campos({ ...base, datos_base64: '' })).toEqual(['datos_base64']);
+  });
+
+  it('rechaza un campo desconocido', () => {
+    expect(campos({ ...base, extra: 1 })).toEqual(['extra']);
+  });
+});
+
+describe('permisos de usuarios', () => {
+  const campos = (
+    esquema: Parameters<typeof validarObjeto>[0],
+    cuerpo: object,
+  ) => validarObjeto(esquema, cuerpo).map((e) => e.campo);
+
+  it('ESQUEMA_PERMISO_USUARIO acepta dar, quitar y borrar el ajuste', () => {
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: true })).toEqual([]);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: false })).toEqual([]);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: null })).toEqual([]);
+  });
+  it('ESQUEMA_PERMISO_USUARIO rechaza un valor que no es booleano y campos extra', () => {
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: 'si' })).toEqual([
+      'acceso',
+    ]);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, {})).toEqual(['acceso']);
+    expect(campos(ESQUEMA_PERMISO_USUARIO, { acceso: true, x: 1 })).toEqual([
+      'x',
+    ]);
+  });
+  it('ESQUEMA_ACTIVO_USUARIO exige un booleano', () => {
+    expect(campos(ESQUEMA_ACTIVO_USUARIO, { activo: false })).toEqual([]);
+    expect(campos(ESQUEMA_ACTIVO_USUARIO, { activo: 'no' })).toEqual([
+      'activo',
+    ]);
+    expect(campos(ESQUEMA_ACTIVO_USUARIO, { activo: true, x: 1 })).toEqual([
+      'x',
+    ]);
+  });
+  it('ESQUEMA_ESTADO_COCINA solo deja el tramo de la cocina', () => {
+    expect(campos(ESQUEMA_ESTADO_COCINA, { estado: 'en_preparacion' })).toEqual(
+      [],
+    );
+    expect(campos(ESQUEMA_ESTADO_COCINA, { estado: 'cancelado' })).toEqual([
+      'estado',
+    ]);
+    expect(
+      campos(ESQUEMA_ESTADO_COCINA, { estado: 'entregado', total: 0 }),
+    ).toEqual(['total']);
+  });
+  it('ESQUEMA_ASIGNAR_ROL acepta el rol cocina', () => {
+    expect(
+      campos(ESQUEMA_ASIGNAR_ROL, { email: 'a@b.co', rol: 'cocina' }),
+    ).toEqual([]);
   });
 });

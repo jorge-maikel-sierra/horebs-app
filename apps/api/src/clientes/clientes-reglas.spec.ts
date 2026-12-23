@@ -24,6 +24,18 @@ describe('búsqueda', () => {
       'nombre.ilike.%ana%,apellido.ilike.%ana%,telefono.ilike.%ana%',
     );
   });
+
+  it('con espacios o +57 también busca por los dígitos del teléfono', () => {
+    expect(filtroDeBusqueda('315 786 1208')).toContain(
+      'telefono.ilike.%3157861208%',
+    );
+    expect(filtroDeBusqueda('+57 3157861208')).toContain(
+      'telefono.ilike.%3157861208%',
+    );
+    expect(filtroDeBusqueda('3157861208')).not.toContain(
+      ',telefono.ilike.%3157861208%,',
+    );
+  });
 });
 
 describe('edición de cliente', () => {

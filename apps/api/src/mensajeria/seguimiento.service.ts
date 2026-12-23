@@ -12,6 +12,7 @@ import { MetaGraphService } from './meta-graph.service';
 import { AvisoEquipoService } from './aviso-equipo.service';
 import { dentroDeLaVentana } from './avisos-pedido';
 import {
+  BOTON_RETOMAR,
   intervinoElEquipo,
   TEXTO_RECORDATORIO_GENERICO,
   textoRecordatorio,
@@ -165,11 +166,7 @@ export class SeguimientoService {
 
     const texto = await this.textoPara(c, envio);
     if (texto === null) return;
-    await this.metaGraph.enviarMensajeSesion(
-      c.canal,
-      c.identificador_externo,
-      texto,
-    );
+    await this.enviarTexto(c, texto, envio.marca);
     await this.conversaciones.registrarMensaje(c.id, 'saliente_bot', texto);
     await this.conversaciones.marcarSeguimientoEnviado(
       c.canal,
@@ -179,6 +176,31 @@ export class SeguimientoService {
     );
     this.logger.log(
       `${envio.nombre} enviado — canal=${c.canal} id=${c.identificador_externo}`,
+    );
+  }
+
+  /** El recordatorio lleva un botón que retoma el pedido; la oferta es solo texto. */
+  private async enviarTexto(
+    c: ConversacionParaSeguimiento,
+    texto: string,
+    marca: EtapaSeguimiento,
+  ): Promise<void> {
+    if (
+      marca === 'recordatorio_enviado' &&
+      texto !== TEXTO_RECORDATORIO_GENERICO
+    ) {
+      await this.metaGraph.enviarBotones(
+        c.canal,
+        c.identificador_externo,
+        texto,
+        [BOTON_RETOMAR],
+      );
+      return;
+    }
+    await this.metaGraph.enviarMensajeSesion(
+      c.canal,
+      c.identificador_externo,
+      texto,
     );
   }
 

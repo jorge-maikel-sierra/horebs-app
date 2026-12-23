@@ -114,10 +114,10 @@ export default function InformesVista() {
     <div className="@container p-4 sm:p-6 lg:p-8">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+          <h1 data-titulo-pagina className="text-titulo-grande text-tinta">
             Informes
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+          <p className="mt-1 text-apoyo text-tinta-2 tabular-nums">
             {/* En teléfono el rango largo ocupaba dos líneas: va el corto. */}
             <span className="@xl:hidden">{rangoCorto(desde, hasta)}</span>
             <span className="hidden @xl:inline">{etiqueta}</span>
@@ -129,7 +129,7 @@ export default function InformesVista() {
 
       <div
         ref={barraRef}
-        className="barra-fija sticky top-[61px] z-10 -mx-4 mt-4 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="sticky top-[61px] z-10 -mx-4 mt-4 border-b border-linea bg-fondo px-4 py-2.5 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8"
       >
         <div className="flex items-center gap-3">
           <div
@@ -143,9 +143,9 @@ export default function InformesVista() {
         {cargando && ctx && (
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15"
+            className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-acento-suave"
           >
-            <span className="btn-gradient absolute inset-y-0 w-1/3 animate-barra-carga" />
+            <span className="bg-accion absolute inset-y-0 w-1/3 animate-barra-carga" />
           </span>
         )}
       </div>
@@ -155,12 +155,12 @@ export default function InformesVista() {
 
       {!error && ctx && (
         // Al cambiar de período el informe anterior queda visible y atenuado
-        // hasta que llega el nuevo: sin volver al skeleton ni saltos de scroll.
+        // hasta que llega el nuevo: sin volver al esqueleto ni saltos de scroll.
         <div
           key={vistaVisible}
           {...propsPanel(vistaVisible)}
           aria-busy={cargando}
-          className={`animate-entrada-seccion outline-none transition-opacity duration-200 ${cargando ? 'pointer-events-none opacity-50' : ''}`}
+          className={`outline-none transition-opacity duration-200 ${cargando ? 'pointer-events-none opacity-50' : ''}`}
         >
           {vistaVisible === 'resumen' && <SeccionResumen {...ctx} />}
           {conMetricas && negocio.error && (

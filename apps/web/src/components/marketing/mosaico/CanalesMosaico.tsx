@@ -1,3 +1,5 @@
+import { LISTA } from '@/components/formulario/estilos';
+import Icono from '@/components/tienda/Icono';
 import Link from 'next/link';
 import { pesosO, porcentajeO } from '@/lib/marketing-formato';
 import { dividir, type CanalPagado, type Totales } from '@/lib/marketing-resumen';
@@ -10,7 +12,7 @@ function Dona({ canales, total }: { canales: CanalPagado[]; total: number }) {
   return (
     <div className="relative mx-auto h-40 w-40 shrink-0">
       <svg viewBox="0 0 42 42" className="h-full w-full -rotate-90" aria-hidden="true">
-        <circle cx="21" cy="21" r="16" fill="none" strokeWidth="5" className="stroke-zinc-900/8 dark:stroke-white/10" />
+        <circle cx="21" cy="21" r="16" fill="none" strokeWidth="5" className="stroke-linea" />
         {partes.map(({ c, pct }, i) => (
           <circle
             key={c.clave}
@@ -27,8 +29,8 @@ function Dona({ canales, total }: { canales: CanalPagado[]; total: number }) {
         ))}
       </svg>
       <p className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-lg font-bold text-zinc-950 tabular-nums dark:text-white">{pesosO(total)}</span>
-        <span className="text-[11px] text-zinc-600 dark:text-zinc-400">invertido</span>
+        <span className="text-titular text-tinta tabular-nums">{pesosO(total)}</span>
+        <span className="text-nota text-tinta-2">invertido</span>
       </p>
     </div>
   );
@@ -38,39 +40,43 @@ export default function CanalesMosaico({ canales, totales }: { canales: CanalPag
   const suma = canales.reduce((s, c) => s + c.inversion, 0);
   return (
     <div className="grid gap-4 @4xl:grid-cols-12">
-      <section className="vidrio rounded-3xl border border-zinc-200 p-5 @4xl:col-span-4 dark:border-zinc-800">
-        <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">En qué se va la inversión</h2>
+      <section className="bg-superficie rounded-tarjeta p-5 @4xl:col-span-4">
+        <h2 className="text-titular text-tinta">En qué se va la inversión</h2>
         <div className="mt-4">
           <Dona canales={canales} total={suma} />
         </div>
         <ul className="mt-4 space-y-1.5">
           {canales.map((c) => (
-            <li key={c.clave} className="flex items-center gap-2 text-sm">
+            <li key={c.clave} className="flex items-center gap-2 text-apoyo">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: COLOR[c.clave] }} />
-              <span className="text-zinc-700 dark:text-zinc-300">{c.nombre}</span>
-              <span className="ml-auto font-bold text-zinc-900 tabular-nums dark:text-zinc-50">{pesosO(c.inversion)}</span>
+              <span className="text-tinta">{c.nombre}</span>
+              <span className="ml-auto font-semibold text-tinta tabular-nums">{pesosO(c.inversion)}</span>
             </li>
           ))}
         </ul>
         {totales.inversion === null && (
-          <p className="mt-3 text-xs text-zinc-600 dark:text-zinc-400">Falta una fuente: la suma es parcial.</p>
+          <p className="mt-3 text-nota text-tinta-2">Falta una fuente: la suma es parcial.</p>
         )}
       </section>
-      <ul className="grid gap-3 @xl:grid-cols-3 @4xl:col-span-8">
+      <ul className={`${LISTA} @4xl:col-span-8`}>
         {canales.map((c) => (
           <li key={c.clave}>
-            <Link href={c.href} className="vidrio card-interactive flex h-full flex-col rounded-3xl border border-zinc-200 p-5 dark:border-zinc-800">
-              <span className="flex items-center justify-between gap-2">
-                <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-2xl text-base font-bold text-white" style={{ background: COLOR[c.clave] }}>
-                  {c.nombre.charAt(0)}
+            <Link href={c.href} className="flex min-h-full items-center gap-4 p-5 active:bg-relleno">
+              <span className="min-w-0 flex-1">
+                <span className="block text-titular">{c.nombre}</span>
+                <span className="mt-0.5 block text-nota text-tinta-2">
+                  {pesosO(c.inversion > 0 ? dividir(c.inversion, c.pedidos || null) : null)} por pedido ·{' '}
+                  {porcentajeO(suma > 0 ? (c.inversion / suma) * 100 : null)} de la inversión
                 </span>
-                <span aria-hidden="true" className="text-lg text-zinc-500">↗</span>
               </span>
-              <span className="mt-4 text-sm font-bold text-zinc-900 dark:text-zinc-50">{c.nombre}</span>
-              <span className="mt-auto pt-4 text-3xl font-medium text-zinc-950 tabular-nums dark:text-white">{c.pedidos}</span>
-              <span className="text-xs text-zinc-600 dark:text-zinc-400">pedidos atribuidos · {pesosO(c.ventas)}</span>
-              <span className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-                Por pedido {pesosO(c.inversion > 0 ? dividir(c.inversion, c.pedidos || null) : null)} · {porcentajeO(suma > 0 ? (c.inversion / suma) * 100 : null)} de la inversión
+              <span className="shrink-0 text-right tabular-nums">
+                <span className="block text-titular">{pesosO(c.ventas)}</span>
+                <span className="block text-nota text-tinta-2">
+                  {c.pedidos} {c.pedidos === 1 ? 'pedido' : 'pedidos'}
+                </span>
+              </span>
+              <span className="text-tinta-2">
+                <Icono nombre="flecha" tamano={18} />
               </span>
             </Link>
           </li>

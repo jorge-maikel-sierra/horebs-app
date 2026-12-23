@@ -55,6 +55,11 @@ export class PedidosService {
     return this.registrar(
       {
         ...input,
+        // El checkout web no tiene mitad y mitad: un cliente no decide el stock.
+        items: (Array.isArray(input.items) ? input.items : []).map((i) => ({
+          variante_id: i?.variante_id,
+          cantidad: i?.cantidad,
+        })),
         atribucion_web: normalizarAtribucion(input.atribucion, http),
       },
       'web',
@@ -128,7 +133,12 @@ export class PedidosService {
     // de duplicarlo.
     if (!pedido) return this.obtenerPorIdempotencyKey(input.idempotency_key);
 
-    await this.registrarItems(client, pedido.id, itemsCalculados);
+    await this.registrarItems(
+      client,
+      pedido.id,
+      itemsCalculados,
+      input.modalidad,
+    );
     const puntosGanados = await this.moverPuntos(
       cliente.id,
       pedido.id,
@@ -152,6 +162,7 @@ export class PedidosService {
     client: SupabaseClient,
     pedidoId: string,
     items: ItemCalculado[],
+    modalidad: string,
   ): Promise<void> {
     const { error } = await client
       .from('items_pedido')
@@ -162,6 +173,7 @@ export class PedidosService {
       itemsParaDescuento(items),
       pedidoId,
       null,
+      modalidad,
     );
   }
 

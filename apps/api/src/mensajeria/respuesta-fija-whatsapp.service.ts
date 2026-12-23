@@ -16,7 +16,7 @@ import {
   type IntencionWhatsapp,
 } from './intenciones-whatsapp';
 import { PedidoAbiertoService } from './pedido-abierto.service';
-import { esPreguntaPorElPedido } from './estado-pedido-cliente';
+import { responderComboPorPrecio } from './combo-por-precio';
 import { leerPedidoCorto, resolverPedidoCorto } from './pedido-corto';
 import {
   TEXTO_RESERVA,
@@ -47,16 +47,24 @@ import {
   type IntencionFija,
 } from './respuestas-fijas';
 import {
+  BOTON_NOVENA,
   BOTON_VER_COMBO,
   BOTONES_SALUDO,
+  esTemporadaNovena,
+  TEXTO_NOVENA,
   TEXTO_COMBO_PAUSADO,
   TEXTO_SALUDO_CORTO,
   TEXTO_COMBO_SIN_CAMBIOS,
   TEXTO_SIN_DESCUENTO_VOLUMEN,
   textoTiempoEntrega,
+  TEXTO_SIN_FACTURA,
 } from './textos-whatsapp';
 
 const LARGO_INICIO_SALUDO = 20;
+const BOTON_VER_MENU: BotonRespuesta = {
+  id: BOTON.verMenu,
+  titulo: 'Ver el menú',
+};
 
 export type FijaWhatsapp = IntencionWhatsapp | IntencionFija;
 
@@ -64,9 +72,8 @@ function pasaAlEquipo(f: FijaWhatsapp): f is 'urgencia' | 'humano' {
   return f === 'urgencia' || f === 'humano';
 }
 
-// El cliente ya está en WhatsApp: "regálame un tel" es para llamar (6 dic
-// 2026 se pasó a una persona solo para dar el número).
-// Y la promo de WhatsApp es el combo.
+// "Regálame un tel" es para llamar (6 dic 2026 pasó a una persona solo por
+// el número). Y la promo de WhatsApp es el combo.
 const EN_WHATSAPP = new Map<IntencionFija, FijaWhatsapp>([
   ['whatsapp', 'telefono'],
   ['descuento', 'combo'],
@@ -121,6 +128,18 @@ export class RespuestaFijaWhatsappService {
     return this.combo(ctx);
   }
 
+  /** "Ver el combo" o "Pizza para la novena" del saludo. */
+  botonDelSaludo(ctx: ContextoCheckout, id: string): Promise<boolean> {
+    return id === BOTON_NOVENA ? this.verNovena(ctx) : this.verCombo(ctx);
+  }
+
+  /** El botón "Pizza para la novena" del saludo: la de la casa lista para pedir. */
+  async verNovena(ctx: ContextoCheckout): Promise<boolean> {
+    await this.envios.texto(ctx, TEXTO_NOVENA);
+    await this.ofrecerAncla(ctx, '');
+    return true;
+  }
+
   /** true si el mensaje ya quedó contestado. */
   async atender(ctx: ContextoCheckout, texto: string): Promise<boolean> {
     if (await this.antesDeLasFijas(ctx, texto)) return true;
@@ -148,8 +167,8 @@ export class RespuestaFijaWhatsappService {
   ): Promise<boolean> {
     return (
       (await this.preguntaDeAnuncio(ctx, texto)) ||
-      (esPreguntaPorElPedido(texto) &&
-        (await this.abierto.contarEstado(ctx))) ||
+      (await responderComboPorPrecio(this.envios, this.catalog, ctx, texto)) ||
+      (await this.abierto.atenderPedidoEnCurso(ctx, texto)) ||
       this.pedidoCorto(ctx, texto)
     );
   }
@@ -190,9 +209,11 @@ export class RespuestaFijaWhatsappService {
     const respuesta =
       pregunta === 'reserva'
         ? TEXTO_RESERVA
-        : pregunta === 'negocio'
-          ? textoNegocio(textoCombo(productos))
-          : textoPersonalizar(productos);
+        : pregunta === 'novena'
+          ? TEXTO_NOVENA
+          : pregunta === 'negocio'
+            ? textoNegocio(textoCombo(productos))
+            : textoPersonalizar(productos);
     if (!respuesta) return false;
     await this.envios.texto(ctx, respuesta);
     await this.ofrecerAncla(ctx, '');
@@ -233,19 +254,22 @@ export class RespuestaFijaWhatsappService {
 
   private async texto(
     ctx: ContextoCheckout,
-    fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
+    fija: 'descuentoVolumen' | 'tiempo' | 'factura' | IntencionFija,
     consulta: string,
   ): Promise<boolean> {
     const respuesta = this.textoDe(fija, consulta);
     if (!respuesta) return false;
     await this.envios.texto(ctx, respuesta);
+    // Quiere recoger el pedido: confirmado el retiro, se le muestra el menú.
+    if (fija === 'retiro') await this.envios.catalogo(ctx);
     return true;
   }
 
   private textoDe(
-    fija: 'descuentoVolumen' | 'tiempo' | IntencionFija,
+    fija: 'descuentoVolumen' | 'tiempo' | 'factura' | IntencionFija,
     consulta: string,
   ): string | null {
+    if (fija === 'factura') return TEXTO_SIN_FACTURA;
     if (fija === 'descuentoVolumen') return TEXTO_SIN_DESCUENTO_VOLUMEN;
     if (fija === 'tiempo') return textoTiempoEntrega();
     return textoDeIntencion(fija, new Date(), consulta);
@@ -267,10 +291,7 @@ export class RespuestaFijaWhatsappService {
       return true;
     }
     const botones = preguntaCambios
-      ? botonesComboYMenu(productos, {
-          id: BOTON.verMenu,
-          titulo: 'Ver el menú',
-        })
+      ? botonesComboYMenu(productos, BOTON_VER_MENU)
       : botonesCombo(productos);
     await this.envios.textoConOpciones(ctx, texto, botones);
     return true;
@@ -380,11 +401,14 @@ export class RespuestaFijaWhatsappService {
       await this.envios.texto(ctx, textoDomicilio());
       return true;
     }
+    // Dic 2026: 12 de 18 chats del anuncio de "área de entrega" no escribieron
+    // más y ninguno compró; la respuesta solo traía los botones del combo.
     await this.envios.textoConOpciones(
       ctx,
       `${textoDomicilio()}\n\n${combo}`,
-      botonesCombo(productos),
+      botonesComboYMenu(productos, BOTON_VER_MENU),
     );
+    await this.ofrecerAncla(ctx, '');
     return true;
   }
 
@@ -429,15 +453,20 @@ export class RespuestaFijaWhatsappService {
 
   private async botonesSaludo(): Promise<BotonRespuesta[]> {
     const hayCombo = textoCombo(await this.catalog.getProductos()) !== null;
-    return hayCombo
-      ? BOTONES_SALUDO
-      : BOTONES_SALUDO.filter((b) => b.id !== BOTON_VER_COMBO);
+    const novena = esTemporadaNovena(new Date());
+    return BOTONES_SALUDO.filter(
+      (b) =>
+        (hayCombo || b.id !== BOTON_VER_COMBO) &&
+        (novena || b.id !== BOTON_NOVENA),
+    );
   }
 
   /** Un "ok" a una pregunta del bot es un sí: eso lo entiende el modelo, no este texto. */
   private async agradecer(ctx: ContextoCheckout): Promise<boolean> {
     const [ultimo] = await this.envios.ultimosMensajesBot(ctx);
     if (ultimo === undefined || ultimo.includes('?')) return false;
+    // Un solo "con gusto" por tanda: 11 de ellos en 6 chats (9 al 11 dic 2026).
+    if (ultimo.startsWith(textoGracias())) return true;
     await this.envios.texto(ctx, textoGracias());
     return true;
   }

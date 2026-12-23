@@ -7,6 +7,7 @@ import { montoDe } from './monto-bot';
 export type IntencionWhatsapp =
   | 'urgencia'
   | 'comboCambios'
+  | 'factura'
   | 'descuentoVolumen'
   | 'menu'
   | 'tiempo'
@@ -28,12 +29,16 @@ export function normalizarConsulta(texto: string): string {
     .trim();
 }
 
-// Alguien esperando en la puerta, un pedido que no llega o quien no puede leer:
-// va a una persona.
+// Alguien esperando en la puerta, un pedido que no llega, una queja por la
+// demora (16 dic 2026: "casi dos horas es fatal" recibió una disculpa del
+// modelo) o quien no puede leer: va a una persona de inmediato.
 const URGENCIA =
-  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|\bpedido lo (realice|hice|pedi) a las\b|\bno se leer\b|^(que|q) mal[.!]*$|^(esta|estan) cerrados?[.!]*$/;
+  /\bestoy (aqui )?afuera\b|\bnada (que|q) llega\b|\bno (me )?ha llegado\b|\bpedido (nada|no) (que |q )?llega\b|\bpedido lo (realice|hice|pedi) a las\b|\bno se leer\b|^(que|q) mal[.!]*$|\b(se )?demor\w+ (demasiado|mucho)\b|\bcasi (dos|2) horas\b|\b(pesimo|mal|horrible) servicio\b|\bes fatal\b|\b(hice|realice|pedi|pague|pago)\b.*\bhace (aproximadamente |como |mas de |casi )?(una|1|2|dos|\d+) horas?\b|\baun no (ha )?(llega|llegado|viene|vienen|salio)\b|\bnada que (viene|vienen)\b|\bsigo esperando\b|\bllevo (mas de )?(una|1|2|dos|\d+) horas?\b|^(esta|estan) cerrados?[.!]*$/;
 
 const REGLAS: [IntencionWhatsapp, (t: string) => boolean][] = [
+  // Una empresa pidió factura con NIT 8 veces en el chat (16 dic 2026) y nadie
+  // le dijo desde el inicio que se entrega comprobante, no factura electrónica.
+  ['factura', (t) => /\b(factura\w*|facturacion|facturar)\b/.test(t)],
   [
     'comboCambios',
     (t) =>

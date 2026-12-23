@@ -97,6 +97,14 @@ Un cron cada 10 minutos (`@nestjs/schedule`) revisa `conversaciones_bot`:
 
 ---
 
+**Venta adicional de bebida** (`venta-adicional.ts`, `checkout-extras.ts`):
+al anotar un carrito con pizza y sin bebida (ni combo), antes de los
+adicionales el bot ofrece una sola vez la Coca-Cola de 1,5 L (o la de 400 ml
+si es una sola personal), con nombre y precio de la base y dos botones. La
+pregunta vive dentro del paso `adicionales` con la marca `bebidaPendiente`.
+
+---
+
 ## 4. Recompras (`recompras.service.ts`)
 
 Un cron cada 10 minutos busca pedidos entregados en su última hora de

@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ComunicacionesLogService } from '../comunicaciones/comunicaciones-log.service';
+import type { EstadoMensajeWhatsapp } from '../comunicaciones/estados-whatsapp';
 import { PushService } from '../push/push.service';
 import { ArchivosChatService } from './archivos-chat.service';
 import type {
@@ -21,6 +23,7 @@ export class EfectosEntranteService {
     private readonly archivos: ArchivosChatService,
     private readonly push: PushService,
     private readonly preferencias: PreferenciasContactoService,
+    private readonly comunicaciones: ComunicacionesLogService,
   ) {}
 
   /** `evento.media` es el adjunto original (la transcripción lo quita del evento). */
@@ -46,6 +49,11 @@ export class EfectosEntranteService {
           `No se pudieron guardar las entregas de plantillas: ${err.message}`,
         ),
       );
+  }
+
+  /** Todos los estados de los mensajes salientes (enviado, entregado, leído, fallido). */
+  registrarEstados(estados: EstadoMensajeWhatsapp[]): void {
+    this.comunicaciones.registrarEstadosEnSegundoPlano(estados);
   }
 
   private darDeBaja(

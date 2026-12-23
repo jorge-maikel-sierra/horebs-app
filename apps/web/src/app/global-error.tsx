@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import Pagina from '@/components/tienda/Pagina';
+import Vacio from '@/components/tienda/Vacio';
+import { BOTON_PRINCIPAL } from '@/components/tienda/estilos';
 import './globals.css';
 
 /**
@@ -21,19 +24,20 @@ export default function GlobalError({
 
   return (
     <html lang="es">
-      <body className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center font-sans">
-        <h1 className="text-2xl font-bold text-zinc-900">Algo salió mal</h1>
-        <p className="text-sm text-zinc-500">
-          Tuvimos un problema para cargar el sitio. Intenta de nuevo en un
-          momento.
-        </p>
-        <button
-          type="button"
-          onClick={reset}
-          className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          Reintentar
-        </button>
+      <body>
+        <Pagina ancho="lectura">
+          <Vacio
+            icono="alerta"
+            titulo="Algo salió mal"
+            accion={
+              <button type="button" onClick={reset} className={BOTON_PRINCIPAL}>
+                Intentar de nuevo
+              </button>
+            }
+          >
+            No pudimos cargar el sitio. Espera un momento y vuelve a intentar.
+          </Vacio>
+        </Pagina>
       </body>
     </html>
   );

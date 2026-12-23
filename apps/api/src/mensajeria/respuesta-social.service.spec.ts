@@ -23,6 +23,7 @@ function evento(extra: Partial<EventoEntrante> = {}): EventoEntrante {
 }
 
 interface Opciones {
+  ultimoBot?: string[];
   inicioProducto?: boolean;
   categoria?: boolean;
   atiendePedido?: boolean;
@@ -55,6 +56,7 @@ function crearServicio(opciones: Opciones = {}) {
       registrados.push(t);
       return Promise.resolve();
     },
+    ultimosMensajesBot: () => Promise.resolve(opciones.ultimoBot ?? []),
     obtenerCarrito: () =>
       Promise.resolve(
         Array.from({ length: opciones.carrito ?? 0 }, () => ({
@@ -464,6 +466,16 @@ describe('RespuestaSocialService: con un pedido abierto (fase 2 del plan)', () =
 
     expect(llamadas).toEqual([]);
     expect(conOpciones[0].texto).toContain('¡Con gusto!');
+  });
+
+  it('un segundo "gracias" seguido no repite el "con gusto" con los botones', async () => {
+    const { servicio, conOpciones } = crearServicio({
+      ultimoBot: ['¡Con gusto! 🍕 Aquí estoy si se te antoja algo.'],
+    });
+
+    await servicio.atender(evento({ texto: 'listo' }), CONVERSACION);
+
+    expect(conOpciones).toHaveLength(0);
   });
 
   it('"¿No son 45 mil???" en el checkout recibe el resumen real', async () => {

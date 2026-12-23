@@ -17,7 +17,12 @@ const PIDE_CAMBIO =
 
 /** true si ese mensaje del bot fue el del combo. */
 export function mostroElCombo(ultimoBot: string | undefined): boolean {
-  return ultimoBot?.includes('combo no admite cambios') ?? false;
+  // También la pregunta "¿Coca-Cola o Jugo Hit?" del combo (14 dic 2026: la
+  // respuesta "Coca cola" pasó a una persona y el cliente se fue).
+  return (
+    (ultimoBot?.includes('combo no admite cambios') ?? false) ||
+    /coca-cola o (con )?(el )?jugo hit/i.test(ultimoBot ?? '')
+  );
 }
 
 export function respuestaTrasElCombo(

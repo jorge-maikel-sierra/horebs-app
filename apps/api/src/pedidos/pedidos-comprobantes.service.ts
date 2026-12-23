@@ -49,6 +49,46 @@ export class PedidosComprobantesService {
   }
 
   /**
+   * El cliente que eligió tarjeta o efectivo pide pagar por transferencia
+   * (13 y 14 dic 2026: tres de tres terminaron en una persona). Cambia el
+   * método para que el comprobante que mande se ligue al pedido. No toca un
+   * pedido ya pagado con tarjeta. true si lo cambió.
+   */
+  async pasarATransferencia(pedidoId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('pedidos')
+      .update({ metodo_pago: 'transferencia', pago_estado: 'no_aplica' })
+      .eq('id', pedidoId)
+      .in('metodo_pago', ['tarjeta', 'efectivo'])
+      .neq('pago_estado', 'pagado')
+      .in('estado', ['pendiente', 'confirmado', 'en_preparacion', 'en_camino'])
+      .select('id');
+    if (error) throw errorDeBase(error);
+    return (data?.length ?? 0) > 0;
+  }
+
+  /**
+   * Quien eligió transferencia y se arrepiente ("voy a pagar en efectivo",
+   * 15–17 dic 2026) la devuelve a efectivo mientras no haya mandado el
+   * comprobante ni esté pagada. true si lo cambió.
+   */
+  async pasarAEfectivo(pedidoId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('pedidos')
+      .update({ metodo_pago: 'efectivo', pago_estado: 'no_aplica' })
+      .eq('id', pedidoId)
+      .eq('metodo_pago', 'transferencia')
+      .is('comprobante_path', null)
+      .neq('pago_estado', 'pagado')
+      .in('estado', ['pendiente', 'confirmado', 'en_preparacion', 'en_camino'])
+      .select('id');
+    if (error) throw errorDeBase(error);
+    return (data?.length ?? 0) > 0;
+  }
+
+  /**
    * Sube el comprobante al bucket privado `comprobantes` y lo liga al
    * pedido. Devuelve el path guardado.
    */

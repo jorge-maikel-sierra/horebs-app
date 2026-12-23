@@ -10,6 +10,8 @@ import { ROLES_KEY, Rol } from './roles.decorator';
 import { errorDeBase } from '../common/error-de-base';
 import type { RequestConUsuario } from './request-con-usuario';
 import { usuarioDelToken } from './validar-token';
+import { areaDelControlador } from './areas';
+import { decidirAcceso } from './permisos';
 
 export interface UsuarioAutenticado {
   id: string;
@@ -45,22 +47,55 @@ export class RolesGuard implements CanActivate {
 
     const { data: perfil, error: perfilError } = await client
       .from('perfiles_staff')
-      .select('rol')
+      .select('rol, activo')
       .eq('id', user.id)
-      .maybeSingle();
+      .maybeSingle<{ rol: Rol; activo: boolean }>();
 
     if (perfilError) throw errorDeBase(perfilError);
-    if (!perfil || !rolesRequeridos.includes(perfil.rol as Rol)) {
+    if (!perfil) {
+      throw new ForbiddenException('No tenés permiso para esta acción.');
+    }
+
+    const area = areaDelControlador(context.getClass().name);
+    const ajuste = area ? await this.ajusteDe(user.id, area) : null;
+    const decision = decidirAcceso({
+      rol: perfil.rol,
+      activo: perfil.activo,
+      rolesRequeridos,
+      ajuste,
+    });
+    if (decision === 'suspendido') {
+      throw new ForbiddenException(
+        'Tu acceso al panel está suspendido. Habla con el administrador.',
+      );
+    }
+    if (decision === 'denegar') {
       throw new ForbiddenException('No tenés permiso para esta acción.');
     }
 
     const usuario: UsuarioAutenticado = {
       id: user.id,
       email: user.email ?? '',
-      rol: perfil.rol as Rol,
+      rol: perfil.rol,
     };
     request.usuario = usuario;
 
     return true;
+  }
+
+  /** El ajuste que el admin le puso a esta persona en un área (null = ninguno). */
+  private async ajusteDe(
+    usuarioId: string,
+    area: string,
+  ): Promise<boolean | null> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('permisos_usuario')
+      .select('acceso')
+      .eq('usuario_id', usuarioId)
+      .eq('area', area)
+      .maybeSingle<{ acceso: boolean }>();
+    if (error) throw errorDeBase(error);
+    return data ? data.acceso : null;
   }
 }

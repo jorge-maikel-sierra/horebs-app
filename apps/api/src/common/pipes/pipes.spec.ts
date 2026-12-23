@@ -4,6 +4,7 @@ import { CanalMetaPipe } from './canal-meta.pipe';
 import { FechaPipe } from './fecha.pipe';
 import { IdMetaPipe } from './id-meta.pipe';
 import { LimitePipe } from './limite.pipe';
+import { MarcaTiempoPipe } from './marca-tiempo.pipe';
 import { ValidarBodyPipe } from './validar-body.pipe';
 
 describe('LimitePipe', () => {
@@ -74,4 +75,27 @@ describe('IdMetaPipe', () => {
       expect(() => pipe.transform(v)).toThrow(BadRequestException);
     },
   );
+});
+
+describe('MarcaTiempoPipe', () => {
+  const pipe = new MarcaTiempoPipe('antes');
+
+  it('acepta un instante ISO con zona y deja pasar el vacío', () => {
+    expect(pipe.transform('2026-12-10T22:00:00.123Z')).toBe(
+      '2026-12-10T22:00:00.123Z',
+    );
+    expect(pipe.transform('2026-12-10T17:00:00-05:00')).toBe(
+      '2026-12-10T17:00:00-05:00',
+    );
+    expect(pipe.transform(undefined)).toBeUndefined();
+    expect(pipe.transform('')).toBeUndefined();
+  });
+
+  it('rechaza lo que no es un instante con zona', () => {
+    expect(() => pipe.transform('2026-12-10')).toThrow(BadRequestException);
+    expect(() => pipe.transform('2026-13-45T99:00:00Z')).toThrow(
+      BadRequestException,
+    );
+    expect(() => pipe.transform('ayer')).toThrow(BadRequestException);
+  });
 });

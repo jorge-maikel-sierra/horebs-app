@@ -24,8 +24,8 @@ const MAX_MB_CREATIVO = 50;
 const BYTES_POR_MB = 1024 * 1024;
 
 const CAMPO =
-  'mt-1.5 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50';
-const ETIQUETA = 'text-sm font-semibold text-zinc-900 dark:text-zinc-50';
+  'mt-1.5 min-h-11 w-full rounded-control px-3 text-apoyo text-tinta bg-superficie ring-1 ring-linea-control ring-inset';
+const ETIQUETA = 'text-apoyo font-semibold text-tinta';
 
 type Borrador = {
   nombre: string;
@@ -152,7 +152,7 @@ export default function FormularioCampana({
             type="button"
             onClick={onCerrar}
             disabled={guardando}
-            className="btn-press h-11 rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 dark:border-zinc-800 dark:text-zinc-300"
+            className="presionable h-11 rounded-control px-4 text-apoyo font-semibold text-tinta bg-relleno"
           >
             Cancelar
           </button>
@@ -160,7 +160,7 @@ export default function FormularioCampana({
             type="submit"
             form="formulario-campana"
             disabled={guardando}
-            className="btn-press btn-gradient h-11 rounded-xl px-5 text-sm font-semibold text-white disabled:opacity-60"
+            className="presionable bg-accion h-11 rounded-control px-5 text-apoyo font-semibold text-sobre-accion disabled:opacity-60"
           >
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
@@ -243,10 +243,10 @@ export default function FormularioCampana({
             type="file"
             accept={Object.keys(EXTENSION_DE_MIME).join(',')}
             onChange={(e) => elegirArchivo(e.target.files?.[0])}
-            className="mt-1.5 block w-full text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-zinc-800 dark:text-zinc-300 dark:file:bg-zinc-800 dark:file:text-zinc-100"
+            className="mt-1.5 block w-full text-apoyo text-tinta-2 file:mr-3 file:rounded-control file:border-0 file:bg-relleno file:px-3 file:py-2 file:text-apoyo file:font-semibold file:text-tinta"
           />
           {vista && (
-            <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
+            <div className="mt-3 overflow-hidden rounded-control bg-superficie">
               {tipoVista === 'video' ? (
                 <video src={vista} controls className="max-h-64 w-full bg-black object-contain" />
               ) : (
@@ -258,7 +258,7 @@ export default function FormularioCampana({
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+          <p role="alert" className="rounded-control bg-peligro-suave px-3 py-2 text-apoyo text-peligro">
             {error}
           </p>
         )}

@@ -48,10 +48,24 @@ export function tamanosMencionados(texto: string): MedidaTamano[] {
       .replace(/(\d+)\s*cm\b/g, '$1')
       .split(/[^a-z0-9]+/),
   );
+  // "Familiar" y "gigante" (8 chats del 9 al 11 dic 2026) son la Grande: no hay
+  // un tamaño mayor, y sin esto el bot solo mostraba el Personal.
+  const grande = ALIAS_GRANDE.some((a) => palabras.has(a));
   return MEDIDAS_TAMANO.filter(
     (m) =>
-      palabras.has(normalizar(m.nombre)) || palabras.has(String(m.centimetros)),
+      palabras.has(normalizar(m.nombre)) ||
+      palabras.has(String(m.centimetros)) ||
+      (grande && m.nombre === 'Grande'),
   );
+}
+
+const ALIAS_GRANDE = ['familiar', 'gigante', 'extragrande', 'jumbo'];
+
+/** El cliente pidió un tamaño que no existe pero equivale a la Grande. */
+export function pideTamanoFamiliar(texto: string): boolean {
+  return normalizar(texto)
+    .split(/[^a-z0-9]+/)
+    .some((p) => ALIAS_GRANDE.includes(p));
 }
 
 /** El primer tamaño que nombra el cliente; undefined si no nombra ninguno. */

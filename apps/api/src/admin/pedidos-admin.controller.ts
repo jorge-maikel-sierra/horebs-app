@@ -22,10 +22,12 @@ import { UuidPipe } from '../common/pipes/uuid.pipe';
 import { PedidosComprobantesService } from '../pedidos/pedidos-comprobantes.service';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
+import { ZonasDomicilioService } from './zonas-domicilio.service';
 import { SEGUNDOS_POR_MINUTO } from '../common/tiempo';
 import { ValidarBodyPipe } from '../common/pipes/validar-body.pipe';
 import {
   ESQUEMA_ASIGNAR_DOMICILIARIO,
+  ESQUEMA_ZONA_PEDIDO,
   ESQUEMA_EDITAR_PEDIDO,
 } from './esquemas';
 import type { EditarPedidoInput, PedidoAdminDto } from './pedidos-admin.tipos';
@@ -42,6 +44,7 @@ export class PedidosAdminController {
     private readonly pedidosAdmin: PedidosAdminService,
     private readonly comprobantes: PedidosComprobantesService,
     private readonly asignacion: AsignacionDomiciliarioService,
+    private readonly zonas: ZonasDomicilioService,
   ) {}
 
   @Get()
@@ -71,6 +74,18 @@ export class PedidosAdminController {
     body: { domiciliario_id: string | null },
   ): Promise<PedidoAdminDto> {
     return this.asignacion.asignar(id, body.domiciliario_id);
+  }
+
+  // La zona (barrios cercanos) con la que la caja junta domicilios.
+  @Put(':id/zona')
+  @HttpCode(HttpStatus.OK)
+  @Roles('admin', 'empleado')
+  asignarZona(
+    @Param('id', UuidPipe) id: string,
+    @Body(new ValidarBodyPipe(ESQUEMA_ZONA_PEDIDO))
+    body: { zona_id: string | null },
+  ): Promise<{ id: string; zona_id: string | null }> {
+    return this.zonas.asignarAPedido(id, body.zona_id);
   }
 
   @Delete(':id')

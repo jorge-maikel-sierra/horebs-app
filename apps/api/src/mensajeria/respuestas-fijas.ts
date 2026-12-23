@@ -1,10 +1,12 @@
 import { medidasPedidas } from './tamanos-pizza';
+import { esBotonDelAnuncioChatear } from './preguntas-anuncio';
 import {
   AVISO_ZONA_LEJANA,
   COBERTURA_DOMICILIO,
   ENLACE_WHATSAPP_NEGOCIO,
   LLAVE_TRANSFERENCIA,
   TELEFONO_NEGOCIO,
+  TITULAR_LLAVE,
 } from '../common/contacto';
 import { COSTO_DOMICILIO_DEFAULT } from '../common/costos';
 import { estadoAtencion } from '../common/horario';
@@ -18,6 +20,7 @@ import {
   ESTADO_ATENCION_TEXTO,
   HORARIO,
 } from './gemini-prompt';
+import { esPedidoGrande } from './pedido-grande';
 import { pesos } from './resumen-pedido';
 
 /**
@@ -44,7 +47,11 @@ export type IntencionFija =
   | 'gracias'
   | 'linkPago'
   | 'envioGratis'
-  | 'telefono';
+  | 'telefono'
+  | 'barrio'
+  | 'titularLlave'
+  | 'empleo'
+  | 'retiro';
 
 const LUNES = 1;
 const MARTES = 2;
@@ -158,6 +165,25 @@ export function textoTelefono(): string {
   return `Claro 📞 Puedes llamarnos al ${TELEFONO_NEGOCIO}. Y si prefieres, aquí mismo te tomo el pedido 🍕`;
 }
 
+// El 11 dic 2026 el modelo contestó "Estamos en el barrio Los Olivos": no hay
+// barrio en ningún dato del negocio, solo la dirección y "al sur".
+export function textoBarrio(): string {
+  return `Estamos en la ${DIRECCION_CON_ZONA} 📍 No te sé decir el barrio, pero con esa dirección nos ubicas en el mapa.`;
+}
+
+export function textoTitularLlave(): string {
+  return `La llave Bre-B ${LLAVE_TRANSFERENCIA} está a nombre de ${TITULAR_LLAVE} (dueño de Pizzería Horebs) ✅ Cuando transfieras, mándame el comprobante por aquí.`;
+}
+
+// "Retirarla manito" (11 dic 2026) recibió el menú sin una palabra sobre el retiro.
+export function textoRetiro(): string {
+  return `¡Claro! Puedes recoger tu pedido en la ${DIRECCION_CON_ZONA} 📍 Elige lo que quieras y te lo dejo listo 🍕`;
+}
+
+export function textoEmpleo(): string {
+  return `Gracias por tu interés 🙌 Para temas de trabajo escríbenos directamente al ${TELEFONO_NEGOCIO} y te atienden.`;
+}
+
 export function textoMitadYMitad(): string {
   return 'Sí, puedes pedir una pizza de dos sabores distintos en cualquier tamaño 🍕\nSe cobra el precio del sabor de mayor valor. Dime qué dos sabores y qué tamaño quieres y te confirmo el valor.';
 }
@@ -186,6 +212,10 @@ const TEXTOS = new Map<IntencionFija, TextoFijo>([
   ['linkPago', textoLinkPago],
   ['envioGratis', textoEnvioGratis],
   ['telefono', textoTelefono],
+  ['barrio', textoBarrio],
+  ['titularLlave', textoTitularLlave],
+  ['empleo', textoEmpleo],
+  ['retiro', textoRetiro],
 ]);
 
 /** El texto fijo de una intención; null en las que no son un texto (menú, pedir, precios, humano). */
@@ -240,9 +270,38 @@ const DOMICILIO_SUELTO =
 const REGLAS: [IntencionFija, (t: string) => boolean][] = [
   ['linkPago', (t) => /checkout\.bold\.co/.test(t)],
   [
+    'titularLlave',
+    (t) =>
+      /\b(a nombre de quien|titular|de quien es|quien es el dueno)\b/.test(t) &&
+      /\b(llave|cuenta|nequi|daviplata|transferencia|transferir|brebe|numero)\b/.test(
+        t,
+      ),
+  ],
+  [
+    'empleo',
+    (t) =>
+      /\b(vacantes?|empleos?|hoja de vida|trabajadores|contratando|contratan|ofrecen trabajo|tienen trabajo)\b|\b(necesitan|buscan|requieren) (personal|empleados|gente|domiciliarios?|cocineros?|meseros?|trabajadores)\b/.test(
+        t,
+      ),
+  ],
+  [
+    'retiro',
+    (t) =>
+      /\b(retirar\w*|recoger\w*|recojo|(paso|voy|iria|ire) (por|a recoger)(la|lo|el|ella)?)\b/.test(
+        t,
+      ) && !tieneFormaDeDireccion(t),
+  ],
+  [
+    'barrio',
+    (t) =>
+      !tieneFormaDeDireccion(t) &&
+      !/\b(ubicad\w*|hubicad\w*|estan)\b/.test(t) &&
+      /\b(que|cual|en que) barrio\b|\bbarrio (es|queda|esta)\b/.test(t),
+  ],
+  [
     'humano',
     dice(
-      /\b(humano|asesor|agente|una persona|alguien del equipo|hablar con (alguien|una persona|un humano))\b/,
+      /\b(humano|asesor|agente|una persona|alguien del equipo|hablar con (alguien|una persona|un humano)|alguien con (quien|el que) (pueda |puedo )?(chatear|hablar|escribir))\b/,
     ),
   ],
   ['whatsapp', pideWhatsapp],
@@ -305,7 +364,7 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
     // "Cuantas posiciones trae la grande" (7 dic 2026) es porciones mal escrito.
     'tamanos',
     dice(
-      /\b(porcion\w*|posicion\w*|pedazos?|tajadas?|tamanos?|centimetros?|cuanto mide|de cuanto es la)\b/,
+      /\b(porcion\w*|posicion\w*|pedazos?|tajadas?|tamanos?|centimetros?|cuanto mide|de cuanto es la|cuantas personas|para cuantas|alcanza para|rinde|sirve para)\b/,
     ),
   ],
   [
@@ -379,6 +438,7 @@ const PALABRAS_PIDE_INFORMACION = new Set(
 
 /** "Hola, quiero más información": pide información sin decir de qué. */
 function pideInformacion(t: string): boolean {
+  if (esBotonDelAnuncioChatear(t)) return true;
   const palabras = t
     .replace(/[!?.,]/g, ' ')
     .split(' ')
@@ -402,6 +462,7 @@ export function detectarIntenciones(texto: string): IntencionFija[] {
   const t = normalizar(texto);
   const esApertura = t.length <= MAX_LARGO_SALUDO && esSaludo(t);
   if (esApertura || pideInformacion(t)) return ['saludo'];
+  if (esPedidoGrande(t)) return ['humano'];
   if (t.length <= MAX_LARGO_GRACIAS && GRACIAS.test(t)) return ['gracias'];
   if (esPreguntaMitad(t)) return ['mitad'];
   const corto = t.length <= MAX_LARGO_PREGUNTA;

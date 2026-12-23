@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { CatalogService } from '../catalog/catalog.service';
 import { ColaPorClave } from './cola-por-clave';
+import { parsearEstadosWhatsapp } from '../comunicaciones/estados-whatsapp';
 import { parsearEntregasWhatsapp } from './entregas-whatsapp';
 import { MediaEntranteService } from './media-entrante.service';
 import {
@@ -65,6 +66,7 @@ export class WebhooksService {
   procesarWhatsapp(payload: WhatsappWebhookPayload): void {
     this.procesar(parsearWhatsapp(payload));
     this.registro.registrarEntregas(parsearEntregasWhatsapp(payload));
+    this.registro.registrarEstados(parsearEstadosWhatsapp(payload));
   }
 
   procesarMessenger(

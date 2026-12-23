@@ -1,3 +1,4 @@
+import { SCHEDULE_CRON_OPTIONS } from '@nestjs/schedule/dist/schedule.constants';
 import type { SupabaseService } from '../supabase/supabase.service';
 import type { AvisoEquipoService } from './aviso-equipo.service';
 import type { CalidadNumero } from './calidad-numero';
@@ -50,5 +51,20 @@ describe('ReactivacionService.numeroSano', () => {
     await expect(servicio.numeroSano()).resolves.toBe(false);
     expect(update).not.toHaveBeenCalled();
     expect(notificarTexto).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReactivacionService.correr', () => {
+  it('sale todos los días a las 6:00 p. m. de Bogotá, la franja de más pedidos', () => {
+    const metodo = Object.getOwnPropertyDescriptor(
+      ReactivacionService.prototype,
+      'correr',
+    )?.value as object;
+    const opciones = Reflect.getMetadata(SCHEDULE_CRON_OPTIONS, metodo) as {
+      cronTime: string;
+      timeZone: string;
+    };
+    expect(opciones.cronTime).toBe('0 18 * * *');
+    expect(opciones.timeZone).toBe('America/Bogota');
   });
 });

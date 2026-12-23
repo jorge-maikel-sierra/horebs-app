@@ -188,3 +188,50 @@ describe('InventarioService.descontarPorVentaSeguro', () => {
     expect(avisos).toHaveLength(1);
   });
 });
+
+describe('InventarioService.calcularEmpaque', () => {
+  function servicioConCajas() {
+    const consultas: string[] = [];
+    const from = (tabla: string) => {
+      consultas.push(tabla);
+      const datos =
+        tabla === 'variantes_producto'
+          ? [
+              {
+                id: 'v-1',
+                nombre: 'Mediana',
+                productos: {
+                  nombre: 'Pizza X',
+                  categorias: { nombre: 'Pizza' },
+                },
+              },
+            ]
+          : [{ id: 'caja-30', nombre: 'Caja de pizza 30x30' }];
+      const b = {
+        select: () => b,
+        in: () => b,
+        returns: () => Promise.resolve({ data: datos, error: null }),
+      };
+      return b;
+    };
+    const servicio = new InventarioService(
+      { getClient: () => ({ from }) } as unknown as SupabaseService,
+      {} as unknown as MailService,
+      {} as unknown as InsumosService,
+    );
+    return { servicio, consultas };
+  }
+
+  it('a domicilio gasta la caja del tamaño', async () => {
+    const { servicio } = servicioConCajas();
+    expect(await servicio.calcularEmpaque(ITEMS, 'domicilio')).toEqual([
+      { insumo_id: 'caja-30', cantidad_g: 2 },
+    ]);
+  });
+
+  it('para consumir en el local no consulta ni gasta caja', async () => {
+    const { servicio, consultas } = servicioConCajas();
+    expect(await servicio.calcularEmpaque(ITEMS, 'local')).toEqual([]);
+    expect(consultas).toEqual([]);
+  });
+});

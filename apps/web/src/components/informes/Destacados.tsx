@@ -19,15 +19,15 @@ function Dato({
 }) {
   return (
     <li className="flex min-w-0 items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-orange/15 text-accent-ink">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-acento-suave text-acento-tinta">
         {icono}
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+        <p className="text-nota font-semibold text-tinta-2">
           {titulo}
         </p>
-        <p className="truncate text-sm font-bold text-zinc-900 dark:text-zinc-50">{valor}</p>
-        <p className="truncate text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{nota}</p>
+        <p className="truncate text-apoyo font-semibold text-tinta">{valor}</p>
+        <p className="truncate text-nota text-tinta-2 tabular-nums">{nota}</p>
       </div>
     </li>
   );
@@ -42,8 +42,8 @@ export default function Destacados({ informe }: { informe: InformeDto }) {
   const pctEstrella = estrella && r.ventas_brutas > 0 ? (estrella.total / r.ventas_brutas) * 100 : 0;
 
   return (
-    <section className="min-w-0 vidrio rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
-      <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Lo destacado</h2>
+    <section className="min-w-0 bg-superficie rounded-tarjeta p-5">
+      <h2 className="text-titular text-tinta">Lo destacado</h2>
       <ul className="mt-4 grid gap-5 @lg:grid-cols-2 @4xl:grid-cols-1">
         <Dato
           icono={<IconArticulos />}

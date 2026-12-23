@@ -8,7 +8,6 @@ import ModalClientes, { type ModoClientes } from '@/components/informes/ModalCli
 import Panel from '@/components/informes/Panel';
 import RankingBarras from '@/components/informes/RankingBarras';
 import { TarjetaKpi } from '@/components/informes/TarjetasResumen';
-import { IconClienteNuevo, IconClienteRecurrente, IconTicket } from '@/components/informes/iconos';
 import { plural, type ContextoSeccion } from '@/components/informes/informes.tipos';
 
 export default function SeccionClientes({ informe, anterior, vs, etiqueta }: ContextoSeccion) {
@@ -20,9 +19,7 @@ export default function SeccionClientes({ informe, anterior, vs, etiqueta }: Con
   return (
     <>
       <div className="mt-5 grid grid-cols-2 gap-3 @2xl:grid-cols-3 @2xl:gap-4">
-        <TarjetaKpi
-          tono="verde"
-          icono={<IconClienteNuevo />}
+        <TarjetaKpi 
           label="Clientes nuevos"
           valor={String(c.nuevos)}
           detalle="Primera compra en este período"
@@ -32,9 +29,7 @@ export default function SeccionClientes({ informe, anterior, vs, etiqueta }: Con
           vs={vs}
           serie={c.serie_diaria_nuevos.map((d) => d.nuevos)}
         />
-        <TarjetaKpi
-          tono="azul"
-          icono={<IconClienteRecurrente />}
+        <TarjetaKpi 
           label="Clientes recurrentes"
           valor={String(c.recurrentes)}
           detalle="Ya habían comprado antes"
@@ -44,9 +39,7 @@ export default function SeccionClientes({ informe, anterior, vs, etiqueta }: Con
           vs={vs}
         />
         <div className="col-span-2 @2xl:col-span-1">
-          <TarjetaKpi
-            tono="amarillo"
-            icono={<IconTicket />}
+          <TarjetaKpi 
             label="Ticket promedio por cliente"
             valor={formatPrecio(c.ticket_promedio)}
             delta={calcularDelta(c.ticket_promedio, ca?.ticket_promedio)}

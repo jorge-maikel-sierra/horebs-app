@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { adminFetch } from '@/lib/admin-fetch';
 import { formatPrecio, formatCantidad, type UnidadMedida } from '@/lib/formato';
-import InventarioTabs from '@/components/InventarioTabs';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import EncabezadoInventario from '@/components/inventario/EncabezadoInventario';
+import NivelInsumo from '@/components/inventario/NivelInsumo';
+import type { Insumo } from '@/components/inventario/tipos';
+import { BOTON_TEXTO, LISTA, PAGINA } from '@/components/inventario/estilos';
 
 type InsumoAlerta = {
   id: string;
@@ -24,31 +27,70 @@ type Reporte = {
   recetasSinCostear: number;
 };
 
-function Tarjeta({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
+/** Un solo insumo con más de esta parte del total suele ser un stock mal cargado. */
+const PESO_SOSPECHOSO = 0.5;
+const TOP_VALOR = 5;
+
+function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
-    <div className="rounded-lg border border-[color:var(--pos-borde)] p-4">
-      <p className="text-xs font-medium text-[color:var(--pos-secundario)] uppercase">{titulo}</p>
-      <p className="mt-1 text-2xl font-bold text-[color:var(--pos-texto)]">{valor}</p>
-      {nota && <p className="mt-1 text-xs text-[color:var(--pos-secundario)]">{nota}</p>}
+    <div>
+      <dt className="text-apoyo text-tinta-2">{titulo}</dt>
+      <dd className="mt-0.5 text-titulo-hoja tabular-nums">{valor}</dd>
+      {nota && <dd className="text-nota text-tinta-2">{nota}</dd>}
     </div>
+  );
+}
+
+function FilaAlerta({ i, negativo }: { i: InsumoAlerta; negativo: boolean }) {
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3">
+      <p className="truncate font-semibold">{i.nombre}</p>
+      <p
+        className={`text-right font-semibold tabular-nums ${negativo ? 'text-peligro' : 'text-aviso'}`}
+      >
+        {formatCantidad(i.stock_actual_g, i.unidad_medida)}
+      </p>
+      <NivelInsumo stock={i.stock_actual_g} minimo={i.stock_minimo_g} />
+      <p className="text-right text-nota text-tinta-2">
+        mínimo {formatCantidad(i.stock_minimo_g, i.unidad_medida)}
+      </p>
+    </li>
   );
 }
 
 export default function InventarioReportesPage() {
   const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [insumos, setInsumos] = useState<Insumo[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    adminFetch('/inventario/reportes')
-      .then(async (res) => {
+    Promise.all([
+      adminFetch('/inventario/reportes').then((res) => {
         if (!res.ok) throw new Error('No se pudo cargar el reporte.');
-        setReporte(await res.json());
+        return res.json();
+      }),
+      adminFetch('/inventario/insumos').then((res) => (res.ok ? res.json() : [])),
+    ])
+      .then(([r, i]) => {
+        setReporte(r);
+        setInsumos(i);
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Error desconocido.'))
       .finally(() => setCargando(false));
   }, []);
 
+  const mayores = useMemo(
+    () =>
+      insumos
+        .map((i) => ({ ...i, valor: Math.max(i.stock_actual_g, 0) * i.costo_unitario_g }))
+        .sort((a, b) => b.valor - a.valor)
+        .slice(0, TOP_VALOR),
+    [insumos],
+  );
+
+  const total = reporte?.valorizacionTotal ?? 0;
+  const sospechoso = total > 0 && mayores[0] ? mayores[0].valor / total > PESO_SOSPECHOSO : false;
   const variacionGasto =
     reporte && reporte.gastoComprasMesAnterior > 0
       ? ((reporte.gastoComprasMesActual - reporte.gastoComprasMesAnterior) /
@@ -57,83 +99,102 @@ export default function InventarioReportesPage() {
       : null;
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <h1 className="text-2xl font-bold text-[color:var(--pos-texto)]">Inventario</h1>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Costo, valorización y alertas del inventario.
-      </p>
-      <InventarioTabs />
+    <div className={PAGINA}>
+      <EncabezadoInventario descripcion="Cuánto vale lo que hay, cuánto se compra y qué hay que corregir." />
 
       {cargando && <CargandoSkeleton />}
-      {error && <p className="mt-6 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-6 text-apoyo text-peligro">{error}</p>}
 
       {reporte && (
         <>
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tarjeta
-              titulo="Valorización del inventario"
-              valor={formatPrecio(reporte.valorizacionTotal)}
-              nota="Stock actual × costo unitario"
-            />
-            <Tarjeta
-              titulo="Gasto en compras — este mes"
-              valor={formatPrecio(reporte.gastoComprasMesActual)}
-              nota={
-                variacionGasto === null
-                  ? undefined
-                  : `${variacionGasto >= 0 ? '+' : ''}${variacionGasto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}% vs. mes anterior`
-              }
-            />
-            <Tarjeta
-              titulo="Insumos con stock negativo"
-              valor={String(reporte.insumosStockNegativo.length)}
-              nota={reporte.insumosStockNegativo.length > 0 ? 'Necesitan un ajuste manual' : undefined}
-            />
-            <Tarjeta
-              titulo="Insumos con stock bajo"
-              valor={String(reporte.insumosStockBajo.length)}
-              nota={reporte.recetasSinCostear > 0 ? `${reporte.recetasSinCostear} recetas sin costear` : undefined}
-            />
-          </div>
+          <section
+            aria-label="Resumen"
+            className="mt-5 rounded-tarjeta bg-superficie p-5"
+          >
+            <p className="text-apoyo text-tinta-2">Valor del inventario</p>
+            <p className="mt-1 text-titulo-grande tabular-nums">
+              {formatPrecio(reporte.valorizacionTotal)}
+            </p>
+            <p className="mt-1 text-nota text-tinta-2">Stock actual × costo de cada insumo</p>
+            <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-linea pt-4 sm:grid-cols-4">
+              <Dato
+                titulo="Compras del mes"
+                valor={formatPrecio(reporte.gastoComprasMesActual)}
+                nota={
+                  variacionGasto === null
+                    ? undefined
+                    : `${variacionGasto >= 0 ? '+' : ''}${variacionGasto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}% vs. mes anterior`
+                }
+              />
+              <Dato titulo="Por reponer" valor={String(reporte.insumosStockBajo.length)} />
+              <Dato
+                titulo="Stock negativo"
+                valor={String(reporte.insumosStockNegativo.length)}
+                nota={reporte.insumosStockNegativo.length > 0 ? 'Corrígelos con un ajuste' : undefined}
+              />
+              <Dato titulo="Recetas sin costo" valor={String(reporte.recetasSinCostear)} />
+            </dl>
+          </section>
 
-          {reporte.insumosStockNegativo.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-sm font-semibold text-red-700 dark:text-red-400">
-                ⚠️ Stock negativo — corregir con un ajuste
+          {mayores.length > 0 && (
+            <section className="mt-6" aria-label="Qué pesa más en el valor">
+              <h2 className="mb-2 px-1 text-apoyo font-semibold text-tinta-2">
+                Lo que más pesa en el valor
               </h2>
-              <ul className="mt-2 space-y-1 text-sm">
-                {reporte.insumosStockNegativo.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-3 border-b border-[color:var(--pos-borde)] py-1">
-                    <span className="text-[color:var(--pos-texto)]">{i.nombre}</span>
-                    <span className="font-semibold text-red-600 dark:text-red-400">
-                      {formatCantidad(i.stock_actual_g, i.unidad_medida)}
-                    </span>
+              {sospechoso && (
+                <p className="mb-2 rounded-control bg-aviso-suave px-4 py-2.5 text-apoyo text-aviso">
+                  {mayores[0].nombre} es más de la mitad del total. Si el stock no es real, el valor del
+                  inventario sale inflado: cuenta lo que hay y corrígelo con un ajuste.
+                </p>
+              )}
+              <ul className={LISTA}>
+                {mayores.map((i) => (
+                  <li key={i.id} className="px-4 py-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 truncate font-semibold">{i.nombre}</p>
+                      <p className="shrink-0 font-semibold tabular-nums">{formatPrecio(i.valor)}</p>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-3 text-nota text-tinta-2">
+                      <span className="tabular-nums">
+                        {formatCantidad(i.stock_actual_g, i.unidad_medida)}
+                      </span>
+                      <span className="tabular-nums">
+                        {total > 0 ? `${Math.round((i.valor / total) * 100)}% del total` : ''}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
-              <Link href="/admin/inventario" className="mt-2 inline-block text-xs text-accent-ink underline">
-                Ir a Insumos para ajustar →
+            </section>
+          )}
+
+          {reporte.insumosStockNegativo.length > 0 && (
+            <section className="mt-6" aria-label="Stock negativo">
+              <h2 className="mb-2 px-1 text-apoyo font-semibold text-peligro">
+                Stock negativo ({reporte.insumosStockNegativo.length})
+              </h2>
+              <ul className={LISTA}>
+                {reporte.insumosStockNegativo.map((i) => (
+                  <FilaAlerta key={i.id} i={i} negativo />
+                ))}
+              </ul>
+              <Link href="/admin/inventario" className={`${BOTON_TEXTO} -ml-3 mt-2`}>
+                Ir a Insumos para ajustar
               </Link>
-            </div>
+            </section>
           )}
 
           {reporte.insumosStockBajo.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-sm font-semibold text-amber-700 dark:text-amber-500">
-                Stock bajo el mínimo
+            <section className="mt-6" aria-label="Por reponer">
+              <h2 className="mb-2 px-1 text-apoyo font-semibold text-tinta-2">
+                Por reponer ({reporte.insumosStockBajo.length})
               </h2>
-              <ul className="mt-2 space-y-1 text-sm">
+              <ul className={LISTA}>
                 {reporte.insumosStockBajo.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-3 border-b border-[color:var(--pos-borde)] py-1">
-                    <span className="text-[color:var(--pos-texto)]">{i.nombre}</span>
-                    <span className="text-[color:var(--pos-secundario)]">
-                      {formatCantidad(i.stock_actual_g, i.unidad_medida)} / mínimo{' '}
-                      {formatCantidad(i.stock_minimo_g, i.unidad_medida)}
-                    </span>
-                  </li>
+                  <FilaAlerta key={i.id} i={i} negativo={false} />
                 ))}
               </ul>
-            </div>
+            </section>
           )}
         </>
       )}

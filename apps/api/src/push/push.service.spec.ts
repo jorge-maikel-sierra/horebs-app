@@ -31,3 +31,29 @@ describe('PushService.suscribir', () => {
     );
   });
 });
+
+describe('PushService.avisar', () => {
+  it('los avisos generales son solo para admin y empleado', async () => {
+    const filtro = jest.fn();
+    const consulta = {
+      select: () => consulta,
+      in: (...args: unknown[]) => {
+        filtro(...args);
+        return consulta;
+      },
+      returns: () => Promise.resolve({ data: [], error: null }),
+    };
+    const servicio = new PushService(
+      {
+        getClient: () => ({ from: () => consulta }),
+      } as unknown as SupabaseService,
+      {} as ClavesPushService,
+    );
+    servicio.avisar({ titulo: 't', cuerpo: 'c', etiqueta: 'e', url: '/' });
+    await new Promise((r) => setImmediate(r));
+    expect(filtro).toHaveBeenCalledWith('perfiles_staff.rol', [
+      'admin',
+      'empleado',
+    ]);
+  });
+});

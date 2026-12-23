@@ -1,7 +1,7 @@
 export const NEGOCIO = {
   nombre: 'Pizzería Horebs',
   direccion: 'Carrera 7 # 17B - 66, Riohacha, La Guajira',
-  horario: 'Lunes a domingo, 4:00pm – 11:00pm',
+  horario: 'Lunes a domingo, de 4:00 p. m. a 11:00 p. m.',
   // El mismo horario en horas de 24 h (hora de Colombia), para calcular
   // si el local está abierto ahora.
   horaApertura: 16,
@@ -17,6 +17,8 @@ export const NEGOCIO = {
   // Hasta dónde llega el domicilio (confirmado por el dueño, 20 nov 2026;
   // COBERTURA_DOMICILIO en apps/api/src/common/contacto.ts).
   coberturaDomicilio: 'toda la zona urbana de Riohacha',
+  // TIEMPO_ENTREGA_APROX en el mismo archivo del API (dueño, 3 dic 2026).
+  tiempoEntrega: 'unos 30 minutos',
   whatsapp: '+57 315 786 1208',
   whatsappNumero: '573157861208',
   sitio: 'pizzeriahorebs.shop',

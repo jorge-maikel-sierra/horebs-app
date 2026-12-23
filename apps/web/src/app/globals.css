@@ -178,6 +178,225 @@ body {
   scroll-margin-bottom: 96px;
 }
 
+/* ==========================================================================
+   Tokens de la tienda (sistema de diseño nuevo). Conviven con la escala
+   brand-*: los usan todas las páginas que ve el cliente, dentro de [data-tienda],
+   y el panel (/admin), dentro de [data-panel].
+   Se nombran por función y cambian solos con el tema: no llevan `dark:`.
+   accion = #d92000: el rojo del logo (marca-brasa) oscurecido para que el
+   texto blanco dé 5:1.
+   ========================================================================== */
+:root {
+  --marca-brasa: #ff2400;
+  --marca-mar: #1a3a52;
+  --marca-sol: #ffd93d;
+  --sobre-mar: #ffffff;
+  --sobre-sol: #101c27;
+  --fondo: #f2f4f7;
+  --superficie: #ffffff;
+  --superficie-alta: #ffffff;
+  --pastilla: #ffffff;
+  --relleno: #e6eaef;
+  --tinta: #101c27;
+  --tinta-2: #4a5a68;
+  --linea: #d5dce3;
+  --linea-control: #7b8894;
+  --accion: #d92000;
+  --accion-presionada: #b51b00;
+  --sobre-accion: #ffffff;
+  --acento-tinta: #c01c00;
+  --acento-suave: #ffebe6;
+  --exito: #0a6b47;
+  --exito-suave: #dff3ea;
+  --aviso: #6b4800;
+  --aviso-suave: #fff3c4;
+  --peligro: #9b1042;
+  --peligro-suave: #fbe6ee;
+  --foco: #0a5fa8;
+  --material: rgba(255, 255, 255, 0.8);
+  --velo: rgba(8, 18, 28, 0.45);
+  --sombra-flota: 0 1px 2px rgba(16, 28, 39, 0.08), 0 10px 28px rgba(16, 28, 39, 0.14);
+  --sombra-hoja: 0 -8px 40px rgba(16, 28, 39, 0.22);
+  --sombra-pastilla: 0 1px 3px rgba(16, 28, 39, 0.2);
+}
+
+:root.dark {
+  --marca-brasa: #ff2400;
+  --marca-mar: #24506f;
+  --marca-sol: #ffd93d;
+  --sobre-mar: #ffffff;
+  --sobre-sol: #101c27;
+  --fondo: #0a141c;
+  --superficie: #14222d;
+  --superficie-alta: #1a2b37;
+  --pastilla: #46606f;
+  --relleno: #263947;
+  --tinta: #f1f5f8;
+  --tinta-2: #a9b8c4;
+  --linea: #2a3d4b;
+  --linea-control: #7d909f;
+  --accion: #d92000;
+  --accion-presionada: #b51b00;
+  --sobre-accion: #ffffff;
+  --acento-tinta: #ff8a70;
+  --acento-suave: #3d1a14;
+  --exito: #5fd6a0;
+  --exito-suave: #12352a;
+  --aviso: #ffd93d;
+  --aviso-suave: #3a3010;
+  --peligro: #ff9dba;
+  --peligro-suave: #42172a;
+  --foco: #7cc4ff;
+  --material: rgba(20, 34, 45, 0.8);
+  --velo: rgba(0, 0, 0, 0.6);
+  --sombra-flota: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --sombra-hoja: 0 -8px 40px rgba(0, 0, 0, 0.6);
+  --sombra-pastilla: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+@theme inline {
+  --color-marca-brasa: var(--marca-brasa);
+  --color-marca-mar: var(--marca-mar);
+  --color-marca-sol: var(--marca-sol);
+  --color-sobre-mar: var(--sobre-mar);
+  --color-sobre-sol: var(--sobre-sol);
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-alta: var(--superficie-alta);
+  --color-pastilla: var(--pastilla);
+  --color-relleno: var(--relleno);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-linea: var(--linea);
+  --color-linea-control: var(--linea-control);
+  --color-accion: var(--accion);
+  --color-accion-presionada: var(--accion-presionada);
+  --color-sobre-accion: var(--sobre-accion);
+  --color-acento-tinta: var(--acento-tinta);
+  --color-acento-suave: var(--acento-suave);
+  --color-exito: var(--exito);
+  --color-exito-suave: var(--exito-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
+  --color-foco: var(--foco);
+  --color-material: var(--material);
+  --color-velo: var(--velo);
+
+  --shadow-flota: var(--sombra-flota);
+  --shadow-hoja: var(--sombra-hoja);
+
+  --radius-foto: 12px;
+  --radius-control: 14px;
+  --radius-tarjeta: 20px;
+  --radius-hoja: 28px;
+
+  --font-sistema: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --text-titulo-grande: 2.125rem;
+  --text-titulo-grande--line-height: 1.12;
+  --text-titulo-grande--font-weight: 700;
+  --text-titulo-grande--letter-spacing: -0.022em;
+  --text-titulo-hoja: 1.375rem;
+  --text-titulo-hoja--line-height: 1.22;
+  --text-titulo-hoja--font-weight: 700;
+  --text-titulo-hoja--letter-spacing: -0.012em;
+  --text-titular: 1.0625rem;
+  --text-titular--line-height: 1.3;
+  --text-titular--font-weight: 600;
+  --text-titular--letter-spacing: -0.006em;
+  --text-cuerpo: 1.0625rem;
+  --text-cuerpo--line-height: 1.45;
+  --text-cuerpo--font-weight: 400;
+  --text-cuerpo--letter-spacing: 0em;
+  --text-apoyo: 0.9375rem;
+  --text-apoyo--line-height: 1.4;
+  --text-apoyo--font-weight: 400;
+  --text-apoyo--letter-spacing: 0em;
+  --text-nota: 0.8125rem;
+  --text-nota--line-height: 1.4;
+  --text-nota--font-weight: 500;
+  --text-nota--letter-spacing: 0.005em;
+}
+
+body:has([data-tienda], [data-panel]) {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+body:has([data-tienda], [data-panel]) :focus-visible {
+  outline: 3px solid var(--foco);
+}
+
+/* Alto de las pestañas del panel en teléfono. Va en body porque los diálogos
+   y avisos salen por portal. */
+body {
+  --barra-inferior: 0px;
+}
+@media (max-width: 1023px) {
+  body:has([data-panel]:not([data-sin-barra])) {
+    --barra-inferior: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+[data-tienda] .sin-foco:focus {
+  outline: none;
+}
+
+/* Responde al bajar el dedo (80 ms) y vuelve suave al soltar. */
+@utility presionable {
+  touch-action: manipulation;
+  transition:
+    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease-out;
+  &:active {
+    transform: scale(0.97);
+    transition-duration: 80ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+      opacity: 0.75;
+    }
+  }
+}
+
+/* Capa translúcida para lo que flota sobre el contenido. */
+@utility material {
+  background: var(--material);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--sombra-flota);
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background: var(--superficie);
+    backdrop-filter: none;
+  }
+}
+
+/* Silueta de carga. En @utility para que `rounded-*` la pueda redondear. */
+@utility esqueleto {
+  background: var(--relleno);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* El enlace del nombre cubre toda la tarjeta: un solo destino táctil y un
+   nombre corto para lectores de pantalla. */
+.enlace-tarjeta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-tarjeta, 20px);
+}
+[data-tienda] .enlace-tarjeta:focus-visible {
+  outline: none;
+}
+[data-tienda] .enlace-tarjeta:focus-visible::after {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
 /* Enlace "Saltar al contenido": oculto hasta que recibe foco. */
 .skip-link {
   position: absolute;
@@ -194,42 +413,32 @@ body {
   top: 1rem;
 }
 
-/* Agranda el área táctil de un botón de ícono de 36px a 44px sin cambiar
-   su tamaño visual ni el layout (WCAG 2.5.8, guía de 44px de Apple). */
-.objetivo-tactil {
-  position: relative;
-}
-.objetivo-tactil::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-}
-
-/* Superficies que son oscuras en ambos temas (hero navy): el naranja de
-   texto del tema claro no contrasta ahí, así que el foco va en amarillo. */
-.superficie-oscura :focus-visible {
-  outline-color: var(--brand-yellow-500);
-}
-
 .blog-content {
-  line-height: 1.75;
+  color: var(--tinta);
+  line-height: 1.65;
 }
 .blog-content > * + * {
-  margin-top: 1.25em;
+  margin-top: 1.1em;
 }
 .blog-content h2 {
-  font-size: 1.5em;
+  font-size: var(--text-titulo-hoja);
   font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
   margin-top: 1.75em;
 }
 .blog-content h3 {
-  font-size: 1.25em;
-  font-weight: 700;
+  font-size: var(--text-titular);
+  font-weight: 600;
+  line-height: 1.3;
   margin-top: 1.5em;
 }
 .blog-content ul,
 .blog-content ol {
-  padding-left: 1.5em;
+  padding-left: 1.4em;
+}
+.blog-content li + li {
+  margin-top: 0.35em;
 }
 .blog-content ul {
   list-style: disc;
@@ -238,25 +447,34 @@ body {
   list-style: decimal;
 }
 .blog-content a {
-  color: var(--brand-orange);
+  color: var(--acento-tinta);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .blog-content strong {
-  font-weight: 700;
+  font-weight: 600;
 }
+.blog-content blockquote {
+  border-left: 3px solid var(--linea-control);
+  padding-left: 1em;
+  color: var(--tinta-2);
+}
+/* La tabla se desliza sola en teléfono, sin ensanchar la página. */
 .blog-content table {
-  width: 100%;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
+  font-size: var(--text-apoyo);
 }
 .blog-content th,
 .blog-content td {
-  border: 1px solid var(--foreground);
-  border-color: color-mix(in srgb, var(--foreground) 15%, transparent);
-  padding: 0.5em 0.75em;
+  border-bottom: 1px solid var(--linea);
+  padding: 0.65em 1em 0.65em 0;
   text-align: left;
 }
 .blog-content th {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -296,38 +514,6 @@ body {
   }
 }
 
-@keyframes badge-bump {
-  0% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.35);
-  }
-  60% {
-    transform: scale(0.95);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes draw-check {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes ring-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.6);
-  }
-}
-
 /* `backwards` y no `both`: el estado final es el natural, y así no queda un
    transform puesto que vuelva al bloque contenedor de un modal `fixed`
    (ej. el de "Conectando con Google" en el checkout). */
@@ -347,58 +533,8 @@ body {
 .animate-barra-carga {
   animation: barra-carga 1s ease-in-out infinite;
 }
-.animate-fade-in {
-  animation: fade-in 0.5s ease-out both;
-}
 .animate-pop-in {
   animation: pop-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.animate-badge-bump {
-  animation: badge-bump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.delay-1 {
-  animation-delay: 0.08s;
-}
-.delay-2 {
-  animation-delay: 0.16s;
-}
-.delay-3 {
-  animation-delay: 0.24s;
-}
-.delay-4 {
-  animation-delay: 0.32s;
-}
-
-/* Tarjetas interactivas: producto, artículo de blog, etc. */
-.card-interactive {
-  transition:
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.3s ease;
-}
-/* Solo con puntero real: en pantalla táctil el :hover se queda pegado
-   después del toque y la tarjeta queda levantada. */
-@media (hover: hover) and (pointer: fine) {
-  .card-interactive:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.18);
-  }
-}
-
-/* Entrada de una sección al cambiar de pestaña: corta, desde casi visible,
-   con un desenfoque leve que funde el contenido viejo con el nuevo. */
-@keyframes entrada-seccion {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-    filter: blur(3px);
-  }
-}
-/* `backwards` y no `both`: al terminar no deja filter ni transform puestos,
-   que convertirían la sección en el contenedor de sus modales `fixed`. */
-.animate-entrada-seccion {
-  animation: entrada-seccion 0.26s cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 
 /* Tira de pestañas que se desliza en teléfono: los bordes se desvanecen
@@ -407,91 +543,7 @@ body {
   mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent);
 }
 
-/* Vidrio esmerilado — paneles de cuenta/autenticación. Deja pasar, ya
-   desenfocado, lo que haya detrás (los degradados de marca en
-   .cuenta-halo) para el efecto "frosted glass". Solo define
-   background-color/backdrop-filter a propósito: el borde y el resto se
-   arman con utilidades de Tailwind en el propio componente para no pelear
-   con su cascada. */
-.card-glass {
-  background-color: color-mix(in srgb, var(--background) 70%, transparent);
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-}
-
-/* Fondo ambiental de las páginas de cuenta — mismo recurso que el
-   degradado sutil del body (radial-gradient con los colores de marca),
-   pero más marcado y fijo a la ventana, para que lea como fondo de
-   página y no como una mancha pegada a la tarjeta. Se activa solo
-   agregando esta clase donde hace falta; nunca es global. */
-.cuenta-halo {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--brand-orange) 18%, transparent), transparent 45%),
-    radial-gradient(circle at 88% 92%, color-mix(in srgb, var(--brand-yellow) 16%, transparent), transparent 45%);
-}
-
-/* Feedback táctil en botones/CTAs */
-.btn-press {
-  transition:
-    transform 0.15s ease,
-    opacity 0.2s ease,
-    background-color 0.2s ease;
-}
-.btn-press:active {
-  transform: scale(0.96);
-}
-
-/* Degradado de marca para botones primarios (reemplaza bg-brand-orange).
-   Arranca entre el 600 y el 700 y termina en el 800: con texto blanco da
-   ≥4.5:1 (WCAG AA) en toda la zona donde cae la etiqueta. El degradado
-   anterior se centraba en el 500 y quedaba en ~2.9:1. */
-.btn-gradient {
-  background-image: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--brand-orange-600) 50%, var(--brand-orange-700)) 0%,
-    var(--brand-orange-700) 30%,
-    var(--brand-orange-800) 100%
-  );
-}
-
-/* Degradado interno para tarjetas de producto — sutil, se adapta a claro/oscuro */
-.card-gradient {
-  background-image: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--brand-orange) 5%, var(--background)) 0%,
-    var(--background) 45%,
-    color-mix(in srgb, var(--brand-yellow) 4%, var(--background)) 100%
-  );
-}
-
-/* Variante más presente para productos destacados (firmas de la casa) */
-.card-gradient-featured {
-  background-image: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--brand-orange) 14%, var(--background)) 0%,
-    var(--background) 55%,
-    color-mix(in srgb, var(--brand-yellow) 10%, var(--background)) 100%
-  );
-}
-
-/* Reveal por scroll — clase inicial + clase activa, ver ScrollReveal.tsx */
-.reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.reveal-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Skeletons de carga */
+/* Pulso de las siluetas de carga (utilidad `esqueleto`). */
 @keyframes skeleton-pulse {
   0%,
   100% {
@@ -501,77 +553,6 @@ body {
     opacity: 0.55;
   }
 }
-.skeleton {
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
-  background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
-  border-radius: 0.375rem;
-}
-
-/* Barra indeterminada del ModalCargando — no representa un progreso real
-   (no hay forma de saber cuánto falta para que redirija el proveedor de
-   OAuth), así que se limita a barrer de lado a lado en loop. */
-@keyframes barra-cargando {
-  0% {
-    transform: translateX(-100%);
-  }
-  50% {
-    transform: translateX(150%);
-  }
-  100% {
-    transform: translateX(400%);
-  }
-}
-.animate-barra-cargando {
-  animation: barra-cargando 1.2s ease-in-out infinite;
-}
-
-/* Carrusel de reseñas de Google — cinta horizontal continua. El contenido
-   se duplica una vez en el marcado y se desliza -50%, así el loop es
-   perfecto (la segunda mitad es idéntica a la primera). Se pausa al pasar
-   el mouse para poder leer, y en reduced-motion se convierte en scroll
-   manual normal. */
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-.marquee-track {
-  animation: marquee 45s linear infinite;
-}
-/* Pausa al pasar el mouse, al navegar con teclado por las tarjetas y con
-   el botón de pausa (WCAG 2.2.2: todo movimiento de más de 5 s se tiene
-   que poder detener). */
-.marquee-track:hover,
-.marquee-track:focus-within,
-.marquee-pausado .marquee-track {
-  animation-play-state: paused;
-}
-.marquee-fade {
-  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-}
-
-/* Buscador de pedidos: entrada escalonada de resultados, menú desplegable y
-   resaltado de coincidencias. El retraso sale de --i (índice de la tarjeta),
-   acotado en el componente para que listas largas no tarden en aparecer. */
-@keyframes resultado-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-.resultado-item {
-  animation: resultado-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--i, 0) * 45ms);
-}
-
 @keyframes desplegar {
   from {
     opacity: 0;
@@ -597,45 +578,10 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
-  .animate-entrada-seccion,
-  .animate-fade-in,
   .animate-pop-in,
-  .animate-badge-bump,
-  .resultado-item,
   .animate-desplegar,
-  .animate-barra-carga,
-  .skeleton {
+  .animate-barra-carga {
     animation: none !important;
-  }
-  .card-interactive,
-  .btn-press,
-  .reveal {
-    transition: none !important;
-  }
-  .card-interactive:hover {
-    transform: none;
-  }
-  .btn-press:active {
-    transform: none;
-  }
-  .reveal {
-    opacity: 1;
-    transform: none;
-  }
-  /* Sin movimiento: cinta con scroll manual, sin la copia del loop. El
-     scroll va en el contenedor; antes estaba en la cinta, que no tiene
-     ancho fijo, y las reseñas fuera de pantalla quedaban inalcanzables. */
-  .marquee-track {
-    animation: none;
-  }
-  .marquee-fade {
-    overflow-x: auto;
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-  .marquee-copia,
-  .marquee-control {
-    display: none;
   }
 }
 
@@ -698,97 +644,8 @@ body {
   }
 }
 
-/* Riel del panel (inspirado en un tablero tipo mosaico): oscuro y flotante. */
-.riel {
-  --accent-ink: var(--brand-orange-400);
-  color: #ededed;
-  background: linear-gradient(180deg, #1a3a52, #10263a);
-}
-
-/* Lienzo de Marketing: fondo cálido, tarjetas de vidrio muy redondeadas y
-   controles en pastilla. El desenfoque va solo en las barras fijas: en cada
-   tarjeta haría lento el scroll en teléfono. */
-.lienzo {
-  background:
-    radial-gradient(90% 55% at 8% 0%, hsl(16 100% 84% / 0.55), transparent 60%),
-    radial-gradient(70% 50% at 100% 18%, hsl(8 80% 82% / 0.45), transparent 60%),
-    radial-gradient(80% 55% at 50% 100%, hsl(40 100% 84% / 0.4), transparent 65%),
-    hsl(18 38% 94%);
-  border-radius: 28px;
-}
-.dark .lienzo {
-  background:
-    radial-gradient(90% 55% at 8% 0%, hsl(14 80% 24% / 0.5), transparent 60%),
-    radial-gradient(70% 50% at 100% 18%, hsl(6 60% 20% / 0.45), transparent 60%),
-    hsl(16 18% 6%);
-}
-@media (min-width: 1024px) {
-  .lienzo {
-    margin: 0.75rem 0.75rem 0;
-  }
-}
-.lienzo .skeleton {
-  /* `.skeleton` va sin capa y anula los `rounded-*` de cada bloque. */
-  border-radius: 1.5rem;
-  background-color: rgb(120 60 30 / 0.09);
-}
-.dark .lienzo .skeleton {
-  background-color: rgb(255 255 255 / 0.07);
-}
-.lienzo .vidrio {
-  border-radius: 1.5rem;
-  border: 1px solid rgb(255 255 255 / 0.85);
-  background: rgb(255 255 255 / 0.68);
-  box-shadow: 0 14px 34px -24px rgb(90 35 10 / 0.35);
-}
-.dark .lienzo .vidrio {
-  border-color: rgb(255 255 255 / 0.09);
-  background: rgb(255 255 255 / 0.05);
-}
-.lienzo ul.vidrio {
-  border-radius: 9999px;
-}
-.lienzo .barra-fija {
-  border-color: transparent;
-  background: hsl(18 38% 94% / 0.78);
-}
-.dark .lienzo .barra-fija {
-  background: hsl(16 18% 6% / 0.78);
-}
-.lienzo .pestanas {
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 0.65);
-}
-.dark .lienzo .pestanas {
-  background: rgb(255 255 255 / 0.06);
-}
-.lienzo .pestanas [data-pestana],
-.lienzo .pestanas .pestana-pildora {
-  border-radius: 9999px;
-}
-.lienzo .pestanas .pestana-pildora {
-  background: #18110e;
-}
-.lienzo .pestanas [data-pestana][aria-selected='true'],
-.lienzo .pestanas [data-pestana][aria-checked='true'] {
-  color: #fff;
-}
-.dark .lienzo .pestanas .pestana-pildora {
-  background: #f4f1ef;
-}
-.dark .lienzo .pestanas [data-pestana][aria-selected='true'],
-.dark .lienzo .pestanas [data-pestana][aria-checked='true'] {
-  color: #18110e;
-}
-
 /* Informe de marketing impreso o en PDF: fondo plano, sin cromo del panel. */
 @media print {
-  .lienzo,
-  .lienzo .vidrio {
-    background: #fff;
-    box-shadow: none;
-    margin: 0;
-  }
   body {
     background: #fff;
   }
@@ -799,284 +656,16 @@ body {
   }
 }
 
-/* Hero: gradiente mesh que respira detrás de las brasas (hero/BrasasHorno.tsx) */
-.hero-mesh {
-  position: absolute;
-  inset: -10%;
-  background:
-    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--brand-orange) 55%, transparent), transparent 55%),
-    radial-gradient(circle at 80% 25%, color-mix(in srgb, var(--brand-yellow) 45%, transparent), transparent 50%),
-    radial-gradient(circle at 50% 90%, color-mix(in srgb, var(--brand-orange) 35%, transparent), transparent 60%);
-  background-size: 160% 160%;
-  filter: blur(50px);
-  opacity: 0.6;
-  animation: mesh-drift 16s ease-in-out infinite alternate;
-}
-
-@keyframes mesh-drift {
-  0% {
-    background-position: 0% 0%, 100% 0%, 50% 100%;
+/*
+ * iOS Safari hace zoom a la página cuando se enfoca un campo con letra menor
+ * a 16 px y después deja todo ampliado. En pantallas táctiles los campos de
+ * texto usan 16 px, sin bloquear el zoom de pellizco del usuario. Va fuera de
+ * `@layer` a propósito: así gana a `text-sm` / `text-xs` de Tailwind.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select,
+  textarea {
+    font-size: 16px;
   }
-  100% {
-    background-position: 20% 30%, 70% 45%, 60% 70%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-mesh {
-    animation: none;
-  }
-}
-
-/* Boca del horno: resplandor cálido abajo, de donde salen las brasas. */
-.hero-horno {
-  position: absolute;
-  inset: auto -20% -30% -20%;
-  height: 55%;
-  background: radial-gradient(
-    ellipse at 50% 100%,
-    color-mix(in srgb, var(--brand-orange) 42%, transparent),
-    color-mix(in srgb, var(--brand-orange) 8%, transparent) 45%,
-    transparent 70%
-  );
-  filter: blur(30px);
-  animation: horno-respira 5s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes horno-respira {
-  from {
-    opacity: 0.65;
-    transform: scaleY(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: scaleY(1.06);
-  }
-}
-
-/* Título letra por letra (hero/TituloLetras.tsx): sube, gira y enfoca. */
-.hero-letra {
-  display: inline-block;
-  animation: letra-sube 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
-  animation-delay: calc(var(--i, 0) * 45ms + 200ms);
-}
-
-@keyframes letra-sube {
-  from {
-    opacity: 0;
-    transform: translateY(0.55em) rotate(10deg);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
-
-.texto-fuego {
-  background: linear-gradient(
-    180deg,
-    var(--brand-yellow) 10%,
-    var(--brand-orange) 85%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--brand-orange) 45%, transparent));
-}
-
-/* Los CTA entran cuando el título ya terminó de armarse. */
-.hero-ctas {
-  animation-delay: 0.95s;
-}
-
-.pizza-brillo {
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--brand-orange) 50%, transparent) 0%,
-    color-mix(in srgb, var(--brand-yellow) 18%, transparent) 40%,
-    transparent 68%
-  );
-  filter: blur(24px);
-  animation: brillo-late 3.6s ease-in-out infinite alternate;
-}
-
-@keyframes brillo-late {
-  from {
-    opacity: 0.55;
-    transform: scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-horno,
-  .hero-letra,
-  .pizza-brillo {
-    animation: none;
-  }
-}
-
-/* ── Conjuro de la pizza (hero/ConjuroPizza.tsx) ────────────────────────
-   Fases en data-fase de la escena, que pone el JS: sin atributo = espera
-   (SSR), "animando" = espiral en curso, "listo" = foto real visible.
-   Si el JS no llega, el failsafe (6 s) muestra todo igual. */
-.conjuro-arco {
-  border-radius: 50% 50% 5% 5% / 40% 40% 4% 4%;
-  /* Sin sombra mientras el arco está vacío: dibujaría una silueta gris. */
-  transition: box-shadow 0.6s ease-out;
-}
-.conjuro-escena[data-fase='listo'] .conjuro-arco {
-  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.75);
-}
-
-.conjuro-foto {
-  opacity: 0;
-  animation: conjuro-aparece 0.5s ease 6s forwards;
-}
-.conjuro-escena[data-fase='animando'] .conjuro-foto {
-  animation: none;
-  opacity: 0;
-}
-.conjuro-escena[data-fase='listo'] .conjuro-foto {
-  animation: conjuro-aparece 0.55s ease-out both;
-}
-
-@keyframes conjuro-aparece {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Marco dorado: se dibuja desde la cúspide mientras baja la estela. */
-.conjuro-trazo {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: conjuro-dibuja 1s ease 6s forwards;
-}
-.conjuro-escena[data-fase='animando'] .conjuro-trazo {
-  animation: conjuro-dibuja 2.7s cubic-bezier(0.45, 0, 0.25, 1) both;
-}
-.conjuro-escena[data-fase='listo'] .conjuro-trazo {
-  animation: none;
-  stroke-dashoffset: 0;
-}
-.conjuro-marco {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand-yellow) 55%, transparent));
-}
-
-@keyframes conjuro-dibuja {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Ken Burns muy lento: la foto respira una vez terminada la entrada. */
-.conjuro-escena[data-fase='listo'] .conjuro-zoom {
-  animation: conjuro-zoom 18s ease-in-out 0.6s infinite alternate;
-}
-
-@keyframes conjuro-zoom {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.07);
-  }
-}
-
-/* Etiqueta del producto: entra cuando la pizza ya está completa. */
-.conjuro-insignia {
-  opacity: 0;
-  animation: conjuro-insignia 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) 6.2s both;
-}
-.conjuro-escena[data-fase='animando'] .conjuro-insignia {
-  animation: none;
-  opacity: 0;
-}
-.conjuro-escena[data-fase='listo'] .conjuro-insignia {
-  animation: conjuro-insignia 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.2s both;
-}
-
-@keyframes conjuro-insignia {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .conjuro-escena .conjuro-foto,
-  .conjuro-escena[data-fase] .conjuro-foto {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-  .conjuro-escena .conjuro-trazo,
-  .conjuro-escena[data-fase] .conjuro-trazo {
-    animation: none !important;
-    stroke-dashoffset: 0 !important;
-  }
-  .conjuro-escena .conjuro-zoom {
-    animation: none !important;
-  }
-  .conjuro-escena .conjuro-insignia,
-  .conjuro-escena[data-fase] .conjuro-insignia {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
-/* Paleta del POS (/admin/pos): los colores de marca del sitio —navy
-   #1a3a52, naranja y amarillo— con superficies suaves y un tono naranja más
-   profundo en los botones para que el texto blanco cumpla contraste AA. En
-   :root porque los modales salen por portal, fuera del contenedor del POS. */
-:root {
-  --pos-lateral: #1a3a52;
-  --pos-primario: var(--brand-orange-700);
-  --pos-primario-hover: var(--brand-orange-800);
-  --pos-suave: var(--brand-orange-50);
-  --pos-acento: var(--brand-yellow-500);
-  --pos-marca: #1a3a52;
-  --pos-fondo: #f5f4f1;
-  --pos-superficie: #ffffff;
-  --pos-texto: #1b2733;
-  --pos-secundario: #5b6772;
-  --pos-borde: #e3e1dc;
-  --pos-error: var(--danger-700);
-  --pos-error-suave: var(--danger-50);
-  --pos-aviso: var(--brand-yellow-900);
-  --pos-aviso-suave: var(--brand-yellow-100);
-  --pos-desactivado: var(--brand-orange-300);
-  --pos-skeleton: #ebe9e4;
-}
-.dark {
-  --pos-lateral: #10263a;
-  --pos-primario: var(--brand-orange-600);
-  --pos-primario-hover: var(--brand-orange-500);
-  --pos-suave: rgb(255 107 53 / 0.16);
-  --pos-marca: #ffd2c0;
-  --pos-fondo: #0f1a24;
-  --pos-superficie: #17232f;
-  --pos-texto: #e8edf2;
-  --pos-secundario: #9fadba;
-  --pos-borde: #2b3a48;
-  --pos-error: var(--danger-300);
-  --pos-error-suave: rgb(239 68 68 / 0.14);
-  --pos-aviso: var(--brand-yellow-300);
-  --pos-aviso-suave: rgb(255 217 61 / 0.12);
-  --pos-desactivado: #6b3a28;
-  --pos-skeleton: #223140;
 }

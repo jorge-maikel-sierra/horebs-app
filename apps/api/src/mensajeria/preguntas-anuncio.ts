@@ -13,7 +13,7 @@ import { pesos } from './resumen-pedido';
  * reserva de mesa con fecha y número de personas. Se contestan con texto fijo
  * y siempre terminan en un botón para pedir.
  */
-export type PreguntaAnuncio = 'personalizar' | 'reserva' | 'negocio';
+export type PreguntaAnuncio = 'personalizar' | 'reserva' | 'negocio' | 'novena';
 
 // Un mensaje largo trae más cosas que la pregunta del anuncio: lo atiende el flujo normal.
 const MAX_LARGO = 100;
@@ -26,14 +26,25 @@ const RESERVA = /\b(reserva\w*|reservacion\w*|apartar (una )?mesa)\b/;
 // "¿Pueden contarme algo más sobre el anuncio?" y "¿Podrían darme más
 // información del negocio?" (6 dic 2026): el modelo preguntó "¿de qué
 // anuncio me hablas?" y dio bienvenidas largas sin botón para pedir.
+// Botón del anuncio "Quiero una pizza para la novena" (15 dic 2026).
+const NOVENA = /\bnovenas?\b/;
 const NEGOCIO =
   /\b(sobre|del) (el )?anuncio\b|\bmas (informacion|info) (del|sobre el) (negocio|restaurante|local)\b/;
+
+// "¿Hay alguien con quien pueda chatear?" es el botón del anuncio (19 dic 2026): el bot saluda y ayuda a pedir.
+const BOTON_CHATEAR =
+  /^(hola )?(hay )?alguien con (quien|el que) (pueda |puedo )?(chatear|hablar|escribir)[\s?.!]*$/;
+
+export function esBotonDelAnuncioChatear(texto: string): boolean {
+  return BOTON_CHATEAR.test(normalizarConsulta(texto));
+}
 
 export function preguntaDeAnuncio(texto: string): PreguntaAnuncio | null {
   const t = normalizarConsulta(texto);
   if (t.length > MAX_LARGO) return null;
   if (RESERVA.test(t)) return 'reserva';
   if (NEGOCIO.test(t)) return 'negocio';
+  if (NOVENA.test(t) && !COMBO.test(t)) return 'novena';
   if (PERSONALIZAR.test(t) && !COMBO.test(t)) return 'personalizar';
   return null;
 }

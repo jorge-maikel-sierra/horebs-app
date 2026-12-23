@@ -20,7 +20,7 @@ type Falla = { clave: string; mensaje: string };
 /**
  * Carga el informe del rango y el del período anterior (para ▲/▼). Mientras
  * llega un rango nuevo se conserva el informe previo en pantalla, así la
- * página no vuelve al skeleton en cada cambio de período.
+ * página no vuelve al esqueleto en cada cambio de período.
  */
 export function useInforme(desde: string, hasta: string) {
   const [intento, setIntento] = useState(0);

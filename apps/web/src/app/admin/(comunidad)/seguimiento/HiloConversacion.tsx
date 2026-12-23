@@ -1,0 +1,255 @@
+'use client';
+
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import Burbuja from './Burbuja';
+import Composer from './Composer';
+import { useHilo } from './hooks';
+import {
+  IconBot,
+  IconFlechaAbajo,
+  IconVolver,
+  InsigniaCanal,
+} from './iconos';
+import {
+  ETIQUETA_CANAL,
+  ETIQUETA_ETAPA,
+  type Conversacion,
+  type EstadoConversacion,
+} from './tipos';
+import {
+  agruparMensajes,
+  confirmacionDevolverAlBot,
+  nombreCliente,
+  tiempoRelativo,
+  tituloDia,
+} from './utilidades';
+
+const DISTANCIA_AL_FINAL_PX = 80;
+// Desde aquí la lista y el chat se ven lado a lado (`md` de Tailwind).
+const ANCHO_ESCRITORIO_PX = 768;
+
+type Props = {
+  conversacion: Conversacion;
+  usuarioId: string | null;
+  ahora: number;
+  onVolver: () => void;
+  onCambiarEstado: (
+    id: string,
+    estado: EstadoConversacion,
+  ) => Promise<string | null>;
+};
+
+export default function HiloConversacion({
+  conversacion,
+  usuarioId,
+  ahora,
+  onVolver,
+  onCambiarEstado,
+}: Props) {
+  const { mensajes, cargando, error, enviar, enviarArchivo, enviarCatalogo } =
+    useHilo(conversacion.id);
+  const grupos = useMemo(() => agruparMensajes(mensajes), [mensajes]);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+  const hiloRef = useRef<HTMLDivElement>(null);
+  // Si el empleado subió a leer mensajes viejos, el refresco automático no
+  // debe arrastrarlo de vuelta al final: solo seguimos pegados al final si ya
+  // estaba ahí cuando llegó la actualización.
+  const cercaDelFinal = useRef(true);
+  const cantidadPrevia = useRef(0);
+  const [nuevos, setNuevos] = useState(0);
+
+  // En celular la conversación ocupa toda la pantalla: el foco pasa al título
+  // para que lectores de pantalla y teclado sepan dónde están.
+  useEffect(() => {
+    if (window.innerWidth < ANCHO_ESCRITORIO_PX) tituloRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const el = hiloRef.current;
+    if (!el) return;
+    const llegaron = mensajes.length - cantidadPrevia.current;
+    if (cercaDelFinal.current) {
+      el.scrollTo({ top: el.scrollHeight });
+      setNuevos(0);
+    } else if (cantidadPrevia.current > 0 && llegaron > 0) {
+      setNuevos((n) => n + llegaron);
+    }
+    cantidadPrevia.current = mensajes.length;
+  }, [mensajes]);
+
+  function alHacerScroll() {
+    const el = hiloRef.current;
+    if (!el) return;
+    cercaDelFinal.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < DISTANCIA_AL_FINAL_PX;
+    if (cercaDelFinal.current) setNuevos(0);
+  }
+
+  function irAlFinal() {
+    hiloRef.current?.scrollTo({
+      top: hiloRef.current.scrollHeight,
+      behavior: 'smooth',
+    });
+  }
+
+  async function enviarYBajar(texto: string) {
+    cercaDelFinal.current = true;
+    return enviar(texto);
+  }
+
+  async function archivoYBajar(archivo: File, leyenda: string) {
+    cercaDelFinal.current = true;
+    return enviarArchivo(archivo, leyenda);
+  }
+
+  async function catalogoYBajar() {
+    cercaDelFinal.current = true;
+    return enviarCatalogo();
+  }
+
+  const derivado = conversacion.estado === 'derivado';
+  const [devolviendo, setDevolviendo] = useState(false);
+  const [errorEstado, setErrorEstado] = useState<string | null>(null);
+
+  async function devolverAlBot() {
+    if (!window.confirm(confirmacionDevolverAlBot(mensajes, ahora))) return;
+    setDevolviendo(true);
+    setErrorEstado(await onCambiarEstado(conversacion.id, 'bot'));
+    setDevolviendo(false);
+  }
+
+  return (
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
+      <header className="flex items-center gap-2.5 border-b border-linea px-2 py-2 sm:px-3">
+        <button
+          type="button"
+          onClick={onVolver}
+          aria-label="Volver a la lista de conversaciones"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-tinta hover:bg-relleno md:hidden"
+        >
+          <IconVolver className="h-5 w-5" />
+        </button>
+        <InsigniaCanal canal={conversacion.canal} />
+        <div className="min-w-0 flex-1">
+          <h2
+            ref={tituloRef}
+            tabIndex={-1}
+            className="truncate text-titular text-tinta focus:outline-none"
+          >
+            {nombreCliente(conversacion)}
+          </h2>
+          <p className="truncate text-nota text-tinta-2">
+            {ETIQUETA_CANAL[conversacion.canal]} · activo{' '}
+            {tiempoRelativo(conversacion.ultima_interaccion, ahora)} ·{' '}
+            {derivado
+              ? 'vuelve sola al bot tras 30 min sin mensajes'
+              : ETIQUETA_ETAPA[conversacion.seguimiento_etapa]}
+          </p>
+        </div>
+        {derivado ? (
+          <button
+            type="button"
+            disabled={devolviendo}
+            onClick={devolverAlBot}
+            title="No hace falta: la conversación vuelve sola al bot tras 30 minutos sin mensajes"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-relleno px-4 text-apoyo font-semibold disabled:opacity-60"
+          >
+            <IconBot className="h-3.5 w-3.5" />
+            {devolviendo ? (
+              'Devolviendo…'
+            ) : (
+              <>
+                <span className="sm:hidden">Al bot ya</span>
+                <span className="hidden sm:inline">Devolver ya al bot</span>
+              </>
+            )}
+          </button>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-relleno px-3 py-1 text-nota font-semibold text-tinta">
+            <IconBot className="h-3.5 w-3.5" />
+            <span className="sm:hidden">Bot</span>
+            <span className="hidden sm:inline">Atiende el bot</span>
+          </span>
+        )}
+      </header>
+      {errorEstado && (
+        <p
+          role="alert"
+          className="border-b border-linea px-3 py-1.5 text-apoyo text-peligro"
+        >
+          {errorEstado}
+        </p>
+      )}
+
+      <div className="relative min-h-0 min-w-0 flex-1">
+        <div
+          ref={hiloRef}
+          onScroll={alHacerScroll}
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-label="Mensajes de la conversación"
+          className="h-full overflow-x-hidden overflow-y-auto overscroll-contain bg-fondo px-3 py-2 sm:px-5"
+        >
+          {cargando ? (
+            <div className="space-y-3" aria-hidden="true">
+              <div className="esqueleto h-12 w-2/3 rounded-tarjeta" />
+              <div className="esqueleto ml-auto h-16 w-3/5 rounded-tarjeta" />
+              <div className="esqueleto h-10 w-1/2 rounded-tarjeta" />
+            </div>
+          ) : error ? (
+            <p role="alert" className="text-apoyo text-peligro">
+              {error}
+            </p>
+          ) : grupos.length === 0 ? (
+            <p className="py-10 text-center text-apoyo text-tinta-2">
+              Todavía no hay mensajes en esta conversación.
+            </p>
+          ) : (
+            grupos.map((g) => (
+              <section key={g.dia} aria-label={tituloDia(g.dia, ahora)}>
+                <h3 className="sticky top-0 z-10 my-2 flex justify-center">
+                  <span className="rounded-full bg-superficie px-3 py-0.5 text-nota text-tinta-2">
+                    {tituloDia(g.dia, ahora)}
+                  </span>
+                </h3>
+                {g.bloques.map(({ mensaje, inicioDeRacha }) => (
+                  <Burbuja
+                    key={mensaje.id}
+                    m={mensaje}
+                    usuarioId={usuarioId}
+                    inicioDeRacha={inicioDeRacha}
+                  />
+                ))}
+              </section>
+            ))
+          )}
+        </div>
+        {nuevos > 0 && (
+          <button
+            type="button"
+            onClick={irAlFinal}
+            className="animate-pop-in absolute bottom-3 left-1/2 inline-flex min-h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-tinta px-4 text-apoyo font-semibold text-superficie shadow-flota"
+          >
+            <IconFlechaAbajo className="h-4 w-4" />
+            {nuevos === 1 ? '1 mensaje nuevo' : `${nuevos} mensajes nuevos`}
+          </button>
+        )}
+      </div>
+
+      <Composer
+        key={conversacion.id}
+        conversacion={conversacion}
+        enviar={enviarYBajar}
+        enviarArchivo={archivoYBajar}
+        enviarCatalogo={catalogoYBajar}
+        onCambiarEstado={onCambiarEstado}
+      />
+    </div>
+  );
+}

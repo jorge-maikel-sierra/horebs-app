@@ -14,7 +14,7 @@ import { adminFetch } from '@/lib/admin-fetch';
 import ModalConfirmar from '@/components/ModalConfirmar';
 import Campo, { Contador, describedBy } from '@/components/formulario/Campo';
 import EstadoChip from './EstadoChip';
-import { FOCO, TARJETA, claseCampo } from '@/components/formulario/estilos';
+import { TARJETA, claseCampo } from '@/components/formulario/estilos';
 import {
   IconoCita,
   IconoEnlace,
@@ -44,7 +44,7 @@ import { leerErrorApi } from '@/lib/error-api';
 
 const VistaPreviaMarkdown = dynamic(() => import('./VistaPreviaMarkdown'), {
   loading: () => (
-    <div className="skeleton h-40 w-full rounded-xl" aria-hidden="true" />
+    <div className="esqueleto h-40 w-full rounded-control" aria-hidden="true" />
   ),
 });
 
@@ -74,7 +74,7 @@ const ESTADOS: { valor: Estado; titulo: string; detalle: string }[] = [
   { valor: 'publicado', titulo: 'Publicado', detalle: 'Visible en /blog' },
 ];
 
-const BOTON_FORMATO = `btn-press inline-flex h-9 min-w-8 items-center justify-center rounded-lg px-1.5 text-sm sm:min-w-9 sm:px-2 font-bold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 ${FOCO}`;
+const BOTON_FORMATO = `presionable inline-flex h-11 min-w-11 items-center justify-center rounded-control px-1.5 text-apoyo sm:min-w-9 sm:px-2 font-semibold text-tinta-2 transition-colors hover:bg-relleno hover:text-tinta disabled:opacity-40`;
 
 function validar(f: FormBlog): Errores {
   const e: Errores = {};
@@ -100,7 +100,7 @@ function Tarjeta({
 }) {
   return (
     <section className={TARJETA}>
-      <h2 className="text-xs font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+      <h2 className="text-titular">
         {titulo}
       </h2>
       <div className="mt-3 space-y-4">{children}</div>
@@ -343,11 +343,11 @@ export default function EditorArticulo({
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <div className="sticky top-[69px] z-20 flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white/85 px-2.5 py-2 shadow-sm backdrop-blur-md sm:gap-3 sm:px-3 lg:top-4 dark:border-zinc-800 dark:bg-zinc-900/85">
+      <div className="sticky top-[69px] z-20 flex items-center gap-2 rounded-tarjeta bg-superficie px-2.5 py-2 sm:gap-3 sm:px-3 lg:top-4">
         <button
           type="button"
           onClick={volver}
-          className={`btn-press inline-flex h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:px-3 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 ${FOCO}`}
+          className="presionable inline-flex h-11 items-center gap-1 rounded-control px-2 text-apoyo font-semibold text-tinta-2 transition-colors hover:bg-relleno hover:text-tinta sm:px-3"
         >
           <IconoFlecha />
           <span className="hidden sm:inline">Artículos</span>
@@ -361,15 +361,15 @@ export default function EditorArticulo({
           {guardado ? (
             <EstadoChip estado={guardado.estado} />
           ) : (
-            <span className="rounded-full bg-brand-orange/15 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-accent-ink">
+            <span className="rounded-full bg-acento-suave px-2.5 py-0.5 text-nota font-semibold whitespace-nowrap text-acento-tinta">
               Nuevo
             </span>
           )}
           {sucio && (
-            <span className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-amber-700 dark:text-amber-400">
+            <span className="flex items-center gap-1.5 text-nota font-medium whitespace-nowrap text-aviso">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                className="h-1.5 w-1.5 rounded-full bg-aviso"
               />
               <span className="hidden sm:inline">Cambios sin guardar</span>
               <span className="sm:hidden">Sin guardar</span>
@@ -382,7 +382,7 @@ export default function EditorArticulo({
             href={`/blog/${guardado.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`btn-press hidden h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 md:inline-flex dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 ${FOCO}`}
+            className="presionable hidden h-11 items-center gap-1.5 rounded-control px-3 text-apoyo font-semibold text-tinta-2 transition-colors hover:bg-relleno hover:text-tinta md:inline-flex"
           >
             <IconoExterno />
             Ver en el sitio
@@ -395,7 +395,7 @@ export default function EditorArticulo({
           disabled={enviando}
           aria-busy={enviando}
           title="Ctrl/⌘ + S"
-          className={`btn-gradient btn-press h-10 shrink-0 rounded-xl px-4 text-sm font-semibold text-white shadow-md shadow-brand-orange/25 disabled:opacity-60 ${FOCO}`}
+          className="bg-accion presionable h-11 shrink-0 rounded-control px-4 text-apoyo font-semibold text-sobre-accion disabled:opacity-60"
         >
           {enviando ? 'Guardando…' : etiquetaBoton}
         </button>
@@ -404,7 +404,7 @@ export default function EditorArticulo({
       {errorGeneral && (
         <div
           role="alert"
-          className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+          className="mt-4 rounded-tarjeta bg-peligro-suave p-4 text-apoyo font-medium text-peligro"
         >
           {errorGeneral}
         </div>
@@ -447,7 +447,7 @@ export default function EditorArticulo({
                     }));
                   }
                 }}
-                className={`${claseCampo(Boolean(errores.titulo))} text-lg! font-semibold`}
+                className={`${claseCampo(Boolean(errores.titulo))} text-titular! `}
               />
             </Campo>
 
@@ -463,7 +463,7 @@ export default function EditorArticulo({
                       setSlugTocado(false);
                       cambiar('slug', slugSugerido);
                     }}
-                    className={`rounded text-xs font-semibold text-accent-ink hover:underline ${FOCO}`}
+                    className="rounded text-nota font-semibold text-acento-tinta hover:underline"
                   >
                     Regenerar
                     <span className="sr-only"> el slug desde el título</span>
@@ -477,13 +477,13 @@ export default function EditorArticulo({
               }
             >
               <div
-                className={`mt-1.5 flex items-stretch overflow-hidden rounded-xl border bg-white transition focus-within:ring-2 dark:bg-zinc-900 ${
+                className={`mt-1.5 flex items-stretch overflow-hidden rounded-control border bg-superficie transition focus-within:ring-2 ${
                   errores.slug
-                    ? 'border-red-500 focus-within:ring-red-500/25'
-                    : 'border-zinc-300 focus-within:border-brand-orange focus-within:ring-brand-orange/25 dark:border-zinc-700'
+                    ? 'border-peligro'
+                    : 'border-linea-control'
                 }`}
               >
-                <span className="flex items-center border-r border-zinc-200 bg-zinc-50 px-3 font-mono text-sm text-zinc-500 select-none dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400">
+                <span className="flex items-center border-r border-linea bg-fondo px-3 text-apoyo text-tinta-2 select-none">
                   /blog/
                 </span>
                 <input
@@ -499,7 +499,7 @@ export default function EditorArticulo({
                     setSlugTocado(true);
                     cambiar('slug', slugify(e.target.value));
                   }}
-                  className="min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-base text-zinc-900 outline-none sm:text-sm dark:text-zinc-50"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base text-tinta outline-none sm:text-apoyo"
                 />
               </div>
             </Campo>
@@ -537,7 +537,7 @@ export default function EditorArticulo({
               <div
                 role="tablist"
                 aria-label="Modo del editor"
-                className="inline-flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800/70"
+                className="inline-flex rounded-control bg-relleno p-1"
               >
                 {(
                   [
@@ -557,10 +557,10 @@ export default function EditorArticulo({
                       tabIndex={activa ? 0 : -1}
                       onClick={() => setPestana(clave)}
                       onKeyDown={onTeclaPestana}
-                      className={`btn-press h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors ${FOCO} ${
+                      className={`presionable h-11 rounded-control px-3.5 text-apoyo font-semibold transition-colors ${
                         activa
-                          ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50'
-                          : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50'
+                          ? 'bg-superficie text-tinta'
+                          : 'text-tinta-2 hover:text-tinta'
                       }`}
                     >
                       {texto}
@@ -568,7 +568,7 @@ export default function EditorArticulo({
                   );
                 })}
               </div>
-              <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              <p className="text-nota text-tinta-2 tabular-nums">
                 {palabras} palabra{palabras === 1 ? '' : 's'}
                 {minutos > 0 && ` · ${minutos} min de lectura`}
               </p>
@@ -585,7 +585,7 @@ export default function EditorArticulo({
                   <div
                     role="toolbar"
                     aria-label="Formato del texto"
-                    className="mb-2 flex flex-wrap items-center gap-0.5 rounded-xl border border-zinc-200 bg-white/60 p-1 dark:border-zinc-800 dark:bg-zinc-900/40"
+                    className="mb-2 flex flex-wrap items-center gap-0.5 rounded-control bg-fondo p-1"
                   >
                     <button
                       type="button"
@@ -607,7 +607,7 @@ export default function EditorArticulo({
                     </button>
                     <span
                       aria-hidden="true"
-                      className="mx-0.5 h-5 w-px bg-zinc-200 sm:mx-1 dark:bg-zinc-700"
+                      className="mx-0.5 h-5 w-px bg-relleno sm:mx-1"
                     />
                     <button
                       type="button"
@@ -629,7 +629,7 @@ export default function EditorArticulo({
                     </button>
                     <span
                       aria-hidden="true"
-                      className="mx-0.5 h-5 w-px bg-zinc-200 sm:mx-1 dark:bg-zinc-700"
+                      className="mx-0.5 h-5 w-px bg-relleno sm:mx-1"
                     />
                     <button
                       type="button"
@@ -684,19 +684,19 @@ export default function EditorArticulo({
                       errores.contenido,
                     )}
                     onChange={(e) => cambiar('contenido', e.target.value)}
-                    className={`${claseCampo(Boolean(errores.contenido))} mt-0! min-h-80 resize-y font-mono text-sm! leading-relaxed`}
+                    className={`${claseCampo(Boolean(errores.contenido))} mt-0! min-h-80 resize-y text-apoyo! leading-relaxed`}
                   />
                   {errores.contenido && (
                     <p
                       id={`${idCampo('contenido')}-error`}
-                      className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                      className="mt-1.5 text-nota font-medium text-peligro"
                     >
                       {errores.contenido}
                     </p>
                   )}
                 </>
               ) : (
-                <div className="min-h-80 rounded-xl border border-zinc-200 bg-white/60 p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <div className="min-h-80 rounded-control bg-fondo p-4 sm:p-6">
                   <VistaPreviaMarkdown contenido={form.contenido} />
                 </div>
               )}
@@ -719,11 +719,11 @@ export default function EditorArticulo({
                       onChange={() => cambiar('estado', op.valor)}
                       className="peer sr-only"
                     />
-                    <span className="block cursor-pointer rounded-xl border border-zinc-300 p-3 transition peer-checked:border-brand-orange peer-checked:bg-brand-orange/10 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-orange/60 dark:border-zinc-700">
-                      <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                    <span className="block cursor-pointer rounded-control border border-linea-control p-3 transition peer-checked:border-acento-tinta peer-checked:bg-acento-suave peer-focus-visible:ring-2">
+                      <span className="block text-apoyo font-semibold text-tinta">
                         {op.titulo}
                       </span>
-                      <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">
+                      <span className="mt-0.5 block text-nota text-tinta-2">
                         {op.detalle}
                       </span>
                     </span>
@@ -731,7 +731,7 @@ export default function EditorArticulo({
                 ))}
               </div>
             </fieldset>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-nota text-tinta-2">
               {guardado?.publicado_en
                 ? `Publicado el ${formatFecha(guardado.publicado_en)}.`
                 : 'Se fechará en el momento de publicarlo.'}
@@ -740,7 +740,7 @@ export default function EditorArticulo({
               <button
                 type="button"
                 onClick={() => onEliminar(guardado)}
-                className={`btn-press inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-300 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/70 dark:text-red-400 dark:hover:bg-red-950/40 ${FOCO}`}
+                className="presionable inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-peligro-suave text-apoyo font-semibold text-peligro"
               >
                 <IconoPapelera />
                 Eliminar artículo
@@ -755,12 +755,12 @@ export default function EditorArticulo({
                 src={urlImagen}
                 alt="Vista previa de la imagen destacada"
                 onError={() => setImagenFallida(true)}
-                className="aspect-video w-full rounded-xl object-cover"
+                className="aspect-video w-full rounded-control object-cover"
               />
             ) : (
-              <div className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+              <div className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-control bg-fondo text-tinta-2">
                 <IconoImagen />
-                <span className="px-3 text-center text-xs">
+                <span className="px-3 text-center text-nota">
                   {imagenFallida ? 'No se pudo cargar la imagen' : 'Sin imagen'}
                 </span>
               </div>
@@ -812,10 +812,10 @@ export default function EditorArticulo({
                       onClick={() =>
                         cambiar('etiqueta', activa ? '' : sugerida)
                       }
-                      className={`btn-press h-8 rounded-full border px-3 text-xs font-semibold transition-colors ${FOCO} ${
+                      className={`presionable h-11 rounded-full border px-3 text-nota font-semibold transition-colors ${
                         activa
-                          ? 'border-brand-orange bg-brand-orange/10 text-accent-ink'
-                          : 'border-zinc-300 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300'
+                          ? 'border-acento-tinta bg-acento-suave text-acento-tinta'
+                          : 'border-linea-control text-tinta-2 hover:border-linea-control'
                       }`}
                     >
                       {sugerida}
@@ -840,14 +840,14 @@ export default function EditorArticulo({
           </Tarjeta>
 
           <Tarjeta titulo="Así se verá en Google">
-            <div className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-700 dark:bg-zinc-900">
-              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
+            <div className="rounded-control bg-fondo p-3.5">
+              <p className="truncate text-nota text-tinta-2">
                 pizzeriahorebs.shop › blog › {form.slug || 'slug'}
               </p>
-              <p className="mt-1 line-clamp-2 text-base leading-snug font-medium text-brand-navy dark:text-blue-300">
+              <p className="mt-1 line-clamp-2 text-base leading-snug font-medium text-tinta">
                 {form.titulo || 'Título del artículo'}
               </p>
-              <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+              <p className="mt-1 line-clamp-3 text-nota leading-relaxed text-tinta-2">
                 {form.resumen || 'El resumen aparecerá aquí.'}
               </p>
             </div>

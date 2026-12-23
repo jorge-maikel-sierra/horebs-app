@@ -8,6 +8,7 @@ import type { TableroAds } from '@/components/google-ads/google-ads.tipos';
 import ErrorInforme from '@/components/informes/ErrorInforme';
 import PestanasInforme, { propsPanel } from '@/components/informes/PestanasInforme';
 import { useInforme } from '@/components/informes/use-informe';
+import MenuPedido from '@/components/pedidos/MenuPedido';
 import DemandaOperacion from '@/components/marketing/DemandaOperacion';
 import ReputacionFidelidad from '@/components/marketing/ReputacionFidelidad';
 import SeccionEmbudos from '@/components/marketing/SeccionEmbudos';
@@ -36,6 +37,17 @@ import {
   type Fuentes,
 } from '@/lib/marketing-resumen';
 import { sumarDias } from '@/lib/semana';
+
+const ICONO_CSV = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />
+  </svg>
+);
+const ICONO_IMPRIMIR = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" />
+  </svg>
+);
 
 const RANGOS = [
   { dias: 7, etiqueta: '7 días' },
@@ -100,9 +112,6 @@ function useFuentes(dias: Dias) {
   };
 }
 
-const BOTON =
-  'btn-press inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold disabled:opacity-50';
-
 export default function ResumenMarketingVista() {
   const sp = useSearchParams();
   const router = useRouter();
@@ -118,7 +127,7 @@ export default function ResumenMarketingVista() {
   const economia = economiaPublicidad(t.actual, porCanal, d.metricas);
   const m = d.metricas;
   const noDisponible = (
-    <p className="mt-5 rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+    <p className="mt-5 rounded-tarjeta bg-superficie p-6 text-apoyo text-tinta-2">
       Las métricas del negocio no están disponibles.
     </p>
   );
@@ -198,34 +207,31 @@ export default function ResumenMarketingVista() {
 
   return (
     <div className="@container p-4 sm:p-6 lg:p-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+          <h1 data-titulo-pagina className="sr-only text-titulo-grande text-tinta sm:not-sr-only">
             Marketing
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
-            {etiquetaRango(rango.desde, rango.hasta)} · incluye hoy, que va incompleto
+          <p className="text-nota text-tinta-2 tabular-nums sm:mt-1 sm:text-apoyo">
+            {etiquetaRango(rango.desde, rango.hasta)}
+            <span className="hidden sm:inline"> · incluye hoy, que va incompleto</span>
           </p>
         </div>
-        <div className="flex gap-2 print:hidden">
-          <button
-            type="button"
-            onClick={exportar}
-            disabled={!listo}
-            className={`${BOTON} border border-zinc-300 text-zinc-800 hover:border-accent-ink dark:border-zinc-700 dark:text-zinc-100`}
-          >
-            Exportar CSV
-          </button>
-          <button type="button" onClick={() => window.print()} disabled={!listo} className={`${BOTON} bg-zinc-950 text-white dark:bg-white dark:text-zinc-950`}>
-            Imprimir o PDF
-          </button>
+        <div className="print:hidden">
+          <MenuPedido
+            etiqueta="Exportar e imprimir"
+            opciones={[
+              { etiqueta: 'Exportar CSV', icono: ICONO_CSV, onSelect: exportar, deshabilitada: !listo },
+              { etiqueta: 'Imprimir o PDF', icono: ICONO_IMPRIMIR, onSelect: () => window.print(), deshabilitada: !listo },
+            ]}
+          />
         </div>
       </header>
 
-      <div className="mt-4 @5xl:hidden print:hidden">{selector(true)}</div>
+      <div className="mt-2 @5xl:hidden print:hidden">{selector(true)}</div>
       <div
         ref={barraRef}
-        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-linea bg-fondo px-4 py-2.5 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 print:hidden"
       >
         <div className="flex items-center gap-3">
           <div
@@ -244,8 +250,8 @@ export default function ResumenMarketingVista() {
           <div className="ml-auto hidden @5xl:block">{selector()}</div>
         </div>
         {d.cargando && f.informe && (
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15">
-            <span className="btn-gradient animate-barra-carga absolute inset-y-0 w-1/3" />
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-acento-suave">
+            <span className="bg-accion animate-barra-carga absolute inset-y-0 w-1/3" />
           </span>
         )}
       </div>
@@ -254,7 +260,7 @@ export default function ResumenMarketingVista() {
       {d.fallidas.map((r) => (
         <ErrorInforme
           key={r.error}
-          titulo="Una fuente no respondió: sus cifras y los totales que la usan quedan en —"
+          titulo="Una fuente no respondió: sus cifras y los totales que la usan quedan sin dato"
           mensaje={r.error ?? ''}
           onReintentar={r.recargar}
         />
@@ -270,9 +276,9 @@ export default function ResumenMarketingVista() {
             <div
               key={v.key}
               {...propsPanel(v.key, GRUPO)}
-              className={`outline-none print:block ${v.key === vista ? 'animate-entrada-seccion' : 'hidden'}`}
+              className={`outline-none print:block ${v.key === vista ? '' : 'hidden'}`}
             >
-              <h2 className="mt-8 hidden text-xl font-bold print:block">{v.label}</h2>
+              <h2 className="mt-8 hidden text-titulo-hoja print:block">{v.label}</h2>
               {secciones[v.key]}
             </div>
           ))}

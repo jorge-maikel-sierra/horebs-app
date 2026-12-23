@@ -1,4 +1,10 @@
+import { ROLES } from '../auth/roles.decorator';
 import { METODOS_PAGO } from '../common/metodos-pago';
+import {
+  MAX_BASE64,
+  MAX_LEYENDA,
+  MIME_ARCHIVO_SALIENTE,
+} from '../mensajeria/archivo-saliente';
 import {
   Esquema,
   booleano,
@@ -30,6 +36,7 @@ export const ESQUEMA_VENTA: Esquema = {
   mesa: opcional(texto({ max: 40 })),
   costo_domicilio: opcional(numero({ min: 0 })),
   metodo_pago: enumerado(METODOS_PAGO),
+  pago_efectivo: opcional(numero({ min: 1 })),
   notas: opcional(texto({ max: 1000 })),
   estado: opcional(enumerado(ESTADOS_INICIALES_VENTA)),
   origen: opcional(enumerado([...ORIGENES_VENTA])),
@@ -39,6 +46,23 @@ export const ESQUEMA_VENTA: Esquema = {
   usar_puntos: opcional(booleano()),
   descuento: opcional(numero({ min: 0 })),
   por_cobrar: opcional(booleano()),
+};
+
+/** Sin precio, descuento ni cobro: un campo de la caja aquí es 400. */
+export const ESQUEMA_PEDIDO_SALON: Esquema = {
+  mesa: texto({ max: 40 }),
+  cliente_nombre: opcional(texto({ min: 0, max: 80 })),
+  notas: opcional(texto({ min: 0, max: 1000 })),
+  items: lista(),
+};
+
+export const ESQUEMA_CANCELAR_SALON: Esquema = {
+  estado: enumerado(['cancelado']),
+};
+
+/** Lo único que un domiciliario cambia de un pedido. */
+export const ESQUEMA_ESTADO_REPARTO: Esquema = {
+  estado: enumerado(['en_camino', 'entregado']),
 };
 
 const MAX_COSTO_CAMPANA = 100_000_000;
@@ -71,19 +95,28 @@ export const ESQUEMA_SUBIR_CREATIVO: Esquema = {
   extension: enumerado(EXTENSIONES_CREATIVO),
 };
 
-/** Costo de producto de una variante en pesos; quitarlo es un DELETE. */
-export const ESQUEMA_COSTO: Esquema = {
-  costo: numero({ min: 0 }),
-};
-
 export const ESQUEMA_MODULO: Esquema = {
   activo: booleano(),
 };
 
 export const ESQUEMA_ASIGNAR_ROL: Esquema = {
   email: texto({ max: 254 }),
-  rol: enumerado(['admin', 'empleado']),
+  rol: enumerado(ROLES),
   cedula: opcional(texto({ max: 20 })),
+};
+
+/** `acceso: null` borra el ajuste y la persona vuelve a lo que le da su rol. */
+export const ESQUEMA_PERMISO_USUARIO: Esquema = {
+  acceso: (valor) => (valor === null ? null : booleano()(valor)),
+};
+
+export const ESQUEMA_ACTIVO_USUARIO: Esquema = {
+  activo: booleano(),
+};
+
+/** La cocina solo mueve el pedido por su tramo: al horno, o ya hecho. */
+export const ESQUEMA_ESTADO_COCINA: Esquema = {
+  estado: enumerado(['en_preparacion', 'en_camino', 'entregado']),
 };
 
 export const ESQUEMA_CONFIGURACION_CORREOS: Esquema = {
@@ -113,9 +146,18 @@ export const ESQUEMA_MENSAJE_CONVERSACION: Esquema = {
   texto: texto({ max: 4000 }),
 };
 
+/** La foto o el PDF viajan en base64: el tamaño real lo comprueba el service. */
+export const ESQUEMA_ARCHIVO_CONVERSACION: Esquema = {
+  nombre: texto({ max: 255 }),
+  mime: enumerado(MIME_ARCHIVO_SALIENTE),
+  datos_base64: texto({ max: MAX_BASE64 }),
+  leyenda: opcional(texto({ min: 0, max: MAX_LEYENDA })),
+};
+
 /** `items` trae líneas anidadas: el service las valida una por una. */
 export const ESQUEMA_EDITAR_PEDIDO: Esquema = {
   metodo_pago: opcional(enumerado(METODOS_PAGO)),
+  pago_efectivo: opcional(numero({ min: 1 })),
   estado: opcional(enumerado(ESTADOS_PEDIDO)),
   cobrado: opcional(booleano()),
   items: opcional(lista()),
@@ -154,4 +196,14 @@ export const ESQUEMA_MESA: Esquema = {
 /** `domiciliario_id` null quita al domiciliario asignado. */
 export const ESQUEMA_ASIGNAR_DOMICILIARIO: Esquema = {
   domiciliario_id: (v) => (v === null ? null : uuid()(v)),
+};
+
+export const ESQUEMA_ZONA_DOMICILIO: Esquema = {
+  nombre: texto({ max: 60 }),
+  barrios: opcional(texto({ min: 0, max: 2000 })),
+};
+
+/** `zona_id` null quita la zona del pedido. */
+export const ESQUEMA_ZONA_PEDIDO: Esquema = {
+  zona_id: (v) => (v === null ? null : uuid()(v)),
 };

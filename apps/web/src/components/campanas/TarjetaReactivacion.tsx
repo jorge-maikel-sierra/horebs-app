@@ -45,8 +45,8 @@ const ETIQUETAS: { estado: Estado; etiqueta: string }[] = [
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{etiqueta}</dt>
-      <dd className="mt-0.5 truncate text-lg font-bold text-zinc-900 tabular-nums dark:text-zinc-50">{valor}</dd>
+      <dt className="text-nota text-tinta-2">{etiqueta}</dt>
+      <dd className="mt-0.5 truncate text-titular text-tinta tabular-nums">{valor}</dd>
     </div>
   );
 }
@@ -63,20 +63,20 @@ export default function TarjetaReactivacion() {
   if (!r || r.total === 0) return null;
   const pct = (v: number | null) => (v == null ? '—' : `${v}%`);
   return (
-    <section className="card-gradient vidrio mt-6 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+    <section className="bg-superficie mt-6 rounded-tarjeta p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold text-zinc-900 dark:text-zinc-50">Clientes del sitio viejo</h2>
+        <h2 className="font-semibold text-tinta">Clientes del sitio viejo</h2>
         <span
-          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+          className={`rounded-full px-2.5 py-1 text-nota font-semibold ${
             r.activa
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400'
-              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+              ? 'bg-exito-suave text-exito'
+              : 'bg-relleno text-tinta-2'
           }`}
         >
           {r.activa ? `Enviando ${r.max_dia} por día` : 'Apagada'}
         </span>
       </div>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 text-apoyo text-tinta-2">
         {r.total} clientes que no han vuelto reciben la oferta del mes por el bot. Quien no responde en{' '}
         {r.dias_sin_respuesta} días queda aparte.
       </p>
@@ -87,11 +87,11 @@ export default function TarjetaReactivacion() {
         <Dato etiqueta="Ventas" valor={formatPrecio(r.ventas)} />
         <Dato etiqueta="Por enviar" valor={String(r.por_estado.pendiente)} />
       </dl>
-      <ul className="mt-4 grid gap-x-6 gap-y-1 border-t border-zinc-200 pt-4 text-sm @2xl:grid-cols-2 dark:border-zinc-800">
+      <ul className="mt-4 grid gap-x-6 gap-y-1 border-t border-linea pt-4 text-apoyo @2xl:grid-cols-2">
         {ETIQUETAS.filter((e) => e.estado !== 'pendiente' && r.por_estado[e.estado] > 0).map((e) => (
-          <li key={e.estado} className="flex justify-between gap-3 text-zinc-600 dark:text-zinc-400">
+          <li key={e.estado} className="flex justify-between gap-3 text-tinta-2">
             <span>{e.etiqueta}</span>
-            <span className="font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+            <span className="font-semibold text-tinta tabular-nums">
               {r.por_estado[e.estado]}
             </span>
           </li>

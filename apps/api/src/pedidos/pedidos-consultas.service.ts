@@ -63,7 +63,7 @@ export class PedidosConsultasService {
     const { data, error } = await client
       .from('pedidos')
       .select(
-        'id, estado, canal, total, created_at, items_pedido(cantidad, variantes_producto(nombre, productos(nombre)))',
+        'id, estado, canal, total, created_at, items_pedido(cantidad, variantes_producto!items_pedido_variante_id_fkey(nombre, productos(nombre)))',
       )
       .eq('cliente_id', cliente.id)
       .order('created_at', { ascending: false })
@@ -324,5 +324,22 @@ export class PedidosConsultasService {
       .maybeSingle<PedidoDeConversacion>();
     if (error) throw errorDeBase(error);
     return data;
+  }
+
+  /** Agrega una línea a las notas del pedido (ej. con qué billete paga). */
+  async agregarNota(pedidoId: string, nota: string): Promise<void> {
+    const cliente = this.supabase.getClient();
+    const { data, error } = await cliente
+      .from('pedidos')
+      .select('notas')
+      .eq('id', pedidoId)
+      .maybeSingle<{ notas: string | null }>();
+    if (error) throw errorDeBase(error);
+    const notas = [data?.notas, nota].filter(Boolean).join(' | ');
+    const { error: errorUpdate } = await cliente
+      .from('pedidos')
+      .update({ notas })
+      .eq('id', pedidoId);
+    if (errorUpdate) throw errorDeBase(errorUpdate);
   }
 }

@@ -4,9 +4,16 @@ import { MailService } from '../mail/mail.service';
 import { InsumosService } from './insumos.service';
 import { errorDeBase } from '../common/error-de-base';
 import {
+  VARIANTE_EMPAQUE_SELECT,
+  llevaCaja,
+  cajasPorVenta,
+  type FilaVarianteEmpaque,
+} from './empaque';
+import {
   comoSalida,
   explotarRecetas,
   paramsMovimientosPedido,
+  porVariante,
 } from './inventario-reglas';
 import {
   RECETA_EXPLOSION_SELECT,
@@ -36,7 +43,9 @@ export class InventarioService {
   async calcularExplosion(
     items: ItemVendido[],
   ): Promise<MovimientoCalculado[]> {
-    const varianteIds = [...new Set(items.map((i) => i.variante_id))];
+    const varianteIds = [
+      ...new Set(porVariante(items).map((i) => i.variante_id)),
+    ];
     if (varianteIds.length === 0) return [];
 
     const { data, error } = await this.supabase
@@ -51,12 +60,44 @@ export class InventarioService {
     return explotarRecetas(items, data ?? []);
   }
 
+  /** Las cajas de las pizzas de una venta a domicilio o para recoger, en positivo. */
+  async calcularEmpaque(
+    items: ItemVendido[],
+    modalidad: string | null | undefined,
+  ): Promise<MovimientoCalculado[]> {
+    if (!llevaCaja(modalidad) || items.length === 0) return [];
+    const client = this.supabase.getClient();
+    const { data: variantes, error } = await client
+      .from('variantes_producto')
+      .select(VARIANTE_EMPAQUE_SELECT)
+      .in('id', [...new Set(items.map((i) => i.variante_id))])
+      .returns<FilaVarianteEmpaque[]>();
+    if (error) throw errorDeBase(error);
+
+    const cajas = cajasPorVenta(items, variantes ?? []);
+    if (cajas.size === 0) return [];
+    const { data: insumos, error: errorInsumos } = await client
+      .from('insumos')
+      .select('id, nombre')
+      .in('nombre', [...cajas.keys()])
+      .returns<{ id: string; nombre: string }[]>();
+    if (errorInsumos) throw errorDeBase(errorInsumos);
+    return (insumos ?? []).map((i) => ({
+      insumo_id: i.id,
+      cantidad_g: cajas.get(i.nombre) ?? 0,
+    }));
+  }
+
   async descontarPorVenta(
     items: ItemVendido[],
     pedidoId: string,
     usuarioId: string | null,
+    modalidad?: string | null,
   ): Promise<void> {
-    const movimientos = await this.calcularExplosion(items);
+    const movimientos = [
+      ...(await this.calcularExplosion(items)),
+      ...(await this.calcularEmpaque(items, modalidad)),
+    ];
     if (movimientos.length === 0) return;
     await this.aplicarMovimientos(
       comoSalida(movimientos),
@@ -77,9 +118,10 @@ export class InventarioService {
     items: ItemVendido[],
     pedidoId: string,
     usuarioId: string | null,
+    modalidad?: string | null,
   ): Promise<void> {
     try {
-      await this.descontarPorVenta(items, pedidoId, usuarioId);
+      await this.descontarPorVenta(items, pedidoId, usuarioId, modalidad);
     } catch (err) {
       const motivo = (err as Error).message;
       this.logger.error(
@@ -94,8 +136,12 @@ export class InventarioService {
     items: ItemVendido[],
     pedidoId: string,
     usuarioId: string | null,
+    modalidad?: string | null,
   ): Promise<void> {
-    const movimientos = await this.calcularExplosion(items);
+    const movimientos = [
+      ...(await this.calcularExplosion(items)),
+      ...(await this.calcularEmpaque(items, modalidad)),
+    ];
     if (movimientos.length === 0) return;
     await this.aplicarMovimientos(
       movimientos,

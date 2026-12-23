@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Pagina from '@/components/tienda/Pagina';
+import { ENLACE } from '@/components/tienda/estilos';
 import { formatPrecio } from '@/lib/formato';
 import { NEGOCIO } from '@/lib/negocio';
 import { openGraphPagina } from '@/lib/seo';
@@ -12,28 +14,28 @@ export const metadata: Metadata = {
   openGraph: openGraphPagina('/terminos'),
 };
 
-const TITULO = 'text-xl font-semibold text-zinc-900 dark:text-zinc-50';
+const TITULO = 'text-titulo-hoja';
 
 export default function TerminosPage() {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
-      <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+    <Pagina ancho="lectura">
+      <h1 className="text-titulo-grande">
         Términos y condiciones
       </h1>
-      <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-2 text-nota text-tinta-2">
         Última actualización: noviembre de 2026
       </p>
 
-      <div className="mt-10 space-y-8 text-zinc-700 dark:text-zinc-300">
+      <div className="mt-8 space-y-8">
         <section>
           <h2 className={TITULO}>Quiénes somos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             {NEGOCIO.nombre} es una pizzería ubicada en {NEGOCIO.direccion}.
             Estos términos aplican a los pedidos que haces en nuestro sitio web
             ({NEGOCIO.sitio}), en el local, por WhatsApp, Messenger o Instagram,
             y al uso de nuestros canales de atención. Al hacer un pedido
             aceptas estas condiciones y nuestra{' '}
-            <Link href="/politica-privacidad" className="text-accent-ink hover:underline">
+            <Link href="/politica-privacidad" className={ENLACE}>
               política de privacidad
             </Link>
             .
@@ -42,7 +44,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Pedidos y horario</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Atendemos {NEGOCIO.horario.toLowerCase()} (hora de Colombia). Un
             pedido queda confirmado cuando te enviamos la confirmación con su
             número y su total. Si necesitas cambiar o cancelar un pedido,
@@ -53,7 +55,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Precios y promociones</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Los precios están en pesos colombianos. Pueden cambiar sin previo aviso; el precio que aplica
             es el que aparece en la confirmación de tu pedido. Cada promoción
             rige solo en los días, horarios, canales y productos que indica.
@@ -62,7 +64,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Domicilios</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Llevamos pedidos a la zona urbana de Riohacha. El domicilio cuesta{' '}
             {formatPrecio(NEGOCIO.costoDomicilio)} y se suma al total del
             pedido. Para entregar necesitamos una dirección escrita completa y
@@ -73,7 +75,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Medios de pago</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Recibimos efectivo, transferencia bancaria y tarjeta. El pago con
             tarjeta se hace en la pasarela de nuestro proveedor de pagos (Bold)
             mediante un enlace de un solo uso: nosotros no vemos ni guardamos
@@ -84,7 +86,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Programa de puntos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Ganas 1 punto por cada $1.000 de compra. Cada punto vale $50 de
             descuento y puedes canjearlos desde 100 puntos. Los puntos vencen a
             los 12 meses sin compras que los generen.
@@ -93,7 +95,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Asistente virtual y reseñas</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             En WhatsApp, Messenger e Instagram te puede responder un asistente
             virtual automático; en cualquier momento puedes pedir que te
             atienda una persona del equipo. Las reseñas que dejas en nuestro
@@ -104,7 +106,7 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Quejas y reclamos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Si algo no salió bien con tu pedido, escríbenos por WhatsApp al{' '}
             {NEGOCIO.whatsapp} y lo revisamos contigo. Tus derechos como
             consumidor se rigen por el Estatuto del Consumidor (Ley 1480 de
@@ -114,12 +116,12 @@ export default function TerminosPage() {
 
         <section>
           <h2 className={TITULO}>Cambios a estos términos</h2>
-          <p className="mt-3">
+          <p className="mt-2">
             Podemos actualizar estos términos. La versión vigente es la
             publicada en esta página, con la fecha de su última actualización.
           </p>
         </section>
       </div>
-    </div>
+    </Pagina>
   );
 }

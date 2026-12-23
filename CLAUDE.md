@@ -78,6 +78,14 @@ pregunta; no se supone un valor razonable.
 - Productos ancla: **Pizza Horebs Especial** (posicionar como "firma de la
   casa") y **Pizza Hawaiana** — presencia destacada en el catálogo, por
   encima del resto del menú.
+- Gastos fijos mensuales (dueño, 18 dic 2026): arriendo $900.000, gas $180.000
+  (promedio), luz $700.000 (promedio) e internet del celular $70.000. Viven en `configuracion.gastos_fijos`
+  (JSON) y se editan en `/admin/finanzas`; `finanzas/gastos-fijos.ts` trae los
+  valores iniciales. La rentabilidad total = utilidad bruta (ventas de
+  productos menos costo de insumos) − nómina (días trabajados) − publicidad
+  de Meta − gastos fijos (el mes completo si el período arranca el día 1; si
+  no, repartidos por los días). Las ventas de Informes incluyen domicilios; la
+  rentabilidad parte de las ventas de productos.
 - Catálogo actual: 17 productos publicados en el sitio viejo.
 - Pago con tarjeta por Bold (Link de pagos): con `BOLD_API_KEY` y
   `BOLD_SECRET_KEY` en Railway, el bot genera un enlace de un solo uso por
@@ -152,6 +160,33 @@ pregunta; no se supone un valor razonable.
   aprueba o edita en `/admin/resenas`. La publicación automática se enciende
   con `RESENAS_PUBLICAR_AUTOMATICO=true` en Railway; sin las credenciales
   `GOOGLE_BUSINESS_*` el módulo queda apagado.
+- Rol `mesero` (pedido por el dueño, 17 dic 2026): toma los pedidos de las
+  mesas y nada más. Van a cocina a precio de catálogo y quedan por cobrar; la
+  caja cobra. No cobra, no descuenta, no cambia precios ni ve teléfonos o
+  direcciones. Solo cancela un pedido suyo que la cocina no ha empezado, y con
+  la caja cerrada no puede tomar pedidos. Sus rutas son `/admin/salon/pedidos`
+  (`admin/salon.service.ts`); `test/rutas.e2e-spec.ts` fija la lista exacta de
+  lo que puede abrir: una ruta nueva le queda cerrada salvo que se decida.
+- Rol `domiciliario` (pedido por el dueño, 17 dic 2026): ve solo los
+  domicilios que le asignaron (`/admin/repartos`, por `pedidos.domiciliario_id`)
+  y marca "en camino" y "entregado". No toca el pago: la plata la recibe la
+  caja. Se entera solo por una notificación en el celular
+  (`admin/aviso-domicilio.service.ts`); el correo de nuevo domicilio se
+  eliminó el 23 dic 2026 (dueño). Su cuenta y su fila en
+  `correos_domiciliarios` se unen por el correo. Los avisos push generales
+  (chats) van solo a admin y empleado.
+- Permisos por persona (dueño, 21 dic 2026): el rol base (`admin`, `empleado`,
+  `mesero`, `domiciliario`, `cocina`) se afina con ajustes por área
+  (`permisos_usuario`, áreas en `auth/areas.ts`): "dar" abre lo que haría un
+  empleado en esa área (lo exclusivo del admin sigue cerrado) y "quitar" la
+  cierra aunque el rol la tenga. Suspender (`perfiles_staff.activo`) conserva la
+  cuenta; quitar el rol la saca del panel. Solo el admin da, quita o suspende;
+  nadie se cambia el rol ni se suspende a sí mismo y siempre queda un admin
+  activo. Todo cambio queda en `auditoria_permisos` (`GET /admin/auditoria-permisos`).
+  El rol `cocina` solo ve `/admin/cocina` y mueve el pedido por
+  `PATCH /admin/cocina/pedidos/:id` (sin precios, teléfonos ni direcciones).
+  Un controller nuevo del panel se agrega a `AREA_POR_CONTROLADOR`; sin entrada
+  solo cuenta su `@Roles`.
 - El bot de WhatsApp/Messenger/Instagram nunca inventa precios ni suma
   totales por su cuenta — siempre pasa por una tool que consulta Supabase.
 
@@ -203,7 +238,7 @@ gigante.
 - **Partir un service de más de 400 líneas:** lo puro (tipos, mappers,
   cálculo, plantillas, prompts, fechas) va a su propio archivo y se testea
   sin Nest. Ejemplos: `admin/calcular-items-venta.ts`,
-  `mail/plantilla-domicilio.ts`, `mensajeria/gemini-prompt.ts`,
+  `mail/plantilla-resena.ts`, `mensajeria/gemini-prompt.ts`,
   `informes/informes-fechas.ts`, `nomina/empleado-cambios.ts`.
 - **No se repite un bloque de más de tres líneas:** se extrae
   (`admin/items-stock.ts`).
@@ -216,7 +251,7 @@ gigante.
 - **Trabajo no crítico** (mail, notificaciones) que no debe bloquear la
   respuesta: fire-and-forget. Método `void` que dispara una promesa con su
   propio `.catch()` adentro; el caller nunca hace `await`. Ver
-  `MailService.enviarNotificacionDomicilio`.
+  `MailService.enviarInvitacionResena`.
 - **Errores de Supabase:** siempre por `errorDeBase(error)`
   (`common/error-de-base.ts`), que traduce el código de Postgres a 409, 400,
   404 o 503. Nunca relanzar el error crudo.
@@ -396,7 +431,9 @@ usarlo para medir). Las filas de Supabase se tipan con `.returns<T[]>()`,
   token de la sesión de Supabase). Nunca `fetch()` crudo hacia `/admin/*`.
 - Errores del API: `leerErrorApi(res, 'mensaje por defecto')` (lee `detail`).
 - `app/admin/layout.tsx` ya envuelve TODO el árbol `/admin/*` en
-  `<RequireRol roles={['admin', 'empleado']}>`: cualquier página nueva bajo
+  `<RequireRol roles={['admin', 'empleado', 'mesero', 'domiciliario']}>`, y `GuardRuta`
+  deja al mesero y al domiciliario solo en las páginas que los nombran en
+  `limitados`: cualquier página nueva bajo
   `/admin` hereda ese guard sin hacer nada. Una página solo necesita su
   propio `<RequireRol roles={['admin']}>` cuando exige un nivel más estricto
   que el del layout (ver `configuracion`, `blog`, `usuarios`). Páginas de
@@ -409,17 +446,21 @@ usarlo para medir). Las filas de Supabase se tipan con `.returns<T[]>()`,
   duplicar esa lógica a mano.
 - Loading state: `<CargandoSkeleton filas={N} />`, no spinners ni skeletons
   hechos a mano.
-- Estilos: clases de marca ya definidas (`brand-orange`, `brand-navy`,
-  `btn-gradient`, `card-gradient`). Constantes de negocio compartidas con el
-  API (como el costo de domicilio) se leen de `NEGOCIO`, no se duplican.
-- `dark:` solo hace falta en texto, borde o fondo que se apoya directamente en
-  el fondo de la página (grises `zinc-*`, y estados como `text-red-600` que
-  se aclaran a `dark:text-red-400` / `dark:text-green-500` para mantener
-  contraste). `brand-orange` es un valor fijo (`--brand-orange` en
-  `globals.css`, no cambia entre temas) y ya se usa sin `dark:` en todo el
-  sitio a propósito. Badges y botones con fondo sólido y texto blanco
-  (`bg-brand-orange` / `bg-brand-navy` / `bg-red-600` + `text-white`)
-  tampoco necesitan `dark:`: el contraste depende del propio fondo del chip.
+- Constantes de negocio compartidas con el API (como el costo de domicilio) se
+  leen de `NEGOCIO`, no se duplican.
+- Estilos (sitio y panel): tokens por función (`bg-superficie`, `text-tinta`,
+  `bg-accion`, `text-titular`…, en `globals.css`). Cambian solos con el tema:
+  sin `dark:` (salvo los colores fijos de las gráficas) y sin `brand-*`,
+  `zinc-*` ni `red-*`. Una sola acción roja por pantalla, texto mínimo de
+  13 px y controles de 44 px (40 px dentro de un control segmentado).
+- Sitio del cliente: cada página va dentro de `<Pagina>`
+  (`components/tienda`), con los botones de `tienda/estilos.ts`. Reglas y
+  secciones en `apps/web/docs/handoff-home.md`.
+- Panel: `<EncabezadoPagina>`, los botones y campos de
+  `components/formulario/estilos.ts`, `<Cifras>` para grupos de números y
+  `<Segmentado>` para filtros. El menú (orden, permisos, módulos y avisos)
+  sale de `lib/admin-navegacion.ts`: una página nueva se agrega ahí. Reglas
+  en `apps/web/docs/handoff-panel.md`.
 
 ## 10. Deploy y verificación
 

@@ -1,11 +1,8 @@
-import type { ModuloId } from '@/lib/modulos';
-
 export type RutaMarketing = {
   href: string;
   label: string;
   corto: string;
   exacto?: boolean;
-  modulo?: ModuloId;
 };
 
 export const RAIZ_MARKETING = '/admin/marketing';
@@ -13,7 +10,6 @@ export const RAIZ_MARKETING = '/admin/marketing';
 /** El orden define el sentido de la transición entre subenlaces. */
 export const RUTAS_MARKETING: RutaMarketing[] = [
   { href: RAIZ_MARKETING, label: 'Resumen general', corto: 'Resumen', exacto: true },
-  { href: `${RAIZ_MARKETING}/informes`, label: 'Informes de ventas', corto: 'Ventas', modulo: 'informes' },
   { href: `${RAIZ_MARKETING}/meta`, label: 'Facebook e Instagram', corto: 'Meta' },
   { href: `${RAIZ_MARKETING}/google`, label: 'Google Ads', corto: 'Google' },
   { href: `${RAIZ_MARKETING}/campanas`, label: 'Campañas propias', corto: 'Campañas' },

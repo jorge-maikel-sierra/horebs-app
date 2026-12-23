@@ -9,6 +9,7 @@ import type {
 import { pesos, type LineaPedido } from './resumen-pedido';
 import { esDireccionReal, esNombreReal } from './datos-pedido-bot';
 import { intencionWhatsapp, normalizarConsulta } from './intenciones-whatsapp';
+import { quitaUnAdicional } from './quitar-adicionales';
 import { detectarIntencion } from './respuestas-fijas';
 import { dosDigitos } from '../common/horario';
 import { normalizarTelefonoCO } from '../pedidos/normalizar-telefono';
@@ -76,8 +77,13 @@ export const BOTON = {
   otraCosa: 'ck:lomismo:otro',
   adicionalesSi: 'ck:ad:si',
   adicionalesNo: 'ck:ad:no',
+  /** Venta adicional: la bebida sugerida para el carrito (venta-adicional.ts). */
+  bebidaSi: 'ck:beb:si',
+  bebidaNo: 'ck:beb:no',
   /** "No recibir más mensajes" de las plantillas de WhatsApp. */
   noRecibir: 'ck:promo:baja',
+  /** El único botón del recordatorio de carrito: sigue con la pregunta del paso en curso. */
+  retomar: 'ck:retomar',
 } as const;
 
 /** Filas de las listas de adicionales: ck:ad:p:<producto> y ck:ad:z:<variante de la pizza>. */
@@ -99,6 +105,27 @@ export function varianteDeBoton(id: string): string | null {
   return prefijo ? id.slice(prefijo.length) || null : null;
 }
 
+/** `ck:mitad:<variante cobrada>:<otra mitad>` arma el carrito de una mitad y mitad ya cotizada; `ck:mitad:otro` pide otros sabores. */
+export const PREFIJO_MITAD = 'ck:mitad:';
+export const BOTON_MITAD_OTRO = `${PREFIJO_MITAD}otro`;
+
+export function botonMitad(
+  varianteId: string,
+  varianteMitadId: string,
+): string {
+  return `${PREFIJO_MITAD}${varianteId}:${varianteMitadId}`;
+}
+
+export function mitadDeBoton(
+  id: string,
+): { varianteId: string; varianteMitadId: string } | null {
+  if (!id.startsWith(PREFIJO_MITAD)) return null;
+  const [varianteId, varianteMitadId] = id
+    .slice(PREFIJO_MITAD.length)
+    .split(':');
+  return varianteId && varianteMitadId ? { varianteId, varianteMitadId } : null;
+}
+
 export const BOTONES_MODALIDAD = [
   { id: BOTON.domicilio, titulo: '🛵 Domicilio' },
   { id: BOTON.retiro, titulo: '🏃 Retiro' },
@@ -115,13 +142,44 @@ function normalizar(texto: string): string {
   return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
+export function esRetomar(entrada: EntradaCheckout): boolean {
+  return entrada.tipo === 'boton' && entrada.id === BOTON.retomar;
+}
+
 export function esBotonCheckout(id: string): boolean {
   return id.startsWith('ck:');
 }
 
-export function esCancelar(texto: string): boolean {
-  return /^cancel(ar|a|o)?\b/.test(normalizar(texto));
+const MENCIONA_TRANSFERENCIA =
+  /\b(trans?ferencia|transferir\w*|nequi|daviplata|brebe)\b|\bbre ?b\b/;
+// Ya pagó, o pregunta por el titular: eso no es pedir cambiar el método.
+const YA_TRANSFIRIO =
+  /\b(ya (te )?(transferi|hice|pague|envie|mande)\w*|comprobante|a nombre|titular|de quien)\b/;
+
+/**
+ * Con un pedido ya creado, "¿lo puedo pagar por transferencia?" o
+ * "Transferencia" (13 y 14 dic 2026: tarjeta que no pasó, efectivo que se
+ * cambió) pide pasar el pedido a transferencia.
+ */
+export function quierePagarPorTransferencia(texto: string): boolean {
+  const t = normalizar(texto);
+  return MENCIONA_TRANSFERENCIA.test(t) && !YA_TRANSFIRIO.test(t);
 }
+
+// "Voy a pagar en efectivo", "Ok efectivo", "pago en efectivo".
+const QUIERE_EFECTIVO = /\b(efectivo|en cash|cash)\b/;
+const NO_ES_CAMBIO_A_EFECTIVO =
+  /\b(billete|vueltos?|cambio de|sin efectivo|no (tengo|hay) efectivo)\b|\?/;
+
+/** Con un pedido ya creado por transferencia, pide pagar en efectivo. */
+export function quierePagarEnEfectivo(texto: string): boolean {
+  const t = normalizar(texto);
+  return QUIERE_EFECTIVO.test(t) && !NO_ES_CAMBIO_A_EFECTIVO.test(t);
+}
+
+// "Cancelar la adición" (19 dic 2026) quita un adicional, no el pedido.
+export const esCancelar = (texto: string): boolean =>
+  /^cancel(ar|a|o)?\b/.test(normalizar(texto)) && !quitaUnAdicional(texto);
 
 /** Modalidad por botón o escrita ("a domicilio", "paso a recoger", "en el local"). */
 export function modalidadDe(entrada: EntradaCheckout): ModalidadPedido | null {
@@ -163,8 +221,10 @@ export function metodoPagoDe(entrada: EntradaCheckout): MetodoPagoBot | null {
   return null;
 }
 
+// "Si ya está lista me la puede enviar para pagar al entregar" (13 dic 2026,
+// Messenger) pasó a una persona en vez de tomar "lo antes posible".
 const FRASE_LO_ANTES_POSIBLE =
-  /\b(lo antes posible|lo mas pronto|lo mas rapido|cuanto antes|ya mismo|de una|ahorita|de inmediato)\b/;
+  /\b(lo antes posible|lo mas pronto|lo mas rapido|cuanto antes|ya mismo|de una|ahorita|de inmediato|enseguida|en seguida|al instante|si ya (esta|este) lista|cuando (este|esta|salga|puedan|pueda)|apenas (este|esta|salga))\b/;
 // "Ya" y "Para ya" a secas cayeron al modelo, que pasó el pedido a una
 // persona en vez de seguir al pago (21 nov 2026, dos pedidos).
 const RESPUESTA_CORTA_YA =
@@ -182,6 +242,33 @@ export function horaDe(entrada: EntradaCheckout): string | null {
   return FRASE_LO_ANTES_POSIBLE.test(t) || RESPUESTA_CORTA_YA.test(t)
     ? 'ya'
     : null;
+}
+
+const MINUTOS_EN_HORA = 60;
+const MEDIODIA = 12;
+const ULTIMA_HORA = 23;
+const DIGITOS_HORA = 2;
+const HORA_ESCRITA =
+  /^(?:(?:para|pa|pal|a) )?(?:las? )?(\d{1,2})(?:[:.;,h](\d{2}))? ?(am|pm)?(?: en punto)?[\s.!]*$/;
+
+/**
+ * La hora que el cliente escribió en vez de tocar la lista ("6pm", "para la 6",
+ * "7:30 p.m."): 'HH:MM' en 24 h, con la tarde por defecto. null si no es una hora.
+ * El 13 dic 2026 "Para la 6" y "6pm" recibieron tres veces la misma lista.
+ */
+export function horaEscrita(texto: string): string | null {
+  const t = normalizar(texto)
+    .replace(/\b([ap])\.? ?m\.?/g, '$1m')
+    .replace(/\bde la (tarde|noche)\b/g, 'pm');
+  const m = HORA_ESCRITA.exec(t);
+  if (!m) return null;
+  const hora = Number(m[1]);
+  const minutos = Number(m[2] ?? '0');
+  if (hora > ULTIMA_HORA || minutos >= MINUTOS_EN_HORA) return null;
+  const h24 = m[3] === 'am' || hora >= MEDIODIA ? hora : hora + MEDIODIA;
+  if (h24 > ULTIMA_HORA || (m[3] === 'am' && hora < 1)) return null;
+  const dos = (n: number): string => String(n).padStart(DIGITOS_HORA, '0');
+  return `${dos(h24)}:${dos(minutos)}`;
 }
 
 /** "📍 Calle 1 # 2-3 — https://maps.google.com/?q=11.5,-72.9" */
@@ -203,6 +290,12 @@ const MIN_DIRECCION = 5;
 const SENAL_DE_DIRECCION =
   /\d|#|\b(calle|cl|cll|carrera|cra|kra|kr|cr|mz|manzana|barrio|casa|apto|apartamento|diagonal|dg|transversal|tv|avenida|av|frente|urbanizacion|conjunto|sector|edificio|lote|vereda)\b/i;
 
+// "Por el batallón", "Me encuentro en éxito", "Viva guajira" (15–17 dic 2026):
+// en Riohacha se da el sitio conocido, y el bot los rechazó tres veces hasta
+// que el cliente se fue. Es una referencia real; el equipo confirma el punto.
+const SENAL_DE_REFERENCIA =
+  /\b(por (el|la|los|las)|cerca (de|del)|al lado|junto a|detras|enfrente|batallon|exito|viva|sena|estadio|hospital|clinica|colegio|universidad|hotel|plaza|parque|terminal|aeropuerto|iglesia|tienda|restaurante|supermercado|centro comercial|malecon|muelle)\b/i;
+
 /** Misma cota que el checkout web (`MAX_DIRECCION`); menos de 5 no es una dirección. */
 export function direccionEscritaValida(texto: string): boolean {
   const limpio = texto.trim();
@@ -210,7 +303,7 @@ export function direccionEscritaValida(texto: string): boolean {
   return (
     limpio.length >= MIN_DIRECCION &&
     limpio.length <= MAX_DIRECCION &&
-    SENAL_DE_DIRECCION.test(sinTildes)
+    (SENAL_DE_DIRECCION.test(sinTildes) || SENAL_DE_REFERENCIA.test(sinTildes))
   );
 }
 
@@ -414,7 +507,7 @@ export function textoLoMismo(
 }
 
 export const TEXTO_DIRECCION_INCOMPLETA =
-  'Necesito la dirección completa para el domiciliario 🛵 (calle o carrera, número y barrio). Si quieres cambiar el pedido, escribe "cancelar" y lo armamos de nuevo.';
+  'Necesito saber a dónde llevarlo 🛵 Escríbeme calle o carrera y barrio, o un sitio conocido cerca (ej. "frente al Éxito"). Si quieres cambiar el pedido, escribe "cancelar".';
 
 // "Puedes enviar foto", "Q trae la pizza ingredientes" (8 dic 2026): sin "?",
 // y el paso de la dirección le contestó tres veces "Necesito la dirección

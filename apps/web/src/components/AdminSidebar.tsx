@@ -1,585 +1,39 @@
 'use client';
 
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useRol } from '@/lib/use-rol';
-import { supabase } from '@/lib/supabase';
-import {
-  CLAVE_SONIDO_PEDIDOS,
-  marcarTituloPedidos,
-  sonidoPedidosActivo,
-  useAlertasAdmin,
-  type AlertasAdmin,
-} from '@/lib/use-alertas-admin';
-import { quitarPush } from '@/lib/push';
-import { useModulos } from '@/lib/use-modulos';
-import type { ModuloId } from '@/lib/modulos';
+import { IconBarra, IconSalir } from '@/components/admin-iconos';
+import ModalBase from '@/components/ModalBase';
+import ModalConfirmar from '@/components/ModalConfirmar';
+import AvisoPedidoNuevo from '@/components/navegacion/AvisoPedidoNuevo';
+import BarraInferior from '@/components/navegacion/BarraInferior';
+import BotonSonido from '@/components/navegacion/BotonSonido';
+import MenuPanel from '@/components/navegacion/MenuPanel';
 import ThemeToggle from '@/components/ThemeToggle';
+import Icono from '@/components/tienda/Icono';
 import TituloBarraMovil from '@/components/TituloBarraMovil';
-import GrupoNav from '@/components/marketing/GrupoNav';
-import {
-  RAIZ_MARKETING,
-  RUTAS_MARKETING,
-  type RutaMarketing,
-} from '@/lib/marketing-rutas';
-import {
-  IconBlog,
-  IconClientes,
-  IconCocina,
-  IconConfig,
-  IconCostos,
-  IconDifusiones,
-  IconInventario,
-  IconNomina,
-  IconPanel,
-  IconPedidos,
-  IconPos,
-  IconResenas,
-  IconSeguimiento,
-  IconUsuarios,
-} from '@/components/admin-iconos';
+import { inicioDe, itemActivo } from '@/lib/admin-navegacion';
+import { quitarPush } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
+import { useAlertasAdmin } from '@/lib/use-alertas-admin';
+import { ETIQUETA_ROL, useRol } from '@/lib/use-rol';
 
 const CLAVE_COLAPSADO = 'horebs-admin-sidebar-colapsado';
+const REDONDO =
+  'presionable grid size-11 shrink-0 place-items-center rounded-full text-tinta-2 hover:bg-relleno lg:size-10';
+const FILA =
+  'presionable flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-apoyo text-tinta hover:bg-relleno';
 
-function IconVolver() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9 21V12h6v9" />
-      <path d="M3 10.5 12 3l9 7.5" />
-    </svg>
-  );
-}
-
-function IconSalir() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <path d="M16 17l5-5-5-5" />
-      <path d="M21 12H9" />
-    </svg>
-  );
-}
-
-function IconMenu() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18M3 12h18M3 18h18" />
-    </svg>
-  );
-}
-
-function IconCerrar() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
-function IconChevron() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m9 6 6 6-6 6" />
-    </svg>
-  );
-}
-
-function IconCampana() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-    </svg>
-  );
-}
-
-function CampanaAlertas({ total }: { total: number }) {
-  return (
-    <Link
-      href="/admin"
-      aria-label={
-        total > 0
-          ? `${total} alertas pendientes — ver panel`
-          : 'Sin alertas pendientes'
-      }
-      title={
-        total > 0 ? `${total} alertas pendientes` : 'Sin alertas pendientes'
-      }
-      className="btn-press relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-zinc-700 transition-colors hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300"
-    >
-      <IconCampana />
-      {total > 0 && (
-        <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-          {total > 9 ? '9+' : total}
-        </span>
-      )}
-    </Link>
-  );
-}
-
-/**
- * Activa o silencia los sonidos del panel: los mensajes del chat, el pedido
- * nuevo de WhatsApp y el "tic" de los controles en teléfono (lib/retroalimentacion).
- */
-function BotonSonidoPedidos() {
-  const [activo, setActivo] = useState(sonidoPedidosActivo);
-
-  function alternar() {
-    const siguiente = !activo;
-    setActivo(siguiente);
-    try {
-      localStorage.setItem(CLAVE_SONIDO_PEDIDOS, siguiente ? '1' : '0');
-    } catch {
-      // Sin localStorage la preferencia dura hasta recargar.
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={alternar}
-      aria-pressed={activo}
-      aria-label="Sonidos del panel"
-      title={
-        activo
-          ? 'Sonidos del panel: activados'
-          : 'Sonidos del panel: silenciados'
-      }
-      className="btn-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-zinc-700 transition-colors hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-300"
-    >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-        {activo ? (
-          <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
-        ) : (
-          <path d="m22 9-6 6M16 9l6 6" />
-        )}
-      </svg>
-    </button>
-  );
-}
-
-/** Toast "entró un pedido por WhatsApp", visible desde cualquier página del panel. */
-function AvisoPedidoNuevo({ aviso }: { aviso: AlertasAdmin['pedidoNuevo'] }) {
-  const [descartadoEn, setDescartadoEn] = useState<number | null>(null);
-  if (!aviso || aviso.en === descartadoEn) return null;
-
-  function cerrar() {
-    setDescartadoEn(aviso?.en ?? null);
-    marcarTituloPedidos(0);
-  }
-
-  return (
-    <div
-      role="status"
-      className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-2xl border border-emerald-600/30 bg-white p-4 shadow-xl dark:bg-zinc-900"
-    >
-      <span aria-hidden="true" className="text-2xl">
-        🛒
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
-          {aviso.cantidad > 1
-            ? `Entraron ${aviso.cantidad} pedidos por WhatsApp`
-            : 'Entró un pedido por WhatsApp'}
-        </p>
-        <Link
-          href="/admin/pedidos"
-          onClick={cerrar}
-          className="text-sm font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
-        >
-          Ver pedidos
-        </Link>
-      </div>
-      <button
-        type="button"
-        onClick={cerrar}
-        aria-label="Cerrar aviso"
-        className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
-
-type NavItem = {
-  href: string;
-  label: string;
-  icon: () => ReactElement;
-  exacto?: boolean;
-  badgeKey?: Exclude<keyof AlertasAdmin, 'pedidoNuevo'>;
-  /** Si el módulo se apaga en Configuración, el ítem desaparece del menú. */
-  modulo?: ModuloId;
-  /** Subenlaces: el ítem pasa a ser un grupo desplegable. */
-  hijos?: RutaMarketing[];
-};
-
-const NAV_GENERAL: NavItem[] = [
-  { href: '/admin', label: 'Panel', icon: IconPanel, exacto: true },
-  { href: '/admin/pos', label: 'Punto de venta', icon: IconPos, modulo: 'pos', exacto: true },
-  { href: '/admin/pos/caja', label: 'Caja y cierre', icon: IconPos, modulo: 'pos' },
-  {
-    href: '/admin/pedidos',
-    label: 'Pedidos',
-    icon: IconPedidos,
-    badgeKey: 'pedidosActivos',
-    modulo: 'pedidos',
-  },
-  { href: '/admin/mesas', label: 'Mesas', icon: IconPos, modulo: 'pos' },
-  {
-    href: '/admin/domicilios',
-    label: 'Domicilios',
-    icon: IconPedidos,
-    modulo: 'pedidos',
-  },
-  { href: '/admin/cocina', label: 'Cocina', icon: IconCocina },
-  { href: '/admin/catalogo', label: 'Catálogo', icon: IconInventario },
-  {
-    href: '/admin/clientes',
-    label: 'Clientes',
-    icon: IconClientes,
-    modulo: 'clientes',
-  },
-  {
-    href: '/admin/inventario',
-    label: 'Inventario',
-    icon: IconInventario,
-    badgeKey: 'stockBajo',
-    modulo: 'inventario',
-  },
-  {
-    href: '/admin/nomina',
-    label: 'Nómina',
-    icon: IconNomina,
-    modulo: 'nomina',
-  },
-  {
-    href: '/admin/seguimiento',
-    label: 'Seguimiento del bot',
-    icon: IconSeguimiento,
-    badgeKey: 'whatsappEsperando',
-    modulo: 'seguimiento',
-  },
-  { href: '/admin/resenas', label: 'Reseñas de Google', icon: IconResenas },
-  { href: '/admin/comentarios', label: 'Comentarios de Instagram', icon: IconSeguimiento },
-];
-
-const NAV_ADMIN: NavItem[] = [
-  {
-    href: RAIZ_MARKETING,
-    label: 'Marketing',
-    icon: IconDifusiones,
-    hijos: RUTAS_MARKETING,
-  },
-  { href: '/admin/costos', label: 'Costos y margen', icon: IconCostos },
-  { href: '/admin/usuarios', label: 'Usuarios', icon: IconUsuarios },
-  { href: '/admin/blog', label: 'Blog', icon: IconBlog, modulo: 'blog' },
-  { href: '/admin/configuracion', label: 'Configuración', icon: IconConfig },
-];
-
-/** Nombre de la sección abierta, para la barra de teléfono. */
-function tituloSeccion(pathname: string): string {
-  const coincidencias = [...NAV_GENERAL, ...NAV_ADMIN].filter((item) =>
-    item.exacto
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
-  // La ruta más larga gana: /admin/clientes/123 es "Clientes", no "Panel".
-  const mejor = coincidencias.sort((a, b) => b.href.length - a.href.length)[0];
-  return mejor?.label ?? 'Panel';
-}
-
-function NavLink({
-  item,
-  activo,
-  colapsado,
-  badge,
-  onClick,
-}: {
-  item: NavItem;
-  activo: boolean;
-  colapsado: boolean;
-  badge?: number;
-  onClick: () => void;
-}) {
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      onClick={onClick}
-      title={colapsado ? item.label : undefined}
-      aria-label={item.label}
-      className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:translate-x-1 ${
-        colapsado ? 'justify-center' : ''
-      } ${
-        activo
-          ? 'bg-[color:var(--pos-primario)] text-white shadow-sm'
-          : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900'
-      }`}
-    >
-      <span className="relative shrink-0">
-        <Icon />
-        {!!badge && colapsado && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-orange text-[10px] font-bold text-white">
-            {badge > 9 ? '9+' : badge}
-          </span>
-        )}
-      </span>
-      {!colapsado && <span className="truncate">{item.label}</span>}
-      {!!badge && !colapsado && (
-        <span
-          className={`ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold ${
-            activo ? 'bg-white/25 text-white' : 'bg-brand-orange text-white'
-          }`}
-        >
-          {badge > 99 ? '99+' : badge}
-        </span>
-      )}
-    </Link>
-  );
-}
-
-function SidebarContenido({
-  pathname,
-  rol,
-  email,
-  alertas,
-  colapsado = false,
-  onNavigate,
-  onCerrarSesion,
-}: {
-  pathname: string;
-  rol: string | null;
-  email: string | null;
-  alertas: AlertasAdmin;
-  colapsado?: boolean;
-  onNavigate: () => void;
-  onCerrarSesion: () => void;
-}) {
-  const { activo: moduloActivo } = useModulos();
-  const visible = (item: NavItem) => !item.modulo || moduloActivo(item.modulo);
-
-  function esActivo(item: NavItem) {
-    return item.exacto
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(`${item.href}/`);
-  }
-
-  return (
-    <div className="flex h-full flex-col">
-      <div
-        className={`flex items-center gap-2 px-2 ${
-          colapsado ? 'flex-col justify-center gap-4 px-0 pt-2' : 'justify-between'
-        }`}
-      >
-        <Link
-          href="/admin"
-          className="shrink-0"
-          aria-label="Pizzería Horebs — Panel de gestión"
-        >
-          <Image
-            src="/logo-horebs.png"
-            alt="Pizzería Horebs"
-            width={40}
-            height={40}
-            className={`object-contain ${colapsado ? 'h-10 w-10' : 'h-9 w-9'}`}
-            priority
-          />
-        </Link>
-        <div
-          className={`flex shrink-0 items-center gap-1.5 ${colapsado ? 'flex-col' : ''}`}
-        >
-          <CampanaAlertas
-            total={
-              alertas.pedidosActivos +
-              alertas.stockBajo +
-              alertas.whatsappEsperando
-            }
-          />
-          <BotonSonidoPedidos />
-          <ThemeToggle />
-        </div>
-      </div>
-
-      <nav className="mt-6 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-1">
-        <div>
-          {!colapsado && (
-            <p className="px-3 text-xs font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
-              General
-            </p>
-          )}
-          <div className={`space-y-1 ${colapsado ? '' : 'mt-2'}`}>
-            {NAV_GENERAL.filter(visible).map((item) => (
-              <NavLink
-                key={item.href}
-                item={item}
-                activo={esActivo(item)}
-                colapsado={colapsado}
-                badge={item.badgeKey ? alertas[item.badgeKey] : undefined}
-                onClick={onNavigate}
-              />
-            ))}
-          </div>
-        </div>
-
-        {rol === 'admin' && (
-          <div>
-            {!colapsado && (
-              <p className="px-3 text-xs font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
-                Administración
-              </p>
-            )}
-            <div className={`space-y-1 ${colapsado ? '' : 'mt-2'}`}>
-              {NAV_ADMIN.filter(visible).map((item) =>
-                item.hijos && !colapsado ? (
-                  <GrupoNav
-                    key={item.href}
-                    label={item.label}
-                    icono={<item.icon />}
-                    rutas={item.hijos.filter(
-                      (r) => !r.modulo || moduloActivo(r.modulo),
-                    )}
-                    pathname={pathname}
-                    onNavigate={onNavigate}
-                  />
-                ) : (
-                  <NavLink
-                    key={item.href}
-                    item={item}
-                    activo={esActivo(item)}
-                    colapsado={colapsado}
-                    badge={item.badgeKey ? alertas[item.badgeKey] : undefined}
-                    onClick={onNavigate}
-                  />
-                ),
-              )}
-            </div>
-          </div>
-        )}
-      </nav>
-
-      <div className="mt-4 space-y-1 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <div
-          className={`flex items-center gap-2 px-3 py-1.5 ${colapsado ? 'justify-center px-0' : ''}`}
-          title={colapsado ? (email ?? undefined) : undefined}
-        >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-orange/15 text-xs font-semibold text-accent-ink">
-            {(email ?? '?').charAt(0).toUpperCase()}
-          </span>
-          {!colapsado && (
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-50">
-                {email}
-              </p>
-              <p className="text-xs text-zinc-500 capitalize dark:text-zinc-400">
-                {rol}
-              </p>
-            </div>
-          )}
-        </div>
-        <Link
-          href="/"
-          title={colapsado ? 'Volver al sitio' : undefined}
-          aria-label="Volver al sitio"
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900 ${
-            colapsado ? 'justify-center' : ''
-          }`}
-        >
-          <IconVolver />
-          {!colapsado && 'Volver al sitio'}
-        </Link>
-        <button
-          type="button"
-          onClick={onCerrarSesion}
-          title={colapsado ? 'Cerrar sesión' : undefined}
-          aria-label="Cerrar sesión"
-          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-zinc-400 dark:hover:bg-red-950/30 dark:hover:text-red-400 ${
-            colapsado ? 'justify-center' : ''
-          }`}
-        >
-          <IconSalir />
-          {!colapsado && 'Cerrar sesión'}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export default function AdminSidebar() {
+export default function AdminSidebar({ sinBarra = false }: { sinBarra?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, rol } = useRol();
+  const { session, rol, permisos } = useRol();
   const alertas = useAlertasAdmin();
-  const [abierto, setAbierto] = useState(false);
+  const [masAbierto, setMasAbierto] = useState(false);
   const [confirmandoSalir, setConfirmandoSalir] = useState(false);
-  // El sidebar solo se monta ya en cliente (RequireRol no pinta hijos hasta
+  // El menú solo se monta ya en cliente (RequireRol no pinta hijos hasta
   // resolver la sesión), así que leer localStorage al inicializar no desfasa
   // la hidratación ni obliga a un setState dentro de un efecto.
   const [colapsado, setColapsado] = useState(() => {
@@ -590,12 +44,21 @@ export default function AdminSidebar() {
     }
   });
 
+  const correo = session?.user.email ?? '';
+  const nombreRol = rol ? ETIQUETA_ROL[rol] : '';
+
+  // El interruptor es de los avisos de pedidos y chats, que no son de los demás roles.
+  const conSonido = rol === 'admin' || rol === 'empleado';
+  const volver = pathname.startsWith('/admin/mesas/') ? '/admin/mesas' : inicioDe(rol);
+
   function alternarColapsado() {
-    setColapsado((prev) => {
-      const siguiente = !prev;
+    const siguiente = !colapsado;
+    setColapsado(siguiente);
+    try {
       localStorage.setItem(CLAVE_COLAPSADO, siguiente ? '1' : '0');
-      return siguiente;
-    });
+    } catch {
+      // Sin localStorage la preferencia dura hasta recargar.
+    }
   }
 
   async function cerrarSesion() {
@@ -607,123 +70,146 @@ export default function AdminSidebar() {
   return (
     <>
       <AvisoPedidoNuevo aviso={alertas.pedidoNuevo} />
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden print:hidden! dark:border-zinc-800 dark:bg-black/90">
-        <TituloBarraMovil key={pathname} titulo={tituloSeccion(pathname)} />
-        <div className="flex items-center gap-1">
-          <CampanaAlertas
-            total={
-              alertas.pedidosActivos +
-              alertas.stockBajo +
-              alertas.whatsappEsperando
-            }
-          />
-          <BotonSonidoPedidos />
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => setAbierto(true)}
-            aria-label="Abrir menú del panel"
-            aria-expanded={abierto}
-            className="btn-press flex h-9 w-9 items-center justify-center text-zinc-700 dark:text-zinc-300"
-          >
-            <IconMenu />
-          </button>
+
+      <div className="sticky top-0 z-20 flex h-[61px] shrink-0 items-center justify-between gap-2 border-b border-linea bg-superficie px-4 lg:hidden print:hidden">
+        <div className="flex min-w-0 items-center">
+          {sinBarra && (
+            <Link
+              href={volver}
+              aria-label={volver === '/admin' ? 'Volver a Inicio' : 'Volver a Mesas'}
+              className={`${REDONDO} -ml-3`}
+            >
+              <Icono nombre="atras" />
+            </Link>
+          )}
+          <TituloBarraMovil key={pathname} titulo={itemActivo(pathname)?.label ?? 'Panel'} />
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div id="barra-movil-estado" className="flex items-center empty:hidden" />
+          {conSonido && <BotonSonido className={`${REDONDO} -mr-2`} />}
         </div>
       </div>
 
+      {!sinBarra && (
+        <BarraInferior
+          pathname={pathname}
+          rol={rol}
+          permisos={permisos}
+          alertas={alertas}
+          masAbierto={masAbierto}
+          onMas={() => setMasAbierto(true)}
+        />
+      )}
+
       <aside
-        // `dark` fija las variantes oscuras: el riel es oscuro en ambos temas.
-        className={`dark riel relative hidden shrink-0 transition-[width] duration-200 print:hidden! lg:sticky lg:top-0 lg:block lg:h-screen ${
+        className={`hidden shrink-0 flex-col border-r border-linea bg-superficie print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh ${
           colapsado ? 'w-[4.5rem]' : 'w-64'
         }`}
       >
-        <button
-          type="button"
-          onClick={alternarColapsado}
-          aria-label={colapsado ? 'Expandir panel' : 'Colapsar panel'}
-          title={colapsado ? 'Expandir panel' : 'Colapsar panel'}
-          className={`btn-press absolute -right-3 z-10 ${colapsado ? 'top-1/2 -translate-y-1/2' : 'top-6'} flex h-6 w-6 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm hover:text-accent-ink dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400`}
+        <div
+          className={`flex shrink-0 items-center gap-2 px-3 pt-4 pb-3 ${
+            colapsado ? 'flex-col' : 'justify-between'
+          }`}
         >
-          <span
-            className={`transition-transform duration-200 ${colapsado ? '' : 'rotate-180'}`}
+          <Link
+            href={inicioDe(rol)}
+            aria-label="Pizzería Horebs, ir a Inicio"
+            className="flex min-w-0 items-center gap-2 rounded-control px-1"
           >
-            <IconChevron />
-          </span>
-        </button>
-        <div className="flex h-full flex-col overflow-y-auto p-4">
-          <SidebarContenido
-            pathname={pathname}
-            rol={rol}
-            email={session?.user.email ?? null}
-            alertas={alertas}
-            colapsado={colapsado}
-            onNavigate={() => {}}
-            onCerrarSesion={() => setConfirmandoSalir(true)}
-          />
+            <Image
+              src="/logo-horebs.png"
+              alt=""
+              width={40}
+              height={40}
+              className="size-9 object-contain"
+              priority
+            />
+            {!colapsado && <span className="truncate text-titular">Horebs</span>}
+          </Link>
+          <button
+            type="button"
+            onClick={alternarColapsado}
+            aria-label={colapsado ? 'Ampliar el menú' : 'Encoger el menú'}
+            title={colapsado ? 'Ampliar el menú' : 'Encoger el menú'}
+            className={REDONDO}
+          >
+            <IconBarra tamano={20} />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+          <MenuPanel pathname={pathname} rol={rol} permisos={permisos} alertas={alertas} colapsado={colapsado} />
+        </div>
+
+        <div className="shrink-0 border-t border-linea p-3">
+          {!colapsado && (
+            <div className="min-w-0 px-3 pb-1">
+              <p className="truncate text-nota text-tinta">{correo}</p>
+              <p className="text-nota text-tinta-2">{nombreRol}</p>
+            </div>
+          )}
+          <div className={`flex ${colapsado ? 'flex-col items-center' : 'justify-between px-1'}`}>
+            {conSonido && <BotonSonido className={REDONDO} />}
+            <ThemeToggle className={REDONDO} />
+            <Link href="/" aria-label="Ver el sitio" title="Ver el sitio" className={REDONDO}>
+              <Icono nombre="tienda" tamano={20} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setConfirmandoSalir(true)}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              className={REDONDO}
+            >
+              <IconSalir tamano={20} />
+            </button>
+          </div>
         </div>
       </aside>
 
-      {abierto && (
-        <div className="fixed inset-0 z-30 lg:hidden">
-          <div
-            className="animate-fade-in absolute inset-0 bg-black/40"
-            onClick={() => setAbierto(false)}
+      {masAbierto && (
+        <ModalBase
+          titulo="Menú"
+          subtitulo={`${correo} · ${nombreRol}`}
+          onCerrar={() => setMasAbierto(false)}
+        >
+          <MenuPanel
+            pathname={pathname}
+            rol={rol}
+            permisos={permisos}
+            alertas={alertas}
+            onIr={() => setMasAbierto(false)}
           />
-          <div className="animate-fade-up absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white p-4 shadow-xl dark:bg-zinc-950">
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setAbierto(false)}
-                aria-label="Cerrar menú del panel"
-                className="btn-press p-1 text-zinc-500 dark:text-zinc-400"
-              >
-                <IconCerrar />
-              </button>
-            </div>
-            <SidebarContenido
-              pathname={pathname}
-              rol={rol}
-              email={session?.user.email ?? null}
-              alertas={alertas}
-              onNavigate={() => setAbierto(false)}
-              onCerrarSesion={() => setConfirmandoSalir(true)}
-            />
+          <div className="mt-4 border-t border-linea pt-4">
+            <ThemeToggle conTexto className={FILA} />
+            <Link href="/" className={FILA}>
+              <Icono nombre="tienda" tamano={20} />
+              Ver el sitio
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setMasAbierto(false);
+                setConfirmandoSalir(true);
+              }}
+              className={FILA}
+            >
+              <IconSalir tamano={20} />
+              Cerrar sesión
+            </button>
           </div>
-        </div>
+        </ModalBase>
       )}
 
       {confirmandoSalir && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div
-            className="animate-fade-in absolute inset-0"
-            onClick={() => setConfirmandoSalir(false)}
-          />
-          <div className="animate-fade-up relative w-full max-w-sm rounded-lg bg-white p-6 dark:bg-zinc-900">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              ¿Cerrar sesión?
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Vas a salir del panel de gestión. Vas a tener que volver a iniciar
-              sesión para entrar de nuevo.
-            </p>
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmandoSalir(false)}
-                className="flex-1 rounded-lg border border-zinc-300 py-2 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={cerrarSesion}
-                className="flex-1 rounded-lg bg-red-600 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
-              >
-                Cerrar sesión
-              </button>
-            </div>
-          </div>
-        </div>
+        <ModalConfirmar
+          titulo="¿Cerrar sesión?"
+          descripcion="Sales del panel en este equipo y dejas de recibir sus avisos. Para volver, entras con tu correo y tu contraseña."
+          textoConfirmar="Cerrar sesión"
+          peligro
+          onConfirmar={() => void cerrarSesion()}
+          onCancelar={() => setConfirmandoSalir(false)}
+        />
       )}
     </>
   );

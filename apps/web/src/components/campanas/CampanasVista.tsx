@@ -1,5 +1,6 @@
 'use client';
 
+import { BOTON_PRINCIPAL } from '@/components/formulario/estilos';
 import { useState } from 'react';
 import { useRecurso } from '@/components/anuncios/use-recurso';
 import { adminFetch } from '@/lib/admin-fetch';
@@ -29,11 +30,11 @@ function Resumen({ campanas }: { campanas: CampanaConResultado[] }) {
     { etiqueta: 'Invertido', valor: formatPrecio(costo) },
   ];
   return (
-    <dl className="mt-5 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+    <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-5 rounded-tarjeta bg-superficie p-5 @2xl:grid-cols-4">
       {datos.map((d) => (
-        <div key={d.etiqueta} className="vidrio rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
-          <dt className="text-xs text-zinc-500 dark:text-zinc-400">{d.etiqueta}</dt>
-          <dd className="mt-1 text-xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
+        <div key={d.etiqueta} className="min-w-0">
+          <dt className="text-nota text-tinta-2">{d.etiqueta}</dt>
+          <dd className="mt-1 text-titulo-hoja text-tinta tabular-nums">
             {d.valor}
           </dd>
         </div>
@@ -74,32 +75,32 @@ export default function CampanasVista() {
   }
 
   return (
-    <div className="@container mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="@container p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Campañas propias</h1>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-            Difusiones de WhatsApp Business y campañas por el bot, Messenger e Instagram. En la caja se elige
-            la campaña al digitar el pedido. Últimos 90 días.
+          <h1 data-titulo-pagina className="text-titulo-grande text-tinta">Campañas propias</h1>
+          <p className="mt-1 max-w-2xl text-apoyo text-tinta-2">
+            Lo que mandas por WhatsApp, Messenger e Instagram en los últimos 90 días. En la caja se elige la
+            campaña al tomar el pedido.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setEdicion('nueva')}
-          className="btn-press btn-gradient h-11 rounded-xl px-5 text-sm font-semibold text-white"
+          className={BOTON_PRINCIPAL}
         >
           Nueva campaña
         </button>
       </div>
 
       {aviso && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="mt-4 rounded-control bg-peligro-suave px-4 py-3 text-apoyo text-peligro">
           {aviso}
         </p>
       )}
 
       {error && (
-        <div role="alert" className="mt-6 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+        <div role="alert" className="mt-6 rounded-control bg-peligro-suave px-4 py-3 text-apoyo text-peligro">
           {error}{' '}
           <button type="button" onClick={recargar} className="font-semibold underline">
             Reintentar
@@ -119,7 +120,7 @@ export default function CampanasVista() {
             </div>
           )}
           {datos.campanas.length === 0 ? (
-            <p className="mt-8 rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+            <p className="mt-8 rounded-tarjeta bg-superficie p-8 text-center text-apoyo text-tinta-2">
               Todavía no hay campañas. Registra la difusión del sábado antes de enviarla, así la caja la puede elegir.
             </p>
           ) : (

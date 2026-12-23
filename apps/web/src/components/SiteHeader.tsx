@@ -1,160 +1,122 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/lib/cart-context';
 import ThemeToggle from './ThemeToggle';
+import Icono from './tienda/Icono';
+import { BOTON_REDONDO } from './tienda/estilos';
 
 const NAV_LINKS = [
-  { href: '/catalogo', label: 'Catálogo' },
+  { href: '/catalogo', label: 'Menú' },
   { href: '/blog', label: 'Blog' },
   { href: '/contacto', label: 'Contacto' },
   { href: '/cuenta', label: 'Cuenta' },
 ];
+
+const CAPSULA = 'material mx-auto max-w-4xl rounded-hoja';
 
 export default function SiteHeader() {
   const { count } = useCart();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
+  useEffect(() => {
+    if (!open) return;
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [open]);
+
   if (pathname?.startsWith('/admin')) return null;
 
-  const etiquetaConteo = `${count} ${count === 1 ? 'producto' : 'productos'}`;
+  const productos = `${count} ${count === 1 ? 'producto' : 'productos'}`;
+  const actual = (href: string) => (pathname?.startsWith(href) ? 'page' : undefined);
 
   return (
-    <header className="sticky top-3 z-20 mt-3 px-3 sm:top-4 sm:mt-4 sm:px-4">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 rounded-2xl border border-zinc-200/70 bg-gradient-to-b from-white/95 to-zinc-50/85 px-4 py-3 shadow-lg shadow-zinc-900/10 backdrop-blur-md sm:px-6 dark:border-zinc-800/70 dark:from-zinc-900/95 dark:to-black/85 dark:shadow-black/10">
-        <Link href="/" className="shrink-0" aria-current={pathname === '/' ? 'page' : undefined}>
-          <Image
-            src="/logo-horebs.png"
-            alt="Pizzería Horebs"
-            width={40}
-            height={40}
-            className="h-9 w-9 sm:h-10 sm:w-10"
-            priority
-          />
+    <header
+      data-tienda
+      className="sticky top-2 z-20 mt-2 px-2 font-sistema text-tinta sm:top-4 sm:mt-4 sm:px-4"
+    >
+      <div className={`${CAPSULA} flex items-center gap-1 py-1.5 pr-1.5 pl-3 sm:pr-2 sm:pl-4`}>
+        <Link
+          href="/"
+          aria-current={pathname === '/' ? 'page' : undefined}
+          className="presionable mr-auto flex min-h-11 items-center gap-2.5 rounded-control pr-2"
+        >
+          <Image src="/logo-horebs.png" alt="" width={40} height={40} className="size-9" priority />
+          <span className="text-titular">Pizzería Horebs</span>
         </Link>
 
-        <nav aria-label="Principal" className="hidden items-center gap-5 text-sm font-medium whitespace-nowrap text-zinc-700 sm:flex dark:text-zinc-300">
+        <nav aria-label="Principal" className="hidden items-center sm:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              aria-current={pathname?.startsWith(link.href) ? 'page' : undefined}
-              className="transition-colors hover:text-accent-ink aria-[current=page]:text-accent-ink"
+              aria-current={actual(link.href)}
+              className="presionable grid min-h-11 place-items-center rounded-full px-3.5 text-apoyo aria-[current=page]:bg-relleno aria-[current=page]:font-semibold"
             >
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/carrito"
-            className="flex items-center gap-1.5 transition-colors hover:text-accent-ink"
-          >
-            Carrito
-            {count > 0 && (
-              <span
-                key={count}
-                aria-hidden="true"
-                className="animate-badge-bump flex h-5 w-5 items-center justify-center rounded-full bg-brand-orange-700 text-xs font-semibold text-white"
-              >
-                {count}
-              </span>
-            )}
-            {count > 0 && <span className="sr-only">, {etiquetaConteo}</span>}
-          </Link>
-          <ThemeToggle />
         </nav>
+        <ThemeToggle className={`${BOTON_REDONDO} hidden! sm:grid!`} />
 
-        <div className="flex items-center gap-1 sm:hidden">
-          <Link
-            href="/carrito"
-            aria-label={count > 0 ? `Carrito, ${etiquetaConteo}` : 'Carrito'}
-            className="relative objetivo-tactil flex h-9 w-9 items-center justify-center text-zinc-700 transition-colors hover:text-accent-ink dark:text-zinc-300"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+        <Link
+          href="/carrito"
+          aria-label={count > 0 ? `Tu pedido, ${productos}` : 'Tu pedido, vacío'}
+          aria-current={actual('/carrito')}
+          className={BOTON_REDONDO}
+        >
+          <Icono nombre="bolsa" />
+          {count > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute top-0 right-0 grid h-[22px] min-w-[22px] place-items-center rounded-full bg-accion px-1.5 text-nota text-sobre-accion tabular-nums"
             >
-              <circle cx="9" cy="21" r="1" />
-              <circle cx="20" cy="21" r="1" />
-              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-            </svg>
-            {count > 0 && (
-              <span
-                key={count}
-                aria-hidden="true"
-                className="animate-badge-bump absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-orange-700 text-[10px] font-semibold text-white"
-              >
-                {count}
-              </span>
-            )}
-          </Link>
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={open}
-            aria-controls="menu-movil"
-            className="btn-press objetivo-tactil flex h-9 w-9 items-center justify-center text-zinc-700 dark:text-zinc-300"
-          >
-            {open ? (
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            ) : (
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 6h18M3 12h18M3 18h18" />
-              </svg>
-            )}
-          </button>
-        </div>
+              {count}
+            </span>
+          )}
+        </Link>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? 'Cerrar navegación' : 'Abrir navegación'}
+          aria-expanded={open}
+          aria-controls="menu-movil"
+          className={`${BOTON_REDONDO} sm:hidden`}
+        >
+          <Icono nombre={open ? 'cerrar' : 'menu'} />
+        </button>
       </div>
 
       {open && (
         <nav
           id="menu-movil"
           aria-label="Principal"
-          className="animate-fade-up mx-auto mt-2 max-w-4xl rounded-2xl border border-zinc-200/70 bg-gradient-to-b from-white/95 to-zinc-50/85 px-4 py-3 shadow-lg shadow-zinc-900/10 backdrop-blur-md sm:hidden dark:border-zinc-800/70 dark:from-zinc-900/95 dark:to-black/85 dark:shadow-black/10">
-          <ul className="flex flex-col gap-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          className={`${CAPSULA} absolute inset-x-2 top-full mt-2 p-2 sm:hidden`}
+        >
+          <ul>
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  aria-current={pathname?.startsWith(link.href) ? 'page' : undefined}
+                  aria-current={actual(link.href)}
                   onClick={() => setOpen(false)}
-                  className="block rounded-md px-2 py-2 transition-colors hover:bg-zinc-50 hover:text-accent-ink dark:hover:bg-zinc-900"
+                  className="presionable flex min-h-[50px] items-center rounded-control px-4 text-cuerpo aria-[current=page]:bg-relleno aria-[current=page]:font-semibold"
                 >
                   {link.label}
                 </Link>
               </li>
             ))}
+            <li className="mt-1 border-t border-linea pt-1">
+              <ThemeToggle
+                conTexto
+                className="presionable flex min-h-[50px] w-full items-center gap-3 rounded-control px-4 text-cuerpo"
+              />
+            </li>
           </ul>
         </nav>
       )}

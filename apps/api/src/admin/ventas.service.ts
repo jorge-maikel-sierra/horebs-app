@@ -6,6 +6,7 @@ import { InventarioService } from '../inventario/inventario.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AvisosVentaService } from './avisos-venta.service';
 import { calcularItemsVenta } from './calcular-items-venta';
+import { dividirPago } from '../common/metodos-pago';
 import { itemsConVariante } from './items-stock';
 import type {
   CrearVentaInput,
@@ -57,6 +58,17 @@ function destinoDeVenta(input: CrearVentaInput): {
   };
 }
 
+/**
+ * Un domicilio del POS sale 'confirmado': 'entregado' lo sacaba del panel de
+ * domicilios y no se podía asignar a un domiciliario. Local y para llevar
+ * siguen entregándose en el momento.
+ */
+function estadoInicialDeVenta(input: CrearVentaInput): string {
+  if (input.estado) return input.estado;
+  if (input.por_cobrar || input.modalidad === 'domicilio') return 'confirmado';
+  return 'entregado';
+}
+
 @Injectable()
 export class VentasService {
   constructor(
@@ -103,6 +115,7 @@ export class VentasService {
       itemsConVariante(itemsCalculados),
       pedido.id,
       registradoPor,
+      input.modalidad,
     );
 
     const puntosGanados = reconocible
@@ -190,7 +203,8 @@ export class VentasService {
         ...destinoDeVenta(input),
         costo_domicilio: venta.costoDomicilio,
         metodo_pago: input.metodo_pago,
-        estado: input.por_cobrar ? 'confirmado' : (input.estado ?? 'entregado'),
+        ...dividirPago(input.metodo_pago, venta.total, input.pago_efectivo),
+        estado: estadoInicialDeVenta(input),
         pago_estado: input.por_cobrar ? 'pendiente' : 'no_aplica',
         canal: 'pos',
         registrado_por: venta.registradoPor,
@@ -217,6 +231,9 @@ export class VentasService {
       items.map((i) => ({
         pedido_id: pedidoId,
         variante_id: i.variante_id,
+        ...(i.variante_mitad_id
+          ? { variante_mitad_id: i.variante_mitad_id }
+          : {}),
         nombre_personalizado: i.nombre_personalizado,
         cantidad: i.cantidad,
         precio_unitario: i.precio_unitario,

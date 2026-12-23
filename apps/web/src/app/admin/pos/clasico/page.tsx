@@ -1,5 +1,7 @@
 'use client';
 
+import CampoEfectivoMixto from '@/components/pedidos/CampoEfectivoMixto';
+import { partesMixto } from '@/lib/pago-mixto';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -85,6 +87,8 @@ type ResumenVentas = {
   total_efectivo: number;
   /** Falta en un API anterior al cambio. */
   pago_domiciliarios?: number;
+  pago_domiciliarios_efectivo?: number;
+  pago_domiciliarios_transferencia?: number;
   total_transferencia: number;
   total_tarjeta: number;
   total_ventas: number;
@@ -165,16 +169,16 @@ function IconPlato() {
 }
 
 const ETIQUETA =
-  'text-[10px] font-semibold tracking-[0.14em] text-zinc-400 uppercase dark:text-zinc-500';
+  'text-nota font-semibold text-tinta-2';
 const INPUT_BASE =
-  'mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/25 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-50 dark:placeholder:text-zinc-500';
+  'mt-1.5 w-full rounded-control bg-superficie px-3 text-base ring-1 ring-linea-control ring-inset sm:text-apoyo text-tinta transition-colors placeholder:text-tinta-2';
 const INPUT = `${INPUT_BASE} h-11`;
 const PANEL =
-  'rounded-3xl border border-zinc-200 bg-white shadow-[0_18px_40px_-28px_rgba(0,0,0,0.45)] dark:border-zinc-800 dark:bg-zinc-900';
+  'rounded-tarjeta bg-superficie';
 const BOTON_PRINCIPAL =
-  'btn-gradient btn-press flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-bold tracking-[0.1em] text-white uppercase shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 focus-visible:ring-offset-2 disabled:opacity-50 dark:focus-visible:ring-offset-zinc-900';
+  'bg-accion presionable flex h-12 w-full items-center justify-center gap-2 rounded-control text-apoyo font-semibold text-sobre-accion disabled:opacity-50';
 const BOTON_SECUNDARIO =
-  'btn-press inline-flex h-10 items-center rounded-xl border px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60';
+  'presionable inline-flex h-11 items-center rounded-control bg-relleno px-4 text-apoyo font-semibold';
 
 /** Label con su input adentro: la asociación es implícita, sin ids. */
 function Campo({
@@ -210,14 +214,14 @@ function OpcionBoton({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`btn-press flex flex-1 flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 ${
+      className={`presionable flex flex-1 flex-col items-center gap-1.5 rounded-control border px-2 py-3 text-center transition-colors ${
         selected
-          ? 'border-brand-orange bg-brand-orange/10 text-accent-ink ring-1 ring-brand-orange'
-          : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:border-zinc-700'
+          ? 'border-acento-tinta bg-acento-suave text-acento-tinta'
+          : 'border-linea bg-superficie text-tinta-2 hover:border-linea-control'
       }`}
     >
       {icon}
-      <span className="text-xs font-semibold">{label}</span>
+      <span className="text-nota font-semibold">{label}</span>
     </button>
   );
 }
@@ -235,27 +239,26 @@ function ProductoCard({
   const [imagenRota, setImagenRota] = useState(false);
 
   return (
-    <article className="group flex flex-col rounded-3xl border border-zinc-200 bg-white p-2 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.45)] dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="relative h-28 shrink-0 overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-800">
+    <article className="group flex flex-col rounded-tarjeta bg-superficie p-2">
+      <div className="relative h-28 shrink-0 overflow-hidden rounded-tarjeta bg-relleno">
         {producto.imagen_url && !imagenRota ? (
           <Image
             src={producto.imagen_url}
             alt=""
             fill
             sizes="(min-width: 1024px) 220px, 45vw"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="object-cover"
             onError={() => setImagenRota(true)}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-zinc-300 dark:text-zinc-600">
+          <div className="flex h-full w-full items-center justify-center text-linea-control">
             <IconPlato />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/0 to-black/0" />
         {enVenta > 0 && (
           <span
             key={enVenta}
-            className="animate-pop-in absolute top-2 right-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-orange-700 px-2 text-xs font-bold text-white tabular-nums shadow-md"
+            className="animate-pop-in absolute top-2 right-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-accion px-2 text-nota font-semibold text-sobre-accion tabular-nums"
           >
             {enVenta}
             <span className="sr-only"> en la venta</span>
@@ -264,7 +267,7 @@ function ProductoCard({
       </div>
 
       <div className="flex flex-1 flex-col px-1 pt-2.5 pb-0.5">
-        <h3 className="line-clamp-2 text-sm leading-snug font-bold text-zinc-900 dark:text-zinc-50">
+        <h3 className="line-clamp-2 text-apoyo leading-snug font-bold text-tinta">
           {producto.nombre}
         </h3>
         <ul className="mt-auto space-y-1.5 pt-2.5">
@@ -274,19 +277,19 @@ function ProductoCard({
                 type="button"
                 onClick={() => onAgregar(v)}
                 aria-label={`Agregar ${producto.nombre}${unaVariante ? '' : ` ${v.nombre}`}`}
-                className="btn-press group/v flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 py-1.5 pr-1.5 pl-2.5 text-left outline-none transition-colors hover:border-brand-orange hover:bg-brand-orange/10 focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:border-zinc-800"
+                className="presionable group/v flex w-full items-center justify-between gap-2 rounded-control py-1.5 pr-1.5 pl-2.5 text-left transition-colors hover:border-acento-tinta hover:bg-acento-suave bg-relleno"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[10px] font-semibold tracking-[0.12em] text-zinc-500 uppercase dark:text-zinc-400">
+                  <span className="block truncate text-nota font-semibold text-tinta-2">
                     {unaVariante ? 'Agregar' : v.nombre}
                   </span>
-                  <span className="block text-sm font-extrabold text-zinc-900 tabular-nums dark:text-zinc-50">
+                  <span className="block text-apoyo font-bold text-tinta tabular-nums">
                     {formatPrecio(v.precio_oferta ?? v.precio)}
                   </span>
                 </span>
                 <span
                   aria-hidden="true"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-orange/15 text-lg leading-none font-bold text-accent-ink transition-colors group-hover/v:bg-brand-orange-700 group-hover/v:text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-acento-suave text-titular leading-none text-acento-tinta"
                 >
                   +
                 </span>
@@ -324,8 +327,9 @@ function PosInterno() {
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [costoDomicilio, setCostoDomicilio] = useState<number>(NEGOCIO.costoDomicilio);
   const [metodoPago, setMetodoPago] = useState<
-    'efectivo' | 'transferencia' | 'tarjeta'
+    'efectivo' | 'transferencia' | 'tarjeta' | 'mixto'
   >('efectivo');
+  const [efectivoMixto, setEfectivoMixto] = useState('');
   const [origen, setOrigen] = useState<OrigenVenta>('mostrador');
   // null = todavía no elegida: el selector sugiere una según el origen; '' = «Ninguna».
   const [campanaId, setCampanaId] = useState<string | null>(null);
@@ -623,6 +627,7 @@ function PosInterno() {
             modalidad === 'domicilio' ? direccionEntrega : undefined,
           costo_domicilio: modalidad === 'domicilio' ? costoDomicilio : undefined,
           metodo_pago: metodoPago,
+          pago_efectivo: metodoPago === 'mixto' ? partesMixto(totalConDescuento, efectivoMixto).efectivo : undefined,
           origen,
           ...camposCampana(campanaId),
           items: items.map((i) =>
@@ -714,26 +719,26 @@ function PosInterno() {
     <div className="p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="text-titulo-grande text-tinta">
             Punto de venta
           </h1>
           {turno && (
             <p
-              className={`mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-nota font-semibold ${
                 diasTurnoAbierto > 0
-                  ? 'bg-amber-500/15 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300'
-                  : 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300'
+                  ? 'bg-aviso-suave text-aviso'
+                  : 'bg-exito-suave text-exito'
               }`}
             >
               <span className="relative flex h-2 w-2">
                 <span
                   className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${
-                    diasTurnoAbierto > 0 ? 'bg-amber-400' : 'bg-emerald-400'
+                    diasTurnoAbierto > 0 ? 'bg-marca-sol' : 'bg-exito'
                   }`}
                 />
                 <span
                   className={`relative h-2 w-2 rounded-full ${
-                    diasTurnoAbierto > 0 ? 'bg-amber-500' : 'bg-emerald-500'
+                    diasTurnoAbierto > 0 ? 'bg-aviso' : 'bg-exito'
                   }`}
                 />
               </span>
@@ -746,7 +751,7 @@ function PosInterno() {
           {turno && diasTurnoAbierto > 0 && (
             <p
               role="alert"
-              className="mt-2 max-w-xl text-sm font-medium text-amber-800 dark:text-amber-300"
+              className="mt-2 max-w-xl text-apoyo font-medium text-aviso"
             >
               Este turno es de hace {diasTurnoAbierto}{' '}
               {diasTurnoAbierto === 1 ? 'día' : 'días'}. Ciérralo antes de
@@ -757,7 +762,7 @@ function PosInterno() {
         <div className="flex gap-2">
           <Link
             href="/admin/pedidos"
-            className={`${BOTON_SECUNDARIO} border-zinc-300 text-zinc-700 hover:border-accent-ink hover:text-accent-ink dark:border-zinc-700 dark:text-zinc-200`}
+            className={`${BOTON_SECUNDARIO}`}
           >
             Ver pedidos
           </Link>
@@ -765,7 +770,7 @@ function PosInterno() {
             <button
               type="button"
               onClick={abrirModalCierre}
-              className={`${BOTON_SECUNDARIO} border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40`}
+              className={`${BOTON_SECUNDARIO} text-peligro`}
             >
               Cerrar turno
             </button>
@@ -773,12 +778,12 @@ function PosInterno() {
         </div>
       </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-8">
+      <div className="mt-6 grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-8">
         <section aria-labelledby="pos-productos">
           <div className="flex items-baseline justify-between gap-2">
             <h2
               id="pos-productos"
-              className="text-lg font-bold text-zinc-900 dark:text-zinc-50"
+              className="text-titular text-tinta"
             >
               Productos
             </h2>
@@ -793,10 +798,10 @@ function PosInterno() {
                   type="button"
                   onClick={() => setCategoriaSeleccionada(cat.id)}
                   aria-pressed={categoriaSeleccionada === cat.id}
-                  className={`btn-press shrink-0 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 ${
+                  className={`presionable shrink-0 rounded-full px-4 py-2 text-apoyo font-semibold whitespace-nowrap transition-colors ${
                     categoriaSeleccionada === cat.id
-                      ? 'btn-gradient text-white shadow-md shadow-brand-orange/25'
-                      : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+                      ? 'bg-accion text-sobre-accion'
+                      : 'border border-linea bg-superficie text-tinta-2 hover:border-linea-control'
                   }`}
                 >
                   {cat.nombre}
@@ -816,16 +821,16 @@ function PosInterno() {
             ))}
           </div>
           {categoriaSeleccionada && productosDeCategoria.length === 0 && (
-            <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-4 text-apoyo text-tinta-2">
               No hay productos en esta categoría.
             </p>
           )}
 
-          <div className="mt-4 rounded-3xl border border-dashed border-zinc-300 p-4 dark:border-zinc-700">
-            <p className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+          <div className="mt-4 rounded-tarjeta border border-dashed border-linea-control p-4">
+            <p className="text-apoyo font-bold text-tinta">
               Producto personalizado
             </p>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-nota text-tinta-2">
               Para bordes, adicionales o algo que no esté en el catálogo.
             </p>
             <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -851,7 +856,7 @@ function PosInterno() {
               <button
                 type="button"
                 onClick={agregarPersonalizado}
-                className="btn-gradient btn-press h-11 shrink-0 rounded-xl px-4 text-sm font-bold text-white shadow-md shadow-brand-orange/25 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60"
+                className="bg-accion presionable h-11 shrink-0 rounded-control px-4 text-apoyo font-semibold text-sobre-accion"
               >
                 Agregar
               </button>
@@ -867,23 +872,23 @@ function PosInterno() {
           <div className="flex items-center justify-between gap-2">
             <h2
               id="pos-venta"
-              className="text-lg font-bold text-zinc-900 dark:text-zinc-50"
+              className="text-titular text-tinta"
             >
               Venta actual
             </h2>
             {unidades > 0 && (
-              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+              <span className="rounded-full bg-relleno px-2.5 py-1 text-nota font-semibold text-tinta-2 tabular-nums">
                 {unidades} {unidades === 1 ? 'producto' : 'productos'}
               </span>
             )}
           </div>
 
           {items.length === 0 ? (
-            <div className="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-zinc-200 px-4 py-8 text-center dark:border-zinc-800">
-              <span className="text-zinc-300 dark:text-zinc-600">
+            <div className="mt-3 flex flex-col items-center rounded-tarjeta border-dashed px-4 py-8 text-center bg-superficie">
+              <span className="text-linea-control">
                 <IconPlato />
               </span>
-              <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-2 text-apoyo text-tinta-2">
                 Todavía no agregaste productos.
               </p>
             </div>
@@ -892,15 +897,15 @@ function PosInterno() {
               {items.map((i) => (
                 <li
                   key={i.id}
-                  className="rounded-2xl bg-zinc-50 p-3 dark:bg-zinc-800/50"
+                  className="rounded-tarjeta bg-fondo p-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                      <p className="truncate text-apoyo font-semibold text-tinta">
                         {i.productoNombre}
                       </p>
                       {i.varianteNombre && (
-                        <p className="truncate text-[10px] font-semibold tracking-[0.12em] text-zinc-500 uppercase dark:text-zinc-400">
+                        <p className="truncate text-nota font-semibold text-tinta-2">
                           {i.varianteNombre}
                         </p>
                       )}
@@ -919,40 +924,40 @@ function PosInterno() {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') e.currentTarget.blur();
                         }}
-                        className="h-8 w-24 rounded-lg border border-brand-orange bg-white px-2 text-right text-sm font-bold tabular-nums outline-none focus:ring-2 focus:ring-brand-orange/25 dark:bg-zinc-900"
+                        className="h-8 w-24 rounded-control border border-acento-tinta bg-superficie px-2 text-right text-apoyo font-bold tabular-nums"
                       />
                     ) : (
                       <button
                         type="button"
                         onClick={() => setEditandoPrecioId(i.id)}
                         title="Editar precio unitario"
-                        className="shrink-0 rounded-md text-sm font-bold text-zinc-900 tabular-nums underline decoration-zinc-400 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:text-zinc-50"
+                        className="shrink-0 rounded-md text-apoyo font-bold text-tinta tabular-nums underline decoration-tinta-2 decoration-dotted underline-offset-4"
                       >
                         {formatPrecio(i.precio * i.cantidad)}
                       </button>
                     )}
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+                    <span className="text-nota text-tinta-2 tabular-nums">
                       {formatPrecio(i.precio)} c/u
                     </span>
-                    <div className="flex items-center rounded-full border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                    <div className="flex items-center rounded-full bg-superficie">
                       <button
                         type="button"
                         onClick={() => actualizarCantidad(i.id, i.cantidad - 1)}
                         aria-label={`Quitar uno de ${i.productoNombre}`}
-                        className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-base text-zinc-600 outline-none hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:text-zinc-300"
+                        className="presionable flex h-11 w-11 items-center justify-center rounded-full text-base text-tinta-2 hover:text-acento-tinta"
                       >
                         −
                       </button>
-                      <span className="w-6 text-center text-sm font-bold tabular-nums">
+                      <span className="w-6 text-center text-apoyo font-bold tabular-nums">
                         {i.cantidad}
                       </span>
                       <button
                         type="button"
                         onClick={() => actualizarCantidad(i.id, i.cantidad + 1)}
                         aria-label={`Agregar uno de ${i.productoNombre}`}
-                        className="btn-press flex h-8 w-8 items-center justify-center rounded-full text-base text-zinc-600 outline-none hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:text-zinc-300"
+                        className="presionable flex h-11 w-11 items-center justify-center rounded-full text-base text-tinta-2 hover:text-acento-tinta"
                       >
                         +
                       </button>
@@ -963,28 +968,28 @@ function PosInterno() {
             </ul>
           )}
 
-          <div className="mt-4 space-y-1 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <div className="mt-4 space-y-1 border-t border-linea pt-3">
             {modalidad === 'domicilio' && (
               <>
-                <div className="flex justify-between text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+                <div className="flex justify-between text-apoyo text-tinta-2 tabular-nums">
                   <span>Subtotal</span>
                   <span>{formatPrecio(totalItems)}</span>
                 </div>
-                <div className="flex justify-between text-sm text-zinc-500 tabular-nums dark:text-zinc-400">
+                <div className="flex justify-between text-apoyo text-tinta-2 tabular-nums">
                   <span>Domicilio</span>
                   <span>{formatPrecio(costoDomicilio)}</span>
                 </div>
               </>
             )}
             {descuentoPuntos > 0 && (
-              <div className="flex justify-between text-sm text-emerald-700 tabular-nums dark:text-emerald-400">
+              <div className="flex justify-between text-apoyo text-exito tabular-nums">
                 <span>Descuento · {canjePuntos} puntos</span>
                 <span>-{formatPrecio(descuentoPuntos)}</span>
               </div>
             )}
             <div className="flex items-baseline justify-between gap-3 pt-1">
               <span className={ETIQUETA}>Total</span>
-              <span className="text-3xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
+              <span className="text-titulo-grande text-tinta tabular-nums">
                 {formatPrecio(totalConDescuento)}
               </span>
             </div>
@@ -992,7 +997,7 @@ function PosInterno() {
 
           <form onSubmit={registrarVenta} className="mt-5 space-y-4">
             <fieldset className="space-y-3">
-              <legend className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+              <legend className="text-apoyo font-bold text-tinta">
                 Cliente
               </legend>
               <div className="relative">
@@ -1005,19 +1010,19 @@ function PosInterno() {
                   />
                 </Campo>
                 {resultadosCliente.length > 0 && (
-                  <ul className="animate-desplegar absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
+                  <ul className="animate-desplegar absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-control p-1 shadow-flota bg-superficie">
                     {resultadosCliente.map((c) => (
                       <li key={c.id}>
                         <button
                           type="button"
                           onClick={() => seleccionarCliente(c)}
-                          className="flex w-full items-baseline justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-zinc-100 focus-visible:bg-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:bg-zinc-800"
+                          className="flex w-full items-baseline justify-between gap-3 rounded-control px-3 py-2 text-left text-apoyo outline-none hover:bg-relleno focus-visible:bg-relleno"
                         >
-                          <span className="truncate font-semibold text-zinc-900 dark:text-zinc-50">
+                          <span className="truncate font-semibold text-tinta">
                             {c.nombre} {c.apellido ?? ''}
                           </span>
                           {c.telefono && (
-                            <span className="shrink-0 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                            <span className="shrink-0 text-nota text-tinta-2 tabular-nums">
                               {c.telefono}
                             </span>
                           )}
@@ -1070,8 +1075,8 @@ function PosInterno() {
               </div>
 
               {puedeCanjear && (
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-brand-orange/30 bg-brand-orange/[0.06] px-3 py-2.5">
-                  <span className="text-sm text-zinc-700 dark:text-zinc-300">
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-control border border-acento-tinta bg-acento-suave px-3 py-2.5">
+                  <span className="text-apoyo text-tinta">
                     <span className="font-semibold">
                       {saldoPuntos?.puntos} puntos disponibles
                     </span>{' '}
@@ -1085,14 +1090,14 @@ function PosInterno() {
                     type="checkbox"
                     checked={usarPuntos}
                     onChange={(e) => setUsarPuntos(e.target.checked)}
-                    className="h-5 w-5 shrink-0 accent-brand-orange"
+                    className="h-5 w-5 shrink-0 accent-accion"
                   />
                 </label>
               )}
             </fieldset>
 
             <fieldset>
-              <legend className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+              <legend className="text-apoyo font-bold text-tinta">
                 Modalidad
               </legend>
               <div className="mt-2 flex gap-2">
@@ -1142,7 +1147,7 @@ function PosInterno() {
             </fieldset>
 
             <fieldset>
-              <legend className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+              <legend className="text-apoyo font-bold text-tinta">
                 Método de pago
               </legend>
               <div className="mt-2 flex gap-2">
@@ -1164,11 +1169,22 @@ function PosInterno() {
                   icon={<IconTarjeta />}
                   label="Tarjeta"
                 />
+                <OpcionBoton
+                  selected={metodoPago === 'mixto'}
+                  onClick={() => setMetodoPago('mixto')}
+                  icon={<IconTransferencia />}
+                  label="Mixto"
+                />
               </div>
+              {metodoPago === 'mixto' && (
+                <div className="mt-3">
+                  <CampoEfectivoMixto total={totalConDescuento} valor={efectivoMixto} onCambio={setEfectivoMixto} />
+                </div>
+              )}
             </fieldset>
 
             <fieldset>
-              <legend className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+              <legend className="text-apoyo font-bold text-tinta">
                 ¿Cómo llegó el pedido?
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -1181,10 +1197,10 @@ function PosInterno() {
                       setCampanaId(null);
                     }}
                     aria-pressed={origen === o.valor}
-                    className={`btn-press rounded-full border px-3 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-orange/60 ${
+                    className={`presionable min-h-11 rounded-full border px-4 text-nota font-semibold transition-colors ${
                       origen === o.valor
-                        ? 'border-brand-orange bg-brand-orange/10 text-accent-ink ring-1 ring-brand-orange'
-                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:border-zinc-700'
+                        ? 'border-acento-tinta bg-acento-suave text-acento-tinta'
+                        : 'border-linea bg-superficie text-tinta-2 hover:border-linea-control'
                     }`}
                   >
                     {o.etiqueta}
@@ -1202,7 +1218,7 @@ function PosInterno() {
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300"
+                className="rounded-control bg-peligro-suave px-3 py-2 text-apoyo text-peligro"
               >
                 {error}
               </p>
@@ -1210,7 +1226,7 @@ function PosInterno() {
             {mensaje && (
               <p
                 role="status"
-                className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
+                className="rounded-control bg-exito-suave px-3 py-2 text-apoyo text-exito"
               >
                 {mensaje}
               </p>
@@ -1226,27 +1242,27 @@ function PosInterno() {
       {items.length > 0 && !ventaVisible && (
         <a
           href="#venta-actual"
-          className="btn-gradient animate-fade-up fixed inset-x-4 bottom-4 z-30 flex h-14 items-center justify-between rounded-2xl px-4 text-white shadow-xl shadow-brand-orange/30 outline-none focus-visible:ring-2 focus-visible:ring-white lg:hidden"
+          className="bg-accion animate-fade-up fixed inset-x-4 bottom-4 z-30 flex h-14 items-center justify-between rounded-tarjeta px-4 text-sobre-accion shadow-flota lg:hidden"
         >
-          <span className="flex items-center gap-2 text-sm font-bold">
+          <span className="flex items-center gap-2 text-apoyo font-bold">
             <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-white/20 px-2 tabular-nums">
               {unidades}
             </span>
             Ver venta
           </span>
-          <span className="text-lg font-extrabold tabular-nums">
+          <span className="text-titular tabular-nums">
             {formatPrecio(totalConDescuento)}
           </span>
         </a>
       )}
 
       {!turno && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-velo p-4">
           <div className={`${PANEL} animate-fade-up w-full max-w-md p-6`}>
-            <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            <h2 className="text-titulo-hoja text-tinta">
               Abrir turno
             </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-apoyo text-tinta-2">
               Antes de usar el punto de venta, cuenta cuánto hay en caja para
               arrancar el turno.
             </p>
@@ -1264,7 +1280,7 @@ function PosInterno() {
                 />
               </Campo>
               {errorTurno && (
-                <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                <p role="alert" className="text-apoyo text-peligro">
                   {errorTurno}
                 </p>
               )}
@@ -1277,37 +1293,37 @@ function PosInterno() {
       )}
 
       {mostrarCierre && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-velo p-4">
           <div className={`${PANEL} animate-fade-up w-full max-w-md p-6`}>
             {resultadoCierre ? (
               <>
-                <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
+                <h2 className="text-titulo-hoja text-tinta">
                   Turno cerrado
                 </h2>
                 <p className={`${ETIQUETA} mt-4`}>Total vendido</p>
-                <p className="text-3xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
+                <p className="text-titulo-grande text-tinta tabular-nums">
                   {formatPrecio(resultadoCierre.resumen.total_ventas)}
                 </p>
-                <dl className="mt-4 space-y-2 rounded-2xl bg-zinc-50 p-3 text-sm tabular-nums dark:bg-zinc-800/50">
+                <dl className="mt-4 space-y-2 rounded-tarjeta bg-fondo p-3 text-apoyo tabular-nums">
                   <div className="flex justify-between">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Ventas en efectivo</dt>
+                    <dt className="text-tinta-2">Ventas en efectivo</dt>
                     <dd>{formatPrecio(resultadoCierre.resumen.total_efectivo)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Ventas por transferencia</dt>
+                    <dt className="text-tinta-2">Ventas por transferencia</dt>
                     <dd>
                       {formatPrecio(resultadoCierre.resumen.total_transferencia)}
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Ventas con tarjeta</dt>
+                    <dt className="text-tinta-2">Ventas con tarjeta</dt>
                     <dd>{formatPrecio(resultadoCierre.resumen.total_tarjeta)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Cantidad de ventas</dt>
+                    <dt className="text-tinta-2">Cantidad de ventas</dt>
                     <dd>{resultadoCierre.resumen.cantidad_ventas}</dd>
                   </div>
-                  <div className="flex justify-between border-t border-zinc-200 pt-2 font-semibold dark:border-zinc-700">
+                  <div className="flex justify-between border-t border-linea pt-2 font-semibold">
                     <dt>Caja esperada</dt>
                     <dd>{formatPrecio(resultadoCierre.monto_esperado_efectivo)}</dd>
                   </div>
@@ -1319,8 +1335,8 @@ function PosInterno() {
                           resultadoCierre.diferencia_caja === 0
                             ? ''
                             : resultadoCierre.diferencia_caja > 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-red-600 dark:text-red-400'
+                              ? 'text-exito'
+                              : 'text-peligro'
                         }
                       >
                         {formatPrecio(resultadoCierre.diferencia_caja)}
@@ -1338,48 +1354,54 @@ function PosInterno() {
               </>
             ) : (
               <>
-                <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
+                <h2 className="text-titulo-hoja text-tinta">
                   Cerrar turno
                 </h2>
                 {turno && resumenTurno && (
                   <>
                     <p className={`${ETIQUETA} mt-4`}>Caja esperada</p>
-                    <p className="text-3xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">
+                    <p className="text-titulo-grande text-tinta tabular-nums">
                       {formatPrecio(
                         turno.monto_inicial +
                           resumenTurno.total_efectivo -
                           (resumenTurno.pago_domiciliarios ?? 0),
                       )}
                     </p>
-                    <dl className="mt-4 space-y-2 rounded-2xl bg-zinc-50 p-3 text-sm tabular-nums dark:bg-zinc-800/50">
+                    <dl className="mt-4 space-y-2 rounded-tarjeta bg-fondo p-3 text-apoyo tabular-nums">
                       <div className="flex justify-between">
-                        <dt className="text-zinc-500 dark:text-zinc-400">Caja inicial</dt>
+                        <dt className="text-tinta-2">Caja inicial</dt>
                         <dd>{formatPrecio(turno.monto_inicial)}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-zinc-500 dark:text-zinc-400">Ventas en efectivo</dt>
+                        <dt className="text-tinta-2">Ventas en efectivo</dt>
                         <dd>{formatPrecio(resumenTurno.total_efectivo)}</dd>
                       </div>
-                      {!!resumenTurno.pago_domiciliarios && (
+                      {!!resumenTurno.pago_domiciliarios_transferencia && (
                         <div className="flex justify-between">
-                          <dt className="text-zinc-500 dark:text-zinc-400">Pago a domiciliarios (efectivo)</dt>
-                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios)}</dd>
+                          <dt className="text-tinta-2">Pago a domiciliarios (pedidos por transferencia)</dt>
+                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios_transferencia)}</dd>
+                        </div>
+                      )}
+                      {!!resumenTurno.pago_domiciliarios_efectivo && (
+                        <div className="flex justify-between">
+                          <dt className="text-tinta-2">Pago a domiciliarios (pedidos en efectivo)</dt>
+                          <dd>-{formatPrecio(resumenTurno.pago_domiciliarios_efectivo)}</dd>
                         </div>
                       )}
                       <div className="flex justify-between">
-                        <dt className="text-zinc-500 dark:text-zinc-400">Ventas por transferencia</dt>
+                        <dt className="text-tinta-2">Ventas por transferencia</dt>
                         <dd>{formatPrecio(resumenTurno.total_transferencia)}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-zinc-500 dark:text-zinc-400">Ventas con tarjeta</dt>
+                        <dt className="text-tinta-2">Ventas con tarjeta</dt>
                         <dd>{formatPrecio(resumenTurno.total_tarjeta)}</dd>
                       </div>
-                      <div className="flex justify-between border-t border-zinc-200 pt-2 font-semibold dark:border-zinc-700">
+                      <div className="flex justify-between border-t border-linea pt-2 font-semibold">
                         <dt>Total vendido</dt>
                         <dd>{formatPrecio(resumenTurno.total_ventas)}</dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt className="text-zinc-500 dark:text-zinc-400">Cantidad de ventas</dt>
+                        <dt className="text-tinta-2">Cantidad de ventas</dt>
                         <dd>{resumenTurno.cantidad_ventas}</dd>
                       </div>
                     </dl>
@@ -1405,7 +1427,7 @@ function PosInterno() {
                     />
                   </Campo>
                   {errorTurno && (
-                    <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                    <p role="alert" className="text-apoyo text-peligro">
                       {errorTurno}
                     </p>
                   )}
@@ -1413,14 +1435,14 @@ function PosInterno() {
                     <button
                       type="button"
                       onClick={cerrarModalCierre}
-                      className="btn-press h-12 flex-1 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700 outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:border-zinc-700 dark:text-zinc-200"
+                      className="presionable h-12 flex-1 rounded-control text-apoyo font-semibold text-tinta bg-relleno"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
                       disabled={cerrandoTurno}
-                      className="btn-press h-12 flex-1 rounded-xl bg-red-600 text-sm font-bold text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500/60 disabled:opacity-50"
+                      className="presionable h-12 flex-1 rounded-control bg-peligro text-apoyo font-bold text-superficie hover:bg-peligro disabled:opacity-50"
                     >
                       {cerrandoTurno ? 'Cerrando…' : 'Confirmar cierre'}
                     </button>

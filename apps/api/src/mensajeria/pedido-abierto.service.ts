@@ -3,7 +3,17 @@ import { CheckoutEnviosService } from './checkout-envios.service';
 import { CheckoutHistorialService } from './checkout-historial.service';
 import { CheckoutPreguntasService } from './checkout-preguntas.service';
 import type { ContextoCheckout } from './checkout-whatsapp';
-import { respuestaEstadoPedido } from './estado-pedido-cliente';
+import {
+  leerCambioEfectivo,
+  notaDeCambio,
+  TEXTO_PIDE_BILLETE,
+  textoBilleteNoAlcanza,
+  textoCambioAnotado,
+} from './cambio-efectivo';
+import {
+  esPreguntaPorElPedido,
+  respuestaEstadoPedido,
+} from './estado-pedido-cliente';
 import {
   BOTONES_DUDA,
   contarDuda,
@@ -80,6 +90,49 @@ export class PedidoAbiertoService {
     } else {
       await this.envios.texto(ctx, texto);
     }
+    return true;
+  }
+
+  /** "¿Ya salió?" o "vuelto para billete de 50" con un pedido por entregar. */
+  async atenderPedidoEnCurso(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    if (esPreguntaPorElPedido(texto)) return this.contarEstado(ctx);
+    return this.anotarCambio(ctx, texto);
+  }
+
+  /**
+   * "Vuelto para billete de 50": se anota en el pedido y se le dice cuánto
+   * cambio lleva el domiciliario. false si no habla de cambio o no hay pedido
+   * por entregar.
+   */
+  async anotarCambio(ctx: ContextoCheckout, texto: string): Promise<boolean> {
+    const cambio = leerCambioEfectivo(texto);
+    if (!cambio || (await this.hayPedidoAbierto(ctx))) return false;
+    const pedido = await this.historial.ultimoPedido(ctx.conversacionId);
+    if (!pedido || ['entregado', 'cancelado'].includes(pedido.estado)) {
+      return false;
+    }
+    if (pedido.canal === 'pos' || pedido.modalidad !== 'domicilio') {
+      return false;
+    }
+    if (cambio.billete === null) {
+      await this.envios.texto(ctx, TEXTO_PIDE_BILLETE);
+      return true;
+    }
+    if (cambio.billete < pedido.total) {
+      await this.envios.texto(ctx, textoBilleteNoAlcanza(pedido.total));
+      return true;
+    }
+    await this.historial.anotarEnPedido(
+      pedido.id,
+      notaDeCambio(cambio.billete, pedido.total),
+    );
+    await this.envios.texto(
+      ctx,
+      textoCambioAnotado(cambio.billete, pedido.total),
+    );
     return true;
   }
 

@@ -1,3 +1,4 @@
+import { esPreguntaPorElPedido } from './estado-pedido-cliente';
 import type { CatalogService } from '../catalog/catalog.service';
 import type { CheckoutEnviosService } from './checkout-envios.service';
 import type { CheckoutWhatsappService } from './checkout-whatsapp.service';
@@ -37,6 +38,9 @@ describe('fijasWhatsappDe', () => {
     ['el pedido nada q llega', 'urgencia'],
     ['Estoy afuera', 'urgencia'],
     ['Está cerrado', 'urgencia'],
+    ['Hice el pedido hace aproximadamente una hora', 'urgencia'],
+    ['Si lo pedí y lo pagué hace una hora', 'urgencia'],
+    ['Aun no llega el pedido', 'urgencia'],
     ['De cuantas porciones vienen', 'tamanos'],
     ['Y cuántos pedazos trae', 'tamanos'],
     ['Hasta q horas laboran', 'horario'],
@@ -133,6 +137,13 @@ function crearServicio(ultimosBot: string[]) {
   const equipo = {
     derivar: jest.fn().mockResolvedValue(undefined),
     contarEstado: jest.fn().mockResolvedValue(true),
+    atenderPedidoEnCurso: jest
+      .fn()
+      .mockImplementation((ctx: unknown, texto: string): Promise<boolean> =>
+        esPreguntaPorElPedido(texto)
+          ? (equipo.contarEstado(ctx) as Promise<boolean>)
+          : Promise.resolve(false),
+      ),
     contarTotal: jest.fn().mockResolvedValue(false),
     saludarConPedidoEnCurso: jest.fn().mockResolvedValue(false),
   };
@@ -325,9 +336,25 @@ describe('RespuestaFijaWhatsappService', () => {
       catalog.getProductos.mockResolvedValue(PRODUCTOS.slice(1));
       await servicio.atender(CTX, 'hola');
       const botones = (envios.botones.mock.calls[0] as unknown[])[2];
-      expect(botones).toEqual([
-        { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
-      ]);
+      expect(botones).toContainEqual({
+        id: 'ck:lomismo:menu',
+        titulo: 'Ver el menú',
+      });
+      expect(botones).not.toContainEqual(
+        expect.objectContaining({ titulo: 'Ver el combo' }),
+      );
+    });
+
+    it('el botón "Pizza para la novena" manda el texto y la pizza de la casa', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-15T23:00:00Z'));
+      const { servicio, envios } = crearServicio([]);
+      await expect(servicio.verNovena(CTX)).resolves.toBe(true);
+      expect(envios.texto).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('Para la novena'),
+      );
+      expect(envios.tarjeta).toHaveBeenCalled();
+      jest.useRealTimers();
     });
 
     it('con el combo pausado lo dice y ofrece la pizza de la casa', async () => {
@@ -460,6 +487,26 @@ describe('RespuestaFijaWhatsappService', () => {
     expect(equipo.derivar).toHaveBeenCalledWith(CTX);
   });
 
+  it('quien dice que va a retirar recibe la confirmación y el menú', async () => {
+    const { servicio, envios } = crearServicio([]);
+
+    await servicio.atender(CTX, 'Retirarla manito');
+    expect(envios.texto).toHaveBeenCalledWith(
+      CTX,
+      expect.stringContaining('recoger tu pedido'),
+    );
+    expect(envios.catalogo).toHaveBeenCalledTimes(1);
+  });
+
+  it('un segundo "gracias" seguido no repite el "con gusto"', async () => {
+    const { servicio, envios } = crearServicio([
+      '¡Con gusto! 🍕 Aquí estoy si se te antoja algo.',
+    ]);
+
+    await expect(servicio.atender(CTX, 'Gracias')).resolves.toBe(true);
+    expect(envios.texto).not.toHaveBeenCalled();
+  });
+
   describe('preguntas sugeridas del anuncio', () => {
     afterEach(() => jest.useRealTimers());
 
@@ -488,6 +535,21 @@ describe('RespuestaFijaWhatsappService', () => {
         CTX,
         expect.stringContaining('Le puedes agregar'),
       );
+    });
+
+    it('el área de entrega trae "Ver el menú" y la pizza de la casa (dic 2026: 0 de 18 compraron)', async () => {
+      jest.useFakeTimers({ now: ABIERTO });
+      const { servicio, envios } = crearServicio([]);
+
+      await servicio.atender(CTX, '¿Cuál es el área de entrega habitual?');
+      expect(envios.textoConOpciones).toHaveBeenCalledWith(
+        CTX,
+        expect.stringContaining('zona urbana'),
+        expect.arrayContaining([
+          { id: 'ck:lomismo:menu', titulo: 'Ver el menú' },
+        ]),
+      );
+      expect(envios.tarjeta).toHaveBeenCalledTimes(1);
     });
 
     it('el descuento por volumen también ofrece la pizza de la casa', async () => {

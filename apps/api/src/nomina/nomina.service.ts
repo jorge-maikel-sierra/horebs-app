@@ -93,6 +93,21 @@ export class NominaService {
     if (error) throw errorDeBase(error);
   }
 
+  /** Deja el día sin marcar (distinto de "no trabajó"): borra la fila. */
+  async quitarAsistencia(semanaId: string, fecha: string): Promise<void> {
+    const client = this.supabase.getClient();
+    const semana = await this.obtenerSemanaRaw(client, semanaId);
+    exigirSemanaEnCurso(semana, 'editar la asistencia');
+    validarFechaEnSemana(semana, fecha);
+
+    const { error } = await client
+      .from('asistencia_nomina')
+      .delete()
+      .eq('nomina_semana_id', semanaId)
+      .eq('fecha', fecha);
+    if (error) throw errorDeBase(error);
+  }
+
   async registrarAdelanto(
     input: RegistrarAdelantoInput,
     usuarioId: string,

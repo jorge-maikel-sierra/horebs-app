@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { BOTON_REDONDO } from '@/components/formulario/estilos';
 
 export type OpcionMenu = {
   etiqueta: string;
@@ -56,7 +57,7 @@ export default function MenuPedido({
         aria-haspopup="menu"
         aria-expanded={abierto}
         onClick={() => setAbierto((a) => !a)}
-        className="btn-press -mr-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 outline-none hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-brand-orange/60 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+        className={BOTON_REDONDO}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="1.8" />
@@ -68,7 +69,7 @@ export default function MenuPedido({
       {abierto && (
         <div
           role="menu"
-          className="animate-desplegar absolute top-full right-0 z-20 mt-1 min-w-52 origin-top-right rounded-xl border border-zinc-200 bg-white p-1 shadow-xl shadow-black/10 dark:border-zinc-700/70 dark:bg-zinc-900 dark:shadow-black/40"
+          className="animate-desplegar absolute top-full right-0 z-20 mt-1 min-w-60 origin-top-right rounded-tarjeta bg-superficie-alta p-1.5 shadow-flota"
         >
           {opciones.map((o) => (
             <button
@@ -81,10 +82,10 @@ export default function MenuPedido({
                 setAbierto(false);
                 o.onSelect();
               }}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium outline-none disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`flex w-full items-center min-h-11 gap-2.5 rounded-control px-3 text-left text-apoyo disabled:cursor-not-allowed disabled:opacity-40 ${
                 o.peligro
-                  ? 'text-red-600 hover:bg-red-50 focus-visible:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30 dark:focus-visible:bg-red-950/30'
-                  : 'text-zinc-700 hover:bg-zinc-100 focus-visible:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:bg-zinc-800'
+                  ? 'text-peligro hover:bg-peligro-suave'
+                  : 'text-tinta hover:bg-relleno'
               }`}
             >
               {o.icono}

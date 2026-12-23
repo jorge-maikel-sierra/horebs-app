@@ -1,5 +1,7 @@
 'use client';
 
+import { BOTON_REDONDO } from '@/components/formulario/estilos';
+import Icono from '@/components/tienda/Icono';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import ErrorInforme from '@/components/informes/ErrorInforme';
@@ -184,15 +186,15 @@ export default function AnunciosVista() {
     <div className="@container p-4 sm:p-6 lg:p-8">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 data-titulo-pagina className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+          <h1 data-titulo-pagina className="text-titulo-grande text-tinta">
             Facebook e Instagram
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-apoyo text-tinta-2">
             <span>{vista === 'semanas' ? 'Últimas 8 semanas' : `Últimos ${dias} días`}</span>
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${gastoHasta ? 'bg-green-500' : 'bg-zinc-400'}`}
+                className={`h-1.5 w-1.5 rounded-full ${gastoHasta ? 'bg-exito' : 'bg-linea-control'}`}
               />
               {tablero.datos
                 ? gastoHasta
@@ -207,7 +209,7 @@ export default function AnunciosVista() {
           onClick={() => void sincronizar()}
           disabled={sincronizando}
           aria-label={sincronizando ? 'Sincronizando con Meta' : 'Sincronizar con Meta'}
-          className="btn-press inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-brand-orange/60 focus-visible:outline-none disabled:opacity-60 @xl:w-auto @xl:px-4 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-900"
+          className="presionable inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-control text-apoyo font-semibold text-tinta transition-colors hover:border-linea-control hover:bg-relleno disabled:opacity-60 @xl:w-auto @xl:px-4 bg-relleno"
         >
           <span className={sincronizando ? 'animate-spin' : ''}>
             <IconRefrescar />
@@ -216,20 +218,20 @@ export default function AnunciosVista() {
         </button>
       </header>
 
-      <div className={`mt-4 @2xl:hidden ${vista === 'semanas' ? 'hidden' : ''}`}>
+      <div className={`mt-4 @4xl:hidden ${vista === 'semanas' ? 'hidden' : ''}`}>
         <SelectorRango opciones={RANGOS_ANUNCIOS} dias={dias} onCambiar={cambiarDias} ancho />
       </div>
 
       <div
         ref={barraRef}
-        className="barra-fija sticky top-[61px] z-20 -mx-4 mt-3 border-b border-zinc-200/70 bg-white/80 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 dark:border-zinc-800/70 dark:bg-zinc-950/80"
+        className="sticky top-[61px] z-20 -mx-4 mt-3 border-b border-linea bg-fondo px-4 py-2.5 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8"
       >
         <div className="flex items-center gap-3">
           {/* En teléfono las cinco pestañas no caben: la tira se desliza, con
               los bordes desvanecidos y la pestaña activa centrada. */}
           <div
             data-tira-deslizable
-            className="tira-desvanecida relative -mx-4 min-w-0 flex-1 snap-x overflow-x-auto px-4 [scrollbar-width:none] @2xl:mx-0 @2xl:flex-none @2xl:overflow-visible @2xl:px-0 @2xl:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+            className="tira-desvanecida relative -mx-4 min-w-0 flex-1 snap-x overflow-x-auto px-4 [scrollbar-width:none] @4xl:mx-0 @4xl:flex-none @4xl:overflow-visible @4xl:px-0 @4xl:[mask-image:none] [&::-webkit-scrollbar]:hidden"
           >
             <PestanasInforme
               vistas={VISTAS_ANUNCIOS}
@@ -240,32 +242,32 @@ export default function AnunciosVista() {
               className="w-max min-w-full"
             />
           </div>
-          <div className={`ml-auto hidden ${vista === 'semanas' ? '' : '@2xl:block'}`}>
+          <div className={`ml-auto hidden ${vista === 'semanas' ? '' : '@4xl:block'}`}>
             <SelectorRango opciones={RANGOS_ANUNCIOS} dias={dias} onCambiar={cambiarDias} />
           </div>
         </div>
         {recargando && (
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-brand-orange/15">
-            <span className="btn-gradient animate-barra-carga absolute inset-y-0 w-1/3" />
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-acento-suave">
+            <span className="bg-accion animate-barra-carga absolute inset-y-0 w-1/3" />
           </span>
         )}
       </div>
 
       {aviso && (
-        <p role="status" className="animate-fade-up mt-4 flex items-start justify-between gap-3 rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        <p role="status" className="mt-4 flex items-start justify-between gap-3 rounded-control bg-superficie px-4 py-3 text-apoyo text-tinta">
           <span>{aviso}</span>
           <button
             type="button"
             onClick={() => setAviso(null)}
             aria-label="Cerrar aviso"
-            className="-my-1 shrink-0 rounded-md px-2 py-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+            className={`${BOTON_REDONDO} -my-2.5 -mr-2`}
           >
-            ✕
+            <Icono nombre="cerrar" tamano={18} />
           </button>
         </p>
       )}
 
-      <div key={vista} {...propsPanel(vista, GRUPO_PESTANAS)} className="animate-entrada-seccion outline-none">
+      <div key={vista} {...propsPanel(vista, GRUPO_PESTANAS)} className="outline-none">
         {vista === 'resumen' &&
           conTablero((t) => (
             <>

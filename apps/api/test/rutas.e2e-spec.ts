@@ -5,6 +5,8 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ModulesContainer } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { ROLES_KEY } from '../src/auth/roles.decorator';
+import { AREA_POR_CONTROLADOR } from '../src/auth/areas';
 
 /**
  * Red de seguridad de los refactors: arranca AppModule completo (si falta
@@ -18,6 +20,35 @@ import { Test } from '@nestjs/testing';
  * puerto cerrado.
  */
 const SNAPSHOT = join(__dirname, 'rutas.snapshot.txt');
+/**
+ * Todo lo que un mesero puede pedirle al API. Si una ruta nueva le abre paso,
+ * esta lista falla: agregarla es una decisión, no un descuido.
+ */
+const RUTAS_MESERO = [
+  'GET /admin/mesas',
+  'GET /admin/modulos',
+  'GET /admin/perfil',
+  'GET /admin/salon/pedidos',
+  'PATCH /admin/salon/pedidos/:id',
+  'POST /admin/salon/pedidos',
+];
+/** Lo mismo para un domiciliario: aquí se juegan las direcciones de los clientes. */
+const RUTAS_DOMICILIARIO = [
+  'DELETE /admin/push/suscripciones',
+  'GET /admin/modulos',
+  'GET /admin/perfil',
+  'GET /admin/push/clave',
+  'GET /admin/repartos',
+  'PATCH /admin/repartos/:id',
+  'PUT /admin/push/suscripciones',
+];
+/** La cocina ve la cola y mueve el pedido; nada de precios, clientes ni caja. */
+const RUTAS_COCINA = [
+  'GET /admin/cocina/pedidos',
+  'GET /admin/modulos',
+  'GET /admin/perfil',
+  'PATCH /admin/cocina/pedidos/:id',
+];
 const TIEMPO_DE_ARRANQUE_MS = 30_000;
 
 // `RequestMethod` es un enum numérico: el nombre se busca por valor.
@@ -33,7 +64,7 @@ function unir(...partes: unknown[]): string {
   return `/${limpio.join('/')}`;
 }
 
-function rutasDe(clase: { prototype: object }): string[] {
+function rutasDe(clase: { prototype: object }, rol?: string): string[] {
   const base: unknown = Reflect.getMetadata(PATH_METADATA, clase);
   return Object.getOwnPropertyNames(clase.prototype).flatMap((nombre) => {
     const handler = Object.getOwnPropertyDescriptor(clase.prototype, nombre)
@@ -41,6 +72,11 @@ function rutasDe(clase: { prototype: object }): string[] {
     if (typeof handler !== 'function') return [];
     const metodo: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
     if (typeof metodo !== 'number') return [];
+    if (rol) {
+      const roles = Reflect.getMetadata(ROLES_KEY, handler) as
+        string[] | undefined;
+      if (!roles?.includes(rol)) return [];
+    }
     const ruta: unknown = Reflect.getMetadata(PATH_METADATA, handler);
     return [`${NOMBRE_METODO.get(metodo)} ${unir(base, ruta)}`];
   });
@@ -48,6 +84,10 @@ function rutasDe(clase: { prototype: object }): string[] {
 
 describe('Tabla de rutas del API', () => {
   let actuales: string[];
+  let delMesero: string[];
+  let delDomiciliario: string[];
+  let delaCocina: string[];
+  let nombresDeControllers: string[];
 
   beforeAll(async () => {
     process.chdir(tmpdir());
@@ -68,7 +108,13 @@ describe('Tabla de rutas del API', () => {
         if (c.metatype) clases.add(c.metatype);
       }
     }
-    actuales = [...clases].flatMap(rutasDe).sort();
+    actuales = [...clases].flatMap((c) => rutasDe(c)).sort();
+    delMesero = [...clases].flatMap((c) => rutasDe(c, 'mesero')).sort();
+    delDomiciliario = [...clases]
+      .flatMap((c) => rutasDe(c, 'domiciliario'))
+      .sort();
+    delaCocina = [...clases].flatMap((c) => rutasDe(c, 'cocina')).sort();
+    nombresDeControllers = [...clases].map((c) => (c as { name: string }).name);
     await modulo.close();
     // Con la caché de ts-jest fría, compilar AppModule pasa de los 5 s de Jest.
   }, TIEMPO_DE_ARRANQUE_MS);
@@ -79,5 +125,24 @@ describe('Tabla de rutas del API', () => {
     }
     const esperadas = readFileSync(SNAPSHOT, 'utf8').trim().split('\n');
     expect(actuales).toEqual(esperadas);
+  });
+
+  it('el mesero solo entra a las mesas y sus pedidos', () => {
+    expect(delMesero).toEqual(RUTAS_MESERO);
+  });
+
+  it('el domiciliario solo entra a sus entregas y sus avisos', () => {
+    expect(delDomiciliario).toEqual(RUTAS_DOMICILIARIO);
+  });
+
+  it('la cocina solo entra a su cola', () => {
+    expect(delaCocina).toEqual(RUTAS_COCINA);
+  });
+
+  it('cada controller del mapa de áreas existe', () => {
+    const faltan = Object.keys(AREA_POR_CONTROLADOR).filter(
+      (n) => !nombresDeControllers.includes(n),
+    );
+    expect(faltan).toEqual([]);
   });
 });

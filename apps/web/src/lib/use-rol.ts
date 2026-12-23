@@ -3,13 +3,26 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import type { Permisos } from '@/lib/areas-panel';
 
-export type Rol = 'admin' | 'empleado';
+export type Rol = 'admin' | 'empleado' | 'mesero' | 'domiciliario' | 'cocina';
+
+export const ETIQUETA_ROL: Record<Rol, string> = {
+  admin: 'Administrador',
+  empleado: 'Empleado',
+  mesero: 'Mesero',
+  domiciliario: 'Domiciliario',
+  cocina: 'Cocina',
+};
 
 type EstadoRol = {
   cargando: boolean;
   session: Session | null;
   rol: Rol | null;
+  /** Lo que el admin le dio o le quitó a esta persona, además de su rol. */
+  permisos: Permisos;
+  /** Tiene rol, pero el admin le suspendió el acceso. */
+  suspendido: boolean;
 };
 
 /**
@@ -22,6 +35,8 @@ export function useRol(): EstadoRol {
     cargando: true,
     session: null,
     rol: null,
+    permisos: {},
+    suspendido: false,
   });
   const usuarioIdRef = useRef<string | null>(null);
 
@@ -31,19 +46,37 @@ export function useRol(): EstadoRol {
     async function cargar(session: Session | null) {
       usuarioIdRef.current = session?.user.id ?? null;
       if (!session) {
-        if (activo) setEstado({ cargando: false, session: null, rol: null });
+        if (activo) setEstado({
+          cargando: false,
+          session: null,
+          rol: null,
+          permisos: {},
+          suspendido: false,
+        });
         return;
       }
-      const { data } = await supabase
-        .from('perfiles_staff')
-        .select('rol')
-        .eq('id', session.user.id)
-        .maybeSingle();
+      const [{ data }, { data: ajustes }] = await Promise.all([
+        supabase
+          .from('perfiles_staff')
+          .select('rol, activo')
+          .eq('id', session.user.id)
+          .maybeSingle(),
+        supabase
+          .from('permisos_usuario')
+          .select('area, acceso')
+          .eq('usuario_id', session.user.id),
+      ]);
+      const suspendido = data?.activo === false;
       if (activo) {
         setEstado({
           cargando: false,
           session,
-          rol: (data?.rol as Rol | undefined) ?? null,
+          // Una cuenta suspendida se ve como una sin rol: no abre nada.
+          rol: suspendido ? null : ((data?.rol as Rol | undefined) ?? null),
+          permisos: Object.fromEntries(
+            (ajustes ?? []).map((a) => [a.area as string, a.acceso as boolean]),
+          ) as Permisos,
+          suspendido,
         });
       }
     }

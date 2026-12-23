@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BOTON_REDONDO, BOTON_SECUNDARIO } from '@/components/formulario/estilos';
+import Icono from '@/components/tienda/Icono';
 import { estadoPermiso, pedirPermiso } from '@/lib/notificaciones-sistema';
 import { sincronizarPush } from '@/lib/push';
 import { desbloquearSonido, sonar, sonidoDesbloqueado } from '@/lib/sonido-panel';
 import { sonidoPedidosActivo } from '@/lib/use-alertas-admin';
 import { useAvisosChat } from '@/lib/use-avisos-chat';
 import { useModulos } from '@/lib/use-modulos';
+import { useRol } from '@/lib/use-rol';
 
 // Los que el navegador cuenta como gesto: en pantallas táctiles `pointerdown` no sirve.
 const GESTOS = ['click', 'touchend', 'keydown'] as const;
@@ -16,8 +19,10 @@ const GESTOS = ['click', 'touchend', 'keydown'] as const;
  * desbloquea callado con cualquier toque: no es un permiso y no se pide. Al
  * service worker se le responde si la página puede encargarse del sonido.
  */
-function useSonidoDelPanel() {
+function useSonidoDelPanel(conChats: boolean) {
   useEffect(() => {
+    // Sin chats la página no suena: que suene la notificación.
+    if (!conChats) return;
     const desbloquear = () => void desbloquearSonido();
     const responder = (evento: MessageEvent) => {
       if (evento.data !== 'suena-la-pagina') return;
@@ -32,16 +37,16 @@ function useSonidoDelPanel() {
       GESTOS.forEach((g) => window.removeEventListener(g, desbloquear));
       navigator.serviceWorker?.removeEventListener('message', responder);
     };
-  }, []);
+  }, [conChats]);
 }
 
 /** Permiso de notificaciones: se pide una sola vez y el navegador lo recuerda. */
-function usePermisoAvisos() {
+function usePermisoAvisos(conAvisos: boolean) {
   const [permiso, setPermiso] = useState(estadoPermiso);
 
   useEffect(() => {
-    if (permiso === 'granted') void sincronizarPush();
-  }, [permiso]);
+    if (conAvisos && permiso === 'granted') void sincronizarPush();
+  }, [conAvisos, permiso]);
 
   async function activar() {
     // Las dos llamadas salen dentro del mismo toque: Safari lo exige.
@@ -53,48 +58,47 @@ function usePermisoAvisos() {
   return { permiso, activar };
 }
 
-/** iPhone y iPad solo dan notificaciones al panel instalado en la pantalla de inicio. */
-function esAppleSinInstalar(permiso: string): boolean {
-  if (permiso !== 'no-disponible') return false;
-  const { userAgent, maxTouchPoints } = navigator;
-  return /iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-}
-
-function textoPendiente(permiso: string): string | null {
-  if (permiso === 'default') return 'Activa los avisos para oír los mensajes del chat.';
+function textoPendiente(permiso: string, esDomiciliario: boolean): string | null {
+  if (permiso === 'default') {
+    return esDomiciliario
+      ? 'Activa los avisos para enterarte cuando te asignen un domicilio.'
+      : 'Activa los avisos para oír los mensajes del chat.';
+  }
   if (permiso === 'denied') {
     return 'Las notificaciones están bloqueadas: permítelas en los ajustes del navegador.';
   }
-  if (esAppleSinInstalar(permiso)) {
-    return 'Para recibir notificaciones: toca Compartir, «Añadir a pantalla de inicio» y abre el panel desde ese icono.';
-  }
+  // En iPhone/iPad fuera del icono instalado no se muestra instrucción alguna: el
+  // permiso ya se dio desde el icono y repetirla en cada página estorba (Jorge, 14 dic).
   return null;
 }
 
-/** Sonido y notificaciones de los chats del bot, con el pedido de permiso. */
+/** Avisos de los chats del bot y de los domicilios asignados, con el pedido de permiso. */
 export default function AvisosChat() {
   const { cargando, activo } = useModulos();
-  const conChats = !cargando && activo('seguimiento');
+  const { rol } = useRol();
+  // Los chats son de quien atiende clientes en línea: el API se los niega a los demás.
+  const conChats =
+    !cargando && (rol === 'admin' || rol === 'empleado') && activo('seguimiento');
+  const esDomiciliario = rol === 'domiciliario';
+  const conAvisos = conChats || esDomiciliario;
   useAvisosChat(conChats);
-  useSonidoDelPanel();
-  const { permiso, activar } = usePermisoAvisos();
+  useSonidoDelPanel(conChats);
+  const { permiso, activar } = usePermisoAvisos(conAvisos);
   const [descartado, setDescartado] = useState(false);
-  const texto = textoPendiente(permiso);
-  if (!conChats || descartado || !texto) return null;
+  const texto = textoPendiente(permiso, esDomiciliario);
+  if (!conAvisos || descartado || !texto) return null;
 
   return (
     <div
       role="status"
-      className="mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-600/30 bg-white p-3 shadow-sm print:hidden dark:bg-zinc-900"
+      className="mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-tarjeta bg-superficie py-1.5 pr-1.5 pl-4 sm:mx-6 lg:mx-8 print:hidden"
     >
-      <p className="min-w-0 flex-1 basis-48 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-        🔔 {texto}
-      </p>
+      <p className="min-w-0 flex-1 basis-48 py-1.5 text-apoyo text-tinta">{texto}</p>
       {permiso === 'default' ? (
         <button
           type="button"
           onClick={() => void activar()}
-          className="btn-press min-h-11 rounded-full bg-emerald-700 px-4 text-sm font-bold text-white"
+          className={BOTON_SECUNDARIO}
         >
           Activar avisos
         </button>
@@ -103,9 +107,9 @@ export default function AvisosChat() {
         type="button"
         onClick={() => setDescartado(true)}
         aria-label="Cerrar aviso"
-        className="btn-press flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        className={BOTON_REDONDO}
       >
-        ✕
+        <Icono nombre="cerrar" tamano={20} />
       </button>
     </div>
   );

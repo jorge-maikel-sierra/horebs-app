@@ -14,6 +14,8 @@ import {
 import AvisoFlotante from '@/components/AvisoFlotante';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
+import { BOTON_SECUNDARIO, LISTA, PAGINA } from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 import TarjetaCocina from '@/components/cocina/TarjetaCocina';
 
 const REFRESCO_MS = 15_000;
@@ -76,7 +78,7 @@ export default function CocinaPage() {
   async function cambiarEstado(p: PedidoCocina, estado: string) {
     setOcupadoId(p.id);
     try {
-      const res = await adminFetch(`/admin/pedidos/${p.id}`, {
+      const res = await adminFetch(`/admin/cocina/pedidos/${p.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ estado }),
       });
@@ -126,98 +128,65 @@ export default function CocinaPage() {
   );
 
   return (
-    <main className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-extrabold">Cocina KDS</h1>
-            <p className="text-base text-[color:var(--pos-secundario)]">
-              Comandas en tiempo real
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[color:var(--pos-suave)] px-3 py-1.5 text-sm font-bold text-[color:var(--pos-primario)]">
-              Pantalla activa
-            </span>
-            <button
-              type="button"
-              onClick={cargar}
-              className="min-h-11 rounded-xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-4 text-base font-bold active:scale-95"
-            >
-              Actualizar
-            </button>
-          </div>
-        </header>
+    <div className={PAGINA}>
+      <EncabezadoPagina
+        titulo="Cocina"
+        detalle={
+          pedidos === null
+            ? undefined
+            : activos.length === 0
+              ? 'Sin comandas'
+              : `${activos.length} ${activos.length === 1 ? 'comanda' : 'comandas'} por preparar`
+        }
+        accion={
+          <button type="button" onClick={cargar} className={BOTON_SECUNDARIO}>
+            Actualizar
+          </button>
+        }
+      />
 
-        {sinConexion && (
-          <p
-            role="alert"
-            className="rounded-xl border-2 border-[color:var(--pos-error)] bg-[color:var(--pos-error-suave)] p-3 text-lg font-bold text-[color:var(--pos-error)]"
-          >
-            Sin conexión. Los pedidos que ves pueden estar desactualizados;
-            seguimos intentando.
-          </p>
-        )}
+      {sinConexion && (
+        <p role="alert" className="mt-4 rounded-tarjeta bg-peligro-suave p-4 text-titular text-peligro">
+          Sin conexión. Estas comandas pueden estar desactualizadas; seguimos intentando.
+        </p>
+      )}
 
-        {pedidos === null ? (
-          <CargandoSkeleton filas={3} />
-        ) : (
-          <section className="rounded-2xl bg-[color:var(--pos-lateral)] p-4 text-white sm:p-5">
-            <h2 className="mb-4 text-lg font-extrabold">
-              {activos.length}{' '}
-              {activos.length === 1 ? 'comanda activa' : 'comandas activas'}
-            </h2>
-            {activos.length === 0 ? (
-              <p className="rounded-xl border border-white/15 p-6 text-center text-base font-semibold text-white/70">
-                No hay comandas. Todo al día.
-              </p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {activos.map((p) => (
-                  <TarjetaCocina
-                    key={p.id}
-                    pedido={p}
-                    ahora={ahora}
-                    ocupado={ocupadoId === p.id}
-                    confirmando={confirmandoId === p.id}
-                    onAccion={() => alTocar(p)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+      {pedidos === null ? (
+        <CargandoSkeleton filas={3} />
+      ) : activos.length === 0 ? (
+        <EstadoVacio>Todo al día. La próxima comanda aparece aquí sola.</EstadoVacio>
+      ) : (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {activos.map((p) => (
+            <TarjetaCocina
+              key={p.id}
+              pedido={p}
+              ahora={ahora}
+              ocupado={ocupadoId === p.id}
+              confirmando={confirmandoId === p.id}
+              onAccion={() => alTocar(p)}
+            />
+          ))}
+        </div>
+      )}
 
-        <section className="rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4 sm:p-5">
-          <h2 className="mb-3 text-lg font-extrabold">
-            Listos para servir o despachar
-          </h2>
-          {listos.length === 0 ? (
-            <EstadoVacio>Aquí aparecen las comandas que marques listas.</EstadoVacio>
-          ) : (
-            <ul className="space-y-2">
-              {listos.map((l) => (
-                <li
-                  key={l.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[color:var(--pos-borde)] px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="font-extrabold">#{l.numero}</p>
-                    <p className="text-sm text-[color:var(--pos-secundario)]">
-                      {MODALIDAD_COCINA[l.modalidad] ?? l.modalidad}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                    Listo
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+      {listos.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-2 text-titular">Listos para servir o despachar</h2>
+          <ul className={LISTA}>
+            {listos.map((l) => (
+              <li key={l.id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
+                <span className="text-titular tabular-nums">#{l.numero}</span>
+                <span className="text-apoyo text-tinta-2">
+                  {MODALIDAD_COCINA[l.modalidad] ?? l.modalidad}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
-      </div>
+      )}
 
       <AvisoFlotante aviso={aviso} />
-    </main>
+    </div>
   );
 }

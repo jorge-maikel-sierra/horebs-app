@@ -10,7 +10,10 @@ export interface MesaDto {
   id: string;
   nombre: string;
   capacidad: number;
-  /** Pedido abierto de la mesa (sin entregar o sin cobrar), si lo hay. */
+  /**
+   * Lo abierto en la mesa (sin entregar o sin cobrar), si lo hay: el primer
+   * pedido y el total de todos, porque una mesa puede pedir varias veces.
+   */
   ocupacion: {
     pedido_id: string;
     total: number;
@@ -31,6 +34,17 @@ interface FilaOcupacion {
   created_at: string;
 }
 
+/** `pedidos` viene del más viejo al más nuevo. */
+function ocupacionDe(pedidos: FilaOcupacion[]): MesaDto['ocupacion'] {
+  if (pedidos.length === 0) return null;
+  const [primero] = pedidos;
+  return {
+    pedido_id: primero.id,
+    total: pedidos.reduce((suma, p) => suma + Number(p.total), 0),
+    created_at: primero.created_at,
+  };
+}
+
 /** Plano del salón: las mesas y cuáles tienen un pedido abierto. */
 @Injectable()
 export class MesasAdminService {
@@ -49,23 +63,20 @@ export class MesasAdminService {
         .from('pedidos')
         .select('id, mesa, total, created_at')
         .not('mesa', 'is', null)
-        .not('estado', 'in', '(entregado,cancelado)')
+        .neq('estado', 'cancelado')
+        // Ya servida pero sin cobrar sigue ocupada.
+        .or('estado.neq.entregado,pago_estado.eq.pendiente')
+        .order('created_at', { ascending: true })
         .returns<FilaOcupacion[]>(),
     ]);
     if (mesas.error) throw errorDeBase(mesas.error);
     if (abiertos.error) throw errorDeBase(abiertos.error);
-    const porMesa = new Map(
-      (abiertos.data ?? []).map((p) => [p.mesa, p] as const),
-    );
-    return (mesas.data ?? []).map((m) => {
-      const p = porMesa.get(m.nombre);
-      return {
-        ...m,
-        ocupacion: p
-          ? { pedido_id: p.id, total: p.total, created_at: p.created_at }
-          : null,
-      };
-    });
+    return (mesas.data ?? []).map((m) => ({
+      ...m,
+      ocupacion: ocupacionDe(
+        (abiertos.data ?? []).filter((p) => p.mesa === m.nombre),
+      ),
+    }));
   }
 
   async crear(nombre: string, capacidad: number): Promise<MesaDto> {

@@ -14,6 +14,19 @@ import {
   sumarDias,
 } from '@/lib/semana';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
+import ModalBase from '@/components/ModalBase';
+import {
+  BOTON_PRINCIPAL,
+  BOTON_REDONDO,
+  BOTON_SECUNDARIO,
+  BOTON_TEXTO,
+  LISTA,
+  PAGINA,
+  TARJETA,
+  claseCampo,
+} from '@/components/formulario/estilos';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
+import Icono from '@/components/tienda/Icono';
 import { leerErrorApi } from '@/lib/error-api';
 
 type Empleado = {
@@ -70,6 +83,8 @@ function estadoDia(semana: SemanaNomina, fecha: string): 'trabajo' | 'falta' | '
   return fila.trabajo ? 'trabajo' : 'falta';
 }
 
+const TEXTO_DIA = { trabajo: 'trabajó', falta: 'no trabajó', sin_marcar: 'sin marcar' } as const;
+
 function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => void }) {
   const { empleado, semana } = fila;
   const [formAdelanto, setFormAdelanto] = useState(false);
@@ -84,13 +99,19 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
   const bloqueada = semana.estado === 'liquidada';
   const dias = diasDeLaSemana(semana.semana_inicio);
 
+  // Ciclo: sin marcar → trabajó → no trabajó → sin marcar.
   async function alternarDia(fecha: string) {
     if (bloqueada) return;
-    const trabajo = estadoDia(semana, fecha) !== 'trabajo';
-    await adminFetch(`/nomina/semanas/${semana.id}/asistencia/${fecha}`, {
-      method: 'PUT',
-      body: JSON.stringify({ trabajo }),
-    });
+    const estado = estadoDia(semana, fecha);
+    const ruta = `/nomina/semanas/${semana.id}/asistencia/${fecha}`;
+    if (estado === 'falta') {
+      await adminFetch(ruta, { method: 'DELETE' });
+    } else {
+      await adminFetch(ruta, {
+        method: 'PUT',
+        body: JSON.stringify({ trabajo: estado === 'sin_marcar' }),
+      });
+    }
     onCambio();
   }
 
@@ -152,42 +173,42 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
   }
 
   return (
-    <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-medium text-zinc-900 dark:text-zinc-50">
+    <section className={TARJETA}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="text-titular break-words">
             {nombreCompleto(empleado)}
             {empleado.telefono && (
               <a
                 href={`tel:${empleado.telefono}`}
-                className="ml-2 text-xs font-normal text-accent-ink hover:underline"
+                className="-my-3 ml-2 inline-flex min-h-11 items-center align-middle text-nota text-acento-tinta"
               >
                 {empleado.telefono}
               </a>
             )}
-          </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          </h2>
+          <p className="text-nota text-tinta-2">
             {empleado.cargo && `${empleado.cargo} · `}
             {formatPrecio(empleado.monto_semanal)}/semana · {semana.dias_esperados} días esperados
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+        <div className="ml-auto text-right">
+          <p className="text-titulo-hoja tabular-nums">
             {formatPrecio(semana.neto_pagar)}
           </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-nota text-tinta-2">
             {semana.dias_trabajados}/{semana.dias_esperados} días · adelantos {formatPrecio(semana.total_adelantos)}
           </p>
         </div>
       </div>
 
       {semana.saldo_pendiente > 0 && (
-        <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+        <p className="mt-2 text-nota font-medium text-peligro">
           Los adelantos superan lo ganado por {formatPrecio(semana.saldo_pendiente)}.
         </p>
       )}
 
-      <div className="mt-3 flex gap-1.5">
+      <div className="mt-4 grid max-w-md grid-cols-7 gap-1 sm:gap-1.5">
         {dias.map((fecha, i) => {
           const estado = estadoDia(semana, fecha);
           return (
@@ -196,32 +217,26 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
               type="button"
               disabled={bloqueada}
               onClick={() => alternarDia(fecha)}
-              title={formatearFechaCorta(fecha)}
-              className={`flex h-11 w-9 flex-col items-center justify-center rounded-md text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
+              aria-label={`${formatearFechaCorta(fecha)}: ${TEXTO_DIA[estado]}`}
+              className={`presionable flex h-12 min-w-0 flex-col items-center justify-center rounded-foto text-nota disabled:cursor-not-allowed ${
                 estado === 'trabajo'
-                  ? 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-400'
+                  ? 'bg-exito text-superficie'
                   : estado === 'falta'
-                    ? 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-400'
-                    : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-900 dark:text-zinc-600'
+                    ? 'bg-peligro-suave text-peligro'
+                    : 'bg-relleno text-tinta-2'
               }`}
             >
               <span>{etiquetaDia(i)}</span>
-              <span className="text-[10px] font-normal opacity-70">{Number(fecha.slice(8, 10))}</span>
+              <span className="text-nota">{Number(fecha.slice(8, 10))}</span>
             </button>
           );
         })}
       </div>
-      {!bloqueada && (
-        <p className="mt-1.5 text-xs text-zinc-400 dark:text-zinc-500">
-          Toca un día para marcarlo: verde = trabajó, rojo = no trabajó, gris = sin marcar.
-        </p>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
         {semana.adelantos.map((a) => (
           <span
             key={a.id}
-            className="flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            className="flex max-w-full items-center gap-1.5 rounded-full bg-relleno px-3 py-1 text-nota break-words"
           >
             {formatPrecio(a.monto)}
             {a.motivo && ` · ${a.motivo}`}
@@ -230,101 +245,141 @@ function FilaTablero({ fila, onCambio }: { fila: TableroFila; onCambio: () => vo
                 type="button"
                 onClick={() => eliminarAdelanto(a.id)}
                 aria-label="Eliminar adelanto"
-                className="text-zinc-400 hover:text-red-600 dark:hover:text-red-400"
+                className="-my-3 -mr-3 grid size-11 place-items-center text-tinta-2"
               >
-                ×
+                <Icono nombre="cerrar" tamano={16} />
               </button>
             )}
           </span>
         ))}
-        {!bloqueada && (
-          <button
-            type="button"
-            onClick={() => setFormAdelanto((v) => !v)}
-            className="text-xs font-medium text-accent-ink hover:underline"
-          >
-            {formAdelanto ? 'Cancelar' : '+ Adelanto'}
-          </button>
-        )}
       </div>
 
       {formAdelanto && (
-        <form onSubmit={agregarAdelanto} className="mt-2 flex flex-wrap items-end gap-2">
-          <div>
-            <label className="block text-xs font-medium">Monto</label>
-            <input
-              required
-              type="number"
-              min="1"
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
-              className="mt-1 w-32 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium">Motivo (opcional)</label>
-            <input
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              className="mt-1 w-48 rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={enviando}
-            className="rounded-md bg-brand-orange px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            Registrar
-          </button>
-          {error && <p className="w-full text-xs text-red-600 dark:text-red-400">{error}</p>}
-        </form>
-      )}
-
-      <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-        {bloqueada ? (
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Liquidada {semana.liquidada_en && `el ${formatearFechaCorta(fechaBogotaDesdeISO(semana.liquidada_en))}`}
-          </p>
-        ) : confirmandoLiquidar ? (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
-            <p className="text-sm text-amber-900 dark:text-amber-300">
-              ¿Liquidar la semana de <strong>{nombreCompleto(empleado)}</strong> por{' '}
-              <strong>{formatPrecio(semana.neto_pagar)}</strong>? Después de liquidar no se puede editar la
-              asistencia ni los adelantos de esta semana.
-            </p>
-            <div className="mt-2 flex items-center gap-2">
+        <ModalBase
+          titulo="Registrar adelanto"
+          subtitulo={nombreCompleto(empleado)}
+          ancho="sm"
+          cerrarConFondo={false}
+          bloqueado={enviando}
+          onCerrar={() => setFormAdelanto(false)}
+          pie={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {error && <p className="mr-auto text-apoyo text-peligro">{error}</p>}
               <button
                 type="button"
-                onClick={confirmarLiquidar}
-                disabled={liquidando}
-                className="rounded-md bg-brand-orange px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                onClick={() => setFormAdelanto(false)}
+                disabled={enviando}
+                className={BOTON_SECUNDARIO}
               >
-                {liquidando ? 'Liquidando…' : 'Confirmar liquidación'}
+                Cancelar
               </button>
+              <button
+                type="submit"
+                form={`form-adelanto-${empleado.id}`}
+                disabled={enviando}
+                className={BOTON_PRINCIPAL}
+              >
+                {enviando ? 'Registrando…' : 'Registrar'}
+              </button>
+            </div>
+          }
+        >
+          <form id={`form-adelanto-${empleado.id}`} onSubmit={agregarAdelanto} className="space-y-3">
+            <div>
+              <label className="block text-nota">
+              Monto
+              <input
+                required
+                type="number"
+                min="1"
+                inputMode="numeric"
+                value={monto}
+                onChange={(e) => setMonto(e.target.value)}
+                className={claseCampo(false)}
+              />
+              </label>
+            </div>
+            <div>
+              <label className="block text-nota">
+              Motivo (opcional)
+              <input
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                className={claseCampo(false)}
+              />
+              </label>
+            </div>
+          </form>
+        </ModalBase>
+      )}
+
+      {confirmandoLiquidar && (
+        <ModalBase
+          titulo="¿Liquidar la semana?"
+          ancho="sm"
+          bloqueado={liquidando}
+          enfocarPrimerCampo={false}
+          onCerrar={() => setConfirmandoLiquidar(false)}
+          pie={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {errorLiquidar && (
+                <p className="mr-auto text-apoyo text-peligro">{errorLiquidar}</p>
+              )}
               <button
                 type="button"
                 onClick={() => setConfirmandoLiquidar(false)}
                 disabled={liquidando}
-                className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className={BOTON_SECUNDARIO}
               >
                 Cancelar
               </button>
+              <button
+                type="button"
+                onClick={confirmarLiquidar}
+                disabled={liquidando}
+                className={BOTON_PRINCIPAL}
+              >
+                {liquidando ? 'Liquidando…' : 'Confirmar liquidación'}
+              </button>
             </div>
-            {errorLiquidar && (
-              <p className="mt-2 text-xs text-red-600 dark:text-red-400">{errorLiquidar}</p>
-            )}
-          </div>
+          }
+        >
+          <p className="text-apoyo text-tinta-2">
+            Vas a liquidar la semana de <strong>{nombreCompleto(empleado)}</strong> por{' '}
+            <strong>{formatPrecio(semana.neto_pagar)}</strong>. Después de liquidar no se puede editar la
+            asistencia ni los adelantos de esta semana.
+          </p>
+        </ModalBase>
+      )}
+
+      <div className="mt-3 border-t border-linea pt-3">
+        {bloqueada ? (
+          <p className="text-nota font-medium text-tinta-2">
+            Liquidada {semana.liquidada_en && `el ${formatearFechaCorta(fechaBogotaDesdeISO(semana.liquidada_en))}`}
+          </p>
         ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmandoLiquidar(true)}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            Liquidar semana
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setFormAdelanto(true);
+              }}
+              className={`${BOTON_TEXTO} -ml-3`}
+            >
+              Registrar adelanto
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmandoLiquidar(true)}
+              className={BOTON_SECUNDARIO}
+            >
+              Liquidar semana
+            </button>
+          </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -333,8 +388,9 @@ function TableroAdmin() {
   const [filas, setFilas] = useState<TableroFila[]>([]);
   const [cargando, setCargando] = useState(true);
 
-  async function cargar() {
-    setCargando(true);
+  // `silencioso`: refresca los datos en su sitio, sin volver al esqueleto de carga.
+  async function cargar(silencioso = false) {
+    if (!silencioso) setCargando(true);
     const res = await adminFetch(`/nomina/tablero?semana_inicio=${semanaAncla}`);
     if (res.ok) setFilas(await res.json());
     setCargando(false);
@@ -349,53 +405,60 @@ function TableroAdmin() {
     filas.length > 0
       ? `${formatearFechaCorta(filas[0].semana.semana_inicio)} – ${formatearFechaCorta(filas[0].semana.semana_fin)}`
       : '';
+  const totalSemana = filas.reduce(
+    (suma, f) => suma + (f.semana.estado === 'liquidada' ? 0 : f.semana.neto_pagar),
+    0,
+  );
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Nómina</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Liquidación semanal de trabajadores</p>
-        </div>
-        <Link
-          href="/admin/nomina/empleados"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          Trabajadores
-        </Link>
-      </div>
-
-      <div className="mt-6 flex items-center gap-3">
+    <div className={PAGINA}>
+      <EncabezadoPagina
+        titulo="Nómina"
+        detalle={filas.length > 0 ? `${formatPrecio(totalSemana)} por pagar esta semana` : undefined}
+        accion={
+          <Link href="/admin/nomina/empleados" className={BOTON_SECUNDARIO}>
+            Trabajadores
+          </Link>
+        }
+      />
+      <div className="mt-5 flex max-w-sm items-center justify-between rounded-control bg-superficie">
         <button
           type="button"
           onClick={() => setSemanaAncla((s) => sumarDias(s, -7))}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+          aria-label="Semana anterior"
+          className={BOTON_REDONDO}
         >
-          ← Semana anterior
+          <Icono nombre="atras" tamano={20} />
         </button>
-        <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{rango}</span>
+        <span aria-live="polite" className="text-apoyo font-semibold">
+          {rango}
+        </span>
         <button
           type="button"
           onClick={() => setSemanaAncla((s) => sumarDias(s, 7))}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+          aria-label="Semana siguiente"
+          className={BOTON_REDONDO}
         >
-          Semana siguiente →
+          <Icono nombre="flecha" tamano={20} />
         </button>
       </div>
+      <p className="mt-3 text-nota text-tinta-2">
+        Toca un día: una vez si trabajó, dos si faltó, tres para borrarlo.
+      </p>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-4 space-y-3">
         {cargando ? (
           <CargandoSkeleton filas={3} />
         ) : filas.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-apoyo text-tinta-2">
             No hay trabajadores activos.{' '}
-            <Link href="/admin/nomina/empleados" className="text-accent-ink hover:underline">
+            <Link href="/admin/nomina/empleados" className="text-acento-tinta hover:underline">
               Registrar uno
             </Link>
             .
           </p>
         ) : (
-          filas.map((fila) => <FilaTablero key={fila.empleado.id} fila={fila} onCambio={cargar} />)
+          filas.map((fila) => <FilaTablero key={fila.empleado.id} fila={fila} onCambio={() => cargar(true)} />)
         )}
       </div>
     </div>
@@ -425,7 +488,7 @@ function MiNomina() {
 
   if (cargando) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8">
+      <div className={PAGINA}>
         <CargandoSkeleton filas={3} />
       </div>
     );
@@ -433,9 +496,9 @@ function MiNomina() {
 
   if (semanaActual === null) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8">
-        <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Mi nómina</h1>
-        <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+      <div className={PAGINA}>
+        <EncabezadoPagina titulo="Mi nómina" />
+        <p className="mt-4 text-apoyo text-tinta-2">
           Todavía no tienes una nómina registrada. Habla con administración.
         </p>
       </div>
@@ -443,21 +506,21 @@ function MiNomina() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Mi nómina</h1>
+    <div className={PAGINA}>
+      <EncabezadoPagina titulo="Mi nómina" />
 
       {semanaActual && (
-        <div className="mt-6 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-          <p className="text-xs font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
+        <div className="mt-5 rounded-tarjeta bg-superficie p-5">
+          <p className="text-apoyo text-tinta-2">
             Semana actual · {formatearFechaCorta(semanaActual.semana_inicio)} –{' '}
             {formatearFechaCorta(semanaActual.semana_fin)}
           </p>
-          <p className="mt-2 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
+          <p className="mt-1 text-titulo-grande tabular-nums">
             {formatPrecio(semanaActual.neto_pagar)}
           </p>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-apoyo text-tinta-2">
             {semanaActual.estado === 'en_curso'
-              ? 'Estimado — se confirma el domingo.'
+              ? 'Estimado: se confirma el domingo.'
               : 'Liquidada'}{' '}
             · {semanaActual.dias_trabajados}/{semanaActual.dias_esperados} días · adelantos{' '}
             {formatPrecio(semanaActual.total_adelantos)}
@@ -465,22 +528,22 @@ function MiNomina() {
         </div>
       )}
 
-      <h2 className="mt-8 text-lg font-semibold text-zinc-900 dark:text-zinc-50">Historial</h2>
+      <h2 className="mt-8 text-titular text-tinta">Historial</h2>
       {historico.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Todavía no hay semanas liquidadas.</p>
+        <p className="mt-2 text-apoyo text-tinta-2">Todavía no hay semanas liquidadas.</p>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className={`${LISTA} mt-2`}>
           {historico
             .filter((s) => s.estado === 'liquidada')
             .map((s) => (
               <li
                 key={s.id}
-                className="flex items-center justify-between rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3"
               >
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">
+                <span className="text-apoyo text-tinta-2">
                   {formatearFechaCorta(s.semana_inicio)} – {formatearFechaCorta(s.semana_fin)}
                 </span>
-                <span className="font-medium text-zinc-900 dark:text-zinc-50">{formatPrecio(s.neto_pagar)}</span>
+                <span className="font-medium text-tinta">{formatPrecio(s.neto_pagar)}</span>
               </li>
             ))}
         </ul>
@@ -497,7 +560,7 @@ export default function NominaPage() {
   // duplicando el fetch y el parpadeo de carga para cualquier admin.
   if (cargando) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8">
+      <div className={PAGINA}>
         <CargandoSkeleton filas={3} />
       </div>
     );

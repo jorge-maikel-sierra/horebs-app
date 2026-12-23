@@ -1,9 +1,9 @@
 import { ConflictException } from '@nestjs/common';
-import type { MailService } from '../mail/mail.service';
 import type { SupabaseService } from '../supabase/supabase.service';
 import { validarObjeto } from '../common/validacion';
 import { ESQUEMA_ASIGNAR_DOMICILIARIO } from './esquemas';
 import { AsignacionDomiciliarioService } from './asignacion-domiciliario.service';
+import type { AvisoDomicilioService } from './aviso-domicilio.service';
 import type { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 
 const FILA = {
@@ -44,7 +44,7 @@ function crear(
   };
   for (const f of [consulta.select, consulta.eq, consulta.update])
     f.mockReturnValue(consulta);
-  const mail = { enviarNotificacionDomicilio: jest.fn() };
+  const aviso = { avisar: jest.fn() };
   const correos = {
     listar: jest.fn().mockResolvedValue(lista),
     obtener: jest.fn().mockResolvedValue({
@@ -58,50 +58,68 @@ function crear(
     {
       getClient: () => ({ from: () => consulta }),
     } as unknown as SupabaseService,
-    mail as unknown as MailService,
     correos as unknown as CorreosDomiciliariosService,
+    aviso as unknown as AvisoDomicilioService,
   );
-  return { servicio, mail, consulta };
+  return { servicio, aviso, consulta };
 }
 
 describe('AsignacionDomiciliarioService', () => {
-  it('al asignar guarda el nombre y manda el correo solo a ese domiciliario', async () => {
-    const { servicio, mail, consulta } = crear(FILA);
+  it('al asignar guarda quién lo lleva y le avisa solo a ese domiciliario', async () => {
+    const { servicio, aviso, consulta } = crear(FILA);
 
     const pedido = await servicio.asignar('p-1', 'd-1');
 
-    expect(consulta.update).toHaveBeenCalledWith({ domiciliario: 'Luis' });
+    expect(consulta.update).toHaveBeenCalledWith({
+      domiciliario: 'Luis',
+      domiciliario_id: 'd-1',
+    });
     expect(pedido.domiciliario).toBe('Luis');
-    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledWith(
-      expect.objectContaining({
-        pedidoId: 'p-1',
-        destinatario: 'luis@horebs.co',
-      }),
+    expect(aviso.avisar).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'p-1' }),
+      'luis@horebs.co',
     );
   });
 
-  it('asignar al mismo domiciliario otra vez no repite el correo', async () => {
-    const { servicio, mail } = crear({ ...FILA, domiciliario: 'Luis' });
+  it('asignar al mismo domiciliario otra vez no repite el aviso', async () => {
+    const { servicio, aviso } = crear({
+      ...FILA,
+      domiciliario: 'Luis',
+      domiciliario_id: 'd-1',
+    });
     await servicio.asignar('p-1', 'd-1');
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+    expect(aviso.avisar).not.toHaveBeenCalled();
+  });
+
+  it('a otro domiciliario con el mismo nombre sí le avisa', async () => {
+    const { servicio, aviso } = crear({
+      ...FILA,
+      domiciliario: 'Luis',
+      domiciliario_id: 'd-9',
+    });
+    await servicio.asignar('p-1', 'd-1');
+    expect(aviso.avisar).toHaveBeenCalledTimes(1);
   });
 
   it('un domiciliario deshabilitado es 409 y no manda nada', async () => {
-    const { servicio, mail } = crear(FILA, false);
+    const { servicio, aviso } = crear(FILA, false);
     await expect(servicio.asignar('p-1', 'd-1')).rejects.toBeInstanceOf(
       ConflictException,
     );
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+    expect(aviso.avisar).not.toHaveBeenCalled();
   });
 
-  it('quitar al domiciliario no manda correo', async () => {
-    const { servicio, mail, consulta } = crear({
+  it('quitar al domiciliario no manda aviso', async () => {
+    const { servicio, aviso, consulta } = crear({
       ...FILA,
       domiciliario: 'Luis',
     });
     await servicio.asignar('p-1', null);
-    expect(consulta.update).toHaveBeenCalledWith({ domiciliario: null });
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+    expect(consulta.update).toHaveBeenCalledWith({
+      domiciliario: null,
+      domiciliario_id: null,
+    });
+    expect(aviso.avisar).not.toHaveBeenCalled();
   });
 });
 
@@ -120,23 +138,26 @@ describe('AsignacionDomiciliarioService.asignarSiHayUno', () => {
   };
   const esperar = () => new Promise((r) => setImmediate(r));
 
-  it('con un solo domiciliario activo se lo asigna y le manda el correo', async () => {
-    const { servicio, mail, consulta } = crear(FILA, true, [
+  it('con un solo domiciliario activo se lo asigna y le avisa', async () => {
+    const { servicio, aviso, consulta } = crear(FILA, true, [
       luis,
       { ...ana, activo: false },
     ]);
     servicio.asignarSiHayUno('p-1');
     await esperar();
-    expect(consulta.update).toHaveBeenCalledWith({ domiciliario: 'Luis' });
-    expect(mail.enviarNotificacionDomicilio).toHaveBeenCalledTimes(1);
+    expect(consulta.update).toHaveBeenCalledWith({
+      domiciliario: 'Luis',
+      domiciliario_id: 'd-1',
+    });
+    expect(aviso.avisar).toHaveBeenCalledTimes(1);
   });
 
   it('con dos o más activos no asigna: lo hace quien atiende la caja', async () => {
-    const { servicio, mail, consulta } = crear(FILA, true, [luis, ana]);
+    const { servicio, aviso, consulta } = crear(FILA, true, [luis, ana]);
     servicio.asignarSiHayUno('p-1');
     await esperar();
     expect(consulta.update).not.toHaveBeenCalled();
-    expect(mail.enviarNotificacionDomicilio).not.toHaveBeenCalled();
+    expect(aviso.avisar).not.toHaveBeenCalled();
   });
 
   it('sin ningún activo no hace nada', async () => {

@@ -9,6 +9,18 @@ import { useRol } from '@/lib/use-rol';
 import AvisoFlotante from '@/components/AvisoFlotante';
 import CargandoSkeleton from '@/components/CargandoSkeleton';
 import EstadoVacio from '@/components/EstadoVacio';
+import Interruptor from '@/components/formulario/Interruptor';
+import ModalBase from '@/components/ModalBase';
+import {
+  BOTON_PRINCIPAL,
+  BOTON_SECUNDARIO,
+  BOTON_TEXTO,
+  CAMPO,
+  LISTA,
+  PAGINA,
+} from '@/components/formulario/estilos';
+import Segmentado from '@/components/formulario/Segmentado';
+import EncabezadoPagina from '@/components/panel/EncabezadoPagina';
 
 type Variante = { id: string; nombre: string; precio: number; activo: boolean };
 type Producto = {
@@ -20,109 +32,143 @@ type Producto = {
   variantes: Variante[];
 };
 
-const BOTON =
-  'btn-press min-h-11 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm font-semibold text-[color:var(--pos-texto)] hover:bg-[color:var(--pos-suave)] disabled:opacity-60';
-
-function FilaVariante({
-  variante,
-  editable,
+/** Modal para editar los precios de todas las variantes de un producto; guarda solo las que cambiaron. */
+function ModalEditarPrecios({
+  producto,
   guardando,
-  onPrecio,
+  onGuardar,
+  onCerrar,
 }: {
-  variante: Variante;
-  editable: boolean;
+  producto: Producto;
   guardando: boolean;
-  onPrecio: (precio: number) => void;
+  onGuardar: (cambios: { id: string; precio: number }[]) => void;
+  onCerrar: () => void;
 }) {
-  const [valor, setValor] = useState(String(variante.precio));
-  const cambio = Number(valor) !== variante.precio && valor.trim() !== '';
+  const { variantes } = producto;
+  const [valores, setValores] = useState<Record<string, string>>(() =>
+    Object.fromEntries(variantes.map((v) => [v.id, String(v.precio)])),
+  );
+  const cambios = variantes
+    .filter((v) => {
+      const t = (valores[v.id] ?? '').trim();
+      return t !== '' && Number(t) !== v.precio;
+    })
+    .map((v) => ({ id: v.id, precio: Number(valores[v.id]) }));
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-      <span className="min-w-0 text-[color:var(--pos-secundario)]">
-        {variante.nombre}
-      </span>
-      {editable ? (
-        <span className="flex items-center gap-2">
-          <input
-            inputMode="numeric"
-            aria-label={`Precio ${variante.nombre}`}
-            value={valor}
-            onChange={(e) => setValor(e.target.value.replace(/\D/g, ''))}
-            className="h-10 w-28 rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-2 text-right tabular-nums text-[color:var(--pos-texto)]"
-          />
-          {cambio && (
-            <button
-              type="button"
-              disabled={guardando}
-              onClick={() => onPrecio(Number(valor))}
-              className="btn-press h-10 rounded-lg bg-[color:var(--pos-primario)] px-3 text-sm font-bold text-white disabled:opacity-60"
-            >
-              Guardar
-            </button>
-          )}
-        </span>
-      ) : (
-        <strong className="tabular-nums">{formatPrecio(variante.precio)}</strong>
-      )}
-    </li>
+    <ModalBase
+      titulo="Editar precios"
+      subtitulo={producto.nombre}
+      ancho="sm"
+      cerrarConFondo={false}
+      bloqueado={guardando}
+      onCerrar={onCerrar}
+      pie={
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={guardando} onClick={onCerrar} className={BOTON_SECUNDARIO}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={guardando || cambios.length === 0}
+            onClick={() => onGuardar(cambios)}
+            className={BOTON_PRINCIPAL}
+          >
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        {variantes.map((v) => (
+          <label
+            key={v.id}
+            className="flex items-center justify-between gap-3 text-apoyo"
+          >
+            <span className="min-w-0">{v.nombre}</span>
+            <input
+              inputMode="numeric"
+              aria-label={`Precio ${v.nombre}`}
+              value={valores[v.id] ?? ''}
+              onChange={(e) =>
+                setValores((prev) => ({ ...prev, [v.id]: e.target.value.replace(/\D/g, '') }))
+              }
+              className={`${CAMPO} !w-36 text-right tabular-nums`}
+            />
+          </label>
+        ))}
+      </div>
+    </ModalBase>
   );
 }
 
-function TarjetaProducto({
+function FilaProducto({
   p,
   esAdmin,
   guardando,
   onAgotar,
-  onPrecio,
+  onPrecios,
 }: {
   p: Producto;
   esAdmin: boolean;
   guardando: boolean;
   onAgotar: () => void;
-  onPrecio: (varianteId: string, precio: number) => void;
+  onPrecios: (cambios: { id: string; precio: number }[]) => Promise<void>;
 }) {
+  const [editando, setEditando] = useState(false);
   return (
-    <article className="min-w-0 rounded-2xl border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate font-semibold text-[color:var(--pos-texto)]">
-            {p.destacado && <span aria-hidden="true">★ </span>}
-            {p.nombre}
-          </h2>
-          <p className="text-xs text-[color:var(--pos-secundario)]">
-            {p.categoria}
-          </p>
-        </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-            p.activo
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'bg-[color:var(--pos-error-suave)] text-[color:var(--pos-error)]'
-          }`}
-        >
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+      <div className="min-w-0 flex-1">
+        <h3 className={`text-titular ${p.activo ? '' : 'text-tinta-2'}`}>
+          {p.nombre}
+          {p.destacado && (
+            <span className="ml-2 rounded-full bg-marca-sol px-2 py-0.5 align-middle text-nota text-sobre-sol">
+              Destacado
+            </span>
+          )}
+        </h3>
+        <p className="text-apoyo text-tinta-2">
+          {p.variantes.map((v, i) => (
+            <span key={v.id} className="inline-block">
+              {v.nombre} <span className="text-tinta tabular-nums">{formatPrecio(v.precio)}</span>
+              {i < p.variantes.length - 1 && <span className="mx-1.5">·</span>}
+            </span>
+          ))}
+        </p>
+        {esAdmin && (
+          <button
+            type="button"
+            disabled={guardando}
+            onClick={() => setEditando(true)}
+            aria-label={`Cambiar precios de ${p.nombre}`}
+            className={`${BOTON_TEXTO} -mb-2 -ml-3`}
+          >
+            Cambiar precios
+          </button>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col items-center">
+        <Interruptor
+          encendido={p.activo}
+          deshabilitado={guardando}
+          etiqueta={`${p.nombre} disponible`}
+          onCambiar={onAgotar}
+        />
+        <span aria-hidden="true" className={`text-nota ${p.activo ? 'text-exito' : 'text-peligro'}`}>
           {p.activo ? 'Disponible' : 'Agotado'}
         </span>
       </div>
-      <ul className="mt-2 divide-y divide-[color:var(--pos-borde)]">
-        {p.variantes.map((v) => (
-          <FilaVariante
-            key={`${v.id}-${v.precio}`}
-            variante={v}
-            editable={esAdmin}
-            guardando={guardando}
-            onPrecio={(precio) => onPrecio(v.id, precio)}
-          />
-        ))}
-      </ul>
-      <button
-        type="button"
-        disabled={guardando}
-        onClick={onAgotar}
-        className={`${BOTON} mt-3 w-full`}
-      >
-        {p.activo ? 'Agotar' : 'Volver a vender'}
-      </button>
-    </article>
+      {editando && (
+        <ModalEditarPrecios
+          producto={p}
+          guardando={guardando}
+          onCerrar={() => setEditando(false)}
+          onGuardar={async (cambios) => {
+            await onPrecios(cambios);
+            setEditando(false);
+          }}
+        />
+      )}
+    </li>
   );
 }
 
@@ -133,6 +179,7 @@ export default function CatalogoPage() {
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [busqueda, setBusqueda] = useState('');
+  const [vista, setVista] = useState<'todos' | 'agotados'>('todos');
 
   const cargar = useCallback(async () => {
     try {
@@ -164,58 +211,86 @@ export default function CatalogoPage() {
     }
   }
 
-  const visibles = useMemo(() => {
+  const agotados = (productos ?? []).filter((p) => !p.activo).length;
+  // Por categoría, en el orden en que las manda el API.
+  const grupos = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return (productos ?? []).filter(
-      (p) => !q || `${p.nombre} ${p.categoria}`.toLowerCase().includes(q),
-    );
-  }, [productos, busqueda]);
+    const mapa = new Map<string, Producto[]>();
+    for (const p of productos ?? []) {
+      if (vista === 'agotados' && p.activo) continue;
+      if (q && !`${p.nombre} ${p.categoria}`.toLowerCase().includes(q)) continue;
+      mapa.set(p.categoria, [...(mapa.get(p.categoria) ?? []), p]);
+    }
+    return [...mapa];
+  }, [productos, busqueda, vista]);
 
   return (
-    <div className="flex-1 bg-[color:var(--pos-fondo)] p-4 text-[color:var(--pos-texto)] sm:p-6 lg:p-8">
-      <h1 className="text-2xl font-bold">Catálogo de productos</h1>
-      <p className="mt-1 text-sm text-[color:var(--pos-secundario)]">
-        Control de precios y disponibilidad · COP
-      </p>
-      <input
-        type="search"
-        value={busqueda}
-        onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar producto o categoría…"
-        aria-label="Buscar producto"
-        className="mt-4 h-11 w-full max-w-md rounded-lg border border-[color:var(--pos-borde)] bg-[color:var(--pos-superficie)] px-3 text-sm"
+    <div className={PAGINA}>
+      <EncabezadoPagina
+        titulo="Catálogo"
+        detalle="Apaga lo que se acabó: deja de venderse en la página, el bot y la caja."
       />
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <Segmentado
+          etiqueta="Mostrar"
+          valor={vista}
+          onCambiar={setVista}
+          opciones={[
+            { valor: 'todos', texto: 'Todos', conteo: productos?.length },
+            { valor: 'agotados', texto: 'Agotados', conteo: productos ? agotados : undefined },
+          ]}
+        />
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar producto"
+          aria-label="Buscar producto o categoría"
+          className={`${CAMPO} flex-1 basis-56 sm:max-w-sm`}
+        />
+      </div>
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mt-4 text-apoyo text-peligro">
           {error}
         </p>
       )}
       {productos === null && !error && <CargandoSkeleton filas={5} />}
-      {productos && visibles.length === 0 && <EstadoVacio>No hay productos.</EstadoVacio>}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {visibles.map((p) => (
-          <TarjetaProducto
-            key={p.id}
-            p={p}
-            esAdmin={rol === 'admin'}
-            guardando={guardando}
-            onAgotar={() =>
-              guardar(
-                `/admin/productos/${p.id}`,
-                { activo: !p.activo },
-                p.activo ? `${p.nombre} agotado` : `${p.nombre} disponible`,
-              )
-            }
-            onPrecio={(varianteId, precio) =>
-              guardar(
-                `/admin/productos/${p.id}/variantes/${varianteId}`,
-                { precio },
-                'Precio actualizado',
-              )
-            }
-          />
-        ))}
-      </div>
+      {productos && grupos.length === 0 && (
+        <EstadoVacio>
+          {vista === 'agotados' && !busqueda ? 'Todo está disponible.' : 'Ningún producto coincide.'}
+        </EstadoVacio>
+      )}
+      {grupos.map(([categoria, lista]) => (
+        <section key={categoria} aria-label={categoria} className="mt-6">
+          <h2 className="mb-2 text-titular">{categoria}</h2>
+          <ul className={LISTA}>
+            {lista.map((p) => (
+              <FilaProducto
+                key={p.id}
+                p={p}
+                esAdmin={rol === 'admin'}
+                guardando={guardando}
+                onAgotar={() =>
+                  guardar(
+                    `/admin/productos/${p.id}`,
+                    { activo: !p.activo },
+                    p.activo ? `${p.nombre} agotado` : `${p.nombre} disponible`,
+                  )
+                }
+                onPrecios={async (cambios) => {
+                  for (const c of cambios) {
+                    await guardar(
+                      `/admin/productos/${p.id}/variantes/${c.id}`,
+                      { precio: c.precio },
+                      'Precio actualizado',
+                    );
+                  }
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
       <AvisoFlotante aviso={aviso} />
     </div>
   );

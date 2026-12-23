@@ -33,9 +33,9 @@ export function normalizarCorreo(crudo: string): string {
 }
 
 /**
- * Correos que reciben los avisos de domicilio. El interruptor `activo` deja
- * pausar a un domiciliario sin borrarlo: MailService solo les escribe a los
- * activos.
+ * Los domiciliarios. El interruptor `activo` deja pausar a uno sin borrarlo:
+ * no aparece para asignarle domicilios. Su correo es el mismo con el que entra
+ * al panel, y así se sabe qué pedidos son suyos.
  */
 @Injectable()
 export class CorreosDomiciliariosService {
@@ -72,6 +72,49 @@ export class CorreosDomiciliariosService {
       .single<CorreoDomiciliarioDto>();
     if (error) throw errorDeBase(error);
     return data;
+  }
+
+  /** El domiciliario de una cuenta del panel, por el correo con que se le dio acceso. */
+  async deUsuario(usuarioId: string): Promise<CorreoDomiciliarioDto | null> {
+    const { data: perfil, error: errorPerfil } = await this.supabase
+      .getClient()
+      .from('perfiles_staff')
+      .select('email')
+      .eq('id', usuarioId)
+      .maybeSingle<{ email: string }>();
+    if (errorPerfil) throw errorDeBase(errorPerfil);
+    if (!perfil) return null;
+    const { data, error } = await this.tabla()
+      .select(COLUMNAS)
+      .eq('correo', perfil.email.toLowerCase())
+      .maybeSingle<CorreoDomiciliarioDto>();
+    if (error) throw errorDeBase(error);
+    return data;
+  }
+
+  /** Deja a la persona lista para asignarle domicilios; si ya estaba, conserva su nombre. */
+  async habilitar(correo: string, nombre: string | null): Promise<void> {
+    const normalizado = normalizarCorreo(correo);
+    const { error } = await this.tabla().upsert(
+      { correo: normalizado, nombre },
+      { onConflict: 'correo', ignoreDuplicates: true },
+    );
+    if (error) throw errorDeBase(error);
+    await this.activarPorCorreo(normalizado, true);
+  }
+
+  async pausar(correo: string): Promise<void> {
+    await this.activarPorCorreo(correo.toLowerCase(), false);
+  }
+
+  private async activarPorCorreo(
+    correo: string,
+    activo: boolean,
+  ): Promise<void> {
+    const { error } = await this.tabla()
+      .update({ activo })
+      .eq('correo', correo);
+    if (error) throw errorDeBase(error);
   }
 
   async cambiarActivo(

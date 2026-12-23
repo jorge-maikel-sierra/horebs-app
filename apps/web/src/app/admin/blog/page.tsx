@@ -106,7 +106,7 @@ function BlogAdminInterno() {
           titulo="¿Eliminar este artículo?"
           descripcion={
             <>
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              <span className="font-medium text-tinta">
                 {aEliminar.titulo}
               </span>{' '}
               dejará de existir
