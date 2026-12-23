@@ -238,7 +238,7 @@ gigante.
 - **Partir un service de más de 400 líneas:** lo puro (tipos, mappers,
   cálculo, plantillas, prompts, fechas) va a su propio archivo y se testea
   sin Nest. Ejemplos: `admin/calcular-items-venta.ts`,
-  `mail/plantilla-domicilio.ts`, `mensajeria/gemini-prompt.ts`,
+  `mail/plantilla-resena.ts`, `mensajeria/gemini-prompt.ts`,
   `informes/informes-fechas.ts`, `nomina/empleado-cambios.ts`.
 - **No se repite un bloque de más de tres líneas:** se extrae
   (`admin/items-stock.ts`).
@@ -251,7 +251,7 @@ gigante.
 - **Trabajo no crítico** (mail, notificaciones) que no debe bloquear la
   respuesta: fire-and-forget. Método `void` que dispara una promesa con su
   propio `.catch()` adentro; el caller nunca hace `await`. Ver
-  `MailService.enviarNotificacionDomicilio`.
+  `MailService.enviarInvitacionResena`.
 - **Errores de Supabase:** siempre por `errorDeBase(error)`
   (`common/error-de-base.ts`), que traduce el código de Postgres a 409, 400,
   404 o 503. Nunca relanzar el error crudo.
