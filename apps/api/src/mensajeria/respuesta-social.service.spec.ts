@@ -57,6 +57,7 @@ function crearServicio(opciones: Opciones = {}) {
       return Promise.resolve();
     },
     ultimosMensajesBot: () => Promise.resolve(opciones.ultimoBot ?? []),
+    obtener: () => Promise.resolve(opciones.checkout ? {} : null),
     obtenerCarrito: () =>
       Promise.resolve(
         Array.from({ length: opciones.carrito ?? 0 }, () => ({
@@ -94,6 +95,10 @@ function crearServicio(opciones: Opciones = {}) {
     },
     enviarMenu: (_c: unknown, paraPedir: boolean) => {
       llamadas.push(paraPedir ? 'menu:pedir' : 'menu');
+      return Promise.resolve();
+    },
+    preguntarSabor: (_c: unknown, tamano: string) => {
+      llamadas.push(`sabor:${tamano}`);
       return Promise.resolve();
     },
     tamanos: () => {
@@ -257,6 +262,24 @@ describe('RespuestaSocialService: menú, pedido y persona', () => {
 
     expect(llamadas).toEqual(['corto:1 grande']);
     expect(conOpciones).toEqual([]);
+  });
+
+  it('un tamaño suelto sin pizza clara pregunta el sabor en vez de repetir el menú', async () => {
+    const { servicio, llamadas } = crearServicio();
+
+    await expect(
+      servicio.atender(evento({ texto: 'Grande' }), CONVERSACION),
+    ).resolves.toBe(true);
+
+    expect(llamadas).toEqual(['sabor:Grande']);
+  });
+
+  it('un tamaño suelto con el checkout en curso no pregunta el sabor', async () => {
+    const { servicio, llamadas } = crearServicio({ checkout: true });
+
+    await servicio.atender(evento({ texto: 'Grande' }), CONVERSACION);
+
+    expect(llamadas).not.toContain('sabor:Grande');
   });
 
   it('"el menú" manda el menú de la vitrina', async () => {

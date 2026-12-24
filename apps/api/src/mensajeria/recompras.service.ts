@@ -12,14 +12,14 @@ import type { CanalMensajeria } from './conversaciones.tipos';
 
 const TITULO_LO_MISMO = '🍕 Pedir lo mismo';
 
-/** A quién y con qué botón: en WhatsApp el teléfono, en Messenger el PSID del chat. */
+/** A quién y con qué botón: en WhatsApp el teléfono; en Messenger e Instagram el id del chat. */
 export function destinoRecompra(
   pedido: PedidoParaAvisoDto,
 ): { canal: CanalMensajeria; id: string; boton: string } | null {
-  if (pedido.canal === 'messenger') {
+  if (pedido.canal === 'messenger' || pedido.canal === 'instagram') {
     return pedido.identificadorChat
       ? {
-          canal: 'messenger',
+          canal: pedido.canal,
           id: pedido.identificadorChat,
           boton: BOTON_SOCIAL.repetir,
         }
@@ -31,7 +31,7 @@ export function destinoRecompra(
 }
 
 /**
- * Invitación a repetir el pedido (WhatsApp y Messenger) en la última hora de
+ * Invitación a repetir el pedido (WhatsApp, Messenger e Instagram) en la última hora de
  * la ventana de 24h. En Messenger fuera de esa ventana Meta no deja mandar
  * promociones sin una suscripción de mensajes de marketing.
  */

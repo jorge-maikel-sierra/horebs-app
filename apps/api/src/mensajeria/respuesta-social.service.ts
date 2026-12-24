@@ -12,6 +12,7 @@ import { esPreguntaPorElPedido } from './estado-pedido-cliente';
 import { esDudaDelPedido, respuestaCortaConPedido } from './pedido-abierto';
 import { PedidoAbiertoService } from './pedido-abierto.service';
 import { PedidoSocialService } from './pedido-social.service';
+import { leerPedidoCorto } from './pedido-corto';
 import { preguntaDeAnuncio } from './preguntas-anuncio';
 import {
   detectarIntenciones,
@@ -65,8 +66,20 @@ export class RespuestaSocialService {
       return true;
     }
     if (await this.pedido.pedidoCorto(ctx, evento.texto)) return true;
+    if (await this.preguntarSabor(ctx, evento.texto)) return true;
     if (await this.conPedidoAbierto(ctx, evento.texto)) return true;
     return this.responderFijas(ctx, evento.texto);
+  }
+
+  /** Un tamaño suelto sin una pizza clara en la conversación: se pregunta el sabor. */
+  private async preguntarSabor(
+    ctx: ContextoCheckout,
+    texto: string,
+  ): Promise<boolean> {
+    const corto = leerPedidoCorto(texto);
+    if (!corto || (await this.envios.obtener(ctx))) return false;
+    await this.vitrina.preguntarSabor(ctx, corto.medida.nombre);
+    return true;
   }
 
   private async responderFijas(

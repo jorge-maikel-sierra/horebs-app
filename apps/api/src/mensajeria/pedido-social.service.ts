@@ -103,15 +103,14 @@ export class PedidoSocialService {
   }
 
   /**
-   * Al saludar en Messenger: "¿Te mando lo mismo de la última vez?" con lo
+   * Al saludar en Messenger o Instagram: "¿Te mando lo mismo de la última vez?" con lo
    * de su último pedido por este chat. false si no aplica (otro canal,
    * cerrado, sin pedidos o con uno de esta misma noche).
    */
   async ofrecerLoMismo(ctx: ContextoCheckout): Promise<boolean> {
     const ahora = new Date();
-    if (ctx.canal !== 'messenger' || estadoAtencion(ahora) === 'cerrado') {
-      return false;
-    }
+    if (!ctx.canal || ctx.canal === 'whatsapp') return false;
+    if (estadoAtencion(ahora) === 'cerrado') return false;
     const ultimo = await this.origenes.ultimoPedidoRepetible(
       ctx.conversacionId,
     );

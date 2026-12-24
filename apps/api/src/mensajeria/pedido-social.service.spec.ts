@@ -399,13 +399,23 @@ describe('PedidoSocialService: "¿lo mismo de la última vez?" al saludar', () =
     await expect(servicio.ofrecerLoMismo(CTX)).resolves.toBe(false);
   });
 
-  it('en Instagram no aplica', async () => {
+  it('en Instagram también se ofrece, igual que en Messenger', async () => {
     const { servicio } = crearServicio(
       [],
       [{ varianteId: 'v-hw-m', cantidad: 1 }],
     );
     await expect(
       servicio.ofrecerLoMismo({ ...CTX, canal: 'instagram' }),
+    ).resolves.toBe(true);
+  });
+
+  it('en WhatsApp no aplica (tiene su propia oferta)', async () => {
+    const { servicio } = crearServicio(
+      [],
+      [{ varianteId: 'v-hw-m', cantidad: 1 }],
+    );
+    await expect(
+      servicio.ofrecerLoMismo({ ...CTX, canal: 'whatsapp' }),
     ).resolves.toBe(false);
   });
 
