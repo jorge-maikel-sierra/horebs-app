@@ -198,6 +198,23 @@ export class VitrinaSocialService {
     return true;
   }
 
+  /**
+   * "Grande" a secas tras ver varias pizzas (23 dic 2026, Instagram): el bot
+   * volvió a mandar el menú. Se pregunta de qué sabor, con las más pedidas.
+   */
+  async preguntarSabor(ctx: ContextoCheckout, tamano: string): Promise<void> {
+    const pizzas = await this.masPedidas.pizzas();
+    if (pizzas.length === 0) {
+      await this.enviarMenu(ctx, false);
+      return;
+    }
+    await this.envios.textoConOpciones(
+      ctx,
+      `¿De qué sabor quieres la ${tamano.toLowerCase()}? 🍕 Elige una o escríbeme cuál.`,
+      botonesMasPedidas(pizzas),
+    );
+  }
+
   private async sugerirMasPedidas(ctx: ContextoCheckout): Promise<void> {
     const pizzas = await this.masPedidas.pizzas();
     if (pizzas.length === 0) {

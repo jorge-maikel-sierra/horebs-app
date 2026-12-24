@@ -21,6 +21,7 @@ import {
   HORARIO,
 } from './gemini-prompt';
 import { esPedidoGrande } from './pedido-grande';
+import { pideWhatsapp } from './pide-whatsapp';
 import { pesos } from './resumen-pedido';
 
 /**
@@ -232,27 +233,6 @@ const dice =
   (t: string): boolean =>
     reglas.every((r) => r.test(t));
 
-const PALABRA_WHATSAPP = /\b(whatsapp|whatsap|wasap|wsp|wpp|wp|watsap|whats)\b/;
-// "Teléfono", "el número?", "número de domicilio": piden el contacto aunque no digan "dame".
-const SOLO_CONTACTO =
-  /^(el |su |un )?(numero|telefono|celular|contacto)( de (contacto|domicilio|domicilios|whatsapp|pedidos))?\??$|\bnumero (de|para) (domicilio|domicilios|pedidos|pedir)\b/;
-const PALABRA_NUMERO = /\b(numero|telefono|tel|celular|contacto)\b/;
-const PIDE_EL_DATO =
-  /\b(su|sus|tu|el|cual|cuales|tienen|dame|deme|regalame|regala|pasame|pasa|deseo|quiero|necesito|da|das|envia|enviame|manda|mandame)\b/;
-// "mi número es…", "300 839 2278" o "el número de mi pedido": no piden el contacto del negocio.
-const NO_ES_CONTACTO =
-  /\bmi (numero|telefono|celular|whatsapp)\b|\d{7,}|\bnumero de (mi |su |tu |el )?(pedido|orden|cuenta|guia)\b/;
-
-/** "¿Cuál es el número de WhatsApp?", "deseo su número de contacto": pide el contacto del negocio. */
-function pideWhatsapp(t: string): boolean {
-  if (NO_ES_CONTACTO.test(t)) return false;
-  return (
-    PALABRA_WHATSAPP.test(t) ||
-    SOLO_CONTACTO.test(t) ||
-    (PALABRA_NUMERO.test(t) && PIDE_EL_DATO.test(t))
-  );
-}
-
 // La dirección del cliente ("Dirección | Carrera 20 14D 18 | Coquivacoa",
 // "calle 44 bis 7-72 por el callejón donde está…") no pregunta la del local:
 // el 26 y el 27 nov 2026 el bot le contestó con la dirección de la pizzería.
@@ -341,7 +321,12 @@ const REGLAS: [IntencionFija, (t: string) => boolean][] = [
       // La pregunta sugerida de Meta; en Messenger la contestaba el modelo.
       /\b(area|zona) de (entrega|cobertura|domicilios?)\b/.test(t),
   ],
-  ['precios', dice(/\b(precio|precios|cuanto (cuesta|vale|valen|sale|es))\b/)],
+  [
+    'precios',
+    (t) =>
+      /\b(precio|precios|cuanto (cuesta|vale|valen|sale|es))\b/.test(t) ||
+      (/\b(valor|valores)\b/.test(t) && !/\b(domicilio|domi|envio)\b/.test(t)),
+  ],
   [
     'horarioUbicacion',
     (t) => /\bhorario\b/.test(t) && /\b(ubicacion|direccion)\b/.test(t),
