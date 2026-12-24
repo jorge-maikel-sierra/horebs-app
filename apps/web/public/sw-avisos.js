@@ -1,5 +1,9 @@
 // Avisos del panel: muestra las notificaciones push (llegan con el panel cerrado)
 // y abre el chat al tocarlas. No intercepta peticiones ni cachea nada.
+// Un service worker nuevo toma el control de una vez, sin esperar a que se cierren las pestañas.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (evento) => evento.waitUntil(self.clients.claim()));
+
 const esPanel = (ventana) => new URL(ventana.url).pathname.startsWith('/admin');
 const ventanas = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 

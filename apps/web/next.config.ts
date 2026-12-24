@@ -107,6 +107,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Versión con la que se compiló este bundle; ActualizarVersion la compara
+  // con la del servidor para detectar una vista vieja en el celular.
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
   images: {
     // Necesario para servir las portadas ilustradas del blog
     // (apps/web/public/blog/*.svg) vía next/image — Next bloquea SVG por
@@ -153,6 +156,13 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: SECURITY_HEADERS,
+      },
+      // El HTML siempre se revalida: el celular no debe servir una página de
+      // un despliegue anterior. Los archivos con hash de /_next/static
+      // conservan su caché larga.
+      {
+        source: '/((?!_next/static|_next/image).*)',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
       },
     ];
   },
