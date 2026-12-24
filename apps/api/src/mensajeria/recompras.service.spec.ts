@@ -164,6 +164,16 @@ describe('destinoRecompra', () => {
     ).toBeNull();
   });
 
+  it('Instagram escribe al chat con el botón de repetir', () => {
+    expect(
+      destinoRecompra({
+        ...pedidoParaRecompra(),
+        canal: 'instagram',
+        identificadorChat: 'igsid-1',
+      }),
+    ).toEqual({ canal: 'instagram', id: 'igsid-1', boton: 'ped:repetir' });
+  });
+
   it('WhatsApp usa el teléfono con el 57', () => {
     expect(destinoRecompra(pedidoParaRecompra())).toEqual({
       canal: 'whatsapp',

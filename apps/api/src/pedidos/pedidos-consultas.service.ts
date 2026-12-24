@@ -16,7 +16,7 @@ const PEDIDOS_QUE_VE_EL_BOT = 3;
 /** Más atrás la ventana de 24 h de WhatsApp ya está cerrada de todas formas. */
 const HORAS_VENTANA_RECOMPRA = 72;
 // Instagram no: el dueño pidió la recompra para WhatsApp y Messenger.
-const CANALES_RECOMPRA = ['whatsapp', 'messenger'];
+const CANALES_RECOMPRA = ['whatsapp', 'messenger', 'instagram'];
 
 interface FilaPedidoBot {
   id: string;
