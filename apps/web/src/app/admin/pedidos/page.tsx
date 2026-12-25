@@ -18,6 +18,7 @@ import ModalCobrarPedido from '@/components/pedidos/ModalCobrarPedido';
 import TableroPedidos from '@/components/pedidos/TableroPedidos';
 import TarjetaPedido, { esPorCobrar, formatFecha, type AccionesTarjetaPedido } from '@/components/pedidos/TarjetaPedido';
 import ModalEditarPedido from '@/components/pedidos/ModalEditarPedido';
+import HistorialPedido from '@/components/pedidos/HistorialPedido';
 import PausaCombo from '@/components/pedidos/PausaCombo';
 import PedidosSalon from '@/components/salon/PedidosSalon';
 import {
@@ -435,6 +436,7 @@ function PedidosInterno() {
           <p className="mt-3 border-t border-linea pt-2 text-right text-titular tabular-nums">
             {formatPrecio(pedidoDetalle.total)}
           </p>
+          <HistorialPedido pedidoId={pedidoDetalle.id} />
         </ModalBase>
       )}
 

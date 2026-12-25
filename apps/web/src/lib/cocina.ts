@@ -87,9 +87,16 @@ export function textoAlTerminar(p: Pick<PedidoCocina, 'modalidad'>): string {
     : 'Listo · entregar al cliente';
 }
 
-/** Orden de la fila: primero lo que se pidió o se prometió antes. */
+/**
+ * Orden de la fila: lo que ya está en el horno va arriba (el que pasa a
+ * preparación sube por encima de los que aún no se empiezan) y, dentro de cada
+ * grupo, primero lo que se pidió o se prometió antes.
+ */
 export function ordenarParaCocina(pedidos: PedidoCocina[]): PedidoCocina[] {
   const clave = (p: PedidoCocina) =>
     new Date(p.programado_para ?? p.created_at).getTime();
-  return [...pedidos].sort((a, b) => clave(a) - clave(b));
+  return [...pedidos].sort(
+    (a, b) =>
+      Number(esNuevo(a)) - Number(esNuevo(b)) || clave(a) - clave(b),
+  );
 }

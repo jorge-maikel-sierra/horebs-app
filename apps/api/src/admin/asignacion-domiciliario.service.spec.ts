@@ -36,6 +36,7 @@ function crear(
     select: jest.fn(),
     eq: jest.fn(),
     update: jest.fn(),
+    insert: jest.fn().mockResolvedValue({ error: null }),
     maybeSingle: jest.fn().mockResolvedValue({ data: actual, error: null }),
     single: jest.fn().mockResolvedValue({
       data: { ...FILA, domiciliario: 'Luis' },
@@ -68,8 +69,14 @@ describe('AsignacionDomiciliarioService', () => {
   it('al asignar guarda quién lo lleva y le avisa solo a ese domiciliario', async () => {
     const { servicio, aviso, consulta } = crear(FILA);
 
-    const pedido = await servicio.asignar('p-1', 'd-1');
+    const pedido = await servicio.asignar('p-1', 'd-1', 'u-1');
 
+    expect(consulta.insert).toHaveBeenCalledWith({
+      pedido_id: 'p-1',
+      usuario_id: 'u-1',
+      accion: 'domiciliario',
+      cambios: { domiciliario: { de: null, a: 'Luis' } },
+    });
     expect(consulta.update).toHaveBeenCalledWith({
       domiciliario: 'Luis',
       domiciliario_id: 'd-1',

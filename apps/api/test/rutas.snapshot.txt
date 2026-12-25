@@ -45,6 +45,7 @@ GET /admin/modulos
 GET /admin/pedidos
 GET /admin/pedidos/:id/comprobante
 GET /admin/pedidos/:id/factura
+GET /admin/pedidos/:id/historial
 GET /admin/perfil
 GET /admin/productos
 GET /admin/puntos/configuracion

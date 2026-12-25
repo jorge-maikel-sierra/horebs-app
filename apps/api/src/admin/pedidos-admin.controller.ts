@@ -72,8 +72,9 @@ export class PedidosAdminController {
     @Param('id', UuidPipe) id: string,
     @Body(new ValidarBodyPipe(ESQUEMA_ASIGNAR_DOMICILIARIO))
     body: { domiciliario_id: string | null },
+    @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<PedidoAdminDto> {
-    return this.asignacion.asignar(id, body.domiciliario_id);
+    return this.asignacion.asignar(id, body.domiciliario_id, usuario.id);
   }
 
   // La zona (barrios cercanos) con la que la caja junta domicilios.

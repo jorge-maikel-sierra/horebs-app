@@ -30,6 +30,8 @@ import { ModulosService } from './modulos.service';
 import { MensajeriaAdminController } from './mensajeria-admin.controller';
 import { CocinaAdminController } from './cocina-admin.controller';
 import { CocinaAdminService } from './cocina-admin.service';
+import { HistorialPedidosController } from './historial-pedidos.controller';
+import { HistorialPedidosService } from './historial-pedidos.service';
 import { PedidosAdminController } from './pedidos-admin.controller';
 import { PedidosAdminService } from './pedidos-admin.service';
 import { SeguimientoAdminController } from './seguimiento-admin.controller';
@@ -91,6 +93,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     CampanasMensajeriaController,
     ComentariosAdminController,
     RespuestasRapidasController,
+    HistorialPedidosController,
   ],
   providers: [
     ZonasDomicilioService,
@@ -99,6 +102,7 @@ import { ReactivacionAdminController } from './reactivacion-admin.controller';
     RepartosService,
     PedidosAdminService,
     CocinaAdminService,
+    HistorialPedidosService,
     AvisosCambioPedidoService,
     EntregaWebService,
     AvisosVentaService,
