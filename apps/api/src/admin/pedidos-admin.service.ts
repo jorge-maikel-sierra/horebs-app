@@ -16,6 +16,7 @@ import { AvisosCambioPedidoService } from './avisos-cambio-pedido.service';
 import { calcularItemsVenta } from './calcular-items-venta';
 import { itemsConVariante } from './items-stock';
 import { mapPedido } from './pedido-admin.mapper';
+import { cambiosDeEdicion, registrarCambioPedido } from './historial-pedidos';
 import {
   ESTADOS_PEDIDO,
   PEDIDO_ADMIN_SELECT,
@@ -164,9 +165,33 @@ export class PedidosAdminService {
       pagoAlEditar(cambios, actual, payload.total as number | undefined),
     );
     await this.actualizarPedido(client, id, payload);
+    await this.anotarEdicion(client, id, usuarioId, [actual, cambios, payload]);
     const pedido = await this.leerPedidoAdmin(client, id);
     this.avisosCambio.avisar(pedido, cambios.estado, actual.estado);
     return pedido;
+  }
+
+  private async anotarEdicion(
+    client: SupabaseClient,
+    id: string,
+    usuarioId: string,
+    [actual, cambios, payload]: [
+      FilaPedidoParaEditar,
+      EditarPedidoInput,
+      Record<string, string | number | null>,
+    ],
+  ): Promise<void> {
+    const historial = cambiosDeEdicion(
+      actual,
+      cambios,
+      payload.total as number | undefined,
+    );
+    if (!historial) return;
+    await registrarCambioPedido(client, {
+      pedidoId: id,
+      usuarioId,
+      ...historial,
+    });
   }
 
   private async leerParaEditar(
@@ -284,6 +309,12 @@ export class PedidosAdminService {
       .eq('id', id);
     if (error) throw errorDeBase(error);
     if (!count) throw new NotFoundException('Pedido no encontrado.');
+    await registrarCambioPedido(client, {
+      pedidoId: id,
+      usuarioId,
+      accion: 'eliminar',
+      cambios: {},
+    });
 
     if (itemsActuales.length > 0) {
       await this.revertirStockSeguro(

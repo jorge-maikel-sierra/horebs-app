@@ -27,6 +27,7 @@ export type Area = (typeof AREAS)[number];
  */
 export const AREA_POR_CONTROLADOR: Readonly<Record<string, Area>> = {
   PedidosAdminController: 'pedidos',
+  HistorialPedidosController: 'pedidos',
   CocinaAdminController: 'cocina',
   RepartosController: 'domicilios',
   ZonasDomicilioController: 'domicilios',

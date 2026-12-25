@@ -54,6 +54,7 @@ interface Consulta {
 /** Un cliente de Supabase de mentira: lee `actual` y `admin`, anota lo que se escribe. */
 function crearCliente(actual: unknown) {
   const operaciones: Operacion[] = [];
+  const historial: unknown[] = [];
   const from = (tabla: string): Consulta => {
     const b: Consulta = {
       select: () => b,
@@ -67,7 +68,8 @@ function crearCliente(actual: unknown) {
         return b;
       },
       insert: (datos) => {
-        operaciones.push({ tabla, op: 'insert', datos });
+        if (tabla === 'pedidos_historial') historial.push(datos);
+        else operaciones.push({ tabla, op: 'insert', datos });
         return Promise.resolve({ error: null });
       },
       maybeSingle: () => Promise.resolve({ data: actual, error: null }),
@@ -76,11 +78,11 @@ function crearCliente(actual: unknown) {
     };
     return b;
   };
-  return { cliente: { from }, operaciones };
+  return { cliente: { from }, operaciones, historial };
 }
 
 function crearServicio(actual: unknown = ACTUAL) {
-  const { cliente, operaciones } = crearCliente(actual);
+  const { cliente, operaciones, historial } = crearCliente(actual);
   const supabase = { getClient: () => cliente };
   const inventario = {
     revertirPorVenta: jest.fn().mockResolvedValue(undefined),
@@ -93,7 +95,7 @@ function crearServicio(actual: unknown = ACTUAL) {
     avisosCambio as unknown as AvisosCambioPedidoService,
     {} as FacturaService,
   );
-  return { servicio, operaciones, inventario, avisosCambio };
+  return { servicio, operaciones, inventario, avisosCambio, historial };
 }
 
 describe('PedidosAdminService.editarPedido', () => {
@@ -135,13 +137,22 @@ describe('PedidosAdminService.editarPedido', () => {
   });
 
   it('cambiar el estado actualiza el pedido y avisa del cambio', async () => {
-    const { servicio, operaciones, avisosCambio } = crearServicio();
+    const { servicio, operaciones, avisosCambio, historial } = crearServicio();
 
     const pedido = await servicio.editarPedido(
       'ped-1',
       { estado: 'entregado' },
       'u-1',
     );
+
+    expect(historial).toEqual([
+      {
+        pedido_id: 'ped-1',
+        usuario_id: 'u-1',
+        accion: 'estado',
+        cambios: { estado: { de: 'confirmado', a: 'entregado' } },
+      },
+    ]);
 
     expect(operaciones).toEqual([
       { tabla: 'pedidos', op: 'update', datos: { estado: 'entregado' } },
@@ -151,6 +162,14 @@ describe('PedidosAdminService.editarPedido', () => {
       'entregado',
       'confirmado',
     );
+  });
+
+  it('repetir el mismo estado no deja nada en el historial', async () => {
+    const { servicio, historial } = crearServicio();
+
+    await servicio.editarPedido('ped-1', { estado: 'confirmado' }, 'u-1');
+
+    expect(historial).toEqual([]);
   });
 
   it('cobrar un pedido que salió a cocina sin pagar lo marca como pagado', async () => {

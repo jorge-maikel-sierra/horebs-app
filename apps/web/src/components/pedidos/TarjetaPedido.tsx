@@ -77,7 +77,7 @@ const IconCancelar = () => (<Icono><circle cx="12" cy="12" r="9" /><path d="m15 
 
 const CHIP = 'rounded-full px-2.5 py-0.5 text-nota';
 
-const ESTADO_LABEL: Record<string, string> = {
+export const ESTADO_LABEL: Record<string, string> = {
   pendiente: 'Por confirmar',
   confirmado: 'Confirmado',
   en_preparacion: 'En preparación',

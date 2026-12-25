@@ -10,6 +10,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AvisoDomicilioService } from './aviso-domicilio.service';
 import { CorreosDomiciliariosService } from './correos-domiciliarios.service';
 import { mapPedido } from './pedido-admin.mapper';
+import { registrarCambioPedido } from './historial-pedidos';
 import {
   PEDIDO_ADMIN_SELECT,
   type FilaPedidoAdmin,
@@ -56,13 +57,16 @@ export class AsignacionDomiciliarioService {
   async asignar(
     pedidoId: string,
     domiciliarioId: string | null,
+    usuarioId: string | null = null,
   ): Promise<PedidoAdminDto> {
     const actual = await this.leer(pedidoId);
     if (actual.modalidad !== 'domicilio') {
       throw new BadRequestException('Solo un domicilio lleva domiciliario.');
     }
     if (domiciliarioId === null) {
-      return this.guardar(pedidoId, null, null);
+      const quitado = await this.guardar(pedidoId, null, null);
+      await this.anotar(actual, usuarioId, null);
+      return quitado;
     }
     const domiciliario = await this.correos.obtener(domiciliarioId);
     if (!domiciliario.activo) {
@@ -72,8 +76,23 @@ export class AsignacionDomiciliarioService {
     const pedido = await this.guardar(pedidoId, domiciliarioId, nombre);
     if (actual.domiciliario_id !== domiciliarioId) {
       this.aviso.avisar(pedido, domiciliario.correo);
+      await this.anotar(actual, usuarioId, nombre);
     }
     return pedido;
+  }
+
+  private async anotar(
+    actual: { id: string; domiciliario?: string | null },
+    usuarioId: string | null,
+    nuevo: string | null,
+  ): Promise<void> {
+    if ((actual.domiciliario ?? null) === nuevo) return;
+    await registrarCambioPedido(this.supabase.getClient(), {
+      pedidoId: actual.id,
+      usuarioId,
+      accion: 'domiciliario',
+      cambios: { domiciliario: { de: actual.domiciliario ?? null, a: nuevo } },
+    });
   }
 
   private async leer(
